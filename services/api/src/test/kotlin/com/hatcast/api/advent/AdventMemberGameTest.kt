@@ -51,9 +51,11 @@ class AdventMemberGameTest {
         game.acknowledge(member, 1, UUID.fromString(daily.answerId))
         val bonus = game.latestUnseen(member)!!
         assertTrue(bonus.bonus)
-        assertEquals(22, bonus.totalPoints)
+        assertEquals(6, bonus.participationPoints)
+        assertEquals(27, bonus.totalPoints)
         game.acknowledge(member, 1, UUID.fromString(bonus.answerId), bonus = true)
         assertNull(game.latestUnseen(member))
+        assertEquals(27, game.ranking(member, troupe, excluded).ranking!!.score)
     }
     @Test fun `skipped bonus follows daily reveal and late play never changes score`() {
         jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 4")
@@ -121,7 +123,7 @@ class AdventMemberGameTest {
         game.acknowledge(member,24,UUID.fromString(daily.answerId))
         val bonus=game.latestUnseen(member)!!;assertTrue(bonus.bonus)
         game.acknowledge(member,24,UUID.fromString(bonus.answerId),bonus=true)
-        assertEquals(22,game.ranking(member,troupe,excluded).ranking!!.score)
+        assertEquals(27,game.ranking(member,troupe,excluded).ranking!!.score)
         assertEquals("christmas",game.calendar(member).days!![24].state)
     }
     @Test fun `late daily and bonus are played in order without points`() {

@@ -291,16 +291,22 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         val row = rows.firstOrNull { it.day == day && it.bonus == bonus } ?: return null
         var streak = 0
         var streakBonus = 0
+        var participationPoints = 0
+        val dailyDays = rows.filter { !it.bonus && !it.late }.map { it.day }.toSet()
         var total = 0
         for (r in rows) {
             if (r.late) continue
             streak = if (r.choice == r.correctChoice) streak + 1 else 0
             val currentBonus = if (streak > 0 && streak % 3 == 0) 2 else 0
-            total += 1 + (if (r.choice == r.correctChoice) 10 else 0) + currentBonus
-            if (r.day == day && r.bonus == bonus) streakBonus = currentBonus
+            val participation = adventParticipationPoints(r.bonus, r.day in dailyDays)
+            total += participation + (if (r.choice == r.correctChoice) 10 else 0) + currentBonus
+            if (r.day == day && r.bonus == bonus) {
+                streakBonus = currentBonus
+                participationPoints = participation
+            }
         }
         return AdventResult(row.answerId, day, row.choice, row.correctChoice, row.choice == row.correctChoice,
-            if (!row.late && row.choice == row.correctChoice) 10 else 0, if (row.late) 0 else 1, if (row.late) 0 else streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen })
+            if (!row.late && row.choice == row.correctChoice) 10 else 0, participationPoints, streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen })
     }
 
     @Transactional

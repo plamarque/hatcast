@@ -15,7 +15,7 @@ class AdventOperatorMetricsTest {
         val rows = listOf(answer(a, 1, true), answer(a, 1, true, bonus = true), answer(a, 2, true), answer(a, 4, true, late = true), answer(b, 4, false, pending = true))
         val snapshot = calculateOperatorSnapshot(now, members, rows, setOf(excluded), 1, setOf(1, 2, 3, 4))
         val alice = snapshot.players.single { it.name == "Alice" }
-        assertEquals(35, alice.score)
+        assertEquals(40, alice.score)
         assertEquals(3, alice.daysAnswered)
         assertEquals(2, alice.longestDayStreak)
         assertEquals(1, snapshot.days[0].respondents)

@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-141 — Legacy Advent answer integration tests fail after the calendar starts
+
+- **Status:** Reproduced on the unchanged revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
+- **Observed behavior:** `AdventTestAnswersIntegrationTest` and `AdventResultIntegrationTest` fail with unexpected answer states and missing revealed results.
+- **Expected behavior:** The legacy simulated-calendar tests pass independently of the real date.
+
 ### BUG-140 — Advent preview replay blocked by bonus answer
 
 - **Status:** Fixed locally; deployment and user verification pending. **Severity:** Medium. **Affected area:** Advent preview personal replay.

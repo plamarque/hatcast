@@ -126,6 +126,6 @@ class AdventRankingCalculatorTest {
             RankingAnswer(one, 2, true, reveal),
             RankingAnswer(one, 3, true, reveal),
         )
-        assertEquals(36, AdventRankingCalculator.calculate(one, members, rows, null, setOf(excluded)).score)
+        assertEquals(41, AdventRankingCalculator.calculate(one, members, rows, null, setOf(excluded)).score)
     }
 }

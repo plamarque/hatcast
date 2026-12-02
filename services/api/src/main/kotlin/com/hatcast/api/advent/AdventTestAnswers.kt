@@ -321,6 +321,9 @@ enum class AdventTieReason { CORRECT, ANSWERS, STREAK, ATTAINMENT, NAME, ID }
 data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, val mine: Boolean, val tieReason: AdventTieReason? = null)
 data class AdventRanking(val score: Int, val rank: Int?, val entries: List<AdventRankingEntry>)
 
+internal fun adventParticipationPoints(isBonus: Boolean, hasTimelyDailyAnswer: Boolean): Int =
+    if (isBonus && hasTimelyDailyAnswer) 6 else 1
+
 /** Ranking metrics are derived only from the same eligible answers as the score. */
 object AdventRankingCalculator {
     private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant)
@@ -330,13 +333,14 @@ object AdventRankingCalculator {
         val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
         val totals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
             .groupBy { it.user }.mapValues { (_, rows) ->
+                val dailyDays = rows.filterNot { it.bonus }.map { it.day }.toSet()
                 var streak = 0
                 var longest = 0
                 var score = 0
                 rows.sortedWith(compareBy<RankingAnswer> { it.day }.thenBy { it.bonus }).forEach { answer ->
                     streak = if (answer.correct) streak + 1 else 0
                     longest = maxOf(longest, streak)
-                    score += 1 + (if (answer.correct) 10 else 0) + (if (streak > 0 && streak % 3 == 0) 2 else 0)
+                    score += adventParticipationPoints(answer.bonus, answer.day in dailyDays) + (if (answer.correct) 10 else 0) + (if (streak > 0 && streak % 3 == 0) 2 else 0)
                 }
                 // A simulated replay may insert earlier days later. The full final total
                 // cannot have been reached before the last contributing response.

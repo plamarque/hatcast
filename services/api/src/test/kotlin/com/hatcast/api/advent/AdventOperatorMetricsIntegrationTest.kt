@@ -38,7 +38,7 @@ class AdventOperatorMetricsIntegrationTest {
         `when`(realClock.instant()).thenReturn(Instant.parse("2026-12-03T12:00:00Z"))
         val result = metrics.snapshot(troupe, setOf(excludedA, excludedB))
         val actual = result.players.single()
-        assertEquals(22, actual.score)
+        assertEquals(27, actual.score)
         assertEquals(2, actual.daysAnswered)
         assertEquals(2, actual.longestDayStreak)
         assertEquals(1, result.activeMembers)

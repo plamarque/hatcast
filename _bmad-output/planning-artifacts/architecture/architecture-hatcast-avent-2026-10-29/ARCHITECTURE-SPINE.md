@@ -155,4 +155,4 @@ Patrice et Antoine, membres actifs avec adresse vérifiée, peuvent modifier les
 
 ### Quiz bonus Avent
 
-Les identités quotidiennes et bonus sont distinctes et sérialisées sous le verrou partagé ; une réponse quotidienne enregistrée est exigée avant le bonus. Les scores et révélations suivent l’ordre quotidien puis bonus, avec le même filtre de confidentialité et la même frontière de minuit. Les tables additives V87 conservent les données quotidiennes ; le retour arrière conserve les données bonus et exige une stratégie de lecture compatible.
+Les identités quotidiennes et bonus sont distinctes et sérialisées sous le verrou partagé ; une réponse quotidienne enregistrée est exigée avant le bonus. Les scores et révélations suivent l’ordre quotidien puis bonus, avec le même filtre de confidentialité et la même frontière de minuit. Deux réponses à temps pour la même date ajoutent cinq points de participation au résultat du bonus, pris en compte par le même calcul de classement. Les tables additives V87 conservent les données quotidiennes ; le retour arrière conserve les données bonus et exige une stratégie de lecture compatible.
