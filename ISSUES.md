@@ -22,6 +22,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Status:** Reproduced on the unchanged revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
 - **Observed behavior:** `AdventTestAnswersIntegrationTest` and `AdventResultIntegrationTest` fail with unexpected answer states and missing revealed results.
 - **Expected behavior:** The legacy simulated-calendar tests pass independently of the real date.
+- **Additional CI evidence:** Staging run 46974277665 also failed in `AdventResultPostgresTest.kt:145`, where the legacy simulated reveal returned no result after advancing the test clock. This is a required staging gate. The PostgreSQL test now fixes the processing clock to the same test instant as its request; the other legacy integration suites remain open.
 
 ### BUG-140 — Advent preview replay blocked by bonus answer
 
