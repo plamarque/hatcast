@@ -1,6 +1,7 @@
 package com.hatcast.api.advent
 
 import org.springframework.core.env.Environment
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
@@ -14,7 +15,7 @@ import java.util.UUID
 
 /** All member operations serialize on one row; the clock is sampled only after the lock. */
 @Service
-class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: AdventMemberClock, private val quizzes: AdventTestAnswers, private val environment: Environment, private val realClock: AdventRealClock = AdventRealClock()) {
+class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: AdventMemberClock, private val quizzes: AdventTestAnswers, private val environment: Environment, private val realClock: AdventRealClock = AdventRealClock(), private val analyticsEvents: ApplicationEventPublisher? = null) {
     private val paris = ZoneId.of("Europe/Paris")
 
     @Transactional
@@ -39,6 +40,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             ) != 1)) throw ResponseStatusException(HttpStatus.CONFLICT)
         if (jdbc.update("UPDATE advent_reminder_preferences SET enabled = ? WHERE user_id = ?", enabled, user) == 0)
             jdbc.update("INSERT INTO advent_reminder_preferences (user_id, enabled) VALUES (?, ?)", user, enabled)
+        analyticsEvents?.publishEvent(AdventMetricsChanged())
         return enabled
     }
 
@@ -249,6 +251,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         jdbc.update("INSERT INTO ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, seen_at, late) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             user, day, UUID.randomUUID(), choice, quiz.falseChoice, Timestamp.from(clock.instant()), Timestamp.from(reveal), if (late && !time.isBefore(reveal)) Timestamp.from(clock.instant()) else null, late)
         jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} WHERE user_id = ? AND quiz_day = ?", user, day)
+        if (!operator && simulated == null && !access) analyticsEvents?.publishEvent(AdventMetricsChanged())
         return stateFor(user, day, time, operator, access, bonus)
     }
 
@@ -288,16 +291,22 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         val row = rows.firstOrNull { it.day == day && it.bonus == bonus } ?: return null
         var streak = 0
         var streakBonus = 0
+        var participationPoints = 0
+        val dailyDays = rows.filter { !it.bonus && !it.late }.map { it.day }.toSet()
         var total = 0
         for (r in rows) {
             if (r.late) continue
             streak = if (r.choice == r.correctChoice) streak + 1 else 0
             val currentBonus = if (streak > 0 && streak % 3 == 0) 2 else 0
-            total += 1 + (if (r.choice == r.correctChoice) 10 else 0) + currentBonus
-            if (r.day == day && r.bonus == bonus) streakBonus = currentBonus
+            val participation = adventParticipationPoints(r.bonus, r.day in dailyDays)
+            total += participation + (if (r.choice == r.correctChoice) 10 else 0) + currentBonus
+            if (r.day == day && r.bonus == bonus) {
+                streakBonus = currentBonus
+                participationPoints = participation
+            }
         }
         return AdventResult(row.answerId, day, row.choice, row.correctChoice, row.choice == row.correctChoice,
-            if (!row.late && row.choice == row.correctChoice) 10 else 0, if (row.late) 0 else 1, if (row.late) 0 else streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen })
+            if (!row.late && row.choice == row.correctChoice) 10 else 0, participationPoints, streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen })
     }
 
     @Transactional
@@ -397,15 +406,14 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             if (unseen != null) return AnswerState("priority", priorityResult = unseen)
         }
         val current = stateFor(user, day, time, true, access, bonus)
-        if (!bonus && current.replayToken == token && jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0)
-            throw ResponseStatusException(HttpStatus.LOCKED, "Replay the bonus before the daily quiz")
         if (current.replayToken != token) return if (closeOnly) AnswerState("stale") else current
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_attempts" else "advent_member_attempts"} WHERE user_id = ? AND quiz_day = ?", user, day)
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_generations" else "advent_member_generations"} WHERE user_id = ? AND quiz_day = ?", user, day)
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} WHERE user_id = ? AND quiz_day = ? AND answer_id = ?", user, day, token)
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} WHERE user_id = ? AND quiz_day = ?", user, day)
+        val dailyLate = if (bonus) stateFor(user, day, time, true, access, false).late else current.late
+        listOf("advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers",
+            "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers").forEach {
+            jdbc.update("DELETE FROM $it WHERE user_id = ? AND quiz_day = ?", user, day)
+        }
         if (closeOnly) return AnswerState("cleared")
-        jdbc.update("INSERT INTO ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} (user_id, quiz_day, late) VALUES (?, ?, ?)", user, day, current.late)
+        jdbc.update("INSERT INTO advent_member_replays (user_id, quiz_day, late) VALUES (?, ?, ?)", user, day, dailyLate)
         return AnswerState("available")
     }
 

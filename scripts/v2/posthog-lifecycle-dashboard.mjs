@@ -73,7 +73,8 @@ export async function capturePromotion(payload, { request = fetch, report = () =
   if (status === 'unexpected') throw new Error(`PostHog promotion capture returned unexpected status (${diagnostic})`)
 }
 
-export async function provision({ projectId, key, request = fetch, validate = false, report = () => {} }) {
+export async function provision({ projectId, key, request = fetch, validate = false, report = () => {}, definition = { dashboardName, marker, insights }, targetDashboardId, preserveExisting = false }) {
+  const { dashboardName: managedName, marker: managedMarker, insights: managedInsights } = definition
   if (!/^\d+$/.test(projectId ?? '') || !key) throw new Error('Missing PostHog project ID or private API key')
   const root = `https://eu.posthog.com/api/projects/${projectId}/`
   async function api(path, method = 'GET', body) {
@@ -93,19 +94,46 @@ export async function provision({ projectId, key, request = fetch, validate = fa
     }
     return items
   }
-  const dashboards = (await list('dashboards/?limit=100')).filter(d => d.description === marker && !d.deleted)
-  if (dashboards.length > 1) throw new Error('Multiple CI-owned dashboards: reconcile before writing')
-  const dashboard = dashboards[0] ?? await api('dashboards/', 'POST', { name: dashboardName, description: marker, filters: { date_from: '-30d' } })
+  let dashboard
+  if (targetDashboardId !== undefined) {
+    if (!/^[1-9]\d*$/.test(String(targetDashboardId))) throw new Error('Invalid target dashboard ID')
+    dashboard = await api(`dashboards/${targetDashboardId}/`)
+    if (String(dashboard.id) !== String(targetDashboardId) || dashboard.deleted) throw new Error('Target dashboard not found')
+  } else {
+    const dashboards = (await list('dashboards/?limit=100')).filter(d => d.description === managedMarker && !d.deleted)
+    if (dashboards.length > 1) throw new Error('Multiple CI-owned dashboards: reconcile before writing')
+    if (!dashboards.length && validate) throw new Error('Managed dashboard does not exist; validation is read-only')
+    dashboard = dashboards[0] ?? await api('dashboards/', 'POST', { name: managedName, description: managedMarker, filters: { date_from: '-30d' } })
+  }
   const existing = await list(`insights/?dashboards=${encodeURIComponent(JSON.stringify([dashboard.id]))}&limit=100`)
-  for (const insight of insights) {
-    const description = `${marker}:${insight.key}`
+  // In preservation mode, resolve every key before writing anything. A name match
+  // or query match also protects manually-created charts without our marker.
+  const preserved = new Set()
+  if (preserveExisting) {
+    for (const insight of managedInsights) {
+      const description = `${managedMarker}:${insight.key}`
+      const matches = existing.filter(i => !i.deleted && (i.description === description || i.name === insight.name || JSON.stringify(i.query) === JSON.stringify(insight.query)))
+      if (matches.length > 1) throw new Error(`Ambiguous existing insight ${insight.key}`)
+      if (matches.length === 1) preserved.add(insight.key)
+      else if (validate) throw new Error(`Managed insight ${insight.key} is missing; validation is read-only`)
+    }
+  }
+  for (const insight of managedInsights) {
+    if (preserved.has(insight.key)) {
+      report(`Preserved existing insight: ${insight.key}`)
+      continue
+    }
+    const description = `${managedMarker}:${insight.key}`
     const matches = existing.filter(i => i.description === description && !i.deleted)
     if (matches.length > 1) throw new Error(`Duplicate CI-owned insight ${insight.key}`)
-    const body = { name: insight.name, description, query: insight.query, dashboards: [dashboard.id] }
-    const saved = matches[0]
+    const existingDashboards = Array.isArray(matches[0]?.dashboards) ? matches[0].dashboards.map(item => typeof item === 'object' ? item.id : item) : []
+    const body = { name: insight.name, description, query: insight.query, dashboards: [...new Set([...existingDashboards, dashboard.id])] }
+    if (validate && !matches[0]) throw new Error(`Managed insight ${insight.key} is missing; validation is read-only`)
+    const saved = validate ? matches[0] : matches[0]
       ? await api(`insights/${matches[0].id}/`, 'PATCH', body)
       : await api('insights/', 'POST', body)
     if (validate) {
+      if (JSON.stringify(saved.query) !== JSON.stringify(insight.query)) throw new Error(`Managed insight ${insight.key} differs from desired query`)
       const computed = await api(`insights/${saved.id}/?refresh=force_blocking&from_dashboard=${dashboard.id}`)
       if (computed.result === null || computed.result === undefined || computed.error) {
         throw new Error(`PostHog insight ${insight.key} did not return a computed result`)

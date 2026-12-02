@@ -155,46 +155,31 @@ test('duplicate ownership and cross-origin pagination stop before writes', async
   }
 })
 
-test('validation computes every saved insight without an ingestion request or logged rows', async () => {
-  const previous = { fetch: globalThis.fetch, log: console.log, project: process.env.HATCAST_POSTHOG_PROJECT_ID, key: process.env.HATCAST_POSTHOG_PERSONAL_API_KEY }
+test('validation performs only reads and computes existing matching insights', async () => {
+  const saved = insights.map((insight, i) => ({ id: i + 1, description: `${marker}:${insight.key}`, query: insight.query }))
   const computed = [], logs = []
-  let id = 0
-  globalThis.fetch = async (url, options) => {
-    assert.equal(url.origin, 'https://eu.posthog.com')
-    assert.ok(url.pathname.startsWith('/api/projects/123/'))
-    assert.ok(!url.pathname.includes('/i/v0/e'))
-    if (url.searchParams.get('refresh')) {
-      assert.equal(url.searchParams.get('refresh'), 'force_blocking')
-      computed.push(url.pathname)
-      return { ok: true, json: async () => ({ result: [] }) }
-    }
-    if (options.method === 'GET') return { ok: true, json: async () => ({ results: [], next: null }) }
-    return { ok: true, json: async () => ({ id: ++id, ...JSON.parse(options.body) }) }
-  }
-  console.log = (value) => logs.push(value)
-  process.env.HATCAST_POSTHOG_PROJECT_ID = '123'
-  process.env.HATCAST_POSTHOG_PERSONAL_API_KEY = 'fake'
-  try {
-    await main(['--validate'])
-    assert.equal(computed.length, insights.length)
-    assert.equal(logs.length, insights.length + 1)
-    assert.ok(logs.at(-1).includes('no promotion event sent'))
-    await assert.rejects(main(['--validate', '--apply']))
-  } finally {
-    globalThis.fetch = previous.fetch
-    console.log = previous.log
-    if (previous.project === undefined) delete process.env.HATCAST_POSTHOG_PROJECT_ID
-    else process.env.HATCAST_POSTHOG_PROJECT_ID = previous.project
-    if (previous.key === undefined) delete process.env.HATCAST_POSTHOG_PERSONAL_API_KEY
-    else process.env.HATCAST_POSTHOG_PERSONAL_API_KEY = previous.key
+  const id = await provision({ projectId: '123', key: 'fake', validate: true, report: value => logs.push(value), request: async (url, options) => {
+    assert.equal(options.method, 'GET')
+    if (url.searchParams.get('refresh')) { computed.push(url.pathname); return { ok: true, json: async () => ({ result: [] }) } }
+    return { ok: true, json: async () => ({ results: url.pathname.endsWith('dashboards/') ? [{ id: 42, description: marker }] : saved, next: null }) }
+  } })
+  assert.equal(id, 42)
+  assert.equal(computed.length, insights.length)
+  assert.equal(logs.length, insights.length)
+})
+
+test('validation refuses a missing or changed insight without writes', async () => {
+  for (const saved of [[], insights.map((item, i) => ({ id: i + 1, description: `${marker}:${item.key}`, query: {} }))]) {
+    await assert.rejects(provision({ projectId: '123', key: 'fake', validate: true, request: async (url, options) => {
+      assert.equal(options.method, 'GET')
+      return { ok: true, json: async () => ({ results: url.pathname.endsWith('dashboards/') ? [{ id: 42, description: marker }] : saved, next: null }) }
+    } }), /missing|differs/)
   }
 })
 
-test('validation rejects a saved insight that has no computed result', async () => {
-  await assert.rejects(provision({ projectId: '123', key: 'fake', validate: true,
-    request: async (url, options) => {
-      if (url.searchParams.get('refresh')) return { ok: true, json: async () => ({ result: null }) }
-      return { ok: true, json: async () => options.method === 'GET' ? { results: [], next: null } : { id: 1 } }
-    },
-  }), /did not return a computed result/)
+test('validation refuses to create a missing dashboard', async () => {
+  await assert.rejects(provision({ projectId: '123', key: 'fake', validate: true, request: async (_, options) => {
+    assert.equal(options.method, 'GET')
+    return { ok: true, json: async () => ({ results: [], next: null }) }
+  } }), /validation is read-only/)
 })

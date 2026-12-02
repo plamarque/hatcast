@@ -205,6 +205,19 @@ export class ProductAnalyticsService {
     this.facade()?.reset()
   }
 
+  /** Advent dimensions are reconstructed from a strict allowlist. */
+  captureAdventScreen(screen: 'ranking' | 'gifts' | 'quiz' | 'result', day?: number): void {
+    if (!['ranking', 'gifts', 'quiz', 'result'].includes(screen)) return
+    if (day !== undefined && (!Number.isInteger(day) || day < 1 || day > 24)) return
+    if ((screen === 'quiz' || screen === 'result') && day === undefined) return
+    this.capture('advent_screen_viewed', { screen, ...(day === undefined ? {} : { day }) })
+  }
+
+  captureAdventReminderArrival(day: number): void {
+    if (!Number.isInteger(day) || day < 1 || day > 24) return
+    this.capture('advent_reminder_arrived', { day })
+  }
+
   captureAvailabilityFirstSubmission(
     ctx: Fr47EventContext,
     props: {

@@ -10,6 +10,41 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-142 — Advent replay smoke expects outdated confirmation text
+
+- **Status:** Test assertion updated. **Severity:** Low. **Affected area:** Local and CI Advent E2E smoke.
+- **Observed behavior:** The staging promotion smoke fails while waiting for the old confirmation text.
+- **Expected behavior:** The smoke verifies the confirmation text that explains the daily and bonus answers are cleared together.
+- **Cause:** Commit `bae5575d` updated the dialog but left the E2E assertion on the previous text.
+
+### BUG-141 — Legacy Advent answer integration tests fail after the calendar starts
+
+- **Status:** Reproduced on the unchanged revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
+- **Observed behavior:** `AdventTestAnswersIntegrationTest` and `AdventResultIntegrationTest` fail with unexpected answer states and missing revealed results.
+- **Expected behavior:** The legacy simulated-calendar tests pass independently of the real date.
+
+### BUG-140 — Advent preview replay blocked by bonus answer
+
+- **Status:** Fixed locally; deployment and user verification pending. **Severity:** Medium. **Affected area:** Advent preview personal replay.
+- **Observed behavior:** Replaying a daily quiz returns an error when the same member has answered its bonus quiz.
+- **Expected behavior:** Reset the member's daily and bonus answers for that day together, so both can be replayed.
+- **Cause:** The replay endpoint explicitly rejected the daily reset when a bonus answer existed.
+
+### BUG-139 — Advent preview returns 403 in staging
+
+- **Status:** Staging configuration corrected on 23 November 2026; signed-in retest pending. **Affected area:** Advent access and direct day links.
+- **Observed behavior:** Opening the 7 December preview displays « Le lutin est indisponible. Réessaie. » Cloud Run records HTTP 403 for Advent session and preview-capability requests before quiz loading.
+- **Cause:** Staging revision `hatcast-v2-staging-00155-v9z` pointed `HATCAST_ADVENT_TROUPE_ID` to a troupe UUID absent from the staging database. The affected preview account has an active administrator membership in the staging La Malice troupe. The day 7 bonus was already synchronized and verified in staging.
+- **Correction:** The same troupe setting worked on 8 November. After staging data was synchronized from production, the two databases had the same La Malice UUID. Updated the GitHub staging variable and Cloud Run revision `hatcast-v2-staging-00156-v4l` to the current staging UUID. The day 7 bonus is present.
+
+### BUG-138 — Google profile photos missing in V2
+
+- **Status:** Missing avatars confirmed in production; individual import history unverified. **Severity:** Low. **Affected area:** Google sign-in and member avatars.
+- **Observed behavior:** On 23 November 2026, Patrice reported that Google profile photos were missing in V2 and recalled that V1 picked them up automatically.
+- **Expected behavior under the current V2 contract:** When Google supplies a photo and the member has no avatar, offer to import it at the first Google sign-in. Account settings also offer an import action when the Google photo is available. Display the avatar after a successful import.
+- **Production check (23 November 2026):** 17 of 32 non-deleted Google-linked accounts have no stored avatar, including 6 of 19 active members of La Malice. Patrice's La Malice account has a stored avatar. The query did not verify each member's Google photo, import history or image rendering.
+- **Context:** [V1 auth](legacy/src/services/authState.js#L83) automatically synchronized the Firebase profile photo to associated player records. The [Firebase account SQL generator](scripts/v1/generate-users-sql-from-firebase-export.js#L71) copies the Google account link without the photo. [V2 story 2.6](_bmad-output/implementation-artifacts/2-6-avatar-et-option-image-de-profil-google.md) requires consent for import. In the current code, « Utiliser ma photo Google » is available to linked accounts, but the action from account settings [requires the photo URL in the active session](services/api/src/main/kotlin/com/hatcast/api/avatar/ProfileAvatarController.kt#L53), where it is [set on Google sign-in if the token supplies it](services/api/src/main/kotlin/com/hatcast/api/auth/AuthController.kt#L81). Without it, the import returns HTTP 400.
+
 ### BUG-137 — Availability remains open when a spectacle has no required roles
 
 - **Status:** Fixed locally; development verification pending. **Severity:** Medium. **Affected area:** Availability collection for spectacles without required slots.

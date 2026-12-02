@@ -285,7 +285,7 @@ test('verified operator controls use the same Advent URL and member API', async 
   expect(closeBox!.x + closeBox!.width).toBeLessThanOrEqual(320)
   await page.screenshot({ path: testInfo.outputPath('calendar-operator-focus-320.png') })
   await close.click()
-  await expect(page.getByText('Ta réponse à ce cadeau sera effacée. Tu pourras rejouer.')).toBeVisible()
+  await expect(page.getByText('Ta réponse au quiz du jour et, si elle existe, ta réponse au quiz bonus seront effacées. Tu pourras rejouer.')).toBeVisible()
   await page.getByRole('button', { name: 'Effacer ma réponse', exact: true }).click()
   await expect.poll(() => replays).toEqual([{ date: '2026-12-01', body: { replayToken: 'own-token', close: true } }])
   await page.getByRole('button', { name: 'Actions du mode test' }).click()

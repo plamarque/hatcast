@@ -41,6 +41,42 @@ class AdventMemberSecurityTest {
     @Autowired lateinit var jdbc: JdbcTemplate
     @Autowired lateinit var json: ObjectMapper
     @Autowired lateinit var environment: ConfigurableEnvironment
+    @Test fun `private operator snapshot requires configured verified active member and never caches`() {
+        val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
+        jdbc.update("INSERT INTO troupes (id, name, slug, created_at) SELECT ?, 'Fictif', 'operator-snapshot-http', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)", troupe, troupe)
+        val operator = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "operator-snapshot-http", "operator@example.test", emailVerified = true)
+        val other = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "operator-snapshot-other", "other@example.test", emailVerified = true)
+        val id = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = ?", UUID::class.java, "operator-snapshot-http")!!
+        val otherId = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = ?", UUID::class.java, "operator-snapshot-other")!!
+        jdbc.update("INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at) VALUES (?, ?, ?, 'ACTIVE', 'MEMBER', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", UUID.randomUUID(), troupe, id)
+        `when`(realClock.instant()).thenReturn(Instant.parse("2026-12-01T12:00:00Z"))
+        mvc.perform(get("/v1/advent/operator-metrics")).andExpect(status().isUnauthorized).andExpect(header().string("Cache-Control", "private, no-store"))
+        mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(status().isNotFound)
+        environment.propertySources.addFirst(MapPropertySource("operator-snapshot-http", mapOf("hatcast.advent.analytics-operator-id" to id.toString(), "hatcast.advent.analytics-source-token" to "a".repeat(64), "hatcast.advent.excluded-user-ids" to "$id,$otherId")))
+        try {
+            // The former warehouse machine route is retired, even with its former secret.
+            mvc.perform(get("/v1/advent/operator-warehouse")).andExpect(status().isUnauthorized).andExpect(header().string("Cache-Control", "private, no-store"))
+            mvc.perform(get("/v1/advent/operator-warehouse").header("Authorization", "Bearer ${"a".repeat(64)}")).andExpect(status().isUnauthorized)
+            mvc.perform(get("/v1/advent/operator-warehouse").cookie(operator).header("Authorization", "Bearer ${"a".repeat(64)}")).andExpect(status().isForbidden)
+            val before = json.readTree(mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(status().isOk).andReturn().response.contentAsString)["reminderSubscribers"].asInt()
+            jdbc.update("INSERT INTO advent_reminder_preferences (user_id, enabled) VALUES (?, TRUE)", id)
+            mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(jsonPath("$.reminderSubscribers").value(before))
+            repeat(2) { index -> jdbc.update("INSERT INTO advent_reminder_devices (id, user_id, endpoint, p256dh_key, auth_key, created_at) VALUES (?, ?, ?, 'key', 'auth', CURRENT_TIMESTAMP)", UUID.randomUUID(), id, "https://fixture.invalid/$index-${UUID.randomUUID()}") }
+            mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(jsonPath("$.reminderSubscribers").value(before + 1))
+            jdbc.update("UPDATE advent_reminder_preferences SET enabled = FALSE WHERE user_id = ?", id)
+            mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(jsonPath("$.reminderSubscribers").value(before))
+            mvc.perform(get("/v1/advent/operator-metrics").cookie(other)).andExpect(status().isNotFound)
+            mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(status().isOk)
+                .andExpect(header().string("Cache-Control", "private, no-store"))
+                .andExpect(jsonPath("$.generatedAt").value("2026-12-01T12:00:00Z"))
+                .andExpect(jsonPath("$.days.length()").value(24))
+                .andExpect(content().string(not(containsString("correctChoice"))))
+            jdbc.update("UPDATE troupe_memberships SET status = 'INACTIVE' WHERE user_id = ? AND troupe_id = ?", id, troupe)
+            mvc.perform(get("/v1/advent/operator-metrics").cookie(operator)).andExpect(status().isForbidden)
+            mvc.perform(get("/v1/advent/operator-warehouse").cookie(operator).header("Authorization", "Bearer ${"a".repeat(64)}")).andExpect(status().isForbidden)
+        } finally { environment.propertySources.remove("operator-snapshot-http") }
+    }
+
     @Test fun `preview capability requires both verified identity and active membership`() {
         val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
         jdbc.update("INSERT INTO troupes (id, name, slug, created_at) SELECT ?, 'Fictif', 'advent-security', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)", troupe, troupe)
@@ -364,7 +400,7 @@ class AdventMemberSecurityTest {
             val memberJson = json.readTree(memberBoard.response.contentAsString)
             val operatorJson = json.readTree(operatorBoard.response.contentAsString)
             assert(memberJson["ranking"]["entries"].first { it["mine"].asBoolean() }["score"].asInt() == 0)
-            assert(operatorJson["ranking"]["entries"].first { it["name"].asText() == "Fictif shared-member" }["score"].asInt() == 22)
+            assert(operatorJson["ranking"]["entries"].first { it["name"].asText() == "Fictif shared-member" }["score"].asInt() == 27)
             assert(!memberBoard.response.contentAsString.contains("correct"))
             jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) SELECT 2, 'Fictif', 'A', 'B', 'C', 0 WHERE NOT EXISTS (SELECT 1 FROM advent_quizzes WHERE quiz_day = 2)")
             jdbc.update("UPDATE advent_quizzes SET story_0 = ?, story_1 = NULL, story_2 = ? WHERE quiz_day = 2", "Récit futur\n\nété", "Fin fictive")

@@ -102,6 +102,29 @@ describe('ProductAnalyticsService', () => {
     await service().bootstrap()
   }
 
+  it('captures only bounded Advent dimensions and rejects invalid values', async () => {
+    await enableReleaseAnalytics()
+    capture.mockClear()
+    service().captureAdventScreen('quiz', 3)
+    service().captureAdventScreen('ranking')
+    service().captureAdventReminderArrival(3)
+    service().captureAdventScreen('result', 25)
+    service().captureAdventScreen('quiz')
+    service().captureAdventReminderArrival(0)
+    expect(capture.mock.calls).toEqual([
+      ['advent_screen_viewed', { screen: 'quiz', day: 3 }],
+      ['advent_screen_viewed', { screen: 'ranking' }],
+      ['advent_reminder_arrived', { day: 3 }],
+    ])
+  })
+
+  it('does not capture Advent events without analytics configuration', async () => {
+    await service().bootstrap()
+    service().captureAdventScreen('quiz', 1)
+    service().captureAdventReminderArrival(1)
+    expect(capture).not.toHaveBeenCalled()
+  })
+
   it('confirms a changed bundled release only for the requesting identified user', async () => {
     const id = '00000000-0000-4000-8000-000000000001'
     await enableReleaseAnalytics()

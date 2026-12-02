@@ -69,7 +69,7 @@
     @if (personalResetConfirm() && (!memberMode || productionPreview() || selectedFutureTestDay())) {
       <section aria-labelledby="advent-personal-reset-title">
         <h2 #personalResetHeading id="advent-personal-reset-title" tabindex="-1">Effacer ta réponse du {{ personalResetConfirm() === 'calendar' ? currentPlayedDay()?.day : selectedDay() }} décembre ?</h2>
-        <p>Ta réponse à ce cadeau sera effacée. Tu pourras rejouer.</p>
+        <p>Ta réponse au quiz du jour et, si elle existe, ta réponse au quiz bonus seront effacées. Tu pourras rejouer.</p>
         <button mat-stroked-button type="button" (click)="cancelPersonalReset()">Annuler</button>
         <button mat-flat-button type="button" (click)="confirmPersonalReset()">Effacer ma réponse</button>
       </section>
@@ -162,7 +162,7 @@
             }
           </ol>
           <div class="advent__ranking-legend"><h2>Comment gagner des points ?</h2>
-          <ul><li>Pour chaque quiz auquel tu réponds, tu gagnes 1 point de participation, même si ta réponse est fausse.</li><li>Une bonne réponse rapporte 10 points supplémentaires.</li><li>Chaque série de trois bonnes réponses consécutives rapporte 2 points. Une mauvaise réponse interrompt la série ; un jour sans réponse ne l’interrompt pas.</li><li>En cas d’égalité, tout le monde partage le dernier rang du groupe : par exemple, deux personnes à égalité aux places 2 et 3 sont toutes les deux au rang 3.</li></ul></div>
+          <ul><li>Pour chaque quiz auquel tu réponds à temps, tu gagnes 1 point de participation, même si ta réponse est fausse.</li><li>Les jours de surprise, réponds aux deux quiz avant minuit pour gagner 5 points supplémentaires, même si tes réponses sont fausses.</li><li>Une bonne réponse rapporte 10 points supplémentaires.</li><li>Chaque série de trois bonnes réponses consécutives rapporte 2 points. Une mauvaise réponse interrompt la série ; un jour sans réponse ne l’interrompt pas.</li><li>En cas d’égalité, tout le monde partage le dernier rang du groupe : par exemple, deux personnes à égalité aux places 2 et 3 sont toutes les deux au rang 3.</li></ul></div>
           <div class="advent__ranking-action"><button mat-flat-button type="button" (click)="openCalendar()" [disabled]="loading()">Voir le calendrier <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button></div>
         </section>
       }

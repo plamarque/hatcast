@@ -65,3 +65,7 @@ status: open
 - source_spec: `spec-repair-staging-e1-release-gate.md`
   summary: Verify concurrent membership synchronization during first-time reminder fixture setup.
   evidence: Unverified medium risk: the fixture locks the season and enforces a unique participant membership; a coordinated PostgreSQL test is needed to determine whether a concurrent sync fails safely or needs retry.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-avent-preview-bonus-reset.md`
+  summary: Exercise delayed bonus confirmation and another-day isolation after daily replay in an end-to-end test.
+  evidence: The targeted test verifies bonus state deletion and another member's answer, but does not execute a delayed confirmation or another-day fixture.

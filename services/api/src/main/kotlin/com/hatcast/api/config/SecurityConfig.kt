@@ -67,6 +67,7 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/v1/auth/google").permitAll()
                     .requestMatchers(HttpMethod.POST, "/v1/auth/idp").permitAll()
                     .requestMatchers(HttpMethod.GET, "/v1/auth/me").authenticated()
+                    .requestMatchers("/v1/advent/operator-warehouse").denyAll()
                     .requestMatchers("/v1/advent/**").authenticated()
                     .requestMatchers("/v1/advent-test/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/v1/me/agenda").authenticated()
