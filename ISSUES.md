@@ -15,7 +15,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Status:** E1 isolation implemented locally. **Severity:** High for release verification. **Affected area:** Staging E1 smoke during Advent.
 - **Observed behavior:** Run 46980866292 failed 22 tests. All 32 failure snapshots showed the Advent screen instead of the member or organizer route under test.
 - **Expected behavior:** E1 reaches the requested business routes while dedicated Advent tests exercise the real automatic opening.
-- **Correction:** E1 browser fixtures provide an inactive auto-open response only for the Advent entry request.
+- **Correction:** E1 browser fixtures use the existing unavailable response (HTTP 404) for the Advent entry request, independently of the real calendar date.
 
 ### BUG-143 — Home availability smoke releases the event fixture before navigation
 

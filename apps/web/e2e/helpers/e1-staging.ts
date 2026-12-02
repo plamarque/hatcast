@@ -54,7 +54,7 @@ export async function prepareE1Run(page: Page, request: APIRequestContext): Prom
   await prepareE2ePage(page)
   // The Advent welcome has separate coverage. Keep E1 on the route it exercises.
   await page.route('**/v1/advent/entry', (route) =>
-    route.fulfill({ json: { autoOpen: false } }),
+    route.fulfill({ status: 404 }),
   )
   if (!isStagingE2e()) {
     await resetE1CutoverFixture(request)
