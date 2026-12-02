@@ -3786,17 +3786,17 @@ As a member, I want the Advent experience to reflect its approved illustrated Ch
 
 ### Story 25.9: Measure actual participation
 
-Count the two excluded accounts’ production answers; exclude isolated development tests.
-
-As an organizer, I want to know how many people played and how many answers were recorded without exposing quiz contents.
+As the organizer, I want a private dashboard of real Advent participation, scores and observed journeys, without exposing quiz content or pending results to members.
 
 **Acceptance Criteria:**
 
-1. Measure two global totals: distinct real players with at least one saved answer and the number of real saved answers. No daily breakdown or participation target is required.
-2. Exclude development tests and never transmit anecdotes, statements, choices, pending correctness or points. Repeated submissions must not inflate counts.
-3. Recorded database answers are authoritative for both totals if telemetry is missing or duplicated. This story does not authorize an analysis of existing PostHog data.
+1. Show daily distinct respondents against the active La Malice membership in the latest received snapshot, and identify the denominator and freshness. Membership changes can alter historical percentages; missed publications leave stale data.
+2. Show current scores, least-solved revealed quizzes and assiduity by distinct days and longest consecutive-day streak. Preserve scoring, exclusions, bonus ordering, late-play rules and Paris dates. Production answers are authoritative.
+3. Restrict pending-score visibility to the sole authorized analytics operator under AD-1; no member-facing reveal changes. Exclude isolated tests and never transmit quiz content, choices or pending correctness in client events.
+4. Capture bounded screen transitions and explicitly marked reminder arrivals; show subscribers and distinguish observed arrivals from delivery. Do not invent missing historical telemetry or attribution.
+5. Identify missing or stale data; verify the direct publication, permissions and queries on the actual target only after production authorization, before relying on the results; no retry or delivery guarantee is provided.
 
-**References:** AD-2, AD-6; PRD success signal.
+**References:** AD-1, AD-2, AD-6; PRD success signal.
 
 ### Story 25.10 : Découvrir le calendrier de l’Avent
 

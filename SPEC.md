@@ -533,6 +533,14 @@ Sur l’attente après réponse et les résultats, chaque membre peut choisir un
 
 Dans le mode test Avent autorisé, la case de rappel peut être manipulée en simulation sans activer un rappel réel ni modifier les abonnements. Un geste distinct permet à l’opérateur de demander immédiatement un rappel sur son appareil courant, après autorisation et enregistrement de cet appareil. Le jour simulé détermine la destination ; la tentative ne change ni les préférences, ni les réponses, ni la réservation quotidienne. Son ouverture respecte la découverte et les révélations prioritaires ; si la case est inaccessible, le calendrier en explique la raison.
 
+### Suivi privé de l’Avent
+
+L’opérateur autorisé dispose d’un tableau de bord PostHog privé pour consulter la participation quotidienne, les scores courants, les quiz révélés les moins trouvés, l’assiduité et les parcours observés. Les scores courants peuvent inclure des points en attente : ils ne sont transmis qu’au projet PostHog à accès restreint à cet opérateur. L’accès opérateur à une projection privée ne change pas la révélation : les interfaces et API membres ordinaires ne dévoilent ni justesse ni points en attente.
+
+La participation compare les répondants au nombre de membres actifs dans le dernier instantané reçu ; les pourcentages historiques peuvent changer avec les adhésions. L’assiduité distingue jours répondus et plus longue suite de jours consécutifs, un jour comptant une seule fois même avec un bonus. Le tableau indique l’âge des données et les limites de l’historique ; une arrivée attribuée à un rappel ne prouve pas sa livraison. La base de production fait autorité pour les réponses et scores. Les envois du serveur vers PostHog sont effectués au mieux, sans nouvelle tentative ni garantie : une donnée absente, incomplète ou périmée ne doit pas être présentée comme actuelle.
+
+La mesure des parcours se limite à des écrans et jours bornés ainsi qu’aux arrivées de rappels explicitement marquées. Aucun texte de quiz, choix, URL de portrait ni justesse en attente ne doit être transmis par ces événements ; les essais isolés et aperçus sont exclus. Les anciens parcours et attributions non enregistrés ne sont pas inventés. Le détail opérationnel est décrit dans [AVENT_PRIVATE_ANALYTICS.md](docs/v2/technical/AVENT_PRIVATE_ANALYTICS.md).
+
 ### Retour sur une réponse Avent en attente
 
 Le membre qui rouvre une réponse normale du jour encore en attente depuis le cadeau ou le calendrier retrouve une scène d’attente et le temps restant jusqu’à la disponibilité de son résultat à minuit, heure de Paris. La confirmation immédiatement après la réponse reste distincte. La révélation dépend de l’état autorisé par le serveur ; en cas d’erreur, le membre peut réessayer. Le 25 décembre ne comporte pas de quiz.

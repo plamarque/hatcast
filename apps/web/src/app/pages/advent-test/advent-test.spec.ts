@@ -6,6 +6,7 @@ import { AdventTest } from './advent-test'
 import { AuthApiService, UserSummary } from '../../core/auth/auth-api.service'
 import { WritableSignal } from '@angular/core'
 import { PushNotificationsService } from '../../core/push/push-notifications.service'
+import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
 
 describe('AdventTest', () => {
   let fixture: ComponentFixture<AdventTest>
@@ -37,6 +38,66 @@ describe('AdventTest', () => {
     await fixture.whenStable()
     fixture.detectChanges()
   }
+  it('consumes marked arrivals once per navigation, allowing a later new arrival', async () => {
+    const c = fixture.componentInstance
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventReminderArrival')
+    const router = TestBed.inject(Router)
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/avent?jour=1&source=advent_reminder')
+    c.testMode.set(false)
+    window.history.replaceState({}, '', '/avent?jour=1&source=advent_reminder')
+    await c.start()
+    await c.start()
+    expect(capture).toHaveBeenCalledTimes(1)
+    expect(capture).toHaveBeenCalledWith(1)
+    window.history.replaceState({}, '', '/avent?jour=1&source=advent_reminder')
+    await c.start()
+    expect(capture).toHaveBeenCalledTimes(2)
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('does not count the recorded waiting scene as a quiz view', () => {
+    const c = fixture.componentInstance
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventScreen')
+    c.testMode.set(false); c.testControls.set(false); c.productionPreview.set(false); c.welcome.set(false)
+    c.calendarOpen.set(false); c.rankingOpen.set(false); c.history.set(null); c.result.set(null)
+    c.selectedDay.set(3); c.answerState.set('recorded')
+    c.quiz.set({ day: 3, name: 'Fictif', portrait: '/private', statements: ['secret'], genericElf: false })
+    fixture.detectChanges()
+    expect(capture).not.toHaveBeenCalledWith('quiz', 3)
+    c.answerState.set('available')
+    fixture.detectChanges()
+    expect(capture).toHaveBeenCalledTimes(1)
+    expect(capture).toHaveBeenCalledWith('quiz', 3)
+    c.answerState.set('recorded')
+    fixture.detectChanges()
+    expect(capture).toHaveBeenCalledTimes(1)
+  })
+
+  it('measures bounded screen transitions once and excludes test mode', () => {
+    const c = fixture.componentInstance
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventScreen')
+    c.testMode.set(false); c.testControls.set(false); c.productionPreview.set(false); c.welcome.set(false)
+    c.calendarOpen.set(true); c.rankingOpen.set(false); c.history.set(null)
+    fixture.detectChanges()
+    expect(capture).toHaveBeenLastCalledWith('gifts', undefined)
+    fixture.detectChanges()
+    expect(capture).toHaveBeenCalledTimes(1)
+    c.calendarOpen.set(false); c.rankingOpen.set(true)
+    fixture.detectChanges()
+    expect(capture).toHaveBeenLastCalledWith('ranking', undefined)
+    c.rankingOpen.set(false); c.selectedDay.set(3); c.answerState.set('available')
+    c.quiz.set({ day: 3, name: 'Fictif', portrait: '/private', statements: ['secret'], genericElf: false })
+    fixture.detectChanges()
+    expect(capture).toHaveBeenLastCalledWith('quiz', 3)
+    c.quiz.set(null)
+    c.result.set({ answerId: 'private', day: 3, selectedChoice: 0, falseChoice: 1, correct: false, responsePoints: 0, participationPoints: 1, bonusPoints: 0, totalPoints: 1, seen: true })
+    fixture.detectChanges()
+    expect(capture).toHaveBeenLastCalledWith('result', 3)
+    c.testMode.set(true); c.result.set(null); c.calendarOpen.set(true)
+    fixture.detectChanges()
+    expect(capture).toHaveBeenCalledTimes(4)
+  })
+
   it('offers the bonus after a recorded daily answer and loads its own quiz', async () => {
     const component = fixture.componentInstance
     component.welcome.set(false); component.calendarOpen.set(false); component.loading.set(false)
