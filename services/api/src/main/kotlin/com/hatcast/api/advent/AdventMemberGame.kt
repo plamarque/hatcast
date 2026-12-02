@@ -397,15 +397,14 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             if (unseen != null) return AnswerState("priority", priorityResult = unseen)
         }
         val current = stateFor(user, day, time, true, access, bonus)
-        if (!bonus && current.replayToken == token && jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0)
-            throw ResponseStatusException(HttpStatus.LOCKED, "Replay the bonus before the daily quiz")
         if (current.replayToken != token) return if (closeOnly) AnswerState("stale") else current
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_attempts" else "advent_member_attempts"} WHERE user_id = ? AND quiz_day = ?", user, day)
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_generations" else "advent_member_generations"} WHERE user_id = ? AND quiz_day = ?", user, day)
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} WHERE user_id = ? AND quiz_day = ? AND answer_id = ?", user, day, token)
-        jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} WHERE user_id = ? AND quiz_day = ?", user, day)
+        val dailyLate = if (bonus) stateFor(user, day, time, true, access, false).late else current.late
+        listOf("advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers",
+            "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers").forEach {
+            jdbc.update("DELETE FROM $it WHERE user_id = ? AND quiz_day = ?", user, day)
+        }
         if (closeOnly) return AnswerState("cleared")
-        jdbc.update("INSERT INTO ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} (user_id, quiz_day, late) VALUES (?, ?, ?)", user, day, current.late)
+        jdbc.update("INSERT INTO advent_member_replays (user_id, quiz_day, late) VALUES (?, ?, ?)", user, day, dailyLate)
         return AnswerState("available")
     }
 

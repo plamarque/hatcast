@@ -73,7 +73,7 @@ class AdventMemberGameTest {
         assertTrue(result.late);assertEquals(0, result.responsePoints + result.participationPoints + result.bonusPoints);assertEquals(11, result.totalPoints)
         assertEquals(11, game.ranking(member, troupe, excluded).ranking!!.score)
     }
-    @Test fun `replaying the daily answer preserves the independent bonus answer`() {
+    @Test fun `replaying the daily answer clears the bonus answer too`() {
         jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 5")
         jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (5, 'Daily', 'A', 'B', 'C', 0)")
         jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (5, 'bonus-replay', 'Bonus', 'A', 'B', 'C', 0)")
@@ -82,10 +82,28 @@ class AdventMemberGameTest {
         game.reserve(member,5,attempt,gen,operator=true);val daily=game.confirm(member,5,0,attempt,operator=true)
         val bonusGen=game.reconcile(member,5,operator=true,bonus=true).generation!!;val bonusAttempt=UUID.randomUUID()
         game.reserve(member,5,bonusAttempt,bonusGen,operator=true,bonus=true);val bonus=game.confirm(member,5,1,bonusAttempt,operator=true,bonus=true)
-        assertEquals(423,assertThrows(ResponseStatusException::class.java) { game.replay(member,5,daily.replayToken!!,game.session()) }.statusCode.value())
-        assertEquals(daily.replayToken,game.state(member,5,operator=true).replayToken)
+        jdbc.update("INSERT INTO advent_bonus_answers (user_id,quiz_day,answer_id,choice,correct_choice,answered_at,reveal_at) SELECT ?,quiz_day,?,choice,correct_choice,answered_at,reveal_at FROM advent_bonus_answers WHERE user_id=? AND quiz_day=5", other, UUID.randomUUID(), member)
+        game.replay(member,5,UUID.randomUUID(),game.session())
         assertEquals(bonus.replayToken,game.state(member,5,operator=true,bonus=true).replayToken)
-        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id=? AND quiz_day=5",Int::class.java,member))
+        assertEquals("available",game.replay(member,5,daily.replayToken!!,game.session()).status)
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id=? AND quiz_day=5",Int::class.java,member))
+        for (table in listOf("advent_bonus_answers", "advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays"))
+            assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM $table WHERE user_id=? AND quiz_day=5",Int::class.java,member))
+        assertEquals("available",game.state(member,5,operator=true).status)
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id=? AND quiz_day=5",Int::class.java,other))
+    }
+    @Test fun `replaying from the bonus resets both quizzes`() {
+        jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (7, 'Daily', 'A', 'B', 'C', 0)")
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (7, 'bonus-reset', 'Bonus', 'A', 'B', 'C', 0)")
+        at("2026-12-07T12:00:00Z")
+        val dailyGen = game.reconcile(member,7,operator=true).generation!!; val dailyAttempt=UUID.randomUUID()
+        game.reserve(member,7,dailyAttempt,dailyGen,operator=true); game.confirm(member,7,0,dailyAttempt,operator=true)
+        val bonusGen = game.reconcile(member,7,operator=true,bonus=true).generation!!; val bonusAttempt=UUID.randomUUID()
+        game.reserve(member,7,bonusAttempt,bonusGen,operator=true,bonus=true); val bonus=game.confirm(member,7,1,bonusAttempt,operator=true,bonus=true)
+        assertEquals("available",game.replay(member,7,bonus.replayToken!!,game.session(),bonus=true).status)
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id=? AND quiz_day=7",Int::class.java,member))
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id=? AND quiz_day=7",Int::class.java,member))
+        assertEquals("available",game.reconcile(member,7,operator=true).status)
     }
     @Test fun `Christmas reveals daily then bonus and final ranking includes both`() {
         jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day=24")

@@ -69,7 +69,7 @@
     @if (personalResetConfirm() && (!memberMode || productionPreview() || selectedFutureTestDay())) {
       <section aria-labelledby="advent-personal-reset-title">
         <h2 #personalResetHeading id="advent-personal-reset-title" tabindex="-1">Effacer ta réponse du {{ personalResetConfirm() === 'calendar' ? currentPlayedDay()?.day : selectedDay() }} décembre ?</h2>
-        <p>Ta réponse à ce cadeau sera effacée. Tu pourras rejouer.</p>
+        <p>Ta réponse au quiz du jour et, si elle existe, ta réponse au quiz bonus seront effacées. Tu pourras rejouer.</p>
         <button mat-stroked-button type="button" (click)="cancelPersonalReset()">Annuler</button>
         <button mat-flat-button type="button" (click)="confirmPersonalReset()">Effacer ma réponse</button>
       </section>

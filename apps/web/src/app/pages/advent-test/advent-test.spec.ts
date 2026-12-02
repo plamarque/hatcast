@@ -2734,7 +2734,7 @@ describe('AdventTest', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'available', generation: 'new' }), { status: 200 }))
     button.click()
     fixture.detectChanges()
-    expect(fixture.nativeElement.textContent).toContain('Ta réponse à ce cadeau sera effacée')
+    expect(fixture.nativeElement.textContent).toContain('ta réponse au quiz bonus seront effacées')
     expect(fixture.componentInstance.answerState()).toBe('recorded')
     await fixture.componentInstance.confirmPersonalReset()
     await fixture.whenStable()

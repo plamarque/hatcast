@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-140 — Advent preview replay blocked by bonus answer
+
+- **Status:** Fixed locally; deployment and user verification pending. **Severity:** Medium. **Affected area:** Advent preview personal replay.
+- **Observed behavior:** Replaying a daily quiz returns an error when the same member has answered its bonus quiz.
+- **Expected behavior:** Reset the member's daily and bonus answers for that day together, so both can be replayed.
+- **Cause:** The replay endpoint explicitly rejected the daily reset when a bonus answer existed.
+
 ### BUG-139 — Advent preview returns 403 in staging
 
 - **Status:** Staging configuration corrected on 23 November 2026; signed-in retest pending. **Affected area:** Advent access and direct day links.

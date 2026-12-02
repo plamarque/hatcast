@@ -1397,11 +1397,12 @@ export class AdventTest {
       if (result.status === 'unavailable') { this.showUnavailable(); return }
       if (result.status === 'recorded' && !result.replayToken) throw new Error('Invalid state')
       if (!['available', 'recorded', 'closed'].includes(result.status)) throw new Error('Invalid state')
-      if (reveal || historical) {
-        if (result.status !== 'available') throw new Error('Result changed')
+      if ((reveal || historical) && result.status !== 'available') throw new Error('Result changed')
+      if (result.status === 'available') {
+        this.selectedBonus.set(false); this.bonusOffer.set(false)
         this.clearVisibilityListener()
         this.lateDiscovery.set(reveal?.late === true)
-        const previousContent = historical?.quiz ?? this.resultContent()
+        const previousContent = historical?.quiz ?? this.resultContent() ?? this.quiz() ?? this.preview()
         this.history.set(null)
         this.result.set(null)
         this.resultContent.set(null)
