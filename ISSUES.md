@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-142 — Advent replay smoke expects outdated confirmation text
+
+- **Status:** Test assertion updated. **Severity:** Low. **Affected area:** Local and CI Advent E2E smoke.
+- **Observed behavior:** The staging promotion smoke fails while waiting for the old confirmation text.
+- **Expected behavior:** The smoke verifies the confirmation text that explains the daily and bonus answers are cleared together.
+- **Cause:** Commit `bae5575d` updated the dialog but left the E2E assertion on the previous text.
+
 ### BUG-141 — Legacy Advent answer integration tests fail after the calendar starts
 
 - **Status:** Reproduced on the unchanged revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
