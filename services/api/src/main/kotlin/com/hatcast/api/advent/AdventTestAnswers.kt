@@ -15,7 +15,10 @@ import java.util.UUID
 
 /** Serialized by the singleton clock row; answers and streak update in the same transaction. */
 @Service
-class AdventTestAnswers(private val jdbc: JdbcTemplate) {
+class AdventTestAnswers(
+    private val jdbc: JdbcTemplate,
+    private val realClock: AdventRealClock = AdventRealClock(),
+) {
     private val paris = ZoneId.of("Europe/Paris")
     fun transitionRequired(): Boolean = jdbc.queryForObject("SELECT reset_required FROM advent_content_transition WHERE id = 1", Boolean::class.java) == true
     fun requireContentReady() { if (transitionRequired()) throw ResponseStatusException(HttpStatus.LOCKED) }
@@ -136,7 +139,7 @@ class AdventTestAnswers(private val jdbc: JdbcTemplate) {
         val key = quiz(day)?.falseChoice ?: return AnswerState("unavailable")
         if (today.isBefore(date)) {
             val advanced = now.atZone(paris).withYear(2026).withMonth(12).withDayOfMonth(day).toInstant()
-            val offset = advanced.epochSecond - maxOf(receipt, Instant.now()).epochSecond
+            val offset = advanced.epochSecond - maxOf(receipt, realClock.instant()).epochSecond
             jdbc.update("UPDATE advent_test_clock SET offset_seconds = ?, observed_at = ? WHERE id = 1", offset, Timestamp.from(advanced))
             jdbc.update("INSERT INTO advent_test_clock_advances (received_at, offset_seconds) VALUES (?, ?)", Timestamp.from(receipt), offset)
             // A late lock acquisition must not move a later clock transition backwards.
@@ -194,7 +197,7 @@ class AdventTestAnswers(private val jdbc: JdbcTemplate) {
     fun advanceDay(receipt: Instant): LocalDate {
         val now = simulatedInstant(receipt)
         val next = now.atZone(paris).toLocalDate().plusDays(1).atStartOfDay(paris).toInstant()
-        val processing = maxOf(receipt, Instant.now())
+        val processing = maxOf(receipt, realClock.instant())
         val offset = next.epochSecond - processing.epochSecond
         jdbc.update("UPDATE advent_test_clock SET offset_seconds = ?, observed_at = ? WHERE id = 1", offset, Timestamp.from(next))
         jdbc.update("INSERT INTO advent_test_clock_advances (received_at, offset_seconds) VALUES (?, ?)", Timestamp.from(receipt), offset)
@@ -209,7 +212,7 @@ class AdventTestAnswers(private val jdbc: JdbcTemplate) {
         val first = LocalDate.of(2026, 12, 1)
         if (!current.isAfter(first)) return current
         val previous = current.minusDays(1).atStartOfDay(paris).toInstant()
-        val processing = maxOf(receipt, Instant.now())
+        val processing = maxOf(receipt, realClock.instant())
         val offset = previous.epochSecond - processing.epochSecond
         jdbc.update("UPDATE advent_test_clock SET offset_seconds = ?, observed_at = ? WHERE id = 1", offset, Timestamp.from(previous))
         jdbc.update("INSERT INTO advent_test_clock_advances (received_at, offset_seconds) VALUES (?, ?)", Timestamp.from(receipt), offset)
@@ -264,7 +267,7 @@ class AdventTestAnswers(private val jdbc: JdbcTemplate) {
         val row = jdbc.query("SELECT offset_seconds, observed_at FROM advent_test_clock WHERE id = 1 FOR UPDATE") { rs, _ ->
             Pair(rs.getObject(1)?.let { (it as Number).toLong() }, rs.getTimestamp(2)?.toInstant())
         }.single()
-        val processing = maxOf(receipt, Instant.now())
+        val processing = maxOf(receipt, realClock.instant())
         var offset = row.first
         if (offset == null) {
             val local = processing.atZone(paris)
