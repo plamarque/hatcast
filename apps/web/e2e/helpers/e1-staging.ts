@@ -52,6 +52,10 @@ export async function resolveReminderE1Context(
 /** beforeEach: dismiss PWA noise; reset local fixture only (staging uses real Malice data). */
 export async function prepareE1Run(page: Page, request: APIRequestContext): Promise<void> {
   await prepareE2ePage(page)
+  // The Advent welcome has separate coverage. Keep E1 on the route it exercises.
+  await page.route('**/v1/advent/entry', (route) =>
+    route.fulfill({ status: 404 }),
+  )
   if (!isStagingE2e()) {
     await resetE1CutoverFixture(request)
   }
