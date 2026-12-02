@@ -162,6 +162,23 @@ class AdventMemberGameTest {
         jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (1, 'Personnage fictif', 'A', 'B', 'C', 0)")
         at("2026-12-01T12:00:00Z")
     }
+    @Test fun `privileged capability publishes real answers but not future previews`() {
+        val analytics = org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher::class.java)
+        val publishingGame = AdventMemberGame(jdbc, clock, testGame, MockEnvironment(), AdventRealClock(), analytics)
+        val generation = publishingGame.reconcile(member, 1, testFuture = true).generation!!
+        val attempt = UUID.randomUUID()
+        publishingGame.reserve(member, 1, attempt, generation, testFuture = true)
+        publishingGame.confirm(member, 1, 0, attempt, testFuture = true)
+        publishingGame.confirm(member, 1, 0, attempt, testFuture = true)
+        org.mockito.Mockito.verify(analytics, org.mockito.Mockito.times(1)).publishEvent(org.mockito.ArgumentMatchers.any(AdventMetricsChanged::class.java))
+        jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 2")
+        jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (2, 'Fictif', 'A', 'B', 'C', 0)")
+        val futureGeneration = publishingGame.reconcile(other, 2, testFuture = true).generation!!
+        val futureAttempt = UUID.randomUUID()
+        publishingGame.reserve(other, 2, futureAttempt, futureGeneration, testFuture = true)
+        publishingGame.confirm(other, 2, 0, futureAttempt, testFuture = true)
+        org.mockito.Mockito.verify(analytics, org.mockito.Mockito.times(1)).publishEvent(org.mockito.ArgumentMatchers.any(AdventMetricsChanged::class.java))
+    }
     @Test fun `isolated future gift waits for its reveal without changing the clock`() {
         jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 2")
         jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (2, 'Fictif', 'A', 'B', 'C', 0)")

@@ -132,7 +132,7 @@ class WebPushNotificationSenderTest {
         assertEquals(normal.title, test.title)
         assertEquals(normal.body, test.body)
         assertEquals(normal.kind, test.kind)
-        assertEquals("/avent?jour=7", normal.url)
+        assertEquals("/avent?jour=7&source=advent_reminder", normal.url)
         assertEquals("/avent?jour=5&test=1", test.url)
     }
 

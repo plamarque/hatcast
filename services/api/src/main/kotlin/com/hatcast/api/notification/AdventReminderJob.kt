@@ -69,4 +69,4 @@ internal fun adventReminderDay(now: Instant): Int? {
 }
 
 internal fun adventReminderPayload(day: Int, test: Boolean = false): NotificationPayload =
-    NotificationPayload("Quiz de l’Avent", "Le quiz du jour t’attend !", "/avent?jour=$day" + if (test) "&test=1" else "", kind = "advent")
+    NotificationPayload("Quiz de l’Avent", "Le quiz du jour t’attend !", "/avent?jour=$day" + if (test) "&test=1" else "&source=advent_reminder", kind = "advent")

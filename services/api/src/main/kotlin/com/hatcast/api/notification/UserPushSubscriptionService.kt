@@ -1,5 +1,7 @@
 package com.hatcast.api.notification
 
+import com.hatcast.api.advent.AdventMetricsChanged
+import org.springframework.context.ApplicationEventPublisher
 import com.hatcast.api.notification.dto.MePushStatusResponseDto
 import com.hatcast.api.notification.dto.PushSubscriptionSummaryDto
 import com.hatcast.api.notification.dto.RegisterPushSubscriptionRequest
@@ -22,6 +24,7 @@ class UserPushSubscriptionService(
     private val subscriptionRepository: UserPushSubscriptionRepository,
     private val adventDevices: AdventReminderDeviceRepository,
     private val jdbc: JdbcTemplate,
+    private val analyticsEvents: ApplicationEventPublisher? = null,
 ) {
     /** Serialize ownership changes across both tables for the same browser endpoint. */
     internal fun lockEndpoint(endpoint: String) {
@@ -75,6 +78,7 @@ class UserPushSubscriptionService(
             existing.lastUsedAt = now
             adventDevices.saveAndFlush(existing)
         }
+        if (!test) analyticsEvents?.publishEvent(AdventMetricsChanged())
     }
 
     @Transactional(readOnly = true)
@@ -120,7 +124,7 @@ class UserPushSubscriptionService(
         // The normal HatCast account-switch path transfers a browser endpoint.
         // Its old Advent registration must not continue targeting the new account's device.
         adventDevices.findByEndpoint(endpoint)?.let { device ->
-            if (device.user.id != userId) adventDevices.delete(device)
+            if (device.user.id != userId) { adventDevices.delete(device); analyticsEvents?.publishEvent(AdventMetricsChanged()) }
         }
         try {
             upsertByEndpoint(user, endpoint, body, userAgent, now)
@@ -172,7 +176,7 @@ class UserPushSubscriptionService(
         if (previousUser != null) {
             // A browser subscription belongs to its new account only after an account switch.
             adventDevices.findByEndpoint(existing.endpoint)?.let { device ->
-                if (device.user.id != newUser.id) adventDevices.delete(device)
+                if (device.user.id != newUser.id) { adventDevices.delete(device); analyticsEvents?.publishEvent(AdventMetricsChanged()) }
             }
         }
 

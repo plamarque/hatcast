@@ -239,6 +239,9 @@ jobs:
           ADVENT_EXCLUDED_USER_IDS: ${{ vars.HATCAST_ADVENT_EXCLUDED_USER_IDS }}
           ADVENT_PREVIEW_ALLOWED_EMAILS: ${{ vars.HATCAST_ADVENT_PREVIEW_ALLOWED_EMAILS }}
           ADVENT_CLOCK_OFFSET_SECONDS: ${{ vars.HATCAST_ADVENT_CLOCK_OFFSET_SECONDS }}
+          ADVENT_ANALYTICS_ENABLED: ${{ vars.HATCAST_ADVENT_ANALYTICS_ENABLED }}
+          ADVENT_ANALYTICS_OPERATOR_ID: ${{ vars.HATCAST_ADVENT_ANALYTICS_OPERATOR_ID }}
+          ADVENT_POSTHOG_PROJECT_TOKEN: ${{ secrets.HATCAST_ADVENT_POSTHOG_PROJECT_TOKEN }}
         run: |
           set -euo pipefail
           ENV_FILE="${RUNNER_TEMP}/cloudrun-env.yaml"
@@ -329,6 +332,8 @@ jobs:
           fi
           append_env HATCAST_ADVENT_PREVIEW_ALLOWED_EMAILS "${ADVENT_PREVIEW_ALLOWED_EMAILS}"
           append_env HATCAST_ADVENT_PORTRAIT_LAYOUT portraits-default-v2
+          source scripts/v2/advent-analytics-env.sh
+          configure_advent_analytics
           append_env JAVA_TOOL_OPTIONS -XX:MaxRAMPercentage=75.0
           MEMORY="1Gi"
           if [ "${TARGET_ENV}" = "development" ] || [ "${TARGET_ENV}" = "staging" ]; then

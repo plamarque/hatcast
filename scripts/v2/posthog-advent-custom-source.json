@@ -1,0 +1,17 @@
+{
+  "client": {
+    "base_url": "https://hatcast.app/v1",
+    "auth": { "type": "bearer" }
+  },
+  "resources": [
+    {
+      "name": "operator_warehouse",
+      "primary_key": "row_id",
+      "endpoint": {
+        "path": "/advent/operator-warehouse",
+        "data_selector": "rows",
+        "paginator": { "type": "single_page" }
+      }
+    }
+  ]
+}

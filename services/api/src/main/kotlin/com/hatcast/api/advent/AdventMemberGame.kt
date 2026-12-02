@@ -1,6 +1,7 @@
 package com.hatcast.api.advent
 
 import org.springframework.core.env.Environment
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
@@ -14,7 +15,7 @@ import java.util.UUID
 
 /** All member operations serialize on one row; the clock is sampled only after the lock. */
 @Service
-class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: AdventMemberClock, private val quizzes: AdventTestAnswers, private val environment: Environment, private val realClock: AdventRealClock = AdventRealClock()) {
+class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: AdventMemberClock, private val quizzes: AdventTestAnswers, private val environment: Environment, private val realClock: AdventRealClock = AdventRealClock(), private val analyticsEvents: ApplicationEventPublisher? = null) {
     private val paris = ZoneId.of("Europe/Paris")
 
     @Transactional
@@ -39,6 +40,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             ) != 1)) throw ResponseStatusException(HttpStatus.CONFLICT)
         if (jdbc.update("UPDATE advent_reminder_preferences SET enabled = ? WHERE user_id = ?", enabled, user) == 0)
             jdbc.update("INSERT INTO advent_reminder_preferences (user_id, enabled) VALUES (?, ?)", user, enabled)
+        analyticsEvents?.publishEvent(AdventMetricsChanged())
         return enabled
     }
 
@@ -249,6 +251,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         jdbc.update("INSERT INTO ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, seen_at, late) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             user, day, UUID.randomUUID(), choice, quiz.falseChoice, Timestamp.from(clock.instant()), Timestamp.from(reveal), if (late && !time.isBefore(reveal)) Timestamp.from(clock.instant()) else null, late)
         jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} WHERE user_id = ? AND quiz_day = ?", user, day)
+        if (!operator && simulated == null && !access) analyticsEvents?.publishEvent(AdventMetricsChanged())
         return stateFor(user, day, time, operator, access, bonus)
     }
 

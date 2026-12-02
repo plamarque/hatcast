@@ -11,6 +11,7 @@ import { NavigationEnd, Router } from '@angular/router'
 import { Subscription } from 'rxjs'
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { PushNotificationsService } from '../../core/push/push-notifications.service'
+import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
 
 const REQUEST_TIMEOUT_MS = 10_000
 
@@ -44,6 +45,8 @@ export class AdventTest {
   private readonly auth = inject(AuthApiService)
   private readonly router = inject(Router)
   private readonly push = inject(PushNotificationsService)
+  private readonly analytics = inject(ProductAnalyticsService)
+  private lastTrackedScreen = ''
   readonly reminderEnabled = signal<boolean | null>(null)
   readonly previewReminderEnabled = signal(false)
   readonly reminderDeviceOwned = signal(false)
@@ -254,6 +257,24 @@ export class AdventTest {
   private projectionEpoch = 0
   private identityEpoch = 0
   constructor() {
+    effect(() => {
+      let screen: 'ranking' | 'gifts' | 'quiz' | 'result' | null = null
+      let day: number | undefined
+      if (!this.testMode() && !this.productionPreview() && !this.selectedFutureTestDay() && !this.welcome() && !this.replayReloading() && !this.replayReloadFailed()) {
+        if (this.bonusOffer()) { screen = 'gifts'; day = this.selectedDay() }
+        else if (this.history()) { screen = this.history()?.result ? 'result' : 'quiz'; day = this.history()?.quiz.day }
+        else if (this.calendarOpen()) screen = 'gifts'
+        else if (this.rankingOpen()) screen = 'ranking'
+        else if (!this.transitionRequired() && !this.unavailable() && this.result()) { screen = 'result'; day = this.result()?.day }
+        else if (!this.transitionRequired() && !this.unavailable() && this.quiz() && this.answerState() === 'available') { screen = 'quiz'; day = this.selectedDay() }
+        else if (!this.transitionRequired() && !this.unavailable() && !this.quiz() && this.preview()) { screen = 'gifts'; day = this.selectedDay() }
+      }
+      const key = screen ? `${screen}:${day ?? ''}` : ''
+      if (key !== this.lastTrackedScreen) {
+        this.lastTrackedScreen = key
+        if (screen) this.analytics.captureAdventScreen(screen, day)
+      }
+    })
     effect(() => {
       const relevant = !!this.result() || !!this.history()?.result || (!!this.quiz() && this.answerState() === 'recorded')
       if (relevant && this.memberMode && this.reminderEnabled() === null && !this.reminderBusy() && !this.reminderLoadFailed()) {
@@ -672,6 +693,15 @@ export class AdventTest {
         if (notificationTest) {
           this.testMode.set(true)
           this.simulatedDate.set(`2026-12-${String(day).padStart(2, '0')}`)
+        }
+      }
+      if (!this.testMode() && params['source'] === 'advent_reminder' && params['test'] !== '1' && params['preview'] !== '1' && this.dayFromUrl() !== null) {
+        const url = new URL(window.location.href)
+        if (url.searchParams.getAll('source').length === 1) {
+          const day = this.dayFromUrl()!
+          this.analytics.captureAdventReminderArrival(day)
+          url.searchParams.delete('source')
+          window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
         }
       }
       const previewRequested = params['preview'] === '1'
