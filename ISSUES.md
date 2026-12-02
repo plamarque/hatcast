@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-144 — Advent auto-open interrupts staging E1 journeys
+
+- **Status:** E1 isolation implemented locally. **Severity:** High for release verification. **Affected area:** Staging E1 smoke during Advent.
+- **Observed behavior:** Run 46980866292 failed 22 tests. All 32 failure snapshots showed the Advent screen instead of the member or organizer route under test.
+- **Expected behavior:** E1 reaches the requested business routes while dedicated Advent tests exercise the real automatic opening.
+- **Correction:** E1 browser fixtures provide an inactive auto-open response only for the Advent entry request.
+
 ### BUG-143 — Home availability smoke releases the event fixture before navigation
 
 - **Status:** Playwright assertion adjusted locally. **Severity:** Low. **Affected area:** Required staging E2E smoke.
@@ -881,6 +888,7 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Observed behavior**: The login page emits `[GSI_LOGGER]: The given origin is not allowed for the given client ID.` Browser extensions emit separate unrelated warnings.
 - **Expected behavior**: A supported staging login origin is accepted by the configured Google OAuth web client.
 - **Evidence and limits**: Browser console during the 2026-10-23 RC smoke, revision `hatcast-v2-staging-00127-r66`; email/password login passed for both configured E2E roles. On 2026-11-07, the user reported Google OAuth HTTP 400 `origin_mismatch` when attempting staging sign-in after deployment of 2.7.1-rc.1. The exact origin in the Google error details has not been independently verified; no production impact is established.
+- **2 December 2026 evidence**: Google returned HTTP 400 `origin_mismatch` on the `a.run.app` origin during the day-7 Advent staging smoke. The documented regional `run.app` origin returned HTTP 200 on the health endpoint. Google sign-in on that origin is still to be verified.
 
 ### BUG-046 — Guest navigation E2E expects an incomplete fixture title
 - **Status**: Fixed locally — complete E2E suite passed (100 passed, 4 skipped); CI verification pending.
