@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-143 — Home availability smoke releases the event fixture before navigation
+
+- **Status:** Playwright assertion adjusted locally. **Severity:** Low. **Affected area:** Required staging E2E smoke.
+- **Observed behavior:** In staging CI run 46976779907, removing the Home routes before the final click let unrelated event cards replace the fixture, causing a strict-mode failure.
+- **Expected behavior:** Open the specific event used throughout the availability scenario and verify its route before releasing the Home fixtures.
+
 ### BUG-142 — Advent replay smoke expects outdated confirmation text
 
 - **Status:** Test assertion updated. **Severity:** Low. **Affected area:** Local and CI Advent E2E smoke.
