@@ -2,7 +2,7 @@
 title: 'Publish La Malice shows from HatCast'
 type: 'feature'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 feature_branch: feat/3-26-diffuser-les-spectacles-de-la-malice-depuis-hatcast

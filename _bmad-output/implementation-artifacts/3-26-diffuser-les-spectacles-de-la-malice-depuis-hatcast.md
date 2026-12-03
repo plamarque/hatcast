@@ -1,6 +1,6 @@
 # Story 3.26 : Diffuser les spectacles de La Malice depuis HatCast
 
-Status: in-progress
+Status: done
 
 ## Story
 
