@@ -975,6 +975,14 @@ afin de configurer lieu, description, roster et pré-affectations compo **sans**
 
 ---
 
+#### Story 3.26 : Diffuser les spectacles de La Malice depuis HatCast
+
+En tant qu’organisateur de La Malice, je veux diffuser explicitement les spectacles à venir sur le site de la troupe depuis « Publier », afin de tenir l’agenda public à jour sans double saisie.
+
+[Story et critères d’acceptation](../implementation-artifacts/3-26-diffuser-les-spectacles-de-la-malice-depuis-hatcast.md) · S’appuie sur la story 3.21.
+
+---
+
 ### Epic 4 — Découverte publique (annuaire et pages visiteur)
 
 #### Story 4.1 : Annuaire public des troupes
