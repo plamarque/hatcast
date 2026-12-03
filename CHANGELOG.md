@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.8.4] - 2026-12-03
+
+### ✨ New Features
+- feat(advent): Reward both quizzes on surprise days
+- feat(story): merge 25-9-measure-actual-participation
+- feat(avent): Track private quiz analytics
+
+### 🐛 Bug Fixes
+- fix(advent): Freeze clock in reveal test
+- fix(advent): Reset both quizzes when replaying
+
+### 📝 Other Changes
+- docs(release): Add 2.8.4 product notes
+- chore(v2): promote v2 to staging-v2
+- test(e1): Intercept entry across navigations
+- chore(v2): promote v2 to staging-v2
+- test(e1): Use the unavailable Advent entry
+- docs: Record staging E1 and OAuth findings
+- test(e1): Isolate seasonal quiz auto-open
+- chore(v2): promote v2 to staging-v2
+- test(agenda): Keep the Home fixture through click
+- chore(v2): promote v2 to staging-v2
+- chore(v2): promote v2 to staging-v2
+- test(advent): Match replay confirmation copy
+- docs: Record issues and product ideas
+- chore(v2): sync release v2.8.3-rc.4 artifacts to v2
+
+---
+
 ## [2.8.3] - 2026-11-22
 
 ### ✨ New Features
