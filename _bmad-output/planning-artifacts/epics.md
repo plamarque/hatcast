@@ -983,6 +983,22 @@ En tant qu’organisateur de La Malice, je veux diffuser explicitement les spect
 
 ---
 
+#### Story 3.27 : Renseigner le lien de billetterie
+
+En tant qu’organisateur de spectacle, je veux renseigner un lien de billetterie facultatif, y compris après publication, afin de préparer la réservation depuis le futur agenda public.
+
+[Story et critères d’acceptation](../implementation-artifacts/3-27-renseigner-le-lien-de-billetterie.md)
+
+---
+
+#### Story 3.28 : Partager une vignette de spectacle
+
+En tant que membre de La Malice, je veux partager une vignette avec les informations essentielles du spectacle et le lien de réservation lorsqu’il existe, afin de diffuser l’annonce dans mon réseau depuis mon téléphone.
+
+[Story et critères d’acceptation](../implementation-artifacts/3-28-partager-une-vignette-de-spectacle.md) · S’appuie sur la story 3.27.
+
+---
+
 ### Epic 4 — Découverte publique (annuaire et pages visiteur)
 
 #### Story 4.1 : Annuaire public des troupes
