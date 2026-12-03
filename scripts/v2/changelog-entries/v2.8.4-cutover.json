@@ -1,0 +1,12 @@
+{
+  "version": "2.8.4",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🎁 Un quiz surprise peut se cacher derrière n’importe quelle case de l’Avent. Réponds aux deux quiz avant minuit pour gagner 5 points de plus. Ne rate aucun jour !"
+  ],
+  "changes_en": [
+    "🎁 A surprise quiz could be hiding behind any Advent door. Answer both quizzes before midnight to earn 5 extra points. Don’t miss a day!"
+  ]
+}

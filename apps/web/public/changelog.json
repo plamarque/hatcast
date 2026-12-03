@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.8.4",
+    "date": "2026-12-03",
+    "changes": [
+      "🎁 Un quiz surprise peut se cacher derrière n’importe quelle case de l’Avent. Réponds aux deux quiz avant minuit pour gagner 5 points de plus. Ne rate aucun jour !"
+    ]
+  },
+  {
     "version": "2.8.3",
     "date": "2026-11-22",
     "changes": [

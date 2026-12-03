@@ -1,4 +1,4 @@
-2.8.3
-Staging RC build - 2026-11-22
-Git: 90293070
-Build: 2026-11-22T22:34:10+0100
+2.8.4
+Staging RC build - 2026-12-03
+Git: 4fe8f89e
+Build: 2026-12-03T01:02:00+0100
