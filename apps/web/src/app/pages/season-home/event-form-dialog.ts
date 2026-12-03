@@ -1,5 +1,5 @@
 import { Component, inject, OnDestroy, OnInit, output } from '@angular/core'
-import { Subscription } from 'rxjs'
+import { firstValueFrom, Subscription } from 'rxjs'
 import {
   type AbstractControl,
   FormBuilder,
@@ -11,6 +11,8 @@ import {
 import { MatButtonModule } from '@angular/material/button'
 import { MatChipsModule } from '@angular/material/chips'
 import { OrganizerApiService, type OrganizerResponse } from '../../core/permissions/organizer-api.service'
+import { openPublicListingDialog, type PublicListingChoice } from '../event-detail/public-listing-dialog'
+import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
 import { EventOrganizersDialog, type EventOrganizersDialogData } from '../event-detail/event-organizers-dialog'
 import { TroupeCategoriesDialog } from '../troupe-settings/troupe-categories-dialog'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
@@ -272,6 +274,15 @@ export class EventFormDialog implements OnInit, OnDestroy {
           const confirmed = await this.confirmRevertToDraft(this.data.event.title)
           if (!confirmed) return
         }
+        let publication: PublicListingChoice | undefined
+        if (this.publishDraft && this.data.event.publicListingEligible && this.selectedTemplate !== 'survey') {
+          publication = await firstValueFrom(openPublicListingDialog(this.dialog, {
+            event: this.canEditDetails ? details : this.data.event,
+            draft: true,
+            thumbnailEndpoint: eventPublicThumbnailPath(this.data.seasonId, this.data.event.id),
+          }))
+          if (!publication) return
+        }
         let latest: EventResponse = this.data.event
         if (Object.keys(payload).length > 0) {
           const r = await this.api.updateEvent(this.data.seasonId, this.data.event.id, payload)
@@ -282,10 +293,9 @@ export class EventFormDialog implements OnInit, OnDestroy {
           latest = r.data
         }
         if (this.publishDraft && !this.data.event.availabilityOpenedAt) {
-          const openResult = await this.api.openAvailabilityResilient(
-            this.data.seasonId,
-            this.data.event.id,
-          )
+          const openResult = publication?.listing
+            ? await this.api.openAvailabilityResilient(this.data.seasonId, this.data.event.id, publication.listing)
+            : await this.api.openAvailabilityResilient(this.data.seasonId, this.data.event.id)
           if (!openResult.ok || !openResult.data) {
             this.formError = openResult.errorMessage ?? 'Publication impossible.'
             return

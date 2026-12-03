@@ -18,6 +18,7 @@ export interface MembershipSummary {
 export interface TroupeCategory {
   slug: string
   label: string
+  publicThumbnailEligible?: boolean
 }
 
 export interface CreateTroupeCategoryRequest {

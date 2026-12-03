@@ -12,6 +12,8 @@ interface TroupeRepository : JpaRepository<TroupeEntity, UUID> {
 
     fun findBySlug(slug: String): TroupeEntity?
 
+    fun findBySlugAndListedInDirectoryTrueAndIsDemoFalse(slug: String): TroupeEntity?
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM TroupeEntity t WHERE t.id = :id")
     fun findByIdForMembershipJoin(

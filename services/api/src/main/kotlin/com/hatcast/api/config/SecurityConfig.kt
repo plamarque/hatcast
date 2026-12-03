@@ -89,6 +89,8 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/v1/auth/me/avatar/google").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/v1/auth/me/avatar").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/users/*/avatar").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/v1/public/troupes/*/agenda").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/v1/public/troupes/*/agenda/*/thumbnail").permitAll()
                     .requestMatchers(HttpMethod.GET, "/v1/public/troupes").permitAll()
                     .requestMatchers(HttpMethod.GET, "/v1/public/troupes/*/logo").permitAll()
                 if (e2eApiEnabled) {

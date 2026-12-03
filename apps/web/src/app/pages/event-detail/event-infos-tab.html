@@ -95,6 +95,19 @@
       <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier le spectacle' }}</button>
     }
   </section>
+  @if (canManageComposition() && event().publicListingEligible) {
+    <section class="event-infos__public-listing" aria-label="Agenda public de la troupe">
+      @if (!isDraft()) {
+        <button type="button" mat-stroked-button [disabled]="publishing()" (click)="managePublicListing()">
+          {{ event().publicListing ? 'Modifier la diffusion' : 'Diffuser sur le site public' }}
+        </button>
+      }
+      <button type="button" mat-button (click)="managePublicThumbnail()">Vignette du site</button>
+      @if (event().publicListing) {
+        <button type="button" mat-button [disabled]="publishing()" (click)="withdrawPublicListing()">Retirer du site</button>
+      }
+    </section>
+  }
   @if (detailsExpanded()) {
   <section id="event-infos-extra" class="event-infos__expanded" aria-label="Informations complémentaires">
   @if (event().description?.trim(); as description) {

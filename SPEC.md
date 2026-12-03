@@ -50,6 +50,16 @@ This section complements the **legacy** admin behaviour described elsewhere in t
 
 ---
 
+## Public troupe agendas (V2)
+
+Organizers of listed, non-demo troupes can explicitly publish a show to their public agenda when opening availability, or confirm public publication for an already open show. Public publication is off by default, including for existing shows. It requires a confirmed public title, description, venue and start time. Changes to the internal start time leave the confirmed public time intact.
+
+The anonymous read endpoint resolves a listed, non-demo troupe by slug and exposes only its upcoming shows that are open for availability, explicitly public and unarchived. The response includes the stable show ID and confirmed public details, with both the start and end expressed in Europe/Paris. The end is the confirmed public end when provided, or four elapsed hours after the public start. Composition and ticketing do not affect eligibility. Withdrawal, archival or return to draft removes a show from the feed. A subsequent listing requires fresh confirmation.
+
+The feed includes a thumbnail URL. A show image takes precedence over the troupe category artwork, then the format default, then a generic default. Organizers can remove a show override to restore the automatic choice. Public thumbnail access follows show visibility.
+
+The feed is ordered by public start and ID, with a bounded date window and page size. Cursors are specific to the troupe. Unknown, unlisted and demo troupes return HTTP 404. An empty successful read returns an empty list. A failed read returns an error status. See the [API contract](services/api/openapi/events.yaml).
+
 ## Event detail (V2)
 
 The show title remains in the app bar. A header above the tabs presents the date and calendar export, location and navigation, composition status and help, and format. An inline expandable section retains description, organizers, category, and troupe and season navigation; role needs remain available in Équipe. Dispos and Équipe remain available; Activité retains its existing permission checks. Old Infos links open a valid remaining tab while preserving the other link flags.

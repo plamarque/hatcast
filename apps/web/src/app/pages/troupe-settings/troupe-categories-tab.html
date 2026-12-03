@@ -16,6 +16,12 @@
             }
           </div>
           <div class="troupe-categories-tab__actions">
+            @if (category.publicThumbnailEligible) {
+              <button type="button" mat-icon-button [attr.aria-label]="'Vignette du site pour ' + category.label"
+                (click)="openPublicThumbnail(category)">
+                <mat-icon aria-hidden="true">image</mat-icon>
+              </button>
+            }
             <button
               type="button"
               mat-icon-button

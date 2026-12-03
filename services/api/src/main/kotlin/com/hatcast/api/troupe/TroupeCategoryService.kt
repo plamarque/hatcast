@@ -5,6 +5,7 @@ import com.hatcast.api.participant.GuestInvitationAccessService
 import com.hatcast.api.season.SeasonRepository
 import com.hatcast.api.event.CategorySlugNormalizer
 import com.hatcast.api.event.EventRepository
+import com.hatcast.api.event.PublicListingScope
 import com.hatcast.api.event.SpectacleCategory
 import com.hatcast.api.troupe.dto.CategoryDeletePreviewDto
 import com.hatcast.api.troupe.dto.CategoryDeleteResultDto
@@ -60,7 +61,7 @@ class TroupeCategoryService(
             troupeCategoryRepository
                 .findByTroupe_IdOrderByLabelAsc(troupeId)
                 .filter { it.slug !in HIDDEN_SLUGS }
-                .map { TroupeCategoryDto.from(it) }
+                .map { TroupeCategoryDto.from(it).copy(publicThumbnailEligible = PublicListingScope.eligibleTroupe(troupe)) }
         return listOf(defaultCategoryDto(troupe)) + glossary
     }
 

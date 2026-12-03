@@ -19,6 +19,161 @@ tags:
   - name: Organisateurs
 
 paths:
+  /public/troupes/{slug}/agenda:
+    get:
+      tags: [Événements]
+      summary: Read upcoming public shows for a listed troupe
+      description: >
+        Date bounds use Europe/Paris. The query always excludes past starts.
+        Results are ordered by public start and event UUID. Send only cursor
+        on continuation requests, using the value from the previous response on the same troupe route.
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug of a listed, non-demo troupe
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Inclusive date, defaulting to today in Europe/Paris
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Exclusive date, defaulting to 90 days after from. The window spans 1 to 180 days.
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 25
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          description: Opaque continuation token. Mutually exclusive with from, to and limit.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful page, including empty results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      required: [id, title, description, location, startsAt, endsAt, timeZone, thumbnailUrl]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        title:
+                          type: string
+                        description:
+                          type: string
+                        location:
+                          type: string
+                        startsAt:
+                          type: string
+                          format: date-time
+                          example: '2027-01-16T20:30:00+01:00'
+                        endsAt:
+                          type: string
+                          format: date-time
+                          description: Confirmed public end, or four elapsed hours after the public start
+                          example: '2027-01-17T00:30:00+01:00'
+                        timeZone:
+                          type: string
+                          enum: [Europe/Paris]
+                        thumbnailUrl:
+                          type: string
+                          format: uri
+                          description: >
+                            HTTPS URL for the resolved show thumbnail. HatCast uses the show
+                            override, troupe category artwork, format default or generic fallback.
+                  nextCursor:
+                    type: string
+                    description: Present only if more results remain
+              examples:
+                firstPage:
+                  value:
+                    events:
+                      - id: 8c2f9486-cd9d-4c73-adf5-68870e129075
+                        title: Cabaret d’improvisation
+                        description: Un spectacle improvisé à partir des idées du public.
+                        location: Salle des fêtes, Plaisance-du-Touch
+                        startsAt: '2027-01-16T20:30:00+01:00'
+                        endsAt: '2027-01-17T00:30:00+01:00'
+                        timeZone: Europe/Paris
+                        thumbnailUrl: https://api.example.test/v1/public/troupes/la-malice/agenda/8c2f9486-cd9d-4c73-adf5-68870e129075/thumbnail
+                    nextCursor: exemple-curseur-opaque
+                finalPage:
+                  value:
+                    events:
+                      - id: a57bec47-920f-4d38-9ee5-45eb74f18795
+                        title: Match d’improvisation
+                        description: Deux équipes improvisent sur les thèmes du public.
+                        location: Salle des fêtes, Plaisance-du-Touch
+                        startsAt: '2027-02-13T20:30:00+01:00'
+                        endsAt: '2027-02-13T22:30:00+01:00'
+                        timeZone: Europe/Paris
+                        thumbnailUrl: https://api.example.test/v1/public/troupes/la-malice/agenda/a57bec47-920f-4d38-9ee5-45eb74f18795/thumbnail
+                empty:
+                  value:
+                    events: []
+        '400':
+          description: Invalid date window, page size, cursor or parameter combination
+        '404':
+          description: The troupe does not have a public agenda
+        '5XX':
+          description: Failed read
+
+  /public/troupes/{slug}/agenda/{eventId}/thumbnail:
+    get:
+      tags: [Événements]
+      summary: Read the resolved thumbnail for an upcoming public show
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug of a listed, non-demo troupe
+          schema:
+            type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The resolved show image
+          headers:
+            Cache-Control:
+              description: Prevents serving stale images after withdrawal
+              schema:
+                type: string
+                example: no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: The show is not available in the public agenda
+
   /seasons/{seasonId}/events:
     get:
       tags: [Événements]

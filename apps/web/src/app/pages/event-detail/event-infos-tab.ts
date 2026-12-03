@@ -14,7 +14,10 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
 import { isEventDraft } from '../../core/events/event-draft'
 import { openEventAnnounceDialog } from '../../shared/share-announce/share-announce-open'
 import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
-import type { EventResponse } from '../../core/events/event-api.service'
+import { openPublicListingDialog } from './public-listing-dialog'
+import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
+import { openPublicThumbnailDialog } from '../../shared/public-thumbnail/public-thumbnail-dialog'
+import type { EventResponse, PublicListing } from '../../core/events/event-api.service'
 import { EventApiService } from '../../core/events/event-api.service'
 import {
   buildGoogleCalendarUrl,
@@ -263,6 +266,16 @@ export class EventInfosTab {
   protected confirmPublish(): void {
     const ev = this.event()
     if (!this.canManageComposition() || !this.isDraft() || this.publishing()) return
+    if (ev.publicListingEligible) {
+      openPublicListingDialog(this.dialog, {
+      event: ev,
+      draft: true,
+      thumbnailEndpoint: eventPublicThumbnailPath(this.seasonId(), ev.id),
+    }).subscribe(choice => {
+        if (choice) void this.runPublish(ev, choice.listing)
+      })
+      return
+    }
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
         title: 'Publier le spectacle',
@@ -274,12 +287,14 @@ export class EventInfosTab {
     ref.afterClosed().subscribe((ok) => { if (ok) void this.runPublish(ev) })
   }
 
-  private async runPublish(ev: EventResponse): Promise<void> {
+  private async runPublish(ev: EventResponse, listing?: PublicListing): Promise<void> {
     const seasonId = this.seasonId()
     if (!seasonId || !this.canManageComposition() || !this.isDraft() || this.event().id !== ev.id) return
     this.publishing.set(true)
     try {
-      const result = await this.eventsApi.openAvailabilityResilient(seasonId, ev.id)
+      const result = listing
+        ? await this.eventsApi.openAvailabilityResilient(seasonId, ev.id, listing)
+        : await this.eventsApi.openAvailabilityResilient(seasonId, ev.id)
       if (!result.ok || !result.data) {
         this.snack.open(result.errorMessage ?? 'Publication impossible.', 'OK', { duration: 6000 })
         return
@@ -287,6 +302,57 @@ export class EventInfosTab {
       this.eventUpdated.emit(result.data)
       this.snack.open('Spectacle publié.', 'OK', { duration: 4000 })
       openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
+    } finally { this.publishing.set(false) }
+  }
+
+  protected managePublicThumbnail(): void {
+    const ev = this.event()
+    if (!this.canManageComposition() || !ev.publicListingEligible) return
+    openPublicThumbnailDialog(this.dialog, {
+      title: 'Vignette du site',
+      endpoint: eventPublicThumbnailPath(this.seasonId(), ev.id),
+      kind: 'event',
+    })
+  }
+
+  protected managePublicListing(): void {
+    const ev = this.event()
+    if (!this.canManageComposition() || this.isDraft() || !ev.publicListingEligible || this.publishing()) return
+    openPublicListingDialog(this.dialog, {
+      event: ev,
+      draft: false,
+      thumbnailEndpoint: eventPublicThumbnailPath(this.seasonId(), ev.id),
+    }).subscribe(choice => {
+      if (choice?.listing) void this.updatePublicListing(ev, choice.listing)
+    })
+  }
+
+  protected withdrawPublicListing(): void {
+    const ev = this.event()
+    if (!this.canManageComposition() || !ev.publicListing || this.publishing()) return
+    this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+      data: {
+        title: 'Retirer du site public',
+        message: 'Ce spectacle restera dans l’agenda des membres. Veux-tu retirer sa diffusion sur le site ?',
+        confirmLabel: 'Retirer du site',
+      },
+    }).afterClosed().subscribe(ok => {
+      if (ok) void this.updatePublicListing(ev, null)
+    })
+  }
+
+  private async updatePublicListing(ev: EventResponse, listing: PublicListing | null): Promise<void> {
+    const seasonId = this.seasonId()
+    if (!seasonId || this.event().id !== ev.id || this.publishing()) return
+    this.publishing.set(true)
+    try {
+      const result = await this.eventsApi.updatePublicListing(seasonId, ev.id, listing)
+      if (!result.ok || !result.data) {
+        this.snack.open(result.errorMessage ?? 'Mise à jour de la diffusion impossible.', 'OK', { duration: 6000 })
+        return
+      }
+      this.eventUpdated.emit(result.data)
+      this.snack.open(listing ? 'Diffusion mise à jour.' : 'Spectacle retiré du site.', 'OK', { duration: 4000 })
     } finally { this.publishing.set(false) }
   }
 

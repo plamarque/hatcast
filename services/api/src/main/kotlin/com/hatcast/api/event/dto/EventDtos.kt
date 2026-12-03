@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.RoleTemplates
+import com.hatcast.api.event.publicListing
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -36,6 +37,8 @@ data class EventResponseDto(
     val compositionPublishedAt: Instant? = null,
     /** NULL = brouillon (dispos fermées). */
     val availabilityOpenedAt: Instant? = null,
+    val publicListingEligible: Boolean = false,
+    val publicListing: PublicListingDto? = null,
 ) {
     companion object {
         fun from(
@@ -43,6 +46,7 @@ data class EventResponseDto(
             myAvailabilityStatus: String? = null,
             participantFocus: ParticipantFocusSummaryDto? = null,
             compositionView: CompositionLifecycleView? = null,
+            publicListingEligible: Boolean = false,
         ): EventResponseDto =
             EventResponseDto(
                 id = e.id,
@@ -64,9 +68,22 @@ data class EventResponseDto(
                 teamStatusBadge = compositionView?.teamStatusBadge?.toDto(),
                 compositionPublishedAt = compositionView?.publishedAt,
                 availabilityOpenedAt = e.availabilityOpenedAt,
+                publicListingEligible = publicListingEligible,
+                publicListing = if (publicListingEligible) e.publicListing() else null,
             )
     }
 }
+
+data class PublicListingDto(
+    @field:NotBlank @field:Size(max = 255)
+    val title: String,
+    @field:NotBlank @field:Size(max = 4000)
+    val description: String,
+    @field:NotBlank @field:Size(max = 512)
+    val location: String,
+    val startsAt: Instant,
+    val endsAt: Instant? = null,
+)
 
 data class ParticipantFocusSummaryDto(
     val availabilityStatus: String,

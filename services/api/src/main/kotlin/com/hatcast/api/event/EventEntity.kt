@@ -9,10 +9,12 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import org.hibernate.annotations.DynamicUpdate
 import java.time.Instant
 import java.util.UUID
 
 @Entity
+@DynamicUpdate
 @Table(name = "events")
 class EventEntity(
     @Id
@@ -47,4 +49,14 @@ class EventEntity(
     /** NULL = brouillon (dispos fermées) ; non-null = collecte ouverte (Story 3.21). */
     @Column(name = "availability_opened_at")
     var availabilityOpenedAt: Instant? = null,
+    @Column(name = "public_title", length = 255)
+    var publicTitle: String? = null,
+    @Column(name = "public_description", columnDefinition = "TEXT")
+    var publicDescription: String? = null,
+    @Column(name = "public_location", length = 512)
+    var publicLocation: String? = null,
+    @Column(name = "public_starts_at")
+    var publicStartsAt: Instant? = null,
+    @Column(name = "public_ends_at")
+    var publicEndsAt: Instant? = null,
 )

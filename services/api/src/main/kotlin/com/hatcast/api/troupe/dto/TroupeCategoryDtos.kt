@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size
 data class TroupeCategoryDto(
     val slug: String,
     val label: String,
+    val publicThumbnailEligible: Boolean = false,
 ) {
     companion object {
         fun from(e: TroupeCategoryEntity): TroupeCategoryDto =

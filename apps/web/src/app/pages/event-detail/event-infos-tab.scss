@@ -351,3 +351,11 @@
 .event-infos__status-badge--draft { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-color: transparent; }
 .event-infos__publish { grid-column: 1 / -1; justify-self: start; min-height: 48px; }
 .event-infos__banner--draft + .event-infos__expanded { background: color-mix(in srgb, var(--mat-sys-primary-container) 35%, var(--mat-sys-surface)); color: var(--mat-sys-on-surface); }
+
+.event-infos__public-listing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button { min-height: 48px; }
+}
