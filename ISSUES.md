@@ -12,10 +12,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-145 — Advent PostHog participation and scores are stale in production
 
-- **Status:** Production revision `hatcast-v2-00032-8pc` serves all traffic with the publisher configuration. First new complete snapshot pending at the post-deploy check. **Severity:** Medium. **Affected area:** Advent operator analytics.
+- **Status:** Still reproducible on configured production revision `hatcast-v2-00032-8pc`. Two successful reminder preference updates on December 4 at 08:19 Paris time produced no newer batch in PostHog at the follow-up check. No publisher warning was found. **Severity:** Medium. **Affected area:** Advent operator analytics.
 - **Observed behavior:** On December 4, PostHog still held only the complete December 2 snapshot, while screen and reminder arrival events were already arriving.
 - **Expected behavior:** When production publishing is enabled, the dashboard uses the latest complete snapshot sent after eligible changes or the daily refresh.
-- **Cause:** Cloud Run revision `hatcast-v2-00031-mwb` serves all production traffic without the server PostHog token. The production analytics flag and operator variable and the token secret were absent from both the GitHub production environment and repository settings checked on December 4.
+- **Cause:** The previous revision `hatcast-v2-00031-mwb` lacked the server token. The current revision carries it but still uses request-based CPU allocation, while the publisher sends asynchronously after commit. The cause of the failed post-deploy test remains unconfirmed.
 
 ### BUG-144 — Advent auto-open interrupts staging E1 journeys
 
