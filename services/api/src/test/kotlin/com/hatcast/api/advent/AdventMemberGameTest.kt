@@ -95,6 +95,8 @@ class AdventMemberGameTest {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id=? AND quiz_day=5",Int::class.java,other))
     }
     @Test fun `replaying from the bonus resets both quizzes`() {
+        jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = 7")
+        jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 7")
         jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (7, 'Daily', 'A', 'B', 'C', 0)")
         jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (7, 'bonus-reset', 'Bonus', 'A', 'B', 'C', 0)")
         at("2026-12-07T12:00:00Z")

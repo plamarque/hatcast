@@ -200,7 +200,7 @@ class AdventMemberPostgresTest {
             val jdbc = JdbcTemplate(ds)
             listOf(
                 "CREATE TABLE advent_member_lock (id INTEGER PRIMARY KEY, test_offset_seconds BIGINT NOT NULL DEFAULT 0, test_session_id UUID)", "INSERT INTO advent_member_lock (id) VALUES (1)",
-                "CREATE TABLE users (id UUID PRIMARY KEY)",
+                "CREATE TABLE users (id UUID PRIMARY KEY, avatar_updated_at TIMESTAMP)",
                 "CREATE TABLE troupe_memberships (troupe_id UUID, user_id UUID, display_name VARCHAR(255), status VARCHAR(32), baseline_role VARCHAR(32))",
                 "CREATE TABLE advent_member_answers (user_id UUID, quiz_day INTEGER, answer_id UUID, choice INTEGER, correct_choice INTEGER, answered_at TIMESTAMPTZ, reveal_at TIMESTAMPTZ, seen_at TIMESTAMPTZ, late BOOLEAN NOT NULL DEFAULT FALSE)",
                 "CREATE TABLE advent_quizzes (quiz_day INTEGER, display_name TEXT, portrait_ref TEXT, statement_0 TEXT, statement_1 TEXT, statement_2 TEXT, false_choice INTEGER, explanation TEXT, story_0 TEXT, story_1 TEXT, story_2 TEXT)",
@@ -208,7 +208,7 @@ class AdventMemberPostgresTest {
             ).forEach(jdbc::execute)
             ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql")) }
             val member = UUID.randomUUID(); val troupe = UUID.randomUUID(); val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
-            (excluded + member).forEach { jdbc.update("INSERT INTO users VALUES (?)", it) }
+            (excluded + member).forEach { jdbc.update("INSERT INTO users (id) VALUES (?)", it) }
             jdbc.update("INSERT INTO troupe_memberships VALUES (?, ?, 'Fictif', 'ACTIVE', 'MEMBER')", troupe, member)
             val clock = mock(AdventMemberClock::class.java)
             `when`(clock.instant()).thenReturn(Instant.parse("2026-12-02T12:00:00Z"))

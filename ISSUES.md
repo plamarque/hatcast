@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-150 — Advent PostgreSQL ranking tests omit the avatar timestamp
+
+- **Status:** Corrected locally. **Severity:** Low. **Affected area:** Required Advent PostgreSQL regression tests.
+- **Observed behavior:** The locking assertions in `AdventMemberPostgresTest` and `AdventRankingPostgresTest` fail when the ranking queries select `users.avatar_updated_at`.
+- **Expected behavior:** Both tests verify that rankings observe committed answers after acquiring the lock.
+- **Fix:** The two test schemas now include the nullable column defined by migration V12.
+
 ### BUG-149 — Advent bonus replay test collides with existing quiz fixtures
 
 - **Status:** Corrected locally. **Severity:** Low. **Affected area:** Advent API integration tests.
