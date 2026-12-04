@@ -17,6 +17,7 @@ import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-d
 import { EventFormDialog, type EventFormDialogData } from '../season-home/event-form-dialog'
 import { filter, map, switchMap } from 'rxjs'
 import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
+import { canShareShow, EventShareDialog } from './event-share-dialog'
 import { openEventThumbnailDialog } from '../../shared/public-thumbnail/event-thumbnail-dialog'
 import type { EventResponse, PublicListing } from '../../core/events/event-api.service'
 import { EventApiService } from '../../core/events/event-api.service'
@@ -118,6 +119,26 @@ export class EventInfosTab {
   readonly eventUpdated = output<EventResponse>()
 
   protected readonly isDraft = computed(() => isEventDraft(this.event()))
+  protected readonly canShare = computed(() =>
+    !this.isDraft() && !!this.troupeName()?.trim() && !!this.troupeSlug() && canShareShow(this.event()),
+  )
+
+  protected shareShow(): void {
+    const troupeName = this.troupeName()
+    if (!troupeName || !this.canShare()) return
+    this.dialog.open(EventShareDialog, {
+      width: '26rem',
+      maxWidth: 'calc(100vw - 2rem)',
+      maxHeight: 'calc(100dvh - 2rem)',
+      data: {
+        eventId: this.event().id,
+        seasonId: this.seasonId(),
+        troupeSlug: this.troupeSlug(),
+        troupeName,
+      },
+    })
+  }
+
   protected readonly publishing = signal(false)
   protected readonly thumbnailRevision = signal(0)
   protected readonly thumbnailPath = computed(() => eventPublicThumbnailPath(this.seasonId(), this.event().id))

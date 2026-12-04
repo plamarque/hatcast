@@ -1533,6 +1533,14 @@ not active work; items listed in the two sections above remain actionable.
 
 ## Fixed
 
+### BUG-148 — Share action falls below the mobile viewport
+
+- **Status**: Fixed. **Severity**: Medium. **Affected area**: Show sharing dialog.
+- **Observed behavior**: A full-size preview and repeated message pushed the share button below the visible area.
+- **Expected behavior**: A member can reach the share button without scrolling the preview.
+- **Fix**: Cap the preview height, collapse the message and keep the main action in the footer.
+- **Notes/context**: Story 3.28 phone recipe. The revised dialog was checked at 390 × 500 CSS pixels and approved by Patrice.
+
 ### BUG-004 — Season `event_count` drift after bulk import and archive
 - **ID**: BUG-004
 - **Status**: Fixed

@@ -35,17 +35,29 @@
           <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
         }
       }
-      @if (canEdit() || canManageEventOrganizers()) {
+      @if (canEdit() || canManageEventOrganizers() || canShare()) {
         <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
           aria-label="Actions du spectacle">
           <mat-icon aria-hidden="true">more_vert</mat-icon>
         </button>
         <mat-menu #showMenu="matMenu">
+          @if (canShare()) {
+            <button type="button" mat-menu-item (click)="shareShow()">
+              <mat-icon aria-hidden="true">share</mat-icon>
+              Partager
+            </button>
+          }
           @if (canEdit()) {
-            <button type="button" mat-menu-item (click)="edit.emit()">Modifier le spectacle</button>
+            <button type="button" mat-menu-item (click)="edit.emit()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+              Modifier
+            </button>
           }
           @if (canManageEventOrganizers()) {
-            <button type="button" mat-menu-item (click)="openOrganizersDialog()">Gérer les organisateur·ices</button>
+            <button type="button" mat-menu-item (click)="openOrganizersDialog()">
+              <mat-icon aria-hidden="true">group</mat-icon>
+              Organisateur·ices
+            </button>
           }
         </mat-menu>
       }

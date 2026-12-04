@@ -60,6 +60,8 @@ The feed includes a thumbnail URL. A selected library image or explicit format d
 
 The feed is ordered by public start and ID, with a bounded date window and page size. Cursors are specific to the troupe. Unknown, unlisted and demo troupes return HTTP 404. An empty successful read returns an empty list. A failed read returns an error status. See the [API contract](services/api/openapi/events.yaml).
 
+Members can share an upcoming public show from its event card. The preview uses the public artwork, title, troupe, start time and venue. The device share sheet can send the card as an image with a text message. The message includes the public booking URL when available. The preview offers message copying and image download.
+
 ## Event detail (V2)
 
 The show title remains in the app bar. A card above the tabs groups status, visibility and management actions at the top. The thumbnail sits beside the show title, date, time and calendar export. The format is available in the expanded details. The venue and details action share the bottom of the card. An inline expandable section retains description, organizers, category, and troupe and season navigation; role needs remain available in Équipe. Dispos and Équipe remain available; Activité retains its existing permission checks. Old Infos links open a valid remaining tab while preserving the other link flags.

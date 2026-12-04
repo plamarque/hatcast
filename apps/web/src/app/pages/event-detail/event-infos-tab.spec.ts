@@ -168,7 +168,7 @@ describe('EventInfosTab', () => {
     fixture.detectChanges()
     await fixture.whenStable()
     const action = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
-      .find(button => button.textContent?.trim() === 'Modifier le spectacle')
+      .find(button => button.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim() === 'Modifier')
     expect(action).toBeDefined()
     action!.click()
     expect(edit).toHaveBeenCalledOnce()
