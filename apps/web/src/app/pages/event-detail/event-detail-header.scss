@@ -16,12 +16,14 @@
     min-height: var(--member-shell-corner-size, 3rem);
     padding-top: max(0.25rem, env(safe-area-inset-top, 0px));
     padding-inline-start: env(safe-area-inset-left, 0px);
-    padding-inline-end: calc(
-      var(
-        --event-detail-corner-reserve,
-        calc(var(--member-shell-account-reserve, 3.25rem) + env(safe-area-inset-right, 0px))
-      ) + var(--member-shell-advent-reserve, 0px)
+    padding-inline-end: var(
+      --event-detail-corner-reserve,
+      calc(var(--member-shell-account-reserve, 3.25rem) + env(safe-area-inset-right, 0px))
     );
+
+    &.event-detail-header--with-admin .event-detail-header__center {
+      padding-inline-end: var(--member-shell-advent-shift, 0px);
+    }
   }
 }
 
