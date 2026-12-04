@@ -4023,6 +4023,14 @@ En tant que membre, je veux découvrir certains jours un quiz bonus après le qu
 
 **Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; concevoir et vérifier visuellement l'écran surprise, l'accessibilité et l'absence d'effet sur HatCast.
 
+### Story 25.30: Rejouer la course des traîneaux
+
+En tant que membre, je veux rejouer la progression du classement de l’Avent sur une piste enneigée.
+
+**Critères.** Les traîneaux avancent ensemble dans six couloirs fixes et les gains de points les accélèrent. Les prénoms visibles ne se chevauchent pas. Les membres, points et portraits suivent les droits et règles de révélation de l’Avent. La course fonctionne sur téléphone et permet de suspendre la lecture ou de naviguer par jour.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
 ## Final validation
 
 

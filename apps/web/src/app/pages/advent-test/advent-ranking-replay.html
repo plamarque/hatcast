@@ -1,0 +1,73 @@
+<section class="advent-race" aria-labelledby="advent-race-title">
+  <header class="advent-race__header">
+    <h1 #heading id="advent-race-title" class="advent-race__sr-only" tabindex="-1">La course des traîneaux</h1>
+    <div class="advent-race__controls">
+      <button mat-icon-button type="button" aria-label="Jour précédent" (click)="step(-1)" [disabled]="!position()">
+        <mat-icon aria-hidden="true">chevron_left</mat-icon>
+      </button>
+      <span class="advent-race__date" [attr.aria-live]="playing() ? 'off' : 'polite'">
+        {{ day() ? day() + ' décembre' : 'Départ' }}
+      </span>
+      <button mat-icon-button type="button" aria-label="Jour suivant" (click)="step(1)" [disabled]="position() === lastDay()">
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </button>
+      <button mat-icon-button type="button" (click)="play()"
+        [attr.aria-label]="playing() ? 'Mettre en pause' : position() === lastDay() ? 'Relancer la course' : 'Lire la course'">
+        <mat-icon aria-hidden="true">{{ playing() ? 'pause' : position() === lastDay() ? 'replay' : 'play_arrow' }}</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <div class="advent-race__scene">
+    <div class="advent-race__piste">
+      <div #course class="advent-race__course" [style.--lane-width]="100 / laneCount + '%'">
+        <div class="advent-race__line advent-race__line--start"><span>Départ</span></div>
+        <div class="advent-race__line advent-race__line--finish"><span>Arrivée</span></div>
+        @for (sleigh of sleighs(); track sleigh.entry) {
+          <div #motion class="advent-race__motion" [style.left.%]="(sleigh.lane + .5) * 100 / laneCount">
+            <button mat-button class="advent-race__sleigh" type="button" [style.--sleigh-stack]="sleigh.slot"
+              [attr.aria-label]="sleigh.entry.name + ', couloir ' + (sleigh.lane + 1)"
+              [attr.aria-expanded]="selected() === sleigh" (click)="inspect(sleigh, $event)">
+              <span class="advent-race__vehicle" aria-hidden="true">
+                @if (elfPortrait(sleigh); as portrait) {
+                  <span class="advent-race__portrait"><img [src]="portrait" alt="" (error)="onPortraitError(portrait)"></span>
+                } @else if (sleigh.entry.avatarUrl) {
+                  <app-user-avatar [displayName]="sleigh.entry.name" [avatarUrl]="sleigh.entry.avatarUrl ?? null" [size]="29" />
+                } @else {
+                  <img class="advent-race__elf" src="/advent/welcome-elf-v1.webp" alt="">
+                }
+                <span class="advent-race__body"></span>
+                <span class="advent-race__runner"></span>
+              </span>
+            </button>
+            <span class="advent-race__name" aria-hidden="true" [style.--sleigh-stack]="sleigh.slot">{{ sleigh.firstName }}</span>
+          </div>
+        }
+      </div>
+    </div>
+    @if (selected(); as sleigh) {
+      <div class="advent-race__crew" aria-live="polite">
+        <div class="advent-race__crew-title">
+          <strong>Couloir {{ sleigh.lane + 1 }}</strong>
+          <button mat-button type="button" (click)="closeCrew()">Fermer</button>
+        </div>
+        <ul>
+          @for (rider of laneRiders(); track rider.entry) {
+            <li [class.advent-race__crew-selected]="rider === sleigh">{{ rider.entry.name }} · {{ rider.scores[completedDay()] }} pts</li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+  <p class="advent-race__lead" aria-live="polite">
+    @if (leader().score) {
+      @if (leader().names.length === 1) {
+        <strong>{{ leader().names[0] }}</strong> en tête · {{ leader().score }} pts
+      } @else {
+        {{ leader().names.length }} en tête ex æquo · {{ leader().score }} pts
+      }
+    } @else {
+      Les lutins sont sur la ligne de départ
+    }
+  </p>
+</section>
