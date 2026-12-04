@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-146 — Advent gift missing after a La Malice member is added
+
+- **Status:** In progress. Reported in production on December 4, 2026. **Severity:** Medium. **Affected area:** Member onboarding and Advent access.
+- **Observed behavior:** An administrator reported that a newly added member could not see the Advent gift. Production data shows an active `MEMBER` record for the invited address, with neither a Google nor an Identity Platform identity linked. A similarly named account uses a different address and belongs to the demo troupe only.
+- **Expected behavior:** When signed in to the account linked to an active La Malice membership, a member can open the Advent quiz and see its entry point in member navigation.
+- **Notes/context:** The Advent API checks La Malice membership against the signed-in user ID. The account used on the member's device has yet to be confirmed.
+
 ### BUG-145 — Advent PostHog participation and scores are stale in production
 
 - **Status:** Still reproducible on configured production revision `hatcast-v2-00032-8pc`. Two successful reminder preference updates on December 4 at 08:19 Paris time produced no newer batch in PostHog at the follow-up check. No publisher warning was found. **Severity:** Medium. **Affected area:** Advent operator analytics.
