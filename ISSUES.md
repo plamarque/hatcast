@@ -24,13 +24,6 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Expected behavior:** The bonus replay test passes regardless of the initial quiz fixtures.
 - **Fix:** The test replaces the day 7 daily and bonus fixtures before exercising replay.
 
-### BUG-148 — Advent gift overlaps mobile event settings
-
-- **Status:** Corrected locally. **Severity:** Medium. **Affected area:** Mobile event, season, and troupe headers.
-- **Observed behavior:** The Advent gift overlaps the event settings icon when both shortcuts are visible.
-- **Expected behavior:** Event settings, the Advent gift, and the account avatar each have their own touch target.
-- **Fix:** The mobile headers reserve the width of the gift when the member shell renders it.
-
 ### BUG-147 — Show editor tests target the former banner button
 
 - **Status:** Corrected in the story 3.27 worktree. **Severity:** Low. **Affected area:** Angular event detail tests.
@@ -1561,6 +1554,14 @@ not active work; items listed in the two sections above remain actionable.
 ---
 
 ## Fixed
+
+### BUG-151 — Advent gift overlaps mobile event settings
+
+- **Status:** Fixed locally and accepted on December 4, 2026. **Severity:** Medium. **Affected area:** Mobile event, season, and troupe headers.
+- **Observed behavior:** The Advent gift overlaps the event settings icon when both shortcuts are visible.
+- **Expected behavior:** Event settings, the Advent gift, and the account avatar each have their own touch target.
+- **Fix:** On mobile, the gift moves to the left of the settings button when both are visible. The settings button and avatar keep their positions.
+- **Notes/context:** Verified on the real event detail page in a mobile Chromium viewport, then accepted by Patrice. The separate show-sharing issue retains BUG-148.
 
 ### BUG-148 — Share action falls below the mobile viewport
 
