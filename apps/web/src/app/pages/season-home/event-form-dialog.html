@@ -3,6 +3,9 @@
 </h2>
 <mat-dialog-content>
   <form [formGroup]="form" class="form">
+    @if (data.publicListing) {
+      <p>Vérifie les informations qui seront visibles sur le site.</p>
+    }
     <mat-form-field appearance="outline" class="full">
       <mat-label>Titre</mat-label>
       <input matInput formControlName="title" />
@@ -48,16 +51,22 @@
     </fieldset>
 
     <mat-form-field appearance="outline" class="full">
-      <mat-label>Lieu (optionnel)</mat-label>
+      <mat-label>{{ data.publicListing ? 'Lieu' : 'Lieu (optionnel)' }}</mat-label>
       <input matInput formControlName="location" />
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full">
-      <mat-label>Description (optionnel)</mat-label>
+      <mat-label>{{ data.publicListing ? 'Description publique' : 'Description (optionnel)' }}</mat-label>
       <textarea matInput formControlName="description" rows="3"></textarea>
     </mat-form-field>
 
-    @if (data.mode === 'edit') {
+    @if (data.publicListing) {
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Date et heure de fin (optionnel)</mat-label>
+        <input matInput type="datetime-local" formControlName="publicEnd" />
+      </mat-form-field>
+    }
+    @if (data.mode === 'edit' && !data.publicListing) {
       <mat-form-field appearance="outline" class="full">
         <mat-label>Format</mat-label>
         <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="selectedTemplate = $event.value">
@@ -122,7 +131,7 @@
       }
     }
 
-    @if (showPublishDraftToggle()) {
+    @if (!data.publicListing && showPublishDraftToggle()) {
       <mat-slide-toggle
         class="publish-draft-toggle"
         [checked]="publishDraft"
@@ -131,7 +140,7 @@
         Publier le spectacle (ouvrir l’agenda et les disponibilités)
       </mat-slide-toggle>
     }
-    @if (showRevertToDraftToggle()) {
+    @if (!data.publicListing && showRevertToDraftToggle()) {
       <mat-slide-toggle
         class="revert-draft-toggle"
         [checked]="revertToDraft"
@@ -151,6 +160,6 @@
     [disabled]="form.invalid || saving || organizerSaving || categoriesLoading || !!categoriesError || selectedCategoryMissing"
     (click)="submit()"
   >
-    {{ data.mode === 'create' ? 'Créer' : 'Enregistrer' }}
+    {{ data.publicListing ? 'Continuer' : (data.mode === 'create' ? 'Créer' : 'Enregistrer') }}
   </button>
 </mat-dialog-actions>

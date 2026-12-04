@@ -44,8 +44,11 @@ import {
 } from '../seasons-list/confirm-dialog'
 import { MatDialog } from '@angular/material/dialog'
 
+import type { PublicListing } from '../../core/events/event-api.service'
+
 export interface EventFormDialogData {
   mode: 'create' | 'edit'
+  publicListing?: true
   seasonId: string
   event?: EventResponse
   /** Peut publier / remettre en brouillon (organisateur spectacle ou admin). */
@@ -64,6 +67,11 @@ export function parseStartsAt(iso: string): { date: Date; hour: number; minute: 
   const d = new Date(iso)
   const date = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0)
   return { date, hour: d.getHours(), minute: d.getMinutes() }
+}
+
+function localDateTimeInput(iso: string): string {
+  const instant = new Date(iso)
+  return new Date(instant.getTime() - instant.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
 /** Date locale + heure/minute → instant ISO. */
@@ -146,7 +154,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   private readonly troupeApi = inject(TroupeApiService)
   private readonly organizerApi = inject(OrganizerApiService)
   private readonly dialog = inject(MatDialog)
-  private readonly ref = inject(MatDialogRef<EventFormDialog, EventResponse | boolean | undefined>)
+  private readonly ref = inject(MatDialogRef<EventFormDialog, EventResponse | PublicListing | boolean | undefined>)
   protected readonly data = inject<EventFormDialogData>(MAT_DIALOG_DATA)
   readonly organizersChanged = output<void>()
   readonly categoriesChanged = output<void>()
@@ -199,6 +207,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     startTime: ['', [startTimeValidator()]],
     location: [''],
     description: [''],
+    publicEnd: [''],
   })
 
   ngOnInit(): void {
@@ -214,13 +223,20 @@ export class EventFormDialog implements OnInit, OnDestroy {
         else void this.loadOrganizers()
       }
       if (this.data.troupeId) void this.loadCategories(this.data.troupeId)
-      const { date, hour, minute } = parseStartsAt(e.startsAt)
+      const listing = this.data.publicListing ? e.publicListing : null
+      const { date, hour, minute } = parseStartsAt(listing?.startsAt ?? e.startsAt)
+      if (this.data.publicListing) {
+        this.form.controls.location.addValidators([Validators.required, Validators.maxLength(512)])
+        this.form.controls.title.addValidators(Validators.maxLength(255))
+        this.form.controls.description.addValidators([Validators.required, Validators.maxLength(4000)])
+      }
       this.form.patchValue({
-        title: e.title,
+        title: listing?.title ?? e.title,
         startDate: date,
         startTime: startTimeForForm(hour, minute),
-        location: e.location ?? '',
-        description: e.description ?? '',
+        location: listing?.location ?? e.location ?? '',
+        description: this.data.publicListing ? listing?.description ?? '' : e.description ?? '',
+        publicEnd: listing?.endsAt ? localDateTimeInput(listing.endsAt) : '',
       })
     }
 
@@ -256,6 +272,25 @@ export class EventFormDialog implements OnInit, OnDestroy {
       startsAt,
       location: v.location.trim() || null,
       description: v.description.trim() || null,
+    }
+    if (this.data.publicListing) {
+      const endsAt = v.publicEnd ? new Date(v.publicEnd) : null
+      if (!details.title || !details.location || !details.description || !v.startTime.trim()) {
+        this.formError = 'Renseigne le titre, le lieu, la description publique et l’heure de début.'
+        return
+      }
+      if (endsAt && (!Number.isFinite(endsAt.getTime()) || endsAt.getTime() <= Date.parse(startsAt))) {
+        this.formError = 'L’heure de fin publique doit être après l’heure de début.'
+        return
+      }
+      this.ref.close({
+        title: details.title,
+        location: details.location,
+        description: details.description,
+        startsAt,
+        endsAt: endsAt?.toISOString() ?? null,
+      })
+      return
     }
     const payload = this.canEditDetails ? details : {}
     if (this.data.mode === 'edit' && this.canEditDetails && this.data.troupeId && this.selectedCategory !== (this.data.event?.category ?? null)) Object.assign(payload, { category: this.selectedCategory })

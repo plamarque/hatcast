@@ -24,15 +24,19 @@ import java.util.UUID
 @RestController
 class PublicAgendaThumbnailController(private val thumbnails: PublicAgendaThumbnailService) {
     @GetMapping("/v1/public/troupes/{slug}/agenda/{eventId}/thumbnail")
-    fun publicThumbnail(@PathVariable slug: String, @PathVariable eventId: UUID): ResponseEntity<ByteArray> =
-        thumbnailResponse(thumbnails.readPublic(slug, eventId), includeSource = false)
+    fun publicThumbnail(
+        @PathVariable slug: String,
+        @PathVariable eventId: UUID,
+        @RequestParam(required = false) size: String?,
+    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.readPublic(slug, eventId), size, includeSource = false)
 
     @GetMapping(EVENT_THUMBNAIL_PATH)
     fun preview(
         @PathVariable seasonId: UUID,
         @PathVariable eventId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.preview(seasonId, eventId, principal))
+        @RequestParam(required = false) size: String?,
+    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.preview(seasonId, eventId, principal), size)
 
     @PostMapping(EVENT_THUMBNAIL_PATH, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun upload(
@@ -68,7 +72,8 @@ class PublicAgendaThumbnailController(private val thumbnails: PublicAgendaThumbn
         @PathVariable eventId: UUID,
         @PathVariable id: String,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.libraryImage(seasonId, eventId, principal, id))
+        @RequestParam(required = false) size: String?,
+    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.libraryImage(seasonId, eventId, principal, id), size)
 
     @PostMapping(LIBRARY_PATH, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -107,7 +112,8 @@ class PublicAgendaThumbnailController(private val thumbnails: PublicAgendaThumbn
         @PathVariable troupeId: UUID,
         @PathVariable slug: String,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.readCategory(troupeId, slug, principal))
+        @RequestParam(required = false) size: String?,
+    ): ResponseEntity<ByteArray> = thumbnailResponse(thumbnails.readCategory(troupeId, slug, principal), size)
 
     @PostMapping(CATEGORY_THUMBNAIL_PATH, consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadCategory(
@@ -130,10 +136,10 @@ class PublicAgendaThumbnailController(private val thumbnails: PublicAgendaThumbn
         return ResponseEntity.noContent().build()
     }
 
-    private fun thumbnailResponse(thumbnail: AgendaThumbnail, includeSource: Boolean = true): ResponseEntity<ByteArray> {
+    private fun thumbnailResponse(thumbnail: AgendaThumbnail, size: String?, includeSource: Boolean = true): ResponseEntity<ByteArray> {
         val response = ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).cacheControl(CacheControl.noStore())
         if (includeSource) response.header("X-HatCast-Thumbnail-Source", thumbnail.source)
-        return response.body(thumbnail.bytes)
+        return response.body(if (size == "small") thumbnails.small(thumbnail).bytes else thumbnail.bytes)
     }
 
     private companion object {

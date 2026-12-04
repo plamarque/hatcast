@@ -157,6 +157,11 @@ paths:
           schema:
             type: string
             format: uuid
+        - &smallThumbnailParameter
+          in: query
+          name: size
+          description: Request a thumbnail of at most 256 pixels on its longest side. Omit for the distribution image.
+          schema: { type: string, enum: [small] }
       responses:
         '200':
           description: The resolved show image
@@ -216,6 +221,8 @@ paths:
     get:
       summary: Read the resolved thumbnail with the same permissions as show detail
       security: [{ cookieAuth: [] }]
+      parameters:
+        - *smallThumbnailParameter
       responses:
         '200':
           $ref: '#/components/responses/ShowThumbnail'
@@ -234,12 +241,15 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [entries, selectedId]
+                required: [entries, selectedId, defaultId]
                 properties:
                   selectedId:
                     type: string
                     nullable: true
-                    description: Image UUID, format, or null for inherited artwork
+                    description: Image UUID, format preset identifier, or null for unlisted inherited artwork
+                  defaultId:
+                    type: string
+                    description: Format preset identifier for this show type
                   entries:
                     type: array
                     items:
@@ -292,7 +302,7 @@ paths:
                 id:
                   type: string
                   nullable: true
-                  description: Image UUID, format, or null for inherited artwork
+                  description: Image UUID, format preset identifier (such as format:match), or null for inherited artwork
       responses:
         '204':
           description: Selected
@@ -312,6 +322,7 @@ paths:
           required: true
           schema: { type: string }
           description: Image UUID, inherited or format
+        - *smallThumbnailParameter
       responses:
         '200':
           $ref: '#/components/responses/ShowThumbnail'

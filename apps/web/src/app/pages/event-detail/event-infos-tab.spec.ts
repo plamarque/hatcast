@@ -178,13 +178,13 @@ describe('EventInfosTab', () => {
     fixture.componentRef.setInput('event', ev({ startsAt }))
     fixture.detectChanges()
     expect(document.querySelector('.event-infos__time')).toBeNull()
-    expect(document.querySelector('.event-infos__date time')?.getAttribute('aria-label')).not.toContain('00:00')
+    expect(dateButton()?.getAttribute('aria-label')).not.toContain('00:00')
   })
 
   it('keeps a specified show time visible', () => {
     fixture.componentRef.setInput('event', ev({ startsAt: '2030-01-15T19:30:00Z' }))
     fixture.detectChanges()
-    expect(document.querySelector('.event-infos__time')?.textContent?.trim()).toBe('20:30')
+    expect(document.querySelector('.event-infos__time')?.textContent?.trim()).toBe('· 20:30')
   })
 
   it('shows the draft explanation and publication actions only to authorized organizers', () => {
@@ -246,9 +246,13 @@ describe('EventInfosTab', () => {
     fixture.detectChanges()
     const listing = { title: 'Cabaret', description: 'Un cabaret', location: 'Salle', startsAt: '2032-01-03T19:00:00Z' }
     const dialogOpen = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open')
-      .mockReturnValueOnce({ afterClosed: () => of({ listing }) } as never)
+      .mockReturnValueOnce({ afterClosed: () => of(listing) } as never)
       .mockReturnValueOnce({ afterClosed: () => of(false) } as never)
     ;(document.querySelector('.event-infos__publish') as HTMLButtonElement).click()
+    expect(dialogOpen).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({
+      data: expect.objectContaining({ mode: 'edit', publicListing: true }),
+      autoFocus: 'dialog',
+    }))
     expect(dialogOpen).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({
       data: {
         title: 'Publier le spectacle ?',
@@ -307,9 +311,8 @@ describe('EventInfosTab', () => {
   })
 
   it('shows the month and year alongside the day and time', () => {
-    expect(document.querySelector('.event-infos__day')?.textContent?.trim()).toBe('12')
-    expect(document.querySelector('.event-infos__month-year')?.textContent).toContain('mai')
-    expect(document.querySelector('.event-infos__month-year')?.textContent).toContain('2030')
+    expect(dateButton()?.textContent).toContain('12 mai 2030')
+    expect(dateButton()?.querySelector('mat-icon')?.textContent).toBe('event')
     expect(document.querySelector('.event-infos__time')?.textContent?.trim()).toBeTruthy()
   })
 
@@ -489,7 +492,7 @@ describe('EventInfosTab', () => {
     expect(locationButton()?.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('expands and collapses category and description without format or needs', async () => {
+  it('expands and collapses format, category and description without role needs', async () => {
     fixture.componentRef.setInput('event', ev({ description: 'Description utile' }))
     fixture.componentRef.setInput('bootstrapCategories', [{ slug: 'principal', label: 'Nos spectacles' }])
     fixture.detectChanges()
@@ -498,7 +501,8 @@ describe('EventInfosTab', () => {
     const section = document.querySelector('.event-infos__expanded')!
     expect(section.textContent).toContain('Description utile')
     expect(section.textContent).toContain('Nos spectacles')
-    expect(section.textContent).not.toContain('Cabaret')
+    expect(section.textContent).toContain('Cabaret')
+    expect(document.querySelector('.event-infos__banner .event-infos__format-summary')).toBeNull()
     expect(section.querySelector('app-role-display-chip-set')).toBeNull()
     const toggle = document.querySelector('.event-infos__details-action') as HTMLButtonElement
     expect(toggle.getAttribute('aria-expanded')).toBe('true')

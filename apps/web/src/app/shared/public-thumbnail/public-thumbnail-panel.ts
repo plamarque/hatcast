@@ -1,3 +1,4 @@
+import { prepareThumbnailUpload, THUMBNAIL_UPLOAD_HINT } from './prepare-thumbnail-upload'
 import { Component, DestroyRef, inject, input, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { csrfHeaders } from '../../core/http/hatcast-csrf'
@@ -41,7 +42,7 @@ export function eventPublicThumbnailPath(seasonId: string, eventId: string): str
             <button type="button" mat-button [disabled]="busy()" (click)="change(null)">Retirer l’image</button>
           }
         </div>
-        <p>JPEG ou PNG, 1 Mo maximum.</p>
+        <p>{{ uploadHint }}</p>
       }
     </div>
   `,
@@ -56,6 +57,7 @@ export function eventPublicThumbnailPath(seasonId: string, eventId: string): str
   `,
 })
 export class PublicThumbnailPanel implements OnInit {
+  protected readonly uploadHint = THUMBNAIL_UPLOAD_HINT
   private readonly destroyRef = inject(DestroyRef)
   readonly endpoint = input.required<string>()
   readonly kind = input<'event' | 'category'>('event')
@@ -80,10 +82,6 @@ export class PublicThumbnailPanel implements OnInit {
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 1_048_576) {
-      this.error.set('Choisis une image JPEG ou PNG de 1 Mo maximum.')
-      return
-    }
     void this.change(file)
   }
 
@@ -92,7 +90,7 @@ export class PublicThumbnailPanel implements OnInit {
     this.busy.set(true)
     try {
       const body = file ? new FormData() : undefined
-      if (body && file) body.append('file', file)
+      if (body && file) body.append('file', await prepareThumbnailUpload(file))
       const response = await fetch(this.endpoint(), {
         method: file ? 'POST' : 'DELETE',
         credentials: 'include',
@@ -105,8 +103,8 @@ export class PublicThumbnailPanel implements OnInit {
         return
       }
       await this.load()
-    } catch {
-      this.error.set('Impossible de modifier la vignette.')
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Impossible de modifier la vignette.')
     } finally {
       this.busy.set(false)
     }
@@ -115,7 +113,7 @@ export class PublicThumbnailPanel implements OnInit {
   private async load(): Promise<void> {
     this.error.set('')
     try {
-      const response = await fetch(this.endpoint(), { credentials: 'include', cache: 'no-store' })
+      const response = await fetch(this.endpoint() + '?size=small', { credentials: 'include', cache: 'no-store' })
       if (response.status === 404 && this.kind() === 'category') {
         this.source.set(null)
         this.replaceImage(null)

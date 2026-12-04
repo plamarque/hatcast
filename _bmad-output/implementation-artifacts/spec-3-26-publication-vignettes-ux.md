@@ -60,6 +60,8 @@ The picker prioritizes the event-format default and relevant troupe artwork, and
 
 - Focused verification passed: 19 API tests, 85 Angular tests, and an isolated 390 px Playwright run covering cancel and publish, upload and rename, withdrawal and relisting, and member read-only access. The Apérock entry carries temporary artwork pending the official logo.
 
+- Final UI recipe approved on 2026-12-04. The card now groups status and visibility at the top, then the square poster, show title, date and time, and venue. The existing show form handles public listing details. The picker offers one poster per show format, the dedicated Apérock artwork and troupe uploads. Large JPEG and PNG sources are resized before upload. The browser requests the 256 px variant, while distribution can use the bounded 1080 px rendition. Final verification passed the focused API suite and 84 Angular tests. The seven-option recipe was verified after removing the temporary import fixture.
+
 ## Spec Change Log
 
 ## Review Triage Log

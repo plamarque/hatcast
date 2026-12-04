@@ -28,7 +28,11 @@ import kotlin.math.roundToInt
 
 data class AgendaThumbnail(val bytes: ByteArray, val source: String)
 data class ThumbnailLibraryEntry(val id: String, val name: String, val editable: Boolean, val temporary: Boolean = false)
-data class ThumbnailLibrary(val entries: List<ThumbnailLibraryEntry>, val selectedId: String?)
+data class ThumbnailLibrary(
+    val entries: List<ThumbnailLibraryEntry>,
+    val selectedId: String?,
+    val defaultId: String?,
+)
 
 @Service
 class PublicAgendaThumbnailService(
@@ -42,6 +46,11 @@ class PublicAgendaThumbnailService(
     private val avatarProperties: AvatarProperties,
     @Qualifier("publicAgendaClock") private val clock: Clock,
 ) {
+    private val formatKeys = setOf("cabaret", "longform", "freeform", "match", "catch", "deplacement", "custom")
+
+    private fun presetKey(id: String): String? =
+        id.takeIf { it.startsWith("format:") }?.substringAfter(':')?.takeIf { it in formatKeys }
+
     @Transactional(readOnly = true)
     fun readPublic(slug: String, eventId: UUID): AgendaThumbnail {
         val troupeId = troupes.findBySlugAndListedInDirectoryTrueAndIsDemoFalse(slug)?.id ?: throw notFound()
@@ -86,11 +95,18 @@ class PublicAgendaThumbnailService(
     fun library(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal): ThumbnailLibrary {
         val event = managedEvent(seasonId, eventId, principal)
         val entries = jdbc.query(
-            "SELECT id, name, image_bytes IS NULL FROM troupe_thumbnail_library WHERE troupe_id = ? ORDER BY LOWER(name), id",
-            { row, _ -> ThumbnailLibraryEntry(row.getString(1), row.getString(2), true, row.getBoolean(3)) },
+            "SELECT id, name FROM troupe_thumbnail_library WHERE troupe_id = ? ORDER BY LOWER(name), id",
+            { row, _ -> ThumbnailLibraryEntry(row.getString(1), row.getString(2), editable = true) },
             event.season.troupe.id,
         )
-        return ThumbnailLibrary(entries, selection(event.id)?.first)
+        val selected = selection(event.id)
+        val currentFormat = "format:${event.templateType}"
+        val automatic = selected == null && inheritedOverride(event) == null
+        return ThumbnailLibrary(
+            entries,
+            if (selected == "format" || automatic) currentFormat else selected,
+            currentFormat,
+        )
     }
 
     @Transactional(readOnly = true)
@@ -99,7 +115,7 @@ class PublicAgendaThumbnailService(
         return when (id) {
             "format" -> formatThumbnail(event.templateType)
             "inherited" -> resolveInherited(event)
-            else -> readLibraryImage(event.season.troupe.id, imageId(id))
+            else -> presetKey(id)?.let(::formatThumbnail) ?: readLibraryImage(event.season.troupe.id, imageId(id))
         }
     }
 
@@ -121,6 +137,11 @@ class PublicAgendaThumbnailService(
             null -> jdbc.update("DELETE FROM event_thumbnail_selection WHERE event_id = ?", event.id)
             "format" -> saveSelection(event, null)
             else -> {
+                val format = presetKey(id)
+                if (format != null) {
+                    saveSelection(event, null, format)
+                    return
+                }
                 val imageId = imageId(id)
                 readLibraryImage(event.season.troupe.id, imageId)
                 saveSelection(event, imageId)
@@ -148,17 +169,18 @@ class PublicAgendaThumbnailService(
         return event
     }
 
-    private fun selection(eventId: UUID): Pair<String, UUID?>? =
-        jdbc.query("SELECT image_id FROM event_thumbnail_selection WHERE event_id = ?", { row, _ ->
-            val id = row.getObject(1, UUID::class.java)
-            (id?.toString() ?: "format") to id
+    private fun selection(eventId: UUID): String? =
+        jdbc.query("SELECT image_id, format_key FROM event_thumbnail_selection WHERE event_id = ?", { row, _ ->
+            row.getObject(1, UUID::class.java)?.toString()
+                ?: row.getString(2)?.let { "format:$it" }
+                ?: "format"
         }, eventId).firstOrNull()
 
-    private fun saveSelection(event: EventEntity, imageId: UUID?) {
+    private fun saveSelection(event: EventEntity, imageId: UUID?, format: String? = null) {
         jdbc.update("DELETE FROM event_thumbnail_selection WHERE event_id = ?", event.id)
         jdbc.update(
-            "INSERT INTO event_thumbnail_selection(event_id, troupe_id, image_id) VALUES (?, ?, ?)",
-            event.id, event.season.troupe.id, imageId,
+            "INSERT INTO event_thumbnail_selection(event_id, troupe_id, image_id, format_key) VALUES (?, ?, ?, ?)",
+            event.id, event.season.troupe.id, imageId, format,
         )
     }
 
@@ -166,7 +188,7 @@ class PublicAgendaThumbnailService(
         jdbc.query(
             "SELECT image_bytes FROM troupe_thumbnail_library WHERE troupe_id = ? AND id = ?",
             { row, _ -> row.getBytes(1)?.let { AgendaThumbnail(it, "library") }
-                ?: AgendaThumbnail(formatThumbnail("cabaret").bytes, "library") },
+                ?: AgendaThumbnail(ClassPathResource("public-agenda/aperock-cabaret.jpg").inputStream.use { it.readBytes() }, "library") },
             troupeId, id,
         ).firstOrNull() ?: throw notFound()
 
@@ -188,20 +210,25 @@ class PublicAgendaThumbnailService(
     }
 
     private fun resolve(event: EventEntity): AgendaThumbnail {
-        selection(event.id)?.let { (_, id) ->
-            return if (id == null) formatThumbnail(event.templateType) else readLibraryImage(event.season.troupe.id, id)
+        val selected = selection(event.id) ?: return resolveInherited(event)
+        return when (selected) {
+            "format" -> formatThumbnail(event.templateType)
+            else -> presetKey(selected)?.let(::formatThumbnail)
+                ?: readLibraryImage(event.season.troupe.id, imageId(selected))
         }
-        return resolveInherited(event)
     }
 
-    private fun resolveInherited(event: EventEntity): AgendaThumbnail {
+    private fun resolveInherited(event: EventEntity): AgendaThumbnail =
+        inheritedOverride(event) ?: formatThumbnail(event.templateType)
+
+    private fun inheritedOverride(event: EventEntity): AgendaThumbnail? {
         read(ThumbnailTable.EVENT, event.id)?.let { return AgendaThumbnail(it, "event") }
         val troupeId = event.season.troupe.id
         val category = categories.findByTroupe_IdAndSlug(troupeId, SpectacleCategory.slug(event))
         if (category != null) {
             read(ThumbnailTable.CATEGORY, category.id)?.let { return AgendaThumbnail(it, "category") }
         }
-        return formatThumbnail(event.templateType)
+        return null
     }
 
     private fun formatThumbnail(templateType: String): AgendaThumbnail {
@@ -247,24 +274,7 @@ class PublicAgendaThumbnailService(
                         val width = reader.getWidth(0)
                         val height = reader.getHeight(0)
                         if (width <= 0 || height <= 0 || width.toLong() * height > 12_000_000L) throw invalidImage()
-                        val scale = minOf(1.0, 640.0 / width, 480.0 / height)
-                        val thumbnail = BufferedImage(
-                            (width * scale).roundToInt().coerceAtLeast(1),
-                            (height * scale).roundToInt().coerceAtLeast(1),
-                            BufferedImage.TYPE_INT_RGB,
-                        )
-                        val graphics = thumbnail.createGraphics()
-                        try {
-                            graphics.color = Color.WHITE
-                            graphics.fillRect(0, 0, thumbnail.width, thumbnail.height)
-                            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
-                            graphics.drawImage(reader.read(0), 0, 0, thumbnail.width, thumbnail.height, null)
-                        } finally {
-                            graphics.dispose()
-                        }
-                        val output = ByteArrayOutputStream()
-                        if (!ImageIO.write(thumbnail, "jpeg", output) || output.size() > 524288) throw invalidImage()
-                        return output.toByteArray()
+                        return encodeJpeg(resize(reader.read(0), 1080), 524_288)
                     } finally {
                         reader.dispose()
                     }
@@ -273,6 +283,51 @@ class PublicAgendaThumbnailService(
         } catch (_: IOException) {
             throw invalidImage()
         }
+    }
+
+    fun small(thumbnail: AgendaThumbnail): AgendaThumbnail {
+        val image = ImageIO.read(thumbnail.bytes.inputStream()) ?: throw notFound()
+        if (image.width <= 256 && image.height <= 256) return thumbnail
+        return thumbnail.copy(bytes = encodeJpeg(resize(image, 256), 524_288))
+    }
+
+    private fun resize(image: BufferedImage, maxSide: Int): BufferedImage {
+        val scale = minOf(1.0, maxSide.toDouble() / maxOf(image.width, image.height))
+        val resized = BufferedImage(
+            (image.width * scale).roundToInt().coerceAtLeast(1),
+            (image.height * scale).roundToInt().coerceAtLeast(1),
+            BufferedImage.TYPE_INT_RGB,
+        )
+        val graphics = resized.createGraphics()
+        try {
+            graphics.color = Color.WHITE
+            graphics.fillRect(0, 0, resized.width, resized.height)
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            graphics.drawImage(image, 0, 0, resized.width, resized.height, null)
+        } finally {
+            graphics.dispose()
+        }
+        return resized
+    }
+
+    private fun encodeJpeg(image: BufferedImage, maxBytes: Int): ByteArray {
+        val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+        try {
+            val params = writer.defaultWriteParam
+            params.compressionMode = javax.imageio.ImageWriteParam.MODE_EXPLICIT
+            for (quality in listOf(0.82f, 0.65f, 0.45f)) {
+                val output = ByteArrayOutputStream()
+                javax.imageio.stream.MemoryCacheImageOutputStream(output).use { stream ->
+                    writer.output = stream
+                    params.compressionQuality = quality
+                    writer.write(null, javax.imageio.IIOImage(image, null, null), params)
+                }
+                if (output.size() <= maxBytes) return output.toByteArray()
+            }
+        } finally {
+            writer.dispose()
+        }
+        throw invalidImage()
     }
 
     private enum class ThumbnailTable(val nameInDatabase: String, val key: String) {

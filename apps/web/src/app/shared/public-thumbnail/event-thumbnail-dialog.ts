@@ -1,3 +1,4 @@
+import { prepareThumbnailUpload, THUMBNAIL_UPLOAD_HINT } from './prepare-thumbnail-upload'
 import { Component, DestroyRef, inject, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog'
@@ -30,7 +31,7 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
         }
       }
       @if (renameEntry(); as entry) {
-        <img class="picker__preview" [src]="image(entry.id)" alt="" />
+        <img class="picker__preview" [src]="image(entry.id) + '?size=small'" alt="" />
         <mat-form-field>
           <mat-label>Nom de l’image</mat-label>
           <input matInput maxlength="60" required [value]="name()" (input)="changeName($event)" />
@@ -49,12 +50,19 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
       } @else {
         <mat-radio-group class="picker__options" [value]="choice()" [disabled]="busy() || !loaded()"
           (change)="choice.set($event.value)" aria-label="Image du spectacle">
-          <mat-radio-button value="format"><img [src]="image('format')" alt="" /> Image standard du format</mat-radio-button>
-          <mat-radio-button value="inherited"><img [src]="image('inherited')" alt="" /> Image héritée du spectacle</mat-radio-button>
+          <h3>Affiches par format</h3>
+          @for (preset of presets; track preset.id) {
+            @if (preset.id !== 'format:custom' || defaultId() === preset.id || choice() === preset.id) {
+              <mat-radio-button [value]="preset.id">
+                <img [src]="image(preset.id) + '?size=small'" loading="lazy" alt="" />
+                <span>{{ preset.name }}@if (defaultId() === preset.id) { <small>Par défaut</small> }</span>
+              </mat-radio-button>
+            }
+          }
           @if (entries().length) { <h3>Bibliothèque de la troupe</h3> }
           @for (entry of entries(); track entry.id) {
             <div class="picker__row">
-              <mat-radio-button [value]="entry.id"><img [src]="image(entry.id)" loading="lazy" alt="" />
+              <mat-radio-button [value]="entry.id"><img [src]="image(entry.id) + '?size=small'" loading="lazy" alt="" />
                 <span>{{ entry.name }}@if (entry.temporary) { <small>Aperçu temporaire</small> }</span>
               </mat-radio-button>
               @if (entry.editable) {
@@ -66,13 +74,13 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
         </mat-radio-group>
         <input type="file" #filePicker hidden accept="image/jpeg,image/png" (change)="chooseFile($event)" />
         <button type="button" mat-stroked-button [disabled]="busy() || !loaded()" (click)="filePicker.click()">Ajouter une image</button>
-        <small>JPEG ou PNG, 1 Mo maximum.</small>
+        <small>{{ uploadHint }}</small>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" [disabled]="busy()" />
       @if (!renameEntry()) {
-        <button type="button" mat-flat-button [disabled]="busy() || !loaded() || (!!uploadPreview() && !name().trim())"
+        <button type="button" mat-flat-button [disabled]="busy() || !loaded() || (uploadPreview() ? !name().trim() : !choice())"
           (click)="apply()">Appliquer</button>
       }
     </mat-dialog-actions>
@@ -93,7 +101,7 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
       display: block;
       width: 100%;
       aspect-ratio: 16 / 9;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: 0.35rem;
       margin-block: 0.25rem;
     }
@@ -106,11 +114,23 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
   `,
 })
 export class EventThumbnailDialog {
+  private readonly destroyRef = inject(DestroyRef)
+  protected readonly uploadHint = THUMBNAIL_UPLOAD_HINT
   private readonly ref = inject(MatDialogRef<EventThumbnailDialog, boolean>)
   private readonly api = inject(EventApiService)
   private readonly path = inject<string>(MAT_DIALOG_DATA)
   protected readonly entries = signal<ThumbnailLibraryEntry[]>([])
-  protected readonly choice = signal('inherited')
+  protected readonly choice = signal<string | null>(null)
+  protected readonly defaultId = signal<string | null>(null)
+  protected readonly presets = [
+    { id: 'format:cabaret', name: 'Cabaret' },
+    { id: 'format:longform', name: 'Longform' },
+    { id: 'format:freeform', name: 'Freeform' },
+    { id: 'format:match', name: 'Match' },
+    { id: 'format:catch', name: 'Catch' },
+    { id: 'format:deplacement', name: 'Déplacement' },
+    { id: 'format:custom', name: 'Spectacle personnalisé' },
+  ]
   protected readonly error = signal('')
   protected readonly loaded = signal(false)
   protected readonly busy = signal(false)
@@ -120,7 +140,7 @@ export class EventThumbnailDialog {
   private file: File | null = null
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.clearUpload())
+    this.destroyRef.onDestroy(() => this.clearUpload())
     void this.load()
   }
 
@@ -128,7 +148,8 @@ export class EventThumbnailDialog {
     await this.run(async () => {
       const library = await this.api.getThumbnailLibrary(this.path)
       this.entries.set(library.entries)
-      this.choice.set(library.selectedId ?? 'inherited')
+      this.choice.set(library.selectedId)
+      this.defaultId.set(library.defaultId)
       this.loaded.set(true)
     })
   }
@@ -152,15 +173,14 @@ export class EventThumbnailDialog {
     const file = picker.files?.[0]
     picker.value = ''
     if (!file) return
-    this.error.set('')
-    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 1_048_576) {
-      this.error.set('Choisis une image JPEG ou PNG de 1 Mo maximum.')
-      return
-    }
-    this.clearUpload()
-    this.file = file
-    this.name.set('')
-    this.uploadPreview.set(URL.createObjectURL(file))
+    void this.run(async () => {
+      const prepared = await prepareThumbnailUpload(file)
+      if (this.destroyRef.destroyed) return
+      this.clearUpload()
+      this.file = prepared
+      this.name.set('')
+      this.uploadPreview.set(URL.createObjectURL(prepared))
+    })
   }
 
   protected clearUpload(): void {
@@ -189,7 +209,7 @@ export class EventThumbnailDialog {
         await this.api.changeThumbnailLibrary(this.path, 'POST', payload)
       } else {
         const choice = this.choice()
-        await this.api.changeThumbnailLibrary(this.path + '/selection', 'PUT', { id: choice === 'inherited' ? null : choice })
+        await this.api.changeThumbnailLibrary(this.path + '/selection', 'PUT', { id: choice })
       }
       this.ref.close(true)
     })
