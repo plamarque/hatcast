@@ -1052,6 +1052,7 @@ GROUP BY release_id ORDER BY first_promoted_at DESC LIMIT 10
 - **Expected behavior**: Composition smoke journeys pass without retry, with deterministic fixture state and assertions aligned to supported behavior.
 - **Audit follow-up (2026-10-23)**: [RC workflow 39899222776](https://github.com/plamarque/hatcast/actions/runs/39899222776) again reports E1-ORG-001–002 passing only on retry after a missing publication dialog; final T1 result is 99 passed, 1 flaky, 4 skipped. This recurrence does not establish a production defect or the root cause.
 - **2.9.0 preflight**: E1-ORG-001–002 failed twice in the local staging gate. The helper now selects the exact composition action within its toolbar. The targeted project passed on retry, so the intermittent missing dialog remains open.
+- **2.9.0 trace**: With two workers, the draw returned 200 and validation returned 409 (`Aucune composition à valider`). E1 projects reset the same fixture and can delete the composition between those calls. Playwright now runs the shared fixtures in one worker.
 - **Notes/context**: Local preflight passed 94 tests with four skips. The separate deployed-staging E1 gate passed 34 tests with two skips, without reported retries. No tests were disabled or changed for these observations. Investigation and any fix remain separate from the API fixture correction; the production promotion and human staging smoke are not authorized by these green automated jobs.
 
 ### BUG-037 — API regression fixtures assume unsynchronized shared memberships
