@@ -74,7 +74,7 @@ test.describe('Recette — agenda participation status cell (APC-E2E)', () => {
     await clickAgendaCardBody(page, fx.eventPendingTitle)
     const header = page.getByRole('region', { name: 'Informations du spectacle' })
     await expect(header).toBeVisible()
-    await expect(header.locator('.event-infos__month-year')).toContainText(/\d{4}/)
+    await expect(header.locator('time')).toContainText(/\d{4}/)
     await expect(page.getByRole('tab', { name: 'Infos' })).toHaveCount(0)
     await expect(page.getByRole('tab', { name: 'Dispos' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Équipe' })).toBeVisible()

@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-152 — Stale event date selector blocks the staging gate
+
+- **Status:** Corrected. **Severity:** High (release gate). **Affected area:** V2 Playwright staging checks.
+- **Observed behavior:** During the 2.9.0 promotion, test 17.46 in `recette-agenda-participation-cell.spec.ts` failed because the event header no longer contains `.event-infos__month-year`. The current header renders the full date inside `time`.
+- **Expected behavior:** The test verifies that the header shows the date including the year on the current layout, then checks the calendar control and remaining tabs.
+- **Notes/context:** The header markup changed in `2ee19ca5`. The local staging gate stopped before updating `staging-v2`.
+- **Fix:** Assert the year on the semantic `time` element. The targeted Playwright run passed both setup and scenario 17.46.
+
 ### BUG-150 — Advent PostgreSQL ranking tests omit the avatar timestamp
 
 - **Status:** Corrected locally. **Severity:** Low. **Affected area:** Required Advent PostgreSQL regression tests.
