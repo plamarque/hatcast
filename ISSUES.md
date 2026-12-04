@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-149 — Advent bonus replay test collides with existing quiz fixtures
+
+- **Status:** Corrected locally. **Severity:** Low. **Affected area:** Advent API integration tests.
+- **Observed behavior:** `AdventMemberGameTest` intermittently fails with a duplicate key when the day 7 daily quiz has already been seeded.
+- **Expected behavior:** The bonus replay test passes regardless of the initial quiz fixtures.
+- **Fix:** The test replaces the day 7 daily and bonus fixtures before exercising replay.
+
+### BUG-148 — Advent gift overlaps mobile event settings
+
+- **Status:** Corrected locally. **Severity:** Medium. **Affected area:** Mobile event, season, and troupe headers.
+- **Observed behavior:** The Advent gift overlaps the event settings icon when both shortcuts are visible.
+- **Expected behavior:** Event settings, the Advent gift, and the account avatar each have their own touch target.
+- **Fix:** The mobile headers reserve the width of the gift when the member shell renders it.
+
 ### BUG-147 — Show editor tests target the former banner button
 
 - **Status:** Corrected in the story 3.27 worktree. **Severity:** Low. **Affected area:** Angular event detail tests.
@@ -52,10 +66,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-141 — Legacy Advent answer integration tests fail after the calendar starts
 
-- **Status:** Reproduced on the unchanged revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
+- **Status:** Corrected locally. Previously reproduced on revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
 - **Observed behavior:** `AdventTestAnswersIntegrationTest` and `AdventResultIntegrationTest` fail with unexpected answer states and missing revealed results.
 - **Expected behavior:** The legacy simulated-calendar tests pass independently of the real date.
-- **Additional CI evidence:** Staging run 46974277665 also failed in `AdventResultPostgresTest.kt:145`, where the legacy simulated reveal returned no result after advancing the test clock. This is a required staging gate. The PostgreSQL test now fixes the processing clock to the same test instant as its request; the other legacy integration suites remain open.
+- **Cause:** The tests supplied simulated receipt timestamps while the service read the processing clock from the host after acquiring the database lock. The later host time could close a day before its simulated answer was recorded.
+- **Fix:** Both suites supply a controlled processing clock. The lock-across-midnight test advances that clock before releasing the lock.
+- **Additional CI evidence:** Staging run 46974277665 previously failed in `AdventResultPostgresTest.kt:145`. The required PostgreSQL test already supplies a fixed processing clock for the same reason.
 
 ### BUG-140 — Advent preview replay blocked by bonus answer
 

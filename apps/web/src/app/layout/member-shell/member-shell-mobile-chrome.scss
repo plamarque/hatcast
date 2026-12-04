@@ -14,7 +14,8 @@
   .member-shell--with-nav .troupe-hub__hero.troupe-hub__hero--with-admin {
     padding-inline-end: calc(
       var(--member-shell-account-reserve, 3.25rem) + var(--member-shell-corner-size, 3rem) +
-        var(--member-shell-corner-gap, 0.35rem) + env(safe-area-inset-right, 0px)
+        var(--member-shell-corner-gap, 0.35rem) + var(--member-shell-advent-reserve, 0px) +
+        env(safe-area-inset-right, 0px)
     );
   }
 
@@ -25,7 +26,8 @@
     top: var(--member-shell-corner-top, max(0.25rem, env(safe-area-inset-top, 0px)));
     inset-inline-end: calc(
       var(--member-shell-corner-inset, max(0.5rem, env(safe-area-inset-right, 0px))) +
-        var(--member-shell-corner-size, 3rem) + var(--member-shell-corner-gap, 0.35rem)
+        var(--member-shell-corner-size, 3rem) + var(--member-shell-corner-gap, 0.35rem) +
+        var(--member-shell-advent-reserve, 0px)
     );
     display: flex;
     align-items: center;

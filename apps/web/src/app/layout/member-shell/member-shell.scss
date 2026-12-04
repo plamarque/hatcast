@@ -18,6 +18,10 @@
   min-width: 0;
 }
 
+.member-shell__content:has(#advent-entry-mobile) {
+  --member-shell-advent-reserve: 3rem;
+}
+
 .member-shell__account-trigger {
   display: none;
   position: fixed;
