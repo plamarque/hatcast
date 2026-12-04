@@ -1,0 +1,16 @@
+{
+  "version": "2.9.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🎁 Quiz de l’Avent — redécouvre le classement dans une course de traîneaux endiablée !",
+    "✨ Partage — partage facilement un spectacle sur WhatsApp ou ailleurs.",
+    "✨ Agenda public — si tu organises des spectacles, publie-les depuis HatCast pour alimenter l’agenda du site de ta troupe."
+  ],
+  "changes_en": [
+    "🎁 Advent Quiz — relive the leaderboard as a frantic sleigh race!",
+    "✨ Sharing — easily share a show on WhatsApp or elsewhere.",
+    "✨ Public schedule — if you organize shows, publish them from HatCast to update the schedule on your team’s website."
+  ]
+}
