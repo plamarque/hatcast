@@ -97,6 +97,23 @@ class AdventRankingCalculatorTest {
         assertEquals(listOf(11, 0), board.entries.map { it.score })
         assertTrue(board.entries.all { it.tieReason == null })
     }
+    @Test fun `replay includes revealed ranking points only and aggregates bonus by quiz day`() {
+        val reveal = Instant.parse("2026-12-03T23:00:00Z")
+        val rows = listOf(
+            RankingAnswer(one, 1, true, reveal.minusSeconds(172800)),
+            RankingAnswer(one, 3, true, reveal),
+            RankingAnswer(one, 3, true, reveal, bonus = true),
+            RankingAnswer(two, 4, true, reveal.plusSeconds(86400)),
+            RankingAnswer(excluded, 2, true, reveal),
+        )
+
+        val board = AdventRankingCalculator.calculate(one, members, rows, reveal, setOf(excluded))
+
+        assertEquals(mapOf(1 to 11, 3 to 29), board.entries.first().pointsByDay)
+        assertTrue(board.entries.drop(1).all { it.pointsByDay.isEmpty() })
+        assertTrue(board.entries.all { it.score == it.pointsByDay.values.sum() })
+    }
+
     @Test fun `attainment time uses last contributing response even when simulated days arrive out of order`() {
         val reveal = Instant.parse("2027-01-01T00:00:00Z")
         val early = Instant.parse("2026-12-01T00:00:00Z")

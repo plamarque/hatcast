@@ -324,10 +324,17 @@ class AdventMemberController(
         return game.ranking(principal.userId, troupe, exclusions(), activeMode(principal, request), sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request))
     }
 
-    private fun image(ref: String?): Pair<String, Boolean> {
-        val objectName = ref?.let(::adventPortraitObject)
+    @GetMapping("/ranking/portrait/{rider}", produces = ["image/png"])
+    fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
+        val troupe = authorize(principal)
+        val ref = game.racePortrait(troupe, rider, exclusions()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
+    private fun portraitBytes(ref: String): ByteArray? {
+        val objectName = adventPortraitObject(ref)
         val profiles = environment.activeProfiles.toSet()
-        val bytes: ByteArray? = if (ref == null) null else if ("offline" in profiles) {
+        return if ("offline" in profiles) {
             val local = offlineRoot.worktreeRoot().resolve(".local")
             val directory = local.resolve("hatcast-avent-test")
             val path = directory.resolve(ref)
@@ -337,10 +344,14 @@ class AdventMemberController(
             val bucket = environment.getProperty("hatcast.advent.private-portrait-bucket", "impro-selector-avent-content-private").trim()
             if (!bucket.matches(Regex("[a-z0-9][a-z0-9._-]{1,221}[a-z0-9]"))) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
             try {
-                portraitStorage.read(bucket, objectName!!)
+                portraitStorage.read(bucket, objectName)
             } catch (_: Exception) { null }
         }
-        if (ref != null && bytes == null && "offline" !in profiles) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+    }
+
+    private fun image(ref: String?): Pair<String, Boolean> {
+        val bytes = ref?.let(::portraitBytes)
+        if (ref != null && bytes == null && "offline" !in environment.activeProfiles) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val content = bytes ?: javaClass.getResourceAsStream("/advent/lutin-generique-net.png")!!.use { it.readBytes() }
         return ("data:image/png;base64," + Base64.getEncoder().encodeToString(content)) to (bytes == null)
     }
