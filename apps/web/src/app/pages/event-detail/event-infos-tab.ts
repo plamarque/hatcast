@@ -14,7 +14,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
 import { isEventDraft } from '../../core/events/event-draft'
 import { openEventAnnounceDialog } from '../../shared/share-announce/share-announce-open'
 import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
-import { openPublicListingDialog } from './public-listing-dialog'
+import { EventFormDialog, type EventFormDialogData } from '../season-home/event-form-dialog'
+import { filter, map, switchMap } from 'rxjs'
 import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
 import { openEventThumbnailDialog } from '../../shared/public-thumbnail/event-thumbnail-dialog'
 import type { EventResponse, PublicListing } from '../../core/events/event-api.service'
@@ -120,7 +121,7 @@ export class EventInfosTab {
   protected readonly publishing = signal(false)
   protected readonly thumbnailRevision = signal(0)
   protected readonly thumbnailPath = computed(() => eventPublicThumbnailPath(this.seasonId(), this.event().id))
-  protected readonly thumbnailUrl = computed(() => this.thumbnailPath() + '?revision=' + this.thumbnailRevision())
+  protected readonly thumbnailUrl = computed(() => this.thumbnailPath() + '?size=small&revision=' + this.thumbnailRevision())
   protected readonly detailsExpanded = signal(false)
   protected readonly statusHelpOpen = signal(false)
   protected readonly glossary = signal<TroupeCategory[]>([])
@@ -270,12 +271,7 @@ export class EventInfosTab {
     const ev = this.event()
     if (!this.canManageComposition() || !this.isDraft() || this.publishing()) return
     if (ev.publicListingEligible) {
-      openPublicListingDialog(this.dialog, {
-        event: ev,
-        draft: true,
-      }).subscribe(choice => {
-        if (choice) void this.runPublish(ev, choice.listing)
-      })
+      this.confirmPublicListing(ev, true)
       return
     }
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
@@ -318,11 +314,30 @@ export class EventInfosTab {
   protected managePublicListing(): void {
     const ev = this.event()
     if (!this.canManageComposition() || this.isDraft() || !ev.publicListingEligible || this.publishing()) return
-    openPublicListingDialog(this.dialog, {
-      event: ev,
-      draft: false,
-    }).subscribe(choice => {
-      if (choice?.listing) void this.updatePublicListing(ev, choice.listing)
+    this.confirmPublicListing(ev, false)
+  }
+
+  private confirmPublicListing(ev: EventResponse, draft: boolean): void {
+    this.dialog.open<EventFormDialog, EventFormDialogData, PublicListing>(EventFormDialog, {
+      data: { mode: 'edit', seasonId: this.seasonId(), event: ev, publicListing: true },
+      autoFocus: 'dialog',
+      width: 'min(calc(100vw - 2rem), 28rem)',
+    }).afterClosed().pipe(
+      filter((listing): listing is PublicListing => !!listing),
+      switchMap(listing => this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+        data: draft ? {
+          title: 'Publier le spectacle ?',
+          message: 'Les membres pourront saisir leurs disponibilités. La date sera publique et pourra être relayée sur vos canaux officiels.',
+          confirmLabel: 'Publier',
+        } : {
+          title: 'Rendre le spectacle public ?',
+          message: 'La date sera publique et pourra être relayée sur vos canaux officiels.',
+          confirmLabel: 'Rendre public',
+        },
+      }).afterClosed().pipe(filter(Boolean), map(() => listing))),
+    ).subscribe(listing => {
+      if (draft) void this.runPublish(ev, listing)
+      else void this.updatePublicListing(ev, listing)
     })
   }
 

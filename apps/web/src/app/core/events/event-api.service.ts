@@ -28,6 +28,7 @@ export interface ThumbnailLibraryEntry {
 export interface ThumbnailLibrary {
   entries: ThumbnailLibraryEntry[]
   selectedId: string | null
+  defaultId: string | null
 }
 
 export interface EventResponse {

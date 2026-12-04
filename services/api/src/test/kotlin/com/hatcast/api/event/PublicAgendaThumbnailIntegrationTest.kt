@@ -169,7 +169,7 @@ class PublicAgendaThumbnailIntegrationTest {
         mvc.perform(multipart(firstLibrary).file(MockMultipartFile("file", "x.png", "image/png", byteArrayOf(1)))
             .param("name", "Image brisée").with(session).with(csrf())).andExpect(status().isBadRequest)
         mvc.perform(get(firstLibrary).with(session))
-            .andExpect(jsonPath("$.entries").isEmpty).andExpect(jsonPath("$.selectedId").isEmpty)
+            .andExpect(jsonPath("$.entries").isEmpty).andExpect(jsonPath("$.selectedId").value("format:cabaret"))
         mvc.perform(multipart(firstLibrary).file(MockMultipartFile("file", "x.jpg", "image/jpeg", jpeg(Color.RED)))
             .param("name", "Affiche de Noël").with(session).with(csrf())).andExpect(status().isNoContent)
         val library = mvc.perform(get(firstLibrary).with(session)).andExpect(jsonPath("$.entries[0].name").value("Affiche de Noël"))
@@ -182,7 +182,7 @@ class PublicAgendaThumbnailIntegrationTest {
             .content("{}").with(session).with(csrf())).andExpect(status().isBadRequest)
         mvc.perform(get("$foreignLibrary/$id").with(session)).andExpect(status().isNotFound)
         mvc.perform(select(foreignLibrary)).andExpect(status().isNotFound)
-        mvc.perform(get(foreignLibrary).with(session)).andExpect(jsonPath("$.selectedId").isEmpty)
+        mvc.perform(get(foreignLibrary).with(session)).andExpect(jsonPath("$.selectedId").value("format:cabaret"))
         mvc.perform(patch("$secondLibrary/$id").contentType(MediaType.APPLICATION_JSON)
             .content("""{"name":"Affiche partagée"}""").with(session).with(csrf())).andExpect(status().isNoContent)
         mvc.perform(get(firstLibrary).with(session)).andExpect(jsonPath("$.entries[0].name").value("Affiche partagée"))
@@ -192,6 +192,43 @@ class PublicAgendaThumbnailIntegrationTest {
             assertArrayEquals(image, mvc.perform(get(path(event)).with(session))
                 .andExpect(status().isOk).andReturn().response.contentAsByteArray)
         }
+    }
+
+    @Test
+    fun `packaged Aperock artwork is ready to select and used by the show`() {
+        val troupe = troupes.saveAndFlush(TroupeEntity(id = firstTroupeId, slug = "fictive-aperock", name = "Troupe fictive"))
+        addMembership(troupe)
+        val season = seasons.save(SeasonEntity(troupe = troupe, slug = "fictive", title = "Saison fictive"))
+        val event = saveEvent(season)
+        whenever(organizerAccess.canManageComposition(event.id, season.id, principal)).thenReturn(true)
+        val id = UUID.randomUUID()
+        jdbc.update("INSERT INTO troupe_thumbnail_library(id, troupe_id, name) VALUES (?, ?, ?)", id, troupe.id, "Cabaret à l’Apérock")
+
+        val endpoint = "/v1/seasons/${season.id}/events/${event.id}/public-listing/thumbnail"
+        mvc.perform(get("$endpoint/library").with(session))
+            .andExpect(jsonPath("$.entries[0].temporary").value(false))
+        mvc.perform(put("$endpoint/library/selection").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"id":"format:match"}""").with(session).with(csrf())).andExpect(status().isNoContent)
+        mvc.perform(get("$endpoint/library").with(session))
+            .andExpect(jsonPath("$.selectedId").value("format:match"))
+            .andExpect(jsonPath("$.defaultId").value("format:cabaret"))
+        val match = javaClass.getResourceAsStream("/public-agenda/match.jpg")!!.use { it.readBytes() }
+        assertArrayEquals(match, mvc.perform(get(endpoint).with(session))
+            .andExpect(status().isOk).andReturn().response.contentAsByteArray)
+        val expected = javaClass.getResourceAsStream("/public-agenda/aperock-cabaret.jpg")!!.use { it.readBytes() }
+        val preview = mvc.perform(get("$endpoint/library/$id").with(session))
+            .andExpect(status().isOk).andReturn().response.contentAsByteArray
+        assertArrayEquals(expected, preview)
+        mvc.perform(put("$endpoint/library/selection").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"id":"$id"}""").with(session).with(csrf())).andExpect(status().isNoContent)
+        val selected = mvc.perform(get(endpoint).with(session))
+            .andExpect(status().isOk).andReturn().response.contentAsByteArray
+        assertArrayEquals(expected, selected)
+        val mobile = mvc.perform(get(endpoint).param("size", "small").with(session))
+            .andExpect(status().isOk).andReturn().response.contentAsByteArray
+        val decoded = ImageIO.read(mobile.inputStream())
+        org.junit.jupiter.api.Assertions.assertEquals(256, maxOf(decoded.width, decoded.height))
+        org.junit.jupiter.api.Assertions.assertTrue(mobile.size * 3 < selected.size)
     }
 
     private fun addMembership(troupe: TroupeEntity) {

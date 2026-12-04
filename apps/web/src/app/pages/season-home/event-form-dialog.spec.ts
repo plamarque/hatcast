@@ -392,6 +392,32 @@ describe('EventFormDialog slug field regression', () => {
 })
 
 
+describe('EventFormDialog public listing', () => {
+  it('uses the existing form fields without copying the internal description', async () => {
+    const original = { ...event('ev-1'), location: 'Salle', description: 'Note interne' }
+    const updateEvent = vi.fn()
+    const { fixture, close } = await setup({
+      mode: 'edit', seasonId: 'season-1', event: original, publicListing: true,
+    }, { updateEvent })
+    const form = dialogHarness(fixture)
+    expect(form.form.getRawValue()).toMatchObject({ title: original.title, location: 'Salle', description: '' })
+    await form.submit()
+    expect(close).not.toHaveBeenCalled()
+
+    form.form.patchValue({ startTime: '20:00', description: 'Annonce publique', publicEnd: '2000-01-01T22:00' })
+    await form.submit()
+    expect(close).not.toHaveBeenCalled()
+    expect(form.formError).toContain('après l’heure de début')
+
+    form.form.patchValue({ publicEnd: '' })
+    await form.submit()
+    expect(close).toHaveBeenCalledWith(expect.objectContaining({
+      title: original.title, location: 'Salle', description: 'Annonce publique', endsAt: null,
+    }))
+    expect(updateEvent).not.toHaveBeenCalled()
+  })
+})
+
 describe('EventFormDialog unified editing permissions', () => {
   it('publishes for a composition-only organizer without an empty PATCH', async () => {
     const original = event('ev-1')

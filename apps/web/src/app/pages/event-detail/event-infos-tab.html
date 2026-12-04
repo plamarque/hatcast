@@ -1,75 +1,6 @@
 <main class="event-infos">
   <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" aria-label="Informations du spectacle">
-    <div class="event-infos__date">
-      @if (dateParts(); as date) {
-        <time [attr.datetime]="event().startsAt" [attr.aria-label]="formatDate(event().startsAt)">
-          <span class="event-infos__day" aria-hidden="true">{{ date.day }}</span>
-          <span class="event-infos__weekday" aria-hidden="true">{{ date.weekday }}</span>
-          <span class="event-infos__month-year" aria-hidden="true">{{ date.monthYear }}</span>
-          @if (date.time !== '00:00') {
-            <span class="event-infos__time" aria-hidden="true">{{ date.time }}</span>
-          }
-        </time>
-      } @else {
-        <span class="event-infos__empty">Date invalide</span>
-      }
-      @if (dateExportEnabled()) {
-        <button type="button" mat-icon-button class="event-infos__calendar"
-          [matMenuTriggerFor]="calendarMenu" aria-haspopup="menu"
-          [attr.aria-expanded]="calendarMenuOpen()"
-          [attr.aria-label]="'Ajouter à votre agenda : ' + formatDate(event().startsAt)"
-          (menuOpened)="onCalendarMenuOpened()" (menuClosed)="onCalendarMenuClosed()">
-          <mat-icon aria-hidden="true">event</mat-icon>
-        </button>
-        <mat-menu #calendarMenu="matMenu" class="event-infos__menu-panel" aria-label="Options d'agenda">
-          <div class="event-infos__menu-header" matMenuItem disabled>Ajouter à votre agenda :</div>
-          <button type="button" mat-menu-item (click)="exportToGoogleCalendar()">Google</button>
-          <button type="button" mat-menu-item (click)="exportToOutlook()">Outlook</button>
-          <button type="button" mat-menu-item (click)="exportToAppleCalendar()">Apple</button>
-        </mat-menu>
-      }
-    </div>
-    <div class="event-infos__artwork">
-      @if (event().templateType !== 'survey') {
-        <div class="event-infos__thumbnail">
-          <img [src]="thumbnailUrl()" alt="Vignette du spectacle" />
-          @if (canManageComposition() && !event().archived) {
-            <button type="button" mat-icon-button aria-label="Modifier la vignette" (click)="managePublicThumbnail()">
-              <mat-icon aria-hidden="true">edit</mat-icon>
-            </button>
-          }
-        </div>
-      }
-      @if (locationInteractive()) {
-        <button type="button" mat-button class="event-infos__location"
-          [matMenuTriggerFor]="mapsMenu" aria-haspopup="menu"
-          [attr.aria-expanded]="mapsMenuOpen()"
-          aria-label="Ouvrir le lieu dans une appli de navigation" [title]="event().location!"
-          (menuOpened)="onMapsMenuOpened()" (menuClosed)="onMapsMenuClosed()">
-          <mat-icon aria-hidden="true">place</mat-icon>
-          <span class="event-infos__action-text event-infos__action-text--truncate">{{ event().location }}</span>
-        </button>
-        <mat-menu #mapsMenu="matMenu" class="event-infos__menu-panel">
-          <button type="button" mat-menu-item (click)="openGoogleMaps()">Ouvrir dans Google Maps</button>
-          <button type="button" mat-menu-item (click)="openWaze()">Ouvrir dans Waze</button>
-        </mat-menu>
-      }
-    </div>
-    <div class="event-infos__banner-details">
-      @if (canEdit() || canManageEventOrganizers()) {
-        <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
-          aria-label="Actions du spectacle">
-          <mat-icon aria-hidden="true">more_vert</mat-icon>
-        </button>
-        <mat-menu #showMenu="matMenu">
-          @if (canEdit()) {
-            <button type="button" mat-menu-item (click)="edit.emit()">Modifier le spectacle</button>
-          }
-          @if (canManageEventOrganizers()) {
-            <button type="button" mat-menu-item (click)="openOrganizersDialog()">Gérer les organisateur·ices</button>
-          }
-        </mat-menu>
-      }
+    <div class="event-infos__toolbar">
       <div class="event-infos__banner-meta">
         <button type="button" mat-button class="event-infos__status-trigger"
           data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
@@ -104,21 +35,99 @@
           <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
         }
       }
-      <div class="event-infos__format-summary">{{ typeIcon() }} {{ typeLabel() }}</div>
+      @if (canEdit() || canManageEventOrganizers()) {
+        <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
+          aria-label="Actions du spectacle">
+          <mat-icon aria-hidden="true">more_vert</mat-icon>
+        </button>
+        <mat-menu #showMenu="matMenu">
+          @if (canEdit()) {
+            <button type="button" mat-menu-item (click)="edit.emit()">Modifier le spectacle</button>
+          }
+          @if (canManageEventOrganizers()) {
+            <button type="button" mat-menu-item (click)="openOrganizersDialog()">Gérer les organisateur·ices</button>
+          }
+        </mat-menu>
+      }
+    </div>
+    <div class="event-infos__summary" [class.event-infos__summary--without-artwork]="event().templateType === 'survey'">
+      @if (event().templateType !== 'survey') {
+        <div class="event-infos__thumbnail">
+          <img [src]="thumbnailUrl()" alt="Vignette du spectacle" />
+          @if (canManageComposition() && !event().archived) {
+            <button type="button" mat-icon-button aria-label="Modifier la vignette" (click)="managePublicThumbnail()">
+              <span class="event-infos__thumbnail-pencil"><mat-icon aria-hidden="true">edit</mat-icon></span>
+            </button>
+          }
+        </div>
+      }
+      <div class="event-infos__date">
+        <p class="event-infos__title">{{ event().title }}</p>
+        @if (dateParts(); as date) {
+          <time [attr.datetime]="event().startsAt">
+            @if (dateExportEnabled()) {
+              <button type="button" mat-button class="event-infos__calendar"
+                [matMenuTriggerFor]="calendarMenu"
+                [attr.aria-expanded]="calendarMenuOpen()"
+                [attr.aria-label]="'Ajouter à votre agenda : ' + formatDate(event().startsAt)"
+                (menuOpened)="onCalendarMenuOpened()" (menuClosed)="onCalendarMenuClosed()">
+                <mat-icon aria-hidden="true">event</mat-icon>
+                <span class="event-infos__date-line">
+                  <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
+                  @if (date.time !== '00:00') {
+                    <span class="event-infos__time">· {{ date.time }}</span>
+                  }
+                </span>
+              </button>
+              <mat-menu #calendarMenu="matMenu" class="event-infos__menu-panel" aria-label="Options d'agenda">
+                <div class="event-infos__menu-header" matMenuItem disabled>Ajouter à votre agenda :</div>
+                <button type="button" mat-menu-item (click)="exportToGoogleCalendar()">Google</button>
+                <button type="button" mat-menu-item (click)="exportToOutlook()">Outlook</button>
+                <button type="button" mat-menu-item (click)="exportToAppleCalendar()">Apple</button>
+              </mat-menu>
+            } @else {
+              <span class="event-infos__date-line">
+                <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
+                @if (date.time !== '00:00') {
+                  <span class="event-infos__time">· {{ date.time }}</span>
+                }
+              </span>
+            }
+          </time>
+        } @else {
+          <span class="event-infos__empty">Date invalide</span>
+        }
+      </div>
+    </div>
+    <div class="event-infos__footer">
+      @if (locationInteractive()) {
+        <button type="button" mat-button class="event-infos__location"
+          [matMenuTriggerFor]="mapsMenu" aria-haspopup="menu"
+          [attr.aria-expanded]="mapsMenuOpen()"
+          aria-label="Ouvrir le lieu dans une appli de navigation" [title]="event().location!"
+          (menuOpened)="onMapsMenuOpened()" (menuClosed)="onMapsMenuClosed()">
+          <mat-icon aria-hidden="true">place</mat-icon>
+          <span class="event-infos__action-text">{{ event().location }}</span>
+        </button>
+        <mat-menu #mapsMenu="matMenu" class="event-infos__menu-panel">
+          <button type="button" mat-menu-item (click)="openGoogleMaps()">Ouvrir dans Google Maps</button>
+          <button type="button" mat-menu-item (click)="openWaze()">Ouvrir dans Waze</button>
+        </mat-menu>
+      }
       <button type="button" mat-button class="event-infos__details-action"
         (click)="detailsExpanded.set(!detailsExpanded())"
         [attr.aria-expanded]="detailsExpanded()" aria-controls="event-infos-extra">
         {{ detailsExpanded() ? 'Voir moins' : 'Voir plus' }}
       </button>
+    @if (isDraft() && canManageComposition()) {
+      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
+    }
+    </div>
       @if (bootstrapError()) {
         <div role="alert">Impossible de charger les informations du spectacle.
           <button type="button" mat-button (click)="retryBootstrap.emit()">Réessayer</button>
         </div>
       }
-    </div>
-    @if (isDraft() && canManageComposition()) {
-      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
-    }
       @if (statusHelpOpen()) {
         <div id="composition-status-help-panel" class="event-infos__status-help" role="region"
           aria-labelledby="composition-status-help-trigger" data-testid="composition-status-help-panel">
@@ -133,6 +142,10 @@
   </section>
   @if (detailsExpanded()) {
   <section id="event-infos-extra" class="event-infos__expanded" aria-label="Informations complémentaires">
+  <div class="event-infos__format-summary">
+    <span class="event-infos__label">Type de spectacle</span>
+    <span>{{ typeIcon() }} {{ typeLabel() }}</span>
+  </div>
   @if (event().description?.trim(); as description) {
     <div class="event-infos__field event-infos__field--description">
       <div class="event-infos__value">{{ description }}</div>
