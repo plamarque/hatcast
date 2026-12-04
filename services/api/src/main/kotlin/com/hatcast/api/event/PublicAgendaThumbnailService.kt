@@ -3,6 +3,7 @@ package com.hatcast.api.event
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.avatar.AvatarProperties
 import com.hatcast.api.organizer.OrganizerAccessService
+import com.hatcast.api.participant.GuestInvitationAccessService
 import com.hatcast.api.troupe.TroupeAccessService
 import com.hatcast.api.troupe.TroupeCategoryRepository
 import com.hatcast.api.troupe.TroupeRepository
@@ -26,6 +27,8 @@ import javax.imageio.stream.MemoryCacheImageInputStream
 import kotlin.math.roundToInt
 
 data class AgendaThumbnail(val bytes: ByteArray, val source: String)
+data class ThumbnailLibraryEntry(val id: String, val name: String, val editable: Boolean, val temporary: Boolean = false)
+data class ThumbnailLibrary(val entries: List<ThumbnailLibraryEntry>, val selectedId: String?)
 
 @Service
 class PublicAgendaThumbnailService(
@@ -33,6 +36,7 @@ class PublicAgendaThumbnailService(
     private val events: EventRepository,
     private val categories: TroupeCategoryRepository,
     private val organizerAccess: OrganizerAccessService,
+    private val guestAccess: GuestInvitationAccessService,
     private val troupeAccess: TroupeAccessService,
     private val troupes: TroupeRepository,
     private val avatarProperties: AvatarProperties,
@@ -52,7 +56,7 @@ class PublicAgendaThumbnailService(
     @Transactional(readOnly = true)
     fun preview(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal): AgendaThumbnail {
         val event = events.findByIdAndSeason_IdWithSeason(eventId, seasonId) ?: throw notFound()
-        requireEventPermission(event, principal)
+        guestAccess.requireMemberOrInvitedGuestForEventOrNotFound(seasonId, eventId, principal)
         return resolve(event)
     }
 
@@ -61,6 +65,7 @@ class PublicAgendaThumbnailService(
         val event = events.findForPublicationUpdate(seasonId, eventId) ?: throw notFound()
         requireEventPermission(event, principal)
         update(ThumbnailTable.EVENT, event.id, file?.let(::prepareImage))
+        jdbc.update("DELETE FROM event_thumbnail_selection WHERE event_id = ?", event.id)
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +82,99 @@ class PublicAgendaThumbnailService(
         update(ThumbnailTable.CATEGORY, category.id, file?.let(::prepareImage))
     }
 
+    @Transactional(readOnly = true)
+    fun library(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal): ThumbnailLibrary {
+        val event = managedEvent(seasonId, eventId, principal)
+        val entries = jdbc.query(
+            "SELECT id, name, image_bytes IS NULL FROM troupe_thumbnail_library WHERE troupe_id = ? ORDER BY LOWER(name), id",
+            { row, _ -> ThumbnailLibraryEntry(row.getString(1), row.getString(2), true, row.getBoolean(3)) },
+            event.season.troupe.id,
+        )
+        return ThumbnailLibrary(entries, selection(event.id)?.first)
+    }
+
+    @Transactional(readOnly = true)
+    fun libraryImage(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal, id: String): AgendaThumbnail {
+        val event = managedEvent(seasonId, eventId, principal)
+        return when (id) {
+            "format" -> formatThumbnail(event.templateType)
+            "inherited" -> resolveInherited(event)
+            else -> readLibraryImage(event.season.troupe.id, imageId(id))
+        }
+    }
+
+    @Transactional
+    fun uploadLibrary(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal, name: String, file: MultipartFile) {
+        val event = managedEvent(seasonId, eventId, principal, lock = true)
+        val id = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO troupe_thumbnail_library(id, troupe_id, name, image_bytes) VALUES (?, ?, ?, ?)",
+            id, event.season.troupe.id, libraryName(name), prepareImage(file),
+        )
+        saveSelection(event, id)
+    }
+
+    @Transactional
+    fun selectLibrary(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal, id: String?) {
+        val event = managedEvent(seasonId, eventId, principal, lock = true)
+        when (id) {
+            null -> jdbc.update("DELETE FROM event_thumbnail_selection WHERE event_id = ?", event.id)
+            "format" -> saveSelection(event, null)
+            else -> {
+                val imageId = imageId(id)
+                readLibraryImage(event.season.troupe.id, imageId)
+                saveSelection(event, imageId)
+            }
+        }
+    }
+
+    @Transactional
+    fun renameLibrary(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal, id: String, name: String) {
+        val event = managedEvent(seasonId, eventId, principal)
+        if (jdbc.update(
+                "UPDATE troupe_thumbnail_library SET name = ? WHERE troupe_id = ? AND id = ?",
+                libraryName(name), event.season.troupe.id, imageId(id),
+            ) == 0
+        ) throw notFound()
+    }
+
+    private fun managedEvent(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal, lock: Boolean = false): EventEntity {
+        val event = (if (lock) events.findForPublicationUpdate(seasonId, eventId)
+            else events.findByIdAndSeason_IdWithSeason(eventId, seasonId)) ?: throw notFound()
+        if (event.templateType == "survey" || event.archived) throw notFound()
+        if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
+        }
+        return event
+    }
+
+    private fun selection(eventId: UUID): Pair<String, UUID?>? =
+        jdbc.query("SELECT image_id FROM event_thumbnail_selection WHERE event_id = ?", { row, _ ->
+            val id = row.getObject(1, UUID::class.java)
+            (id?.toString() ?: "format") to id
+        }, eventId).firstOrNull()
+
+    private fun saveSelection(event: EventEntity, imageId: UUID?) {
+        jdbc.update("DELETE FROM event_thumbnail_selection WHERE event_id = ?", event.id)
+        jdbc.update(
+            "INSERT INTO event_thumbnail_selection(event_id, troupe_id, image_id) VALUES (?, ?, ?)",
+            event.id, event.season.troupe.id, imageId,
+        )
+    }
+
+    private fun readLibraryImage(troupeId: UUID, id: UUID): AgendaThumbnail =
+        jdbc.query(
+            "SELECT image_bytes FROM troupe_thumbnail_library WHERE troupe_id = ? AND id = ?",
+            { row, _ -> row.getBytes(1)?.let { AgendaThumbnail(it, "library") }
+                ?: AgendaThumbnail(formatThumbnail("cabaret").bytes, "library") },
+            troupeId, id,
+        ).firstOrNull() ?: throw notFound()
+
+    private fun imageId(value: String): UUID = runCatching { UUID.fromString(value) }.getOrElse { throw notFound() }
+
+    private fun libraryName(value: String): String = value.trim().takeIf { it.isNotEmpty() && it.length <= 60 && it.none(Char::isISOControl) }
+        ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Saisis un nom de 1 à 60 caractères.")
+
     private fun requireEventPermission(event: EventEntity, principal: SessionUserPrincipal) {
         if (!PublicListingScope.eligible(event)) throw notFound()
         if (!organizerAccess.canManageComposition(event.id, event.season.id, principal)) {
@@ -90,14 +188,25 @@ class PublicAgendaThumbnailService(
     }
 
     private fun resolve(event: EventEntity): AgendaThumbnail {
+        selection(event.id)?.let { (_, id) ->
+            return if (id == null) formatThumbnail(event.templateType) else readLibraryImage(event.season.troupe.id, id)
+        }
+        return resolveInherited(event)
+    }
+
+    private fun resolveInherited(event: EventEntity): AgendaThumbnail {
         read(ThumbnailTable.EVENT, event.id)?.let { return AgendaThumbnail(it, "event") }
         val troupeId = event.season.troupe.id
         val category = categories.findByTroupe_IdAndSlug(troupeId, SpectacleCategory.slug(event))
         if (category != null) {
             read(ThumbnailTable.CATEGORY, category.id)?.let { return AgendaThumbnail(it, "category") }
         }
-        val format = when (event.templateType) {
-            "cabaret", "longform", "freeform", "match", "catch", "deplacement" -> event.templateType
+        return formatThumbnail(event.templateType)
+    }
+
+    private fun formatThumbnail(templateType: String): AgendaThumbnail {
+        val format = when (templateType) {
+            "cabaret", "longform", "freeform", "match", "catch", "deplacement" -> templateType
             else -> null
         }
         val resource = ClassPathResource("public-agenda/${format ?: "generic"}.jpg")

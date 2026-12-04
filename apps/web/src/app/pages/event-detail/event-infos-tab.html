@@ -29,39 +29,14 @@
         </mat-menu>
       }
     </div>
-    <div class="event-infos__banner-details">
-      <div class="event-infos__banner-meta">
-        <button type="button" mat-button class="event-infos__status-trigger"
-          data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
-          [attr.aria-label]="'Comprendre le statut : ' + (isDraft() ? 'Brouillon' : (eventStatus()?.label || event().teamStatusBadge?.label || 'Collecte'))"
-          [attr.aria-expanded]="statusHelpOpen()"
-          [attr.aria-controls]="statusHelpOpen() ? 'composition-status-help-panel' : null"
-          (click)="statusHelpOpen.set(!statusHelpOpen())">
-          @if (isDraft()) {
-            <span class="event-infos__status-badge event-infos__status-badge--draft">Brouillon</span>
-          } @else if (eventStatus(); as status) {
-            <span class="event-infos__status-badge" data-testid="composition-status-badge"
-              [class.event-infos__status-badge--success]="status.tone === 'success'"
-              [class.event-infos__status-badge--warning]="status.tone === 'warning' || status.tone === 'info'">{{ status.label }}</span>
-          } @else {
-            <app-composition-status-badge [badge]="event().teamStatusBadge" />
-          }
-        </button>
-        @if (canEdit()) {
-          <button type="button" mat-icon-button aria-label="Modifier le spectacle" (click)="edit.emit()">
-            <mat-icon aria-hidden="true">edit</mat-icon>
-          </button>
-        }
-      </div>
-      @if (statusHelpOpen()) {
-        <div id="composition-status-help-panel" class="event-infos__status-help" role="region"
-          aria-labelledby="composition-status-help-trigger" data-testid="composition-status-help-panel">
-          <mat-icon aria-hidden="true">info</mat-icon>
-          @if (isDraft()) {
-            <p>@if (canManageComposition()) { Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités. } @else { Ce spectacle est en brouillon : il n’apparaît plus dans l’agenda et tu ne peux pas modifier tes disponibilités pour le moment. }</p>
-            @if (canManageComposition()) { <button type="button" mat-button [disabled]="publishing()" (click)="confirmPublish()">Publier</button> }
-          } @else {
-            <p data-testid="composition-status-hint">{{ eventStatus()?.managerGuideline || statusHelpText() }}</p>
+    <div class="event-infos__artwork">
+      @if (event().templateType !== 'survey') {
+        <div class="event-infos__thumbnail">
+          <img [src]="thumbnailUrl()" alt="Vignette du spectacle" />
+          @if (canManageComposition() && !event().archived) {
+            <button type="button" mat-icon-button aria-label="Modifier la vignette" (click)="managePublicThumbnail()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
           }
         </div>
       }
@@ -79,6 +54,56 @@
           <button type="button" mat-menu-item (click)="openWaze()">Ouvrir dans Waze</button>
         </mat-menu>
       }
+    </div>
+    <div class="event-infos__banner-details">
+      @if (canEdit() || canManageEventOrganizers()) {
+        <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
+          aria-label="Actions du spectacle">
+          <mat-icon aria-hidden="true">more_vert</mat-icon>
+        </button>
+        <mat-menu #showMenu="matMenu">
+          @if (canEdit()) {
+            <button type="button" mat-menu-item (click)="edit.emit()">Modifier le spectacle</button>
+          }
+          @if (canManageEventOrganizers()) {
+            <button type="button" mat-menu-item (click)="openOrganizersDialog()">Gérer les organisateur·ices</button>
+          }
+        </mat-menu>
+      }
+      <div class="event-infos__banner-meta">
+        <button type="button" mat-button class="event-infos__status-trigger"
+          data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
+          [attr.aria-label]="'Comprendre le statut : ' + (isDraft() ? 'Brouillon' : (eventStatus()?.label || event().teamStatusBadge?.label || 'Collecte'))"
+          [attr.aria-expanded]="statusHelpOpen()"
+          [attr.aria-controls]="statusHelpOpen() ? 'composition-status-help-panel' : null"
+          (click)="statusHelpOpen.set(!statusHelpOpen())">
+          @if (isDraft()) {
+            <span class="event-infos__status-badge event-infos__status-badge--draft">Brouillon</span>
+          } @else if (eventStatus(); as status) {
+            <span class="event-infos__status-badge" data-testid="composition-status-badge"
+              [class.event-infos__status-badge--success]="status.tone === 'success'"
+              [class.event-infos__status-badge--warning]="status.tone === 'warning' || status.tone === 'info'">{{ status.label }}</span>
+          } @else {
+            <app-composition-status-badge [badge]="event().teamStatusBadge" />
+          }
+        </button>
+      </div>
+      @if (!isDraft() && event().templateType !== 'survey') {
+        @if (canManageComposition() && (event().publicListingEligible || event().publicListing)) {
+          <button type="button" mat-button class="event-infos__visibility-trigger" [matMenuTriggerFor]="visibilityMenu"
+            [disabled]="publishing()" [attr.aria-label]="'Visibilité : ' + (event().publicListing ? 'Public' : 'Privé')">
+            <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
+          </button>
+          <mat-menu #visibilityMenu="matMenu" aria-label="Visibilité du spectacle">
+            <button type="button" mat-menu-item [disabled]="!!event().publicListing || !event().publicListingEligible"
+              (click)="managePublicListing()">Public</button>
+            <button type="button" mat-menu-item [disabled]="!event().publicListing"
+              (click)="withdrawPublicListing()">Privé</button>
+          </mat-menu>
+        } @else {
+          <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
+        }
+      }
       <div class="event-infos__format-summary">{{ typeIcon() }} {{ typeLabel() }}</div>
       <button type="button" mat-button class="event-infos__details-action"
         (click)="detailsExpanded.set(!detailsExpanded())"
@@ -92,22 +117,20 @@
       }
     </div>
     @if (isDraft() && canManageComposition()) {
-      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier le spectacle' }}</button>
+      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
     }
+      @if (statusHelpOpen()) {
+        <div id="composition-status-help-panel" class="event-infos__status-help" role="region"
+          aria-labelledby="composition-status-help-trigger" data-testid="composition-status-help-panel">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          @if (isDraft()) {
+            <p>@if (canManageComposition()) { Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités. } @else { Ce spectacle est en brouillon : il n’apparaît plus dans l’agenda et tu ne peux pas modifier tes disponibilités pour le moment. }</p>
+          } @else {
+            <p data-testid="composition-status-hint">{{ eventStatus()?.managerGuideline || statusHelpText() }}</p>
+          }
+        </div>
+      }
   </section>
-  @if (canManageComposition() && event().publicListingEligible) {
-    <section class="event-infos__public-listing" aria-label="Agenda public de la troupe">
-      @if (!isDraft()) {
-        <button type="button" mat-stroked-button [disabled]="publishing()" (click)="managePublicListing()">
-          {{ event().publicListing ? 'Modifier la diffusion' : 'Diffuser sur le site public' }}
-        </button>
-      }
-      <button type="button" mat-button (click)="managePublicThumbnail()">Vignette du site</button>
-      @if (event().publicListing) {
-        <button type="button" mat-button [disabled]="publishing()" (click)="withdrawPublicListing()">Retirer du site</button>
-      }
-    </section>
-  }
   @if (detailsExpanded()) {
   <section id="event-infos-extra" class="event-infos__expanded" aria-label="Informations complémentaires">
   @if (event().description?.trim(); as description) {
