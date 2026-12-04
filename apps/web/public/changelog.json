@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.9.0",
+    "date": "2026-12-05",
+    "changes": [
+      "🎁 Quiz de l’Avent — redécouvre le classement dans une course de traîneaux endiablée !",
+      "✨ Partage — partage facilement un spectacle sur WhatsApp ou ailleurs.",
+      "✨ Agenda public — si tu organises des spectacles, publie-les depuis HatCast pour alimenter l’agenda du site de ta troupe."
+    ]
+  },
+  {
     "version": "2.8.4",
     "date": "2026-12-03",
     "changes": [
