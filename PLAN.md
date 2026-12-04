@@ -365,6 +365,15 @@ These could not be inferred from code alone; they are tracked here and in `docs/
 
 ## V2 delivery track (BMAD)
 
+### Advent PostHog scheduled refresh
+
+**Status:** Planned. Follow-up to [BUG-145](ISSUES.md#bug-145--advent-posthog-participation-and-scores-are-stale-in-production).
+
+1. Reuse `AdventPosthogPublisher` for a synchronous scheduled invocation on Cloud Run. Add an internal POST endpoint that verifies a Google OIDC token against the configured audience and dedicated Scheduler service account. Reject missing or invalid credentials before reading metrics. Keep publication after eligible game changes and move the midnight refresh to the external schedule so each scheduled refresh has one owner.
+2. Plan two Cloud Scheduler jobs in `Europe/Paris`: `0 7-23 * * *` and `1 0 * * *`. Preserve the existing Advent date window. Document job configuration, the service-account binding, and the pause procedure in `docs/v2/technical/AVENT_PRIVATE_ANALYTICS.md` and the deployment runbook. Return an error on scheduled publication failure so it is visible in job logs. Allow a repeated delivery to publish a fresh snapshot with its own ID, keeping the dashboard's latest-complete-batch selection valid.
+3. Test the schedule boundaries and the out-of-season guard, caller authentication, successful publication, PostHog failure, and the existing post-commit path. Verify the scheduled endpoint in staging with a mock ingestion target before enabling production jobs.
+4. After the approved production rollout, verify an authenticated Scheduler invocation end to end. Confirm a fresh complete batch in PostHog, check the dashboard freshness tile, and verify the first automatically scheduled run. The two jobs and their service-account bindings are production rollout steps.
+
 **Added:** 2026-05-24 — ordre d’exécution V2 Angular + API Spring. Les slices legacy (V1 Firebase) ci-dessus restent inchangées.
 
 **Détail des epics :** [_bmad-output/planning-artifacts/epics.md](_bmad-output/planning-artifacts/epics.md)  

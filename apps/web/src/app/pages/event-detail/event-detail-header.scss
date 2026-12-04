@@ -20,6 +20,10 @@
       --event-detail-corner-reserve,
       calc(var(--member-shell-account-reserve, 3.25rem) + env(safe-area-inset-right, 0px))
     );
+
+    &.event-detail-header--with-admin .event-detail-header__center {
+      padding-inline-end: var(--member-shell-advent-shift, 0px);
+    }
   }
 }
 

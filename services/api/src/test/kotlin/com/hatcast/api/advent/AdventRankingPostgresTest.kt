@@ -32,13 +32,12 @@ class AdventRankingPostgresTest {
             listOf(
                 "CREATE TABLE advent_test_clock (id INTEGER PRIMARY KEY, offset_seconds BIGINT, observed_at TIMESTAMPTZ)",
                 "INSERT INTO advent_test_clock VALUES (1, 0, NULL)",
-                "CREATE TABLE users (id UUID PRIMARY KEY, email VARCHAR(320))",
+                "CREATE TABLE users (id UUID PRIMARY KEY, email VARCHAR(320), avatar_updated_at TIMESTAMP)",
                 "CREATE TABLE troupe_memberships (troupe_id UUID, user_id UUID, display_name VARCHAR(255), status VARCHAR(32), baseline_role VARCHAR(32))",
                 "CREATE TABLE advent_test_answers (user_id UUID, quiz_day INTEGER, choice INTEGER, correct_choice INTEGER, reveal_at TIMESTAMPTZ, received_at TIMESTAMPTZ NOT NULL)"
             ).forEach(jdbc::execute)
             val user = UUID.randomUUID(); val troupe = UUID.randomUUID(); val excludedIds = setOf(UUID.randomUUID(), UUID.randomUUID())
-            excludedIds.forEach { jdbc.update("INSERT INTO users VALUES (?, NULL)", it) }
-            jdbc.update("INSERT INTO users VALUES (?, NULL)", user)
+            (excludedIds + user).forEach { jdbc.update("INSERT INTO users (id) VALUES (?)", it) }
             jdbc.update("INSERT INTO troupe_memberships VALUES (?, ?, 'Alex', 'ACTIVE', 'MEMBER')", troupe, user)
             val tx = TransactionTemplate(DataSourceTransactionManager(ds))
             val service = AdventTestAnswers(jdbc)

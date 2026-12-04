@@ -9,12 +9,26 @@
     --member-shell-corner-top: max(0.25rem, env(safe-area-inset-top, 0px));
   }
 
+  .member-shell__content:has(#advent-entry-mobile):has(
+    .event-detail-header--with-admin,
+    .season-header--with-admin,
+    .troupe-hub__hero--with-admin
+  ) {
+    --member-shell-advent-shift: 4rem;
+  }
+
+  .member-shell__content:has(#advent-entry-mobile):has(.event-detail-header--with-admin) {
+    --event-detail-outer-width: 42rem;
+    --member-shell-advent-center-inset: max(0px, (100% - var(--event-detail-outer-width)) / 2);
+  }
+
   /* Engrenage admin saison / spectacle / hub troupe : même rangée que l’avatar fixe (UX-DR22.1 mobile). */
   .member-shell--with-nav .season-header.season-header--with-admin,
   .member-shell--with-nav .troupe-hub__hero.troupe-hub__hero--with-admin {
     padding-inline-end: calc(
       var(--member-shell-account-reserve, 3.25rem) + var(--member-shell-corner-size, 3rem) +
-        var(--member-shell-corner-gap, 0.35rem) + env(safe-area-inset-right, 0px)
+        var(--member-shell-corner-gap, 0.35rem) + var(--member-shell-advent-shift, 0px) +
+        env(safe-area-inset-right, 0px)
     );
   }
 

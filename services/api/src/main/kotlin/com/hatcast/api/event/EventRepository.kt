@@ -1,6 +1,8 @@
 package com.hatcast.api.event
 
 import com.hatcast.api.participant.GuestEventAccessJpql
+import jakarta.persistence.LockModeType
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -23,6 +25,36 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         @Param("eventId") eventId: UUID,
         @Param("seasonId") seasonId: UUID,
     ): EventEntity?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM EventEntity e WHERE e.id = :eventId AND e.season.id = :seasonId")
+    fun findForPublicationUpdate(seasonId: UUID, eventId: UUID): EventEntity?
+
+    @Query(
+        """
+        SELECT new com.hatcast.api.event.PublicAgendaRow(e.id, e.publicTitle, e.publicDescription, e.publicLocation, e.publicStartsAt, e.publicEndsAt, e.bookingUrl)
+        FROM EventEntity e
+        WHERE e.season.troupe.id = :troupeId
+          AND e.season.troupe.listedInDirectory = true AND e.season.troupe.isDemo = false
+          AND e.archived = false AND e.availabilityOpenedAt IS NOT NULL AND e.templateType IN :showTypes
+          AND TRIM(e.publicTitle) <> '' AND TRIM(e.publicDescription) <> '' AND TRIM(e.publicLocation) <> ''
+          AND e.publicStartsAt >= :fromInclusive AND e.publicStartsAt < :toExclusive
+          AND e.publicStartsAt > :now
+          AND (e.publicStartsAt > :afterStart
+               OR (e.publicStartsAt = :afterStart AND e.id > :afterId))
+        ORDER BY e.publicStartsAt, e.id
+        """,
+    )
+    fun findPublicAgenda(
+        troupeId: UUID,
+        showTypes: Set<String>,
+        fromInclusive: Instant,
+        toExclusive: Instant,
+        now: Instant,
+        afterStart: Instant,
+        afterId: UUID,
+        pageable: Pageable,
+    ): List<PublicAgendaRow>
 
     fun findBySeason_IdAndSlug(
         seasonId: UUID,

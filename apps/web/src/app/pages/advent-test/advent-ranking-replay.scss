@@ -1,0 +1,170 @@
+@use './advent-sleigh';
+
+.advent-race {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  color: var(--hatcast-avent-ink);
+  background: var(--advent-surface);
+}
+
+:host { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.advent-race__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.advent-race__controls, .advent-race__crew-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.advent-race button { min-height: 48px; color: var(--hatcast-avent-green); }
+.advent-race__controls { justify-content: center; }
+.advent-race__date { min-width: 7em; text-align: center; font-weight: 800; }
+
+.advent-race__scene {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-inline: clamp(12px, 8%, 54px);
+  background: var(--hatcast-avent-mint) url('/advent/winter-village-v1.webp') center 53% / cover;
+}
+
+.advent-race__piste {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 320px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 64px 10px 60px;
+  background: linear-gradient(90deg, color-mix(in srgb, white 80%, transparent), white 50%, color-mix(in srgb, white 80%, transparent));
+  border-inline: 5px solid color-mix(in srgb, white 70%, transparent);
+  box-shadow: 0 0 18px var(--advent-shadow);
+}
+
+.advent-race__course {
+  position: relative;
+  isolation: isolate;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6 - 1px), color-mix(in srgb, var(--hatcast-avent-green) 10%, transparent) calc(100% / 6 - 1px) calc(100% / 6));
+}
+
+.advent-race__line {
+  position: absolute;
+  inset-inline: -10px;
+  height: 6px;
+  background: repeating-linear-gradient(120deg, var(--hatcast-avent-red) 0 8px, white 8px 16px);
+  display: flex;
+  justify-content: center;
+}
+
+.advent-race__line--start { top: -3px; }
+.advent-race__line--finish { bottom: -3px; }
+.advent-race__line span {
+  position: absolute;
+  padding: .23rem .85rem;
+  border-radius: 20px;
+  background: var(--hatcast-avent-green);
+  color: white;
+  font: 600 .86rem var(--advent-heading-font);
+}
+.advent-race__line--start span { bottom: 24px; }
+.advent-race__line--finish span { top: 24px; }
+
+.advent-race__motion {
+  position: absolute;
+  inset-block: 0;
+  width: var(--lane-width);
+  pointer-events: none;
+  will-change: transform;
+}
+.advent-race__motion:focus-within { z-index: 2; }
+
+.advent-race__name {
+  visibility: hidden;
+  position: absolute;
+  top: calc(5px + var(--sleigh-stack) * 6px);
+  inset-inline-start: 0;
+  transform: translateX(-50%);
+  max-width: calc(100% - 4px);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding-inline: 3px;
+  border-radius: 4px;
+  background: var(--advent-surface);
+  color: var(--hatcast-avent-green);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 .6875rem/16px var(--advent-body-font);
+  z-index: 3;
+}
+.advent-race__motion--label .advent-race__name { visibility: visible; }
+
+.advent-race .advent-race__sleigh {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  pointer-events: auto;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+  transform: translate(-50%, calc(-50% + var(--sleigh-stack) * 6px - 12px));
+  z-index: 1;
+}
+.advent-race__sleigh:is(:focus-visible, [aria-expanded='true']) { z-index: 2; outline: 2px solid var(--advent-focus); }
+
+.advent-race__vehicle app-user-avatar {
+  position: absolute;
+  width: 29px;
+  height: 29px;
+  top: 1px;
+  left: 5px;
+  --user-avatar-size: 29px;
+}
+.advent-race__portrait {
+  position: absolute;
+  overflow: hidden;
+  width: 35px;
+  height: 35px;
+  top: -3px;
+  left: 1px;
+  border-radius: 45%;
+}
+.advent-race__portrait img {
+  position: absolute;
+  max-width: none;
+  width: 190%;
+  height: auto;
+  left: -45%;
+  top: -10%;
+}
+.advent-race__crew {
+  position: absolute;
+  z-index: 3;
+  inset: auto .5rem .5rem;
+  padding-inline: .75rem;
+  background: var(--advent-surface);
+  border: 1px solid var(--advent-choice-border);
+  border-radius: .75rem;
+  box-shadow: 0 .2rem .75rem var(--advent-shadow);
+}
+.advent-race__crew ul {
+  max-height: 32svh;
+  overflow: auto;
+  margin: 0 0 .75rem;
+  padding-inline-start: 1.15rem;
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.advent-race__lead { margin: .55rem; color: var(--hatcast-avent-green); text-align: center; }
+
+.advent-race__crew-selected { font-weight: 800; }

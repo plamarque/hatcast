@@ -7,9 +7,12 @@ import com.hatcast.api.audit.AuditSnapshots
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.availability.AvailabilityService
 import com.hatcast.api.composition.CompositionLifecycleEnrichmentService
+import com.hatcast.api.composition.CompositionLifecycleView
 import com.hatcast.api.event.dto.CreateEventRequest
 import com.hatcast.api.event.dto.EventResponseDto
 import com.hatcast.api.event.dto.PagedEventsResponse
+import com.hatcast.api.event.dto.ParticipantFocusSummaryDto
+import com.hatcast.api.event.dto.PublicListingDto
 import com.hatcast.api.event.dto.UpdateEventRequest
 import com.hatcast.api.season.SeasonEventCountSync
 import com.hatcast.api.season.SeasonRepository
@@ -29,6 +32,7 @@ import org.springframework.web.server.ResponseStatusException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Service
@@ -178,7 +182,7 @@ class EventService(
         return PagedEventsResponse(
             content =
                 p.content.map { event ->
-                    EventResponseDto.from(
+                    eventResponse(
                         event,
                         myAvailabilityStatus = availabilityByEvent[event.id],
                         participantFocus = focusByEvent[event.id],
@@ -232,6 +236,7 @@ class EventService(
                 title = titleTrim,
                 slug = uniqueSlug,
                 description = body.description?.trim()?.takeIf { it.isNotEmpty() },
+                bookingUrl = normalizeBookingUrl(body.bookingUrl),
                 location = body.location?.trim()?.takeIf { it.isNotEmpty() },
                 startsAt = body.startsAt,
                 archived = false,
@@ -264,7 +269,7 @@ class EventService(
                 actorUserId = principal.userId,
             ),
         )
-        return EventResponseDto.from(saved)
+        return eventResponse(saved)
     }
 
     @Transactional
@@ -274,18 +279,28 @@ class EventService(
         body: UpdateEventRequest,
         principal: SessionUserPrincipal,
     ): EventResponseDto {
-        val e = loadEventInSeason(seasonId, eventId)
+        val e = loadEventForPublicationUpdate(seasonId, eventId)
         if (!troupeAccess.isTroupeAdmin(principal, e.season.troupe.id)) {
-            val formatOnly =
-                (body.templateType.isPresent || body.roleSlots.isPresent) &&
-                    !body.title.isPresent && !body.startsAt.isPresent &&
-                    !body.description.isPresent && !body.location.isPresent &&
-                    !body.slug.isPresent && !body.category.isPresent
-            if (!formatOnly || !organizerAccess.canManageComposition(eventId, seasonId, principal)) {
+            val changesDetails = body.title.isPresent || body.startsAt.isPresent ||
+                body.description.isPresent || body.location.isPresent ||
+                body.slug.isPresent || body.category.isPresent
+            val changesFormat = body.templateType.isPresent || body.roleSlots.isPresent
+            val changesBooking = body.bookingUrl.isPresent
+            if (changesDetails || (!changesFormat && !changesBooking) ||
+                (changesFormat && !organizerAccess.canManageComposition(eventId, seasonId, principal)) ||
+                (changesBooking && !organizerAccess.isSeasonOrganizer(seasonId, principal) &&
+                    !organizerAccess.isEventOrganizer(eventId, principal))
+            ) {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
         }
         val beforeSnapshot = AuditSnapshots.event(e)
+        if (body.bookingUrl.isPresent) {
+            if (e.archived) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le spectacle est archivé.")
+            }
+            e.bookingUrl = normalizeBookingUrl(body.bookingUrl.get())
+        }
         val beforeStartsAt = e.startsAt
         val beforeLocation = e.location
         val beforeTemplateType = e.templateType
@@ -346,6 +361,7 @@ class EventService(
             val t = raw.trim()
             EventTypes.requireValid(t)
             e.templateType = t
+            if (t !in PublicListingScope.showTypes) e.setPublicListing(null)
         }
         if (body.roleSlots.isPresent) {
             val raw = body.roleSlots.get()
@@ -408,7 +424,16 @@ class EventService(
             beforeLocation = beforeLocation,
             beforeTemplateType = beforeTemplateType,
         )
-        return EventResponseDto.from(saved)
+        return eventResponse(saved)
+    }
+
+    private fun normalizeBookingUrl(raw: String?): String? {
+        val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val uri = runCatching { java.net.URI(value) }.getOrNull()
+        if (uri?.host.isNullOrEmpty() || uri?.scheme?.lowercase() !in setOf("http", "https")) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le lien de billetterie doit être une URL HTTP ou HTTPS valide.")
+        }
+        return value
     }
 
     private fun maybePublishEventDetailsChanged(
@@ -477,7 +502,7 @@ class EventService(
         val lifecycle =
             compositionLifecycleEnrichment
                 .loadViewsByEventIds(listOf(e), season, principal)[e.id]
-        return EventResponseDto.from(
+        return eventResponse(
             e,
             myAvailabilityStatus = availability[e.id],
             compositionView = lifecycle,
@@ -500,7 +525,7 @@ class EventService(
         val lifecycle =
             compositionLifecycleEnrichment
                 .loadViewsByEventIds(listOf(e), season, principal)[eventId]
-        return EventResponseDto.from(
+        return eventResponse(
             e,
             myAvailabilityStatus = availability[eventId],
             compositionView = lifecycle,
@@ -513,11 +538,12 @@ class EventService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): EventResponseDto {
-        val e = loadEventInSeason(seasonId, eventId)
+        val e = loadEventForPublicationUpdate(seasonId, eventId)
         troupeAccess.requireCanManageTroupe(principal, e.season.troupe.id)
         if (!e.archived) {
             val beforeArchived = e.archived
             e.archived = true
+            e.setPublicListing(null)
             e.updatedAt = Instant.now()
             eventRepository.save(e)
             seasonEventCountSync.recountEvents(seasonId)
@@ -541,7 +567,7 @@ class EventService(
                 ),
             )
         }
-        return EventResponseDto.from(e)
+        return eventResponse(e)
     }
 
     @Transactional
@@ -550,7 +576,7 @@ class EventService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): EventResponseDto {
-        val e = loadEventInSeason(seasonId, eventId)
+        val e = loadEventForPublicationUpdate(seasonId, eventId)
         troupeAccess.requireCanManageTroupe(principal, e.season.troupe.id)
         if (e.archived) {
             val beforeArchived = e.archived
@@ -570,7 +596,7 @@ class EventService(
                 ),
             )
         }
-        return EventResponseDto.from(e)
+        return eventResponse(e)
     }
 
     @Transactional
@@ -578,20 +604,24 @@ class EventService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        publicListing: PublicListingDto? = null,
     ): EventResponseDto {
-        val e = loadEventInSeason(seasonId, eventId)
+        val e = loadEventForPublicationUpdate(seasonId, eventId)
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
         }
         if (e.archived) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Événement archivé")
         }
+        if (publicListing != null) requirePublicListingEligible(e, publicListing)
         if (e.availabilityOpenedAt != null) {
-            return EventResponseDto.from(e)
+            if (publicListing != null) savePublicListing(e, publicListing)
+            return eventResponse(e)
         }
         val beforeSnapshot = AuditSnapshots.event(e)
         val now = Instant.now()
         e.availabilityOpenedAt = now
+        if (publicListing != null) e.setPublicListing(publicListing)
         e.updatedAt = now
         val saved = eventRepository.save(e)
         val afterSnapshot = AuditSnapshots.event(saved)
@@ -617,7 +647,7 @@ class EventService(
         val lifecycle =
             compositionLifecycleEnrichment
                 .loadViewsByEventIds(listOf(saved), saved.season, principal)[saved.id]
-        return EventResponseDto.from(saved, compositionView = lifecycle)
+        return eventResponse(saved, compositionView = lifecycle)
     }
 
     @Transactional
@@ -626,7 +656,7 @@ class EventService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): EventResponseDto {
-        val e = loadEventInSeason(seasonId, eventId)
+        val e = loadEventForPublicationUpdate(seasonId, eventId)
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
         }
@@ -637,11 +667,12 @@ class EventService(
             val lifecycle =
                 compositionLifecycleEnrichment
                     .loadViewsByEventIds(listOf(e), e.season, principal)[e.id]
-            return EventResponseDto.from(e, compositionView = lifecycle)
+            return eventResponse(e, compositionView = lifecycle)
         }
         val beforeSnapshot = AuditSnapshots.event(e)
         val now = Instant.now()
         e.availabilityOpenedAt = null
+        e.setPublicListing(null)
         e.updatedAt = now
         val saved = eventRepository.save(e)
         val afterSnapshot = AuditSnapshots.event(saved)
@@ -659,8 +690,68 @@ class EventService(
         val lifecycle =
             compositionLifecycleEnrichment
                 .loadViewsByEventIds(listOf(saved), saved.season, principal)[saved.id]
-        return EventResponseDto.from(saved, compositionView = lifecycle)
+        return eventResponse(saved, compositionView = lifecycle)
     }
+
+    @Transactional
+    fun updatePublicListing(
+        seasonId: UUID,
+        eventId: UUID,
+        principal: SessionUserPrincipal,
+        listing: PublicListingDto?,
+    ): EventResponseDto {
+        val e = loadEventForPublicationUpdate(seasonId, eventId)
+        if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
+        }
+        if (listing != null) {
+            requirePublicListingEligible(e, listing)
+            if (!e.isAvailabilityOpen()) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Publie d’abord le spectacle dans HatCast.")
+            }
+        } else if (!PublicListingScope.eligibleTroupe(e.season.troupe)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Diffusion indisponible pour cette troupe.")
+        }
+        savePublicListing(e, listing)
+        val lifecycle =
+            compositionLifecycleEnrichment
+                .loadViewsByEventIds(listOf(e), e.season, principal)[e.id]
+        return eventResponse(e, compositionView = lifecycle)
+    }
+
+    private fun requirePublicListingEligible(event: EventEntity, listing: PublicListingDto) {
+        if (!PublicListingScope.eligible(event)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Diffusion indisponible pour cet événement.")
+        }
+        val end = listing.endsAt
+        if (end != null && end.truncatedTo(ChronoUnit.MICROS) <= listing.startsAt.truncatedTo(ChronoUnit.MICROS)) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "L’heure de fin publique doit être après l’heure de début.")
+        }
+    }
+
+    private fun savePublicListing(event: EventEntity, listing: PublicListingDto?) {
+        if (event.publicListing() == listing) return
+        event.setPublicListing(listing)
+        event.updatedAt = Instant.now()
+        eventRepository.save(event)
+    }
+
+    private fun eventResponse(
+        event: EventEntity,
+        myAvailabilityStatus: String? = null,
+        participantFocus: ParticipantFocusSummaryDto? = null,
+        compositionView: CompositionLifecycleView? = null,
+    ): EventResponseDto = EventResponseDto.from(
+        event,
+        myAvailabilityStatus,
+        participantFocus,
+        compositionView,
+        PublicListingScope.eligible(event),
+    )
+
+    private fun loadEventForPublicationUpdate(seasonId: UUID, eventId: UUID): EventEntity =
+        eventRepository.findForPublicationUpdate(seasonId, eventId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
 
     private fun loadEventInSeason(
         seasonId: UUID,

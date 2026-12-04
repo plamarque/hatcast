@@ -32,6 +32,7 @@ object AuditSnapshots {
             "startsAt" to entity.startsAt.toString(),
             "location" to entity.location,
             "description" to entity.description,
+            "bookingUrl" to entity.bookingUrl,
             "templateType" to entity.templateType,
             "roleSlots" to entity.roleSlots,
             "category" to entity.category,

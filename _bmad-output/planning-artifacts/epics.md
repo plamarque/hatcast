@@ -975,6 +975,30 @@ afin de configurer lieu, description, roster et pré-affectations compo **sans**
 
 ---
 
+#### Story 3.26 : Diffuser les spectacles de La Malice depuis HatCast
+
+En tant qu’organisateur de La Malice, je veux diffuser explicitement les spectacles à venir sur le site de la troupe depuis « Publier », afin de tenir l’agenda public à jour sans double saisie.
+
+[Story et critères d’acceptation](../implementation-artifacts/3-26-diffuser-les-spectacles-de-la-malice-depuis-hatcast.md) · S’appuie sur la story 3.21.
+
+---
+
+#### Story 3.27 : Renseigner le lien de billetterie
+
+En tant qu’organisateur de spectacle, je veux renseigner un lien de billetterie facultatif, y compris après publication, afin de préparer la réservation depuis le futur agenda public.
+
+[Story et critères d’acceptation](../implementation-artifacts/3-27-renseigner-le-lien-de-billetterie.md)
+
+---
+
+#### Story 3.28 : Partager une vignette de spectacle
+
+En tant que membre de La Malice, je veux partager une vignette avec les informations essentielles du spectacle et le lien de réservation lorsqu’il existe, afin de diffuser l’annonce dans mon réseau depuis mon téléphone.
+
+[Story et critères d’acceptation](../implementation-artifacts/3-28-partager-une-vignette-de-spectacle.md) · S’appuie sur la story 3.27.
+
+---
+
 ### Epic 4 — Découverte publique (annuaire et pages visiteur)
 
 #### Story 4.1 : Annuaire public des troupes
@@ -3998,6 +4022,14 @@ En tant que membre, je veux découvrir certains jours un quiz bonus après le qu
 **Critères :** Au plus un bonus par jour, affecté à partir de la réserve privée lors de la préparation du déploiement. Après la réponse au quiz habituel, proposer une surprise avec « Jouer », puis le quiz bonus et l'accusé habituel. Le bonus peut être repris avant minuit sur un autre appareil ; après son jour, il reste jouable sans points ni effet sur la série. Appliquer à chaque quiz le barème existant, y compris un point de participation et la série dans l'ordre quiz habituel puis bonus. Révéler les résultats à partir du lendemain, dans cet ordre, en préservant les règles de confidentialité et de reprise. Si le bonus a été laissé sans réponse, révéler le quiz habituel avant de proposer le bonus tardif. Le calendrier conserve un cadeau par jour, coloré selon le quiz habituel, et donne accès aux deux quiz et résultats. Préserver les données existantes lors de l'évolution du modèle, vérifier les frontières Paris, la concurrence, les modes test et les cibles de synchronisation. Voir la proposition approuvée `sprint-change-proposal-2026-11-18-avent-bonus-quiz.md`.
 
 **Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; concevoir et vérifier visuellement l'écran surprise, l'accessibilité et l'absence d'effet sur HatCast.
+
+### Story 25.30: Rejouer la course des traîneaux
+
+En tant que membre, je veux rejouer la progression du classement de l’Avent sur une piste enneigée.
+
+**Critères.** Les traîneaux avancent ensemble dans six couloirs fixes et les gains de points les accélèrent. Les prénoms visibles ne se chevauchent pas. Les membres, points et portraits suivent les droits et règles de révélation de l’Avent. La course fonctionne sur téléphone et permet de suspendre la lecture ou de naviguer par jour.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
 ## Final validation
 

@@ -168,7 +168,7 @@ export HATCAST_CORS_ALLOWED_ORIGIN_PATTERNS="https://*.ts.net:$FRONT_PORT"
 python3 - "$ROOT/.local/worktree-proxy.json" "$API_PORT" <<'PYCODE'
 import json,sys
 with open(sys.argv[1], 'w') as f:
-    json.dump({path: {'target': 'http://127.0.0.1:'+sys.argv[2], 'secure': False, 'changeOrigin': True} for path in ('/v1','/actuator')}, f)
+    json.dump({path: {'target': 'http://127.0.0.1:'+sys.argv[2], 'secure': False, 'changeOrigin': path != '/v1'} for path in ('/v1','/actuator')}, f)
 PYCODE
 API_PID=""
 CLEANUP_RAN=0

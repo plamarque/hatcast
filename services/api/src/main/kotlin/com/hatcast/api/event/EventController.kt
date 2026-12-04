@@ -5,11 +5,14 @@ import com.hatcast.api.event.dto.CreateEventRequest
 import com.hatcast.api.event.dto.EventPageResponseDto
 import com.hatcast.api.event.dto.EventResponseDto
 import com.hatcast.api.event.dto.PagedEventsResponse
+import com.hatcast.api.event.dto.PublicListingDto
 import com.hatcast.api.event.dto.UpdateEventRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -125,7 +128,23 @@ class EventController(
         @PathVariable seasonId: UUID,
         @PathVariable eventId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): EventResponseDto = eventService.openAvailability(seasonId, eventId, principal)
+        @Valid @RequestBody(required = false) publicListing: PublicListingDto?,
+    ): EventResponseDto = eventService.openAvailability(seasonId, eventId, principal, publicListing)
+
+    @PutMapping("/{eventId}/public-listing")
+    fun putPublicListing(
+        @PathVariable seasonId: UUID,
+        @PathVariable eventId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        @Valid @RequestBody body: PublicListingDto,
+    ): EventResponseDto = eventService.updatePublicListing(seasonId, eventId, principal, body)
+
+    @DeleteMapping("/{eventId}/public-listing")
+    fun deletePublicListing(
+        @PathVariable seasonId: UUID,
+        @PathVariable eventId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): EventResponseDto = eventService.updatePublicListing(seasonId, eventId, principal, null)
 
     @PostMapping("/{eventId}/actions/close-availability")
     fun closeAvailability(

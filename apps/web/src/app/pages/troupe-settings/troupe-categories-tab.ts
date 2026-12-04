@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs'
 import { MatIconModule } from '@angular/material/icon'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
+import { openPublicThumbnailDialog } from '../../shared/public-thumbnail/public-thumbnail-dialog'
 
 import {
   TroupeApiService,
@@ -73,6 +74,16 @@ export class TroupeCategoriesTab implements OnInit {
     if (!result?.ok) return
     this.snack.open('Catégorie enregistrée', 'OK', { duration: 4000 })
     await this.reload()
+  }
+
+  protected openPublicThumbnail(category: TroupeCategory): void {
+    const troupe = encodeURIComponent(this.troupeId())
+    const slug = encodeURIComponent(category.slug)
+    openPublicThumbnailDialog(this.dialog, {
+      title: `Vignette du site pour « ${category.label} »`,
+      endpoint: `/v1/troupes/${troupe}/categories/${slug}/public-thumbnail`,
+      kind: 'category',
+    })
   }
 
   protected isDefaultCategory(category: TroupeCategory): boolean {

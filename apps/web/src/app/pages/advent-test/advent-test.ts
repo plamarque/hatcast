@@ -1,5 +1,5 @@
 import { MatExpansionModule } from '@angular/material/expansion';
-import { Component, ElementRef, ViewChild, HostListener, signal, inject, effect } from '@angular/core'
+import { Component, ElementRef, ViewChild, HostListener, signal, computed, inject, effect, afterNextRender, Injector } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
@@ -13,6 +13,8 @@ import { AuthApiService } from '../../core/auth/auth-api.service'
 import { PushNotificationsService } from '../../core/push/push-notifications.service'
 import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
 
+import { AdventRankingReplay, type AdventReplayEntry } from './advent-ranking-replay'
+
 const REQUEST_TIMEOUT_MS = 10_000
 
 class TransientReadError extends Error {}
@@ -24,7 +26,7 @@ interface AdventResult { answerId: string; day: number; selectedChoice: number; 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
 
 type ChristmasFixture = 'sole' | 'shared' | 'participant' | 'participant-tied' | 'zero'
-interface AdventRanking { score: number; rank: number | null; entries: { name: string; score: number; rank: number; mine: boolean; tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null }[] }
+interface AdventRanking { score: number; rank: number | null; entries: (AdventReplayEntry & { rank: number; tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null })[] }
 
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
@@ -37,7 +39,7 @@ interface FictionalQuiz { day: number; name: string; portrait: string; statement
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet],
+  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay],
   templateUrl: './advent-test.html',
   styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
@@ -427,6 +429,17 @@ export class AdventTest {
   }
   private readonly api = '/v1/advent'
   readonly ranking = signal<AdventRanking | null>(null)
+  private readonly injector = inject(Injector)
+  readonly activeRace = signal<AdventRanking | null>(null)
+  readonly raceOpen = computed(() => this.rankingOpen() && !this.fictionalRanking() &&
+    this.activeRace() !== null && this.activeRace() === this.ranking())
+  @ViewChild('raceButton', { read: ElementRef }) private raceButton?: ElementRef<HTMLButtonElement>
+
+  closeRace(): void {
+    this.activeRace.set(null)
+    afterNextRender(() => this.raceButton?.nativeElement.focus(), { injector: this.injector })
+  }
+
   readonly fictionalRanking = signal<AdventRanking | null>(null)
   private lastFictionalRanking: AdventRanking | null = null
   generateFictionalRanking(): void {
@@ -668,10 +681,7 @@ export class AdventTest {
     this.projectionEpoch++
     this.welcome.set(false); this.welcomePreview.set(false); this.confirmationPreview.set(false); this.discoveryError.set(false)
     this.calendarOpen.set(false); this.calendarDays.set([]); this.history.set(null); this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false); this.lateDiscovery.set(false)
-    this.rankingOpen.set(false)
-    this.ranking.set(null)
-    this.fictionalRanking.set(null)
-    this.lastFictionalRanking = null
+    this.closeRanking()
     this.rankingError.set(false)
     this.loading.set(true)
     this.error.set(false)
@@ -1146,6 +1156,10 @@ export class AdventTest {
   }
 
   async navigateRanking(): Promise<void> {
+    if (this.raceOpen()) {
+      this.closeRace()
+      return
+    }
     const result = this.result()
     if (result && !(await this.acknowledgeDisplayedResult(result))) { this.error.set(true); return }
     if (this.historicalResult()) {
@@ -1190,6 +1204,7 @@ export class AdventTest {
   }
 
   closeRanking(restoreFocus = false): void {
+    this.activeRace.set(null)
     this.rankingOpen.set(false)
     this.ranking.set(null)
     this.fictionalRanking.set(null)

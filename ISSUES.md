@@ -10,6 +10,48 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-152 — Stale event date selector blocks the staging gate
+
+- **Status:** Corrected. **Severity:** High (release gate). **Affected area:** V2 Playwright staging checks.
+- **Observed behavior:** During the 2.9.0 promotion, test 17.46 in `recette-agenda-participation-cell.spec.ts` failed because the event header no longer contains `.event-infos__month-year`. The current header renders the full date inside `time`.
+- **Expected behavior:** The test verifies that the header shows the date including the year on the current layout, then checks the calendar control and remaining tabs.
+- **Notes/context:** The header markup changed in `2ee19ca5`. The local staging gate stopped before updating `staging-v2`.
+- **Fix:** Assert the year on the semantic `time` element. The targeted Playwright run passed both setup and scenario 17.46.
+
+### BUG-150 — Advent PostgreSQL ranking tests omit the avatar timestamp
+
+- **Status:** Corrected locally. **Severity:** Low. **Affected area:** Required Advent PostgreSQL regression tests.
+- **Observed behavior:** The locking assertions in `AdventMemberPostgresTest` and `AdventRankingPostgresTest` fail when the ranking queries select `users.avatar_updated_at`.
+- **Expected behavior:** Both tests verify that rankings observe committed answers after acquiring the lock.
+- **Fix:** The two test schemas now include the nullable column defined by migration V12.
+
+### BUG-149 — Advent bonus replay test collides with existing quiz fixtures
+
+- **Status:** Corrected locally. **Severity:** Low. **Affected area:** Advent API integration tests.
+- **Observed behavior:** `AdventMemberGameTest` intermittently fails with a duplicate key when the day 7 daily quiz has already been seeded.
+- **Expected behavior:** The bonus replay test passes regardless of the initial quiz fixtures.
+- **Fix:** The test replaces the day 7 daily and bonus fixtures before exercising replay.
+
+### BUG-147 — Show editor tests target the former banner button
+
+- **Status:** Corrected in the story 3.27 worktree. **Severity:** Low. **Affected area:** Angular event detail tests.
+- **Observed behavior:** Two editor tests look for the former standalone edit button. A third test expects the show format in the compact header, although it moved to the expanded details.
+- **Expected behavior:** The editor tests use the current « Actions du spectacle → Modifier » menu, and the format test expands the details.
+
+### BUG-146 — Advent gift missing after a La Malice member is added
+
+- **Status:** In progress. Reported in production on December 4, 2026. **Severity:** Medium. **Affected area:** Member onboarding and Advent access.
+- **Observed behavior:** An administrator reported that a newly added member could not see the Advent gift. Production data shows an active `MEMBER` record for the invited address, with neither a Google nor an Identity Platform identity linked. A similarly named account uses a different address and belongs to the demo troupe only.
+- **Expected behavior:** When signed in to the account linked to an active La Malice membership, a member can open the Advent quiz and see its entry point in member navigation.
+- **Notes/context:** The Advent API checks La Malice membership against the signed-in user ID. The account used on the member's device has yet to be confirmed.
+
+### BUG-145 — Advent PostHog participation and scores are stale in production
+
+- **Status:** Still reproducible on configured production revision `hatcast-v2-00032-8pc`. Two successful reminder preference updates on December 4 at 08:19 Paris time produced no newer batch in PostHog at the follow-up check. No publisher warning was found. **Severity:** Medium. **Affected area:** Advent operator analytics.
+- **Observed behavior:** On December 4, PostHog still held only the complete December 2 snapshot, while screen and reminder arrival events were already arriving.
+- **Expected behavior:** When production publishing is enabled, the dashboard uses the latest complete snapshot sent after eligible changes or the daily refresh.
+- **Cause:** The previous revision `hatcast-v2-00031-mwb` lacked the server token. The current revision carries it but still uses request-based CPU allocation, while the publisher sends asynchronously after commit. The cause of the failed post-deploy test remains unconfirmed.
+
 ### BUG-144 — Advent auto-open interrupts staging E1 journeys
 
 - **Status:** E1 isolation implemented locally. **Severity:** High for release verification. **Affected area:** Staging E1 smoke during Advent.
@@ -32,10 +74,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-141 — Legacy Advent answer integration tests fail after the calendar starts
 
-- **Status:** Reproduced on the unchanged revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
+- **Status:** Corrected locally. Previously reproduced on revision `1ff58f4e5216726b6cf77540eb1b4e6eec86edfd` on 2 December 2026. **Severity:** Low. **Affected area:** Legacy Advent test answers and result integration suites.
 - **Observed behavior:** `AdventTestAnswersIntegrationTest` and `AdventResultIntegrationTest` fail with unexpected answer states and missing revealed results.
 - **Expected behavior:** The legacy simulated-calendar tests pass independently of the real date.
-- **Additional CI evidence:** Staging run 46974277665 also failed in `AdventResultPostgresTest.kt:145`, where the legacy simulated reveal returned no result after advancing the test clock. This is a required staging gate. The PostgreSQL test now fixes the processing clock to the same test instant as its request; the other legacy integration suites remain open.
+- **Cause:** The tests supplied simulated receipt timestamps while the service read the processing clock from the host after acquiring the database lock. The later host time could close a day before its simulated answer was recorded.
+- **Fix:** Both suites supply a controlled processing clock. The lock-across-midnight test advances that clock before releasing the lock.
+- **Additional CI evidence:** Staging run 46974277665 previously failed in `AdventResultPostgresTest.kt:145`. The required PostgreSQL test already supplies a fixed processing clock for the same reason.
 
 ### BUG-140 — Advent preview replay blocked by bonus answer
 
@@ -1007,6 +1051,8 @@ GROUP BY release_id ORDER BY first_promoted_at DESC LIMIT 10
 - **Observed behavior (2026-10-18)**: [RC2 workflow 39105565455](https://github.com/plamarque/hatcast/actions/runs/39105565455), commit `a5fb7f487d73672a3388e4b32ef200c4f314d1aa`: E1-ORG-001–002 first failed waiting for the dialog after publication (15 s); E2E-WD-05 first failed pool preview with HTTP 400 `Rôle inconnu pour cet événement`. Both passed on automatic retry. Final local-profile CI smoke: 92 passed, 2 flaky, 4 skipped; job succeeded. This is not evidence of a clean first-attempt run.
 - **Expected behavior**: Composition smoke journeys pass without retry, with deterministic fixture state and assertions aligned to supported behavior.
 - **Audit follow-up (2026-10-23)**: [RC workflow 39899222776](https://github.com/plamarque/hatcast/actions/runs/39899222776) again reports E1-ORG-001–002 passing only on retry after a missing publication dialog; final T1 result is 99 passed, 1 flaky, 4 skipped. This recurrence does not establish a production defect or the root cause.
+- **2.9.0 preflight**: E1-ORG-001–002 failed twice in the local staging gate. The helper now selects the exact composition action within its toolbar. The targeted project passed on retry, so the intermittent missing dialog remains open.
+- **2.9.0 trace**: With two workers, the draw returned 200 and validation returned 409 (`Aucune composition à valider`). E1 projects reset the same fixture and can delete the composition between those calls. Playwright now runs the shared fixtures in one worker.
 - **Notes/context**: Local preflight passed 94 tests with four skips. The separate deployed-staging E1 gate passed 34 tests with two skips, without reported retries. No tests were disabled or changed for these observations. Investigation and any fix remain separate from the API fixture correction; the production promotion and human staging smoke are not authorized by these green automated jobs.
 
 ### BUG-037 — API regression fixtures assume unsynchronized shared memberships
@@ -1518,6 +1564,22 @@ not active work; items listed in the two sections above remain actionable.
 ---
 
 ## Fixed
+
+### BUG-151 — Advent gift overlaps mobile event settings
+
+- **Status:** Fixed locally and accepted on December 4, 2026. **Severity:** Medium. **Affected area:** Mobile event, season, and troupe headers.
+- **Observed behavior:** The Advent gift overlaps the event settings icon when both shortcuts are visible.
+- **Expected behavior:** Event settings, the Advent gift, and the account avatar each have their own touch target.
+- **Fix:** On mobile, the gift moves to the left of the settings button when both are visible. The settings button and avatar keep their positions.
+- **Notes/context:** Verified on the real event detail page in a mobile Chromium viewport, then accepted by Patrice. The separate show-sharing issue retains BUG-148.
+
+### BUG-148 — Share action falls below the mobile viewport
+
+- **Status**: Fixed. **Severity**: Medium. **Affected area**: Show sharing dialog.
+- **Observed behavior**: A full-size preview and repeated message pushed the share button below the visible area.
+- **Expected behavior**: A member can reach the share button without scrolling the preview.
+- **Fix**: Cap the preview height, collapse the message and keep the main action in the footer.
+- **Notes/context**: Story 3.28 phone recipe. The revised dialog was checked at 390 × 500 CSS pixels and approved by Patrice.
 
 ### BUG-004 — Season `event_count` drift after bulk import and archive
 - **ID**: BUG-004

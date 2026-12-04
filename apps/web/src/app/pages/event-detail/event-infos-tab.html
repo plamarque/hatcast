@@ -1,35 +1,6 @@
 <main class="event-infos">
   <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" aria-label="Informations du spectacle">
-    <div class="event-infos__date">
-      @if (dateParts(); as date) {
-        <time [attr.datetime]="event().startsAt" [attr.aria-label]="formatDate(event().startsAt)">
-          <span class="event-infos__day" aria-hidden="true">{{ date.day }}</span>
-          <span class="event-infos__weekday" aria-hidden="true">{{ date.weekday }}</span>
-          <span class="event-infos__month-year" aria-hidden="true">{{ date.monthYear }}</span>
-          @if (date.time !== '00:00') {
-            <span class="event-infos__time" aria-hidden="true">{{ date.time }}</span>
-          }
-        </time>
-      } @else {
-        <span class="event-infos__empty">Date invalide</span>
-      }
-      @if (dateExportEnabled()) {
-        <button type="button" mat-icon-button class="event-infos__calendar"
-          [matMenuTriggerFor]="calendarMenu" aria-haspopup="menu"
-          [attr.aria-expanded]="calendarMenuOpen()"
-          [attr.aria-label]="'Ajouter à votre agenda : ' + formatDate(event().startsAt)"
-          (menuOpened)="onCalendarMenuOpened()" (menuClosed)="onCalendarMenuClosed()">
-          <mat-icon aria-hidden="true">event</mat-icon>
-        </button>
-        <mat-menu #calendarMenu="matMenu" class="event-infos__menu-panel" aria-label="Options d'agenda">
-          <div class="event-infos__menu-header" matMenuItem disabled>Ajouter à votre agenda :</div>
-          <button type="button" mat-menu-item (click)="exportToGoogleCalendar()">Google</button>
-          <button type="button" mat-menu-item (click)="exportToOutlook()">Outlook</button>
-          <button type="button" mat-menu-item (click)="exportToAppleCalendar()">Apple</button>
-        </mat-menu>
-      }
-    </div>
-    <div class="event-infos__banner-details">
+    <div class="event-infos__toolbar">
       <div class="event-infos__banner-meta">
         <button type="button" mat-button class="event-infos__status-trigger"
           data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
@@ -47,24 +18,100 @@
             <app-composition-status-badge [badge]="event().teamStatusBadge" />
           }
         </button>
-        @if (canEdit()) {
-          <button type="button" mat-icon-button aria-label="Modifier le spectacle" (click)="edit.emit()">
-            <mat-icon aria-hidden="true">edit</mat-icon>
-          </button>
-        }
       </div>
-      @if (statusHelpOpen()) {
-        <div id="composition-status-help-panel" class="event-infos__status-help" role="region"
-          aria-labelledby="composition-status-help-trigger" data-testid="composition-status-help-panel">
-          <mat-icon aria-hidden="true">info</mat-icon>
-          @if (isDraft()) {
-            <p>@if (canManageComposition()) { Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités. } @else { Ce spectacle est en brouillon : il n’apparaît plus dans l’agenda et tu ne peux pas modifier tes disponibilités pour le moment. }</p>
-            @if (canManageComposition()) { <button type="button" mat-button [disabled]="publishing()" (click)="confirmPublish()">Publier</button> }
-          } @else {
-            <p data-testid="composition-status-hint">{{ eventStatus()?.managerGuideline || statusHelpText() }}</p>
+      @if (!isDraft() && event().templateType !== 'survey') {
+        @if (canManageComposition() && (event().publicListingEligible || event().publicListing)) {
+          <button type="button" mat-button class="event-infos__visibility-trigger" [matMenuTriggerFor]="visibilityMenu"
+            [disabled]="publishing()" [attr.aria-label]="'Visibilité : ' + (event().publicListing ? 'Public' : 'Privé')">
+            <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
+          </button>
+          <mat-menu #visibilityMenu="matMenu" aria-label="Visibilité du spectacle">
+            <button type="button" mat-menu-item [disabled]="!!event().publicListing || !event().publicListingEligible"
+              (click)="managePublicListing()">Public</button>
+            <button type="button" mat-menu-item [disabled]="!event().publicListing"
+              (click)="withdrawPublicListing()">Privé</button>
+          </mat-menu>
+        } @else {
+          <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
+        }
+      }
+      @if (canEdit() || canManageEventOrganizers() || canShare()) {
+        <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
+          aria-label="Actions du spectacle">
+          <mat-icon aria-hidden="true">more_vert</mat-icon>
+        </button>
+        <mat-menu #showMenu="matMenu">
+          @if (canShare()) {
+            <button type="button" mat-menu-item (click)="shareShow()">
+              <mat-icon aria-hidden="true">share</mat-icon>
+              Partager
+            </button>
+          }
+          @if (canEdit()) {
+            <button type="button" mat-menu-item (click)="edit.emit()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+              Modifier
+            </button>
+          }
+          @if (canManageEventOrganizers()) {
+            <button type="button" mat-menu-item (click)="openOrganizersDialog()">
+              <mat-icon aria-hidden="true">group</mat-icon>
+              Organisateur·ices
+            </button>
+          }
+        </mat-menu>
+      }
+    </div>
+    <div class="event-infos__summary" [class.event-infos__summary--without-artwork]="event().templateType === 'survey'">
+      @if (event().templateType !== 'survey') {
+        <div class="event-infos__thumbnail">
+          <img [src]="thumbnailUrl()" alt="Vignette du spectacle" />
+          @if (canManageComposition() && !event().archived) {
+            <button type="button" mat-icon-button aria-label="Modifier la vignette" (click)="managePublicThumbnail()">
+              <span class="event-infos__thumbnail-pencil"><mat-icon aria-hidden="true">edit</mat-icon></span>
+            </button>
           }
         </div>
       }
+      <div class="event-infos__date">
+        <p class="event-infos__title">{{ event().title }}</p>
+        @if (dateParts(); as date) {
+          <time [attr.datetime]="event().startsAt">
+            @if (dateExportEnabled()) {
+              <button type="button" mat-button class="event-infos__calendar"
+                [matMenuTriggerFor]="calendarMenu"
+                [attr.aria-expanded]="calendarMenuOpen()"
+                [attr.aria-label]="'Ajouter à votre agenda : ' + formatDate(event().startsAt)"
+                (menuOpened)="onCalendarMenuOpened()" (menuClosed)="onCalendarMenuClosed()">
+                <mat-icon aria-hidden="true">event</mat-icon>
+                <span class="event-infos__date-line">
+                  <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
+                  @if (date.time !== '00:00') {
+                    <span class="event-infos__time">· {{ date.time }}</span>
+                  }
+                </span>
+              </button>
+              <mat-menu #calendarMenu="matMenu" class="event-infos__menu-panel" aria-label="Options d'agenda">
+                <div class="event-infos__menu-header" matMenuItem disabled>Ajouter à votre agenda :</div>
+                <button type="button" mat-menu-item (click)="exportToGoogleCalendar()">Google</button>
+                <button type="button" mat-menu-item (click)="exportToOutlook()">Outlook</button>
+                <button type="button" mat-menu-item (click)="exportToAppleCalendar()">Apple</button>
+              </mat-menu>
+            } @else {
+              <span class="event-infos__date-line">
+                <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
+                @if (date.time !== '00:00') {
+                  <span class="event-infos__time">· {{ date.time }}</span>
+                }
+              </span>
+            }
+          </time>
+        } @else {
+          <span class="event-infos__empty">Date invalide</span>
+        }
+      </div>
+    </div>
+    <div class="event-infos__footer">
       @if (locationInteractive()) {
         <button type="button" mat-button class="event-infos__location"
           [matMenuTriggerFor]="mapsMenu" aria-haspopup="menu"
@@ -72,37 +119,63 @@
           aria-label="Ouvrir le lieu dans une appli de navigation" [title]="event().location!"
           (menuOpened)="onMapsMenuOpened()" (menuClosed)="onMapsMenuClosed()">
           <mat-icon aria-hidden="true">place</mat-icon>
-          <span class="event-infos__action-text event-infos__action-text--truncate">{{ event().location }}</span>
+          <span class="event-infos__action-text">{{ event().location }}</span>
         </button>
         <mat-menu #mapsMenu="matMenu" class="event-infos__menu-panel">
           <button type="button" mat-menu-item (click)="openGoogleMaps()">Ouvrir dans Google Maps</button>
           <button type="button" mat-menu-item (click)="openWaze()">Ouvrir dans Waze</button>
         </mat-menu>
       }
-      <div class="event-infos__format-summary">{{ typeIcon() }} {{ typeLabel() }}</div>
       <button type="button" mat-button class="event-infos__details-action"
         (click)="detailsExpanded.set(!detailsExpanded())"
         [attr.aria-expanded]="detailsExpanded()" aria-controls="event-infos-extra">
         {{ detailsExpanded() ? 'Voir moins' : 'Voir plus' }}
       </button>
+    @if (isDraft() && canManageComposition()) {
+      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
+    }
+    </div>
       @if (bootstrapError()) {
         <div role="alert">Impossible de charger les informations du spectacle.
           <button type="button" mat-button (click)="retryBootstrap.emit()">Réessayer</button>
         </div>
       }
-    </div>
-    @if (isDraft() && canManageComposition()) {
-      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier le spectacle' }}</button>
-    }
+      @if (statusHelpOpen()) {
+        <div id="composition-status-help-panel" class="event-infos__status-help" role="region"
+          aria-labelledby="composition-status-help-trigger" data-testid="composition-status-help-panel">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          @if (isDraft()) {
+            <p>@if (canManageComposition()) { Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités. } @else { Ce spectacle est en brouillon : il n’apparaît plus dans l’agenda et tu ne peux pas modifier tes disponibilités pour le moment. }</p>
+          } @else {
+            <p data-testid="composition-status-hint">{{ eventStatus()?.managerGuideline || statusHelpText() }}</p>
+          }
+        </div>
+      }
   </section>
   @if (detailsExpanded()) {
   <section id="event-infos-extra" class="event-infos__expanded" aria-label="Informations complémentaires">
+  <div class="event-infos__format-summary">
+    <span class="event-infos__label">Type de spectacle</span>
+    <span>{{ typeIcon() }} {{ typeLabel() }}</span>
+  </div>
   @if (event().description?.trim(); as description) {
     <div class="event-infos__field event-infos__field--description">
       <div class="event-infos__value">{{ description }}</div>
     </div>
   }
 
+
+  @if (event().bookingUrl; as bookingUrl) {
+    <div class="event-infos__field">
+      <span class="event-infos__label">Billetterie</span>
+      <a mat-button class="event-infos__booking-link" [href]="bookingUrl"
+        target="_blank" rel="noopener noreferrer"
+        aria-label="Ouvrir la billetterie (nouvel onglet)">
+        <mat-icon aria-hidden="true" iconPositionEnd>open_in_new</mat-icon>
+        Ouvrir la billetterie
+      </a>
+    </div>
+  }
 
   <section class="event-infos__organizers" aria-labelledby="event-infos-organizers-label">
     <span id="event-infos-organizers-label" class="event-infos__label">Organisateur·ices</span>

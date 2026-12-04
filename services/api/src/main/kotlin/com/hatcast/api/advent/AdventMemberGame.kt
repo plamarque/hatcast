@@ -1,5 +1,6 @@
 package com.hatcast.api.advent
 
+import com.hatcast.api.avatar.AvatarService
 import org.springframework.core.env.Environment
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
@@ -326,10 +327,53 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         val unseen = latestUnseenAt(user, time, preview)
         if (unseen != null) return AdventRankingResponse(priorityResult = unseen)
         if (excludedIds.size != 2 || excludedIds.any { id -> jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id = ?", Int::class.java, id) != 1 }) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
-        val members = jdbc.query("SELECT m.user_id, m.display_name FROM troupe_memberships m JOIN users u ON u.id = m.user_id WHERE m.troupe_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'", { rs, _ -> RankingMember(UUID.fromString(rs.getString(1)), rs.getString(2)) }, troupe)
+        val portraitRefs = releasedRacePortraits()
+        val members = jdbc.query("""SELECT m.user_id, m.display_name, u.avatar_updated_at
+            FROM troupe_memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.troupe_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'""", { rs, _ ->
+            val id = UUID.fromString(rs.getString(1))
+            val elfPortraitUrl = if (id !in excludedIds && racePortraitBindings[id] in portraitRefs) {
+                "/v1/advent/ranking/portrait/$id"
+            } else null
+            RankingMember(id, rs.getString(2), AvatarService.publicAvatarUrl(id, rs.getTimestamp(3)?.toInstant()), elfPortraitUrl)
+        }, troupe)
         val answers = jdbc.query("SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, FALSE AS is_bonus FROM advent_member_answers WHERE late = FALSE UNION ALL SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, TRUE AS is_bonus FROM advent_bonus_answers WHERE late = FALSE", { rs, _ -> RankingAnswer(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getInt(3) == rs.getInt(4), rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(7)) })
         return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers, if (operator) null else time, excludedIds, AdventParisTime.isFinal(time)))
     }
+
+    private val racePortraitBindings: Map<UUID, String> by lazy {
+        environment.getProperty("hatcast.advent.race-portraits", "").split(',')
+            .mapNotNull { binding ->
+                val parts = binding.trim().split('=', limit = 2)
+                if (parts.size != 2 || !parts[1].matches(Regex("[A-Za-z0-9_-]{1,251}\\.png"))) return@mapNotNull null
+                val id = runCatching { UUID.fromString(parts[0]) }.getOrNull() ?: return@mapNotNull null
+                id to parts[1]
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapNotNull { (id, refs) -> refs.distinct().singleOrNull()?.let { id to it } }
+            .toMap()
+    }
+
+    private fun releasedRacePortraits(): Set<String> {
+        val time = clock.instant()
+        if (racePortraitBindings.isEmpty() || !AdventParisTime.memberAccessOpen(time)) return emptySet()
+        return jdbc.query("""SELECT quiz_day, portrait_ref FROM advent_quizzes WHERE portrait_ref IS NOT NULL
+            UNION ALL SELECT quiz_day, portrait_ref FROM advent_bonus_quizzes WHERE portrait_ref IS NOT NULL""", { rs, _ ->
+            rs.getInt(1) to rs.getString(2)
+        }).filter { (day, _) -> AdventParisTime.isClosed(day, time) }.map { it.second }.toSet()
+    }
+
+    @Transactional(readOnly = true)
+    fun racePortrait(troupe: UUID, rider: UUID, excluded: Set<UUID>): String? {
+        val ref = racePortraitBindings[rider] ?: return null
+        if (rider in excluded || ref !in releasedRacePortraits()) return null
+        val ranked = jdbc.queryForObject("""SELECT COUNT(*) FROM troupe_memberships
+            WHERE troupe_id = ? AND user_id = ? AND status = 'ACTIVE' AND baseline_role <> 'EXTERNE'""",
+            Int::class.java, troupe, rider,
+        ) == 1
+        return ref.takeIf { ranked }
+    }
+
     /** Calendar exposes state only, never unpublished content or scoring information. */
     @Transactional
     fun calendar(user: UUID, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, testFuture: Boolean = false): AdventCalendarResponse {

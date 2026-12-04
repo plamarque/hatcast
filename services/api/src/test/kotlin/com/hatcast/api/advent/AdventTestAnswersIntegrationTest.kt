@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Instant
@@ -23,11 +24,14 @@ import java.util.concurrent.TimeUnit
 @ActiveProfiles("test")
 class AdventTestAnswersIntegrationTest {
     @Autowired lateinit var answers: AdventTestAnswers
+    @MockitoBean lateinit var realClock: AdventRealClock
     @Autowired lateinit var jdbc: JdbcTemplate
     @Autowired lateinit var txManager: PlatformTransactionManager
     private val user = UUID.randomUUID()
+    private val start = Instant.parse("2026-12-01T12:00:00Z")
 
     @BeforeEach fun prepare() {
+        whenever(realClock.instant()).thenReturn(start)
         seedAdventQuizzes(jdbc)
         jdbc.update("INSERT INTO users (id, google_sub, slug, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", user, "advent-$user", "advent-$user")
         jdbc.update("DELETE FROM advent_test_clock_advances")
@@ -72,7 +76,7 @@ class AdventTestAnswersIntegrationTest {
     }
 
     @Test fun `quiz disappearing before key lookup does not advance or record`() {
-        val service = spy(AdventTestAnswers(jdbc))
+        val service = spy(AdventTestAnswers(jdbc, realClock))
         val content = answers.quiz(2)!!
         doReturn(content, null).whenever(service).quiz(2)
         val before = jdbc.queryForMap("SELECT offset_seconds FROM advent_test_clock WHERE id = 1")
@@ -174,8 +178,8 @@ class AdventTestAnswersIntegrationTest {
 
     @Test fun `confirmation waiting on the clock lock across midnight closes`() {
         val deadline = Instant.parse("2026-12-01T23:00:00Z")
-        val boundary = Instant.now().epochSecond + 2
-        jdbc.update("UPDATE advent_test_clock SET offset_seconds = ?, observed_at = NULL WHERE id = 1", deadline.epochSecond - boundary)
+        val received = deadline.minusMillis(1)
+        whenever(realClock.instant()).thenReturn(received)
         val locked = CountDownLatch(1)
         val release = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
@@ -188,10 +192,9 @@ class AdventTestAnswersIntegrationTest {
                 }
             }
             assertTrue(locked.await(10, TimeUnit.SECONDS))
-            val received = Instant.now()
             val result = pool.submit(Callable { answers.confirm(user, 1, 0, received) })
             assertThrows(java.util.concurrent.TimeoutException::class.java) { result.get(100, TimeUnit.MILLISECONDS) }
-            while (Instant.now().epochSecond < boundary) Thread.sleep(20)
+            whenever(realClock.instant()).thenReturn(deadline)
             release.countDown()
             blocker.get(10, TimeUnit.SECONDS)
             assertEquals("closed", result.get(10, TimeUnit.SECONDS).status)

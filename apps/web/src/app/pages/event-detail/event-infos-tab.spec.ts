@@ -157,14 +157,20 @@ describe('EventInfosTab', () => {
     expect(banner.querySelector('mat-icon')?.textContent).not.toContain('help_outline')
   })
 
-  it('shows edit inside the banner only when permitted and emits the action', () => {
+  it('offers editing from the card actions only when permitted', async () => {
+    const selector = '.event-infos__banner [aria-label="Actions du spectacle"]'
+    expect(document.querySelector(selector)).toBeNull()
     fixture.componentRef.setInput('canEdit', true)
     fixture.detectChanges()
     const edit = vi.fn()
     fixture.componentInstance.edit.subscribe(edit)
-    const button = document.querySelector('.event-infos__banner [aria-label="Modifier le spectacle"]') as HTMLButtonElement
-    expect(button).not.toBeNull()
-    button.click()
+    document.querySelector<HTMLButtonElement>(selector)!.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    const action = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+      .find(button => button.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim() === 'Modifier')
+    expect(action).toBeDefined()
+    action!.click()
     expect(edit).toHaveBeenCalledOnce()
   })
 
@@ -172,13 +178,13 @@ describe('EventInfosTab', () => {
     fixture.componentRef.setInput('event', ev({ startsAt }))
     fixture.detectChanges()
     expect(document.querySelector('.event-infos__time')).toBeNull()
-    expect(document.querySelector('.event-infos__date time')?.getAttribute('aria-label')).not.toContain('00:00')
+    expect(dateButton()?.getAttribute('aria-label')).not.toContain('00:00')
   })
 
   it('keeps a specified show time visible', () => {
     fixture.componentRef.setInput('event', ev({ startsAt: '2030-01-15T19:30:00Z' }))
     fixture.detectChanges()
-    expect(document.querySelector('.event-infos__time')?.textContent?.trim()).toBe('20:30')
+    expect(document.querySelector('.event-infos__time')?.textContent?.trim()).toBe('· 20:30')
   })
 
   it('shows the draft explanation and publication actions only to authorized organizers', () => {
@@ -191,8 +197,7 @@ describe('EventInfosTab', () => {
     ;(banner.querySelector('[data-testid="composition-status-help-trigger"]') as HTMLButtonElement).click()
     fixture.detectChanges()
     expect(banner.textContent).toContain('Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités.')
-    expect(banner.textContent).toContain('Publier le spectacle')
-    expect([...banner.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Publier')).toBe(true)
+    expect([...banner.querySelectorAll('button')].filter(button => button.textContent?.trim() === 'Publier')).toHaveLength(1)
   })
 
   it('shows the member draft explanation without publishing actions', () => {
@@ -213,15 +218,48 @@ describe('EventInfosTab', () => {
     expect(banner.querySelector('.event-infos__publish')).toBeNull()
   })
 
-  it.each(['cta', 'help'])('asks for confirmation from %s and cancels without publishing', (source) => {
+  it('asks for confirmation from the card and cancels without publishing', () => {
     fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null }))
     fixture.componentRef.setInput('canManageComposition', true)
     fixture.detectChanges()
     const dialogOpen = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open').mockReturnValue({ afterClosed: () => of(false) } as never)
-    if (source === 'help') { (document.querySelector('[data-testid="composition-status-help-trigger"]') as HTMLButtonElement).click(); fixture.detectChanges() }
-    const button = source === 'cta' ? document.querySelector('.event-infos__publish') : [...document.querySelectorAll('.event-infos__status-help button')].find((el) => el.textContent?.trim() === 'Publier')
+    const button = document.querySelector('.event-infos__publish')
     ;(button as HTMLButtonElement).click()
     expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: expect.objectContaining({ title: 'Publier le spectacle', confirmLabel: 'Publier' }) }))
+    expect(openAvailabilityResilient).not.toHaveBeenCalled()
+  })
+
+  it('shows ordinary members the image and visibility without edit controls', () => {
+    fixture.componentRef.setInput('event', ev({ publicListingEligible: true }))
+    fixture.detectChanges()
+    const banner = fixture.nativeElement.querySelector('.event-infos__banner') as HTMLElement
+    expect(banner.querySelector<HTMLImageElement>('img[alt="Vignette du spectacle"]')?.getAttribute('src'))
+      .toContain('/public-listing/thumbnail')
+    expect(banner.querySelector('span.event-infos__visibility')?.textContent?.trim()).toBe('Privé')
+    expect(banner.querySelector('[aria-label="Modifier la vignette"]')).toBeNull()
+    expect(banner.querySelector('button.event-infos__visibility')).toBeNull()
+  })
+
+  it('collects public fields then shows the exact confirmation and preserves the draft on cancel', () => {
+    fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null, publicListingEligible: true }))
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.detectChanges()
+    const listing = { title: 'Cabaret', description: 'Un cabaret', location: 'Salle', startsAt: '2032-01-03T19:00:00Z' }
+    const dialogOpen = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open')
+      .mockReturnValueOnce({ afterClosed: () => of(listing) } as never)
+      .mockReturnValueOnce({ afterClosed: () => of(false) } as never)
+    ;(document.querySelector('.event-infos__publish') as HTMLButtonElement).click()
+    expect(dialogOpen).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({
+      data: expect.objectContaining({ mode: 'edit', publicListing: true }),
+      autoFocus: 'dialog',
+    }))
+    expect(dialogOpen).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({
+      data: {
+        title: 'Publier le spectacle ?',
+        message: 'Les membres pourront saisir leurs disponibilités. La date sera publique et pourra être relayée sur vos canaux officiels.',
+        confirmLabel: 'Publier',
+      },
+    }))
     expect(openAvailabilityResilient).not.toHaveBeenCalled()
   })
 
@@ -253,6 +291,28 @@ describe('EventInfosTab', () => {
     expect(dialogOpen).toHaveBeenCalledTimes(2)
   })
 
+  it('opens the optional booking URL from the expanded information of a private show', () => {
+    const bookingUrl = 'https://example.test/tickets'
+    fixture.componentRef.setInput('event', ev({ bookingUrl, publicListing: null }))
+    fixture.detectChanges()
+    const host: HTMLElement = fixture.nativeElement
+    const selector = 'a.event-infos__booking-link'
+    const toggle = host.querySelector<HTMLButtonElement>('.event-infos__details-action')!
+    toggle.click()
+    fixture.detectChanges()
+    expect(host.querySelector(selector)).toBeNull()
+
+    toggle.click()
+    fixture.detectChanges()
+    const link = host.querySelector<HTMLAnchorElement>('#event-infos-extra ' + selector)
+    expect(link?.getAttribute('href')).toBe(bookingUrl)
+    expect(link?.target).toBe('_blank')
+
+    fixture.componentRef.setInput('event', ev({ bookingUrl: null }))
+    fixture.detectChanges()
+    expect(host.querySelector(selector)).toBeNull()
+  })
+
   it('hides description block when empty', () => {
     expect(document.querySelector('.event-infos__field--description')).toBeNull()
     expect(fixture.nativeElement.textContent).not.toContain('Non renseignée')
@@ -273,9 +333,8 @@ describe('EventInfosTab', () => {
   })
 
   it('shows the month and year alongside the day and time', () => {
-    expect(document.querySelector('.event-infos__day')?.textContent?.trim()).toBe('12')
-    expect(document.querySelector('.event-infos__month-year')?.textContent).toContain('mai')
-    expect(document.querySelector('.event-infos__month-year')?.textContent).toContain('2030')
+    expect(dateButton()?.textContent).toContain('12 mai 2030')
+    expect(dateButton()?.querySelector('mat-icon')?.textContent).toBe('event')
     expect(document.querySelector('.event-infos__time')?.textContent?.trim()).toBeTruthy()
   })
 
@@ -455,7 +514,7 @@ describe('EventInfosTab', () => {
     expect(locationButton()?.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('expands and collapses category and description without format or needs', async () => {
+  it('expands and collapses format, category and description without role needs', async () => {
     fixture.componentRef.setInput('event', ev({ description: 'Description utile' }))
     fixture.componentRef.setInput('bootstrapCategories', [{ slug: 'principal', label: 'Nos spectacles' }])
     fixture.detectChanges()
@@ -464,7 +523,8 @@ describe('EventInfosTab', () => {
     const section = document.querySelector('.event-infos__expanded')!
     expect(section.textContent).toContain('Description utile')
     expect(section.textContent).toContain('Nos spectacles')
-    expect(section.textContent).not.toContain('Cabaret')
+    expect(section.textContent).toContain('Cabaret')
+    expect(document.querySelector('.event-infos__banner .event-infos__format-summary')).toBeNull()
     expect(section.querySelector('app-role-display-chip-set')).toBeNull()
     const toggle = document.querySelector('.event-infos__details-action') as HTMLButtonElement
     expect(toggle.getAttribute('aria-expanded')).toBe('true')

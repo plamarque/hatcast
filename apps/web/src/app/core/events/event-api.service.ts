@@ -10,12 +10,34 @@ import type { TroupeCategory } from '../troupes/troupe-api.service'
 import type { TeamStatusBadge } from '../composition/composition-lifecycle'
 import { csrfHeaders } from '../http/hatcast-csrf'
 
+export interface PublicListing {
+  title: string
+  description: string
+  location: string
+  startsAt: string
+  endsAt?: string | null
+}
+
+export interface ThumbnailLibraryEntry {
+  id: string
+  name: string
+  editable: boolean
+  temporary: boolean
+}
+
+export interface ThumbnailLibrary {
+  entries: ThumbnailLibraryEntry[]
+  selectedId: string | null
+  defaultId: string | null
+}
+
 export interface EventResponse {
   id: string
   seasonId: string
   slug: string
   title: string
   description: string | null
+  bookingUrl?: string | null
   location: string | null
   startsAt: string
   archived: boolean
@@ -35,6 +57,8 @@ export interface EventResponse {
   compositionPublishedAt?: string | null
   /** Null = draft (availability collection closed). */
   availabilityOpenedAt?: string | null
+  publicListingEligible?: boolean
+  publicListing?: PublicListing | null
   /** Null = principal category (ADR-0013). */
   category?: string | null
 }
@@ -51,6 +75,7 @@ export interface CreateEventBody {
   title: string
   startsAt: string
   description?: string | null
+  bookingUrl?: string | null
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
@@ -62,6 +87,7 @@ export interface UpdateEventBody {
   title?: string | null
   startsAt?: string | null
   description?: string | null
+  bookingUrl?: string | null
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
@@ -300,6 +326,7 @@ export class EventApiService {
   async openAvailability(
     seasonId: string,
     eventId: string,
+    publicListing?: PublicListing,
   ): Promise<EventMutationResult> {
     try {
       const res = await fetch(
@@ -307,7 +334,8 @@ export class EventApiService {
         {
           method: 'POST',
           credentials: 'include',
-          headers: { ...csrfHeaders() },
+          headers: { ...csrfHeaders(), ...(publicListing && { 'Content-Type': 'application/json' }) },
+          body: publicListing ? JSON.stringify(publicListing) : undefined,
         },
       )
       if (!res.ok) {
@@ -327,13 +355,22 @@ export class EventApiService {
   async openAvailabilityResilient(
     seasonId: string,
     eventId: string,
+    publicListing?: PublicListing,
   ): Promise<EventMutationResult> {
-    const open = await this.openAvailability(seasonId, eventId)
-    if (open.ok && open.data?.availabilityOpenedAt) {
+    const open = await this.openAvailability(seasonId, eventId, publicListing)
+    const matchesListing = (event: EventResponse): boolean => {
+      if (!publicListing) return true
+      const actual = event.publicListing
+      return !!actual && actual.title === publicListing.title &&
+        actual.description === publicListing.description && actual.location === publicListing.location &&
+        Date.parse(actual.startsAt) === Date.parse(publicListing.startsAt) &&
+        (actual.endsAt ? Date.parse(actual.endsAt) : null) === (publicListing.endsAt ? Date.parse(publicListing.endsAt) : null)
+    }
+    if (open.ok && open.data?.availabilityOpenedAt && matchesListing(open.data)) {
       return open
     }
     const refetch = await this.getEvent(seasonId, eventId)
-    if (refetch.ok && refetch.data?.availabilityOpenedAt) {
+    if (refetch.ok && refetch.data?.availabilityOpenedAt && matchesListing(refetch.data)) {
       return { ok: true, status: refetch.status, data: refetch.data }
     }
     if (!open.ok) {
@@ -343,6 +380,48 @@ export class EventApiService {
       ok: false,
       status: open.status,
       errorMessage: open.errorMessage ?? 'Publication impossible.',
+    }
+  }
+
+  async getThumbnailLibrary(path: string): Promise<ThumbnailLibrary> {
+    const response = await fetch(path, { credentials: 'include', cache: 'no-store' })
+    if (!response.ok) throw new Error(await readApiErrorMessage(response) ?? 'Impossible de charger la bibliothèque.')
+    return response.json()
+  }
+
+  async changeThumbnailLibrary(path: string, method: 'POST' | 'PUT' | 'PATCH', payload: FormData | object): Promise<void> {
+    const multipart = payload instanceof FormData
+    const response = await fetch(path, {
+      method,
+      credentials: 'include',
+      headers: { ...csrfHeaders(), ...(!multipart && { 'Content-Type': 'application/json' }) },
+      body: multipart ? payload : JSON.stringify(payload),
+    })
+    if (!response.ok) throw new Error(await readApiErrorMessage(response) ?? 'Impossible de modifier la vignette.')
+  }
+
+  async updatePublicListing(
+    seasonId: string,
+    eventId: string,
+    listing: PublicListing | null,
+  ): Promise<EventMutationResult> {
+    try {
+      const res = await fetch(
+        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/public-listing`,
+        {
+          method: listing ? 'PUT' : 'DELETE',
+          credentials: 'include',
+          headers: { ...csrfHeaders(), ...(listing && { 'Content-Type': 'application/json' }) },
+          body: listing ? JSON.stringify(listing) : undefined,
+        },
+      )
+      if (!res.ok) {
+        return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      }
+      const data = (await res.json()) as EventResponse
+      return { ok: true, status: res.status, data }
+    } catch {
+      return { ok: false, status: 0 }
     }
   }
 

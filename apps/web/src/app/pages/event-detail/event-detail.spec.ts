@@ -1,3 +1,5 @@
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
+import { MatMenuHarness } from '@angular/material/menu/testing'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { signal, WritableSignal } from '@angular/core'
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router'
@@ -413,14 +415,17 @@ describe('EventDetail', () => {
     })
   })
 
-  it('renders date, location and format in the compact header', async () => {
+  it('renders date and location in the header and format in expanded details', async () => {
     fixture.detectChanges()
     await vi.waitFor(() => expect(fixture.nativeElement.querySelector('.event-infos__banner')).not.toBeNull())
     const banner = fixture.nativeElement.querySelector('.event-infos__banner') as HTMLElement
-    expect(banner.querySelector('time')?.getAttribute('aria-label')).toBeTruthy()
+    expect(banner.querySelector('time')?.getAttribute('datetime')).toBeTruthy()
     expect(banner.textContent).toContain('Paris')
-    expect(banner.textContent).toContain('Autre')
-    expect(banner.querySelector('.event-infos__details-action')).not.toBeNull()
+    const details = banner.querySelector<HTMLButtonElement>('.event-infos__details-action')!
+    details.click()
+    fixture.detectChanges()
+    const format = fixture.nativeElement.querySelector('#event-infos-extra .event-infos__format-summary')
+    expect(format?.textContent).toContain('Autre')
   })
 
   it('hides admin gear on Infos without any admin rights', async () => {
@@ -1207,8 +1212,10 @@ describe('EventDetail', () => {
     await fixture.whenStable()
     const changes = new Subject<void>()
     dialogOpen.mockReturnValueOnce({ componentInstance: { organizersChanged: changes }, afterClosed: () => new BehaviorSubject(undefined).asObservable() })
-    const button = fixture.nativeElement.querySelector('button[aria-label="Modifier le spectacle"]') as HTMLButtonElement
-    button.click()
+    const selector = 'button[aria-label="Actions du spectacle"]'
+    expect(fixture.nativeElement.querySelector(`.event-infos__banner ${selector}`)).not.toBeNull()
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness.with({ selector }))
+    await menu.clickItem({ text: /Modifier/ })
     getEventPage.mockClear()
     changes.next()
     await vi.waitFor(() => expect(getEventPage).toHaveBeenCalledWith('season-1', 'event-2', expect.objectContaining({ tab: 'infos' })))
@@ -1221,11 +1228,10 @@ describe('EventDetail', () => {
     const updated = ev('event-2', { templateType: 'match', roleSlots: { ...emptyRoleSlots(), player: 5 } })
     dialogOpen.mockReturnValueOnce({ afterClosed: () => new BehaviorSubject(updated).asObservable() })
     const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureCompositionMutation')
-    const button = fixture.nativeElement.querySelector('button[aria-label="Modifier le spectacle"]') as HTMLButtonElement
-    expect(button).not.toBeNull()
-    expect(button.closest('.event-infos__banner')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('.event-detail-header [aria-label="Modifier le spectacle"]')).toBeNull()
-    button.click()
+    const selector = 'button[aria-label="Actions du spectacle"]'
+    expect(fixture.nativeElement.querySelector(`.event-infos__banner ${selector}`)).not.toBeNull()
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness.with({ selector }))
+    await menu.clickItem({ text: /Modifier/ })
     expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       data: expect.objectContaining({ mode: 'edit', canManageEvents: true, canManageComposition: true }),
     }))

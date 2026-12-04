@@ -19,6 +19,348 @@ tags:
   - name: Organisateurs
 
 paths:
+  /public/troupes/{slug}/agenda:
+    get:
+      tags: [Événements]
+      summary: Read upcoming public shows for a listed troupe
+      description: >
+        Date bounds use Europe/Paris. The query always excludes past starts.
+        Results are ordered by public start and event UUID. Send only cursor
+        on continuation requests, using the value from the previous response on the same troupe route.
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug of a listed, non-demo troupe
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Inclusive date, defaulting to today in Europe/Paris
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Exclusive date, defaulting to 90 days after from. The window spans 1 to 180 days.
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 25
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          description: Opaque continuation token. Mutually exclusive with from, to and limit.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful page, including empty results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      required: [id, title, description, location, startsAt, endsAt, timeZone, thumbnailUrl]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        title:
+                          type: string
+                        description:
+                          type: string
+                        location:
+                          type: string
+                        startsAt:
+                          type: string
+                          format: date-time
+                          example: '2027-01-16T20:30:00+01:00'
+                        endsAt:
+                          type: string
+                          format: date-time
+                          description: Confirmed public end, or four elapsed hours after the public start
+                          example: '2027-01-17T00:30:00+01:00'
+                        timeZone:
+                          type: string
+                          enum: [Europe/Paris]
+                        bookingUrl:
+                          type: string
+                          format: uri
+                          description: Optional HTTP or HTTPS booking URL for the show.
+                        thumbnailUrl:
+                          type: string
+                          format: uri
+                          description: >
+                            HTTPS URL for the resolved show thumbnail. HatCast uses the show
+                            selection or inherited show override, troupe category artwork, format default or generic fallback.
+                  nextCursor:
+                    type: string
+                    description: Present only if more results remain
+              examples:
+                firstPage:
+                  value:
+                    events:
+                      - id: 8c2f9486-cd9d-4c73-adf5-68870e129075
+                        title: Cabaret d’improvisation
+                        description: Un spectacle improvisé à partir des idées du public.
+                        location: Salle des fêtes, Plaisance-du-Touch
+                        startsAt: '2027-01-16T20:30:00+01:00'
+                        endsAt: '2027-01-17T00:30:00+01:00'
+                        timeZone: Europe/Paris
+                        thumbnailUrl: https://api.example.test/v1/public/troupes/la-malice/agenda/8c2f9486-cd9d-4c73-adf5-68870e129075/thumbnail
+                    nextCursor: exemple-curseur-opaque
+                finalPage:
+                  value:
+                    events:
+                      - id: a57bec47-920f-4d38-9ee5-45eb74f18795
+                        title: Match d’improvisation
+                        description: Deux équipes improvisent sur les thèmes du public.
+                        location: Salle des fêtes, Plaisance-du-Touch
+                        startsAt: '2027-02-13T20:30:00+01:00'
+                        endsAt: '2027-02-13T22:30:00+01:00'
+                        timeZone: Europe/Paris
+                        thumbnailUrl: https://api.example.test/v1/public/troupes/la-malice/agenda/a57bec47-920f-4d38-9ee5-45eb74f18795/thumbnail
+                empty:
+                  value:
+                    events: []
+        '400':
+          description: Invalid date window, page size, cursor or parameter combination
+        '404':
+          description: The troupe does not have a public agenda
+        '5XX':
+          description: Failed read
+
+  /public/troupes/{slug}/agenda/{eventId}/thumbnail:
+    get:
+      tags: [Événements]
+      summary: Read the resolved thumbnail for an upcoming public show
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug of a listed, non-demo troupe
+          schema:
+            type: string
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - &smallThumbnailParameter
+          in: query
+          name: size
+          description: Request a thumbnail of at most 256 pixels on its longest side. Omit for the distribution image.
+          schema: { type: string, enum: [small] }
+      responses:
+        '200':
+          description: The resolved show image
+          headers:
+            Cache-Control:
+              description: Prevents serving stale images after withdrawal
+              schema:
+                type: string
+                example: no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: The show is not available in the public agenda
+
+  /seasons/{seasonId}/events/{eventId}/public-listing:
+    parameters: &listingEventParameters
+      - in: path
+        name: seasonId
+        required: true
+        schema: { type: string, format: uuid }
+      - in: path
+        name: eventId
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      summary: Confirm public visibility for a show with open availability
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicListing'
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedShow'
+        '400':
+          description: A public field is invalid
+        '403':
+          description: Listing or management is unavailable
+        '409':
+          description: The show is still a draft
+    delete:
+      summary: Withdraw public visibility and preserve internal availability
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          $ref: '#/components/responses/UpdatedShow'
+        '403':
+          description: Withdrawal or management is unavailable
+
+  /seasons/{seasonId}/events/{eventId}/public-listing/thumbnail:
+    parameters: *listingEventParameters
+    get:
+      summary: Read the resolved thumbnail with the same permissions as show detail
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - *smallThumbnailParameter
+      responses:
+        '200':
+          $ref: '#/components/responses/ShowThumbnail'
+        '404':
+          description: Show unavailable or inaccessible to the viewer
+
+  /seasons/{seasonId}/events/{eventId}/public-listing/thumbnail/library:
+    parameters: *listingEventParameters
+    get:
+      summary: List named reusable images in the show's troupe (organizers and admins)
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200':
+          description: Troupe library and current selection
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, selectedId, defaultId]
+                properties:
+                  selectedId:
+                    type: string
+                    nullable: true
+                    description: Image UUID, format preset identifier, or null for unlisted inherited artwork
+                  defaultId:
+                    type: string
+                    description: Format preset identifier for this show type
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, editable, temporary]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string, maxLength: 60 }
+                        editable: { type: boolean }
+                        temporary: { type: boolean }
+        '403':
+          description: Insufficient management permissions
+    post:
+      summary: Upload and select a named image in one transaction
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [name, file]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG or PNG (maximum 1 MiB)
+      responses:
+        '204':
+          description: Uploaded and selected
+        '400':
+          description: Invalid name or image
+        '403':
+          description: Insufficient management permissions
+
+  /seasons/{seasonId}/events/{eventId}/public-listing/thumbnail/library/selection:
+    parameters: *listingEventParameters
+    put:
+      summary: Select a troupe image, the format default or inherited artwork
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                  nullable: true
+                  description: Image UUID, format preset identifier (such as format:match), or null for inherited artwork
+      responses:
+        '204':
+          description: Selected
+        '403':
+          description: Insufficient management permissions
+        '404':
+          description: Image unavailable within this troupe
+
+  /seasons/{seasonId}/events/{eventId}/public-listing/thumbnail/library/{id}:
+    parameters: *listingEventParameters
+    get:
+      summary: Preview one library, inherited or format image
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+          description: Image UUID, inherited or format
+        - *smallThumbnailParameter
+      responses:
+        '200':
+          $ref: '#/components/responses/ShowThumbnail'
+        '403':
+          description: Insufficient management permissions
+        '404':
+          description: Image unavailable within this troupe
+    patch:
+      summary: Rename a troupe library image without changing its associations
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 60 }
+      responses:
+        '204':
+          description: Renamed
+        '400':
+          description: Invalid name
+        '403':
+          description: Insufficient management permissions
+        '404':
+          description: Image unavailable within this troupe
+
   /seasons/{seasonId}/events:
     get:
       tags: [Événements]
@@ -360,6 +702,12 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        description: Confirmed public fields saved atomically with availability opening when applicable
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicListing'
       responses:
         '200':
           description: OK (idempotent si déjà ouvert)
@@ -476,6 +824,20 @@ paths:
           description: Accès refusé
 
 components:
+  responses:
+    UpdatedShow:
+      description: Updated show
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Event'
+    ShowThumbnail:
+      description: Resolved show thumbnail (no-store)
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
   securitySchemes:
     cookieAuth:
       type: apiKey
@@ -499,6 +861,15 @@ components:
         format: uuid
 
   schemas:
+    PublicListing:
+      type: object
+      required: [title, description, location, startsAt]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, minLength: 1, maxLength: 4000 }
+        location: { type: string, minLength: 1, maxLength: 512 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time, nullable: true }
     Event:
       type: object
       properties:
@@ -521,6 +892,10 @@ components:
           type: string
         description:
           type: string
+          nullable: true
+        bookingUrl:
+          type: string
+          format: uri
           nullable: true
         location:
           type: string
@@ -607,6 +982,10 @@ components:
           format: date-time
         description:
           type: string
+        bookingUrl:
+          type: string
+          format: uri
+          nullable: true
         location:
           type: string
         templateType:
@@ -640,6 +1019,11 @@ components:
           format: date-time
         description:
           type: string
+        bookingUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: Omit to keep the current URL. Send null to clear it.
         location:
           type: string
         templateType:

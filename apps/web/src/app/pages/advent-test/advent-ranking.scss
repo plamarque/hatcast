@@ -1,3 +1,5 @@
+@use './advent-sleigh';
+
 /* The ranking uses the same warm Advent panels as the confirmation and result. */
 .advent__ranking { max-width: 42rem; min-width: 0; margin: .5rem auto 1.5rem; overflow-wrap: anywhere; }
 .advent__ranking-banner { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .8rem; text-align: center; color: var(--advent-gold-ink); }
@@ -37,4 +39,41 @@
   .advent__ranking-list li { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; }
   .advent__ranking-position { width: 40px; height: 40px; }
   .advent__ranking-legend ul { padding-inline-start: 24px; }
+}
+
+.advent__ranking-banner:has(.advent__ranking-replay-button) {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  gap: 0;
+}
+.advent__ranking-banner:has(.advent__ranking-replay-button) > span:nth-of-type(2) { display: none; }
+.advent__ranking-replay-button {
+  min-width: 48px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--hatcast-avent-mint);
+  animation: advent-ranking-replay-glow 2.5s ease-out;
+}
+
+@keyframes advent-ranking-replay-glow {
+  35% { box-shadow: 0 0 0 5px var(--advent-choice-border), 0 0 1rem var(--advent-gold-ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advent__ranking-replay-button { animation: none; }
+}
+
+
+.advent--race::before { display: none; }
+.advent--race .advent__shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.advent--race .advent__content--ranking, .advent--race .advent__ranking {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }

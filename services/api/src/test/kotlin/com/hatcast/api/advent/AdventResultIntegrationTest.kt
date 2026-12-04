@@ -3,10 +3,12 @@ package com.hatcast.api.advent
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Instant
@@ -20,14 +22,17 @@ import java.util.concurrent.TimeUnit
 @ActiveProfiles("test")
 class AdventResultIntegrationTest {
     @Autowired lateinit var answers: AdventTestAnswers
+    @MockitoBean lateinit var realClock: AdventRealClock
     @Autowired lateinit var jdbc: JdbcTemplate
     @Autowired lateinit var transactions: PlatformTransactionManager
     private val user = UUID.randomUUID()
     private val now = Instant.parse("2026-12-01T12:00:00Z")
 
     @BeforeEach fun setup() {
+        whenever(realClock.instant()).thenReturn(now)
         seedAdventQuizzes(jdbc)
         jdbc.update("INSERT INTO users (id, google_sub, slug, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", user, "result-$user", "result-$user")
+        jdbc.update("DELETE FROM advent_test_clock_advances")
         jdbc.update("UPDATE advent_test_clock SET offset_seconds = 0, observed_at = NULL WHERE id = 1")
     }
 
