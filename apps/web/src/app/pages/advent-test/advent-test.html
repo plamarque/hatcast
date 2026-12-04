@@ -157,7 +157,11 @@
               @if (!fictionalRanking() && (board.entries[0]?.score ?? 0) > 0 && board.entries[0]?.pointsByDay) {
                 <button #raceButton mat-icon-button type="button" class="advent__ranking-replay-button"
                   aria-label="Lancer la course des traîneaux" title="Lancer la course" (click)="activeRace.set(board)">
-                  <mat-icon aria-hidden="true">play_arrow</mat-icon>
+                  <span class="advent-race__vehicle" aria-hidden="true">
+                    <img class="advent-race__elf" src="/advent/welcome-elf-v1.webp" alt="">
+                    <span class="advent-race__body"></span>
+                    <span class="advent-race__runner"></span>
+                  </span>
                 </button>
               }
             </div>

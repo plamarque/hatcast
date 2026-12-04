@@ -1,3 +1,5 @@
+@use './advent-sleigh';
+
 /* The ranking uses the same warm Advent panels as the confirmation and result. */
 .advent__ranking { max-width: 42rem; min-width: 0; margin: .5rem auto 1.5rem; overflow-wrap: anywhere; }
 .advent__ranking-banner { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .8rem; text-align: center; color: var(--advent-gold-ink); }
@@ -44,11 +46,13 @@
   grid-template-columns: 48px minmax(0, 1fr) 48px;
   gap: 0;
 }
-.advent__ranking-banner:has(.advent__ranking-replay-button) span:nth-of-type(2) { display: none; }
+.advent__ranking-banner:has(.advent__ranking-replay-button) > span:nth-of-type(2) { display: none; }
 .advent__ranking-replay-button {
   min-width: 48px;
   min-height: 48px;
-  color: var(--hatcast-avent-green);
+  display: grid;
+  place-items: center;
+  padding: 0;
   background: var(--hatcast-avent-mint);
   animation: advent-ranking-replay-glow 2.5s ease-out;
 }
