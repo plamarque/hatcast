@@ -50,6 +50,7 @@ data class PublicAgendaRow(
     val location: String,
     val startsAt: Instant,
     val endsAt: Instant?,
+    val bookingUrl: String?,
 )
 
 data class PublicAgendaEvent(
@@ -61,6 +62,8 @@ data class PublicAgendaEvent(
     val endsAt: String,
     val timeZone: String,
     val thumbnailUrl: String,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val bookingUrl: String? = null,
 )
 
 data class PublicAgendaPage(
@@ -140,6 +143,7 @@ class PublicAgendaService(
                     parisOffsetDateTime(it.endsAt ?: it.startsAt.plus(4, ChronoUnit.HOURS)),
                     EventService.AGENDA_ZONE.id,
                     "$thumbnailOrigin/v1/public/troupes/${troupe.slug}/agenda/${it.id}/thumbnail",
+                    it.bookingUrl,
                 )
             },
             nextCursor = if (rows.size > request.limit) request.encodeAfter(rows[request.limit - 1]) else null,

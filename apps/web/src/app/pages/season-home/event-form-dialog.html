@@ -60,6 +60,16 @@
       <textarea matInput formControlName="description" rows="3"></textarea>
     </mat-form-field>
 
+    @if (canEditBooking) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>Lien de billetterie (facultatif)</mat-label>
+        <input matInput formControlName="bookingUrl" inputmode="url" />
+        @if (form.controls.bookingUrl.hasError('invalidBookingUrl')) {
+          <mat-error>Saisissez une URL complète commençant par http:// ou https://.</mat-error>
+        }
+      </mat-form-field>
+    }
+
     @if (data.publicListing) {
       <mat-form-field appearance="outline" class="full">
         <mat-label>Date et heure de fin (optionnel)</mat-label>

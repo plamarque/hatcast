@@ -236,6 +236,7 @@ class EventService(
                 title = titleTrim,
                 slug = uniqueSlug,
                 description = body.description?.trim()?.takeIf { it.isNotEmpty() },
+                bookingUrl = normalizeBookingUrl(body.bookingUrl),
                 location = body.location?.trim()?.takeIf { it.isNotEmpty() },
                 startsAt = body.startsAt,
                 archived = false,
@@ -280,16 +281,26 @@ class EventService(
     ): EventResponseDto {
         val e = loadEventForPublicationUpdate(seasonId, eventId)
         if (!troupeAccess.isTroupeAdmin(principal, e.season.troupe.id)) {
-            val formatOnly =
-                (body.templateType.isPresent || body.roleSlots.isPresent) &&
-                    !body.title.isPresent && !body.startsAt.isPresent &&
-                    !body.description.isPresent && !body.location.isPresent &&
-                    !body.slug.isPresent && !body.category.isPresent
-            if (!formatOnly || !organizerAccess.canManageComposition(eventId, seasonId, principal)) {
+            val changesDetails = body.title.isPresent || body.startsAt.isPresent ||
+                body.description.isPresent || body.location.isPresent ||
+                body.slug.isPresent || body.category.isPresent
+            val changesFormat = body.templateType.isPresent || body.roleSlots.isPresent
+            val changesBooking = body.bookingUrl.isPresent
+            if (changesDetails || (!changesFormat && !changesBooking) ||
+                (changesFormat && !organizerAccess.canManageComposition(eventId, seasonId, principal)) ||
+                (changesBooking && !organizerAccess.isSeasonOrganizer(seasonId, principal) &&
+                    !organizerAccess.isEventOrganizer(eventId, principal))
+            ) {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
         }
         val beforeSnapshot = AuditSnapshots.event(e)
+        if (body.bookingUrl.isPresent) {
+            if (e.archived) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le spectacle est archivé.")
+            }
+            e.bookingUrl = normalizeBookingUrl(body.bookingUrl.get())
+        }
         val beforeStartsAt = e.startsAt
         val beforeLocation = e.location
         val beforeTemplateType = e.templateType
@@ -414,6 +425,15 @@ class EventService(
             beforeTemplateType = beforeTemplateType,
         )
         return eventResponse(saved)
+    }
+
+    private fun normalizeBookingUrl(raw: String?): String? {
+        val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val uri = runCatching { java.net.URI(value) }.getOrNull()
+        if (uri?.host.isNullOrEmpty() || uri?.scheme?.lowercase() !in setOf("http", "https")) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le lien de billetterie doit être une URL HTTP ou HTTPS valide.")
+        }
+        return value
     }
 
     private fun maybePublishEventDetailsChanged(

@@ -165,6 +165,18 @@
   }
 
 
+  @if (event().bookingUrl; as bookingUrl) {
+    <div class="event-infos__field">
+      <span class="event-infos__label">Billetterie</span>
+      <a mat-button class="event-infos__booking-link" [href]="bookingUrl"
+        target="_blank" rel="noopener noreferrer"
+        aria-label="Ouvrir la billetterie (nouvel onglet)">
+        <mat-icon aria-hidden="true" iconPositionEnd>open_in_new</mat-icon>
+        Ouvrir la billetterie
+      </a>
+    </div>
+  }
+
   <section class="event-infos__organizers" aria-labelledby="event-infos-organizers-label">
     <span id="event-infos-organizers-label" class="event-infos__label">Organisateur·ices</span>
     @if (organizers().length > 0) {

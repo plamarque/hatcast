@@ -28,6 +28,9 @@ class EventEntity(
     var slug: String,
     @Column(columnDefinition = "TEXT")
     var description: String? = null,
+
+    @Column(name = "booking_url", columnDefinition = "TEXT")
+    var bookingUrl: String? = null,
     @Column(length = 512)
     var location: String? = null,
     @Column(name = "starts_at", nullable = false)

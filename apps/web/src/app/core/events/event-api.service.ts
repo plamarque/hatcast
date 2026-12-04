@@ -37,6 +37,7 @@ export interface EventResponse {
   slug: string
   title: string
   description: string | null
+  bookingUrl?: string | null
   location: string | null
   startsAt: string
   archived: boolean
@@ -74,6 +75,7 @@ export interface CreateEventBody {
   title: string
   startsAt: string
   description?: string | null
+  bookingUrl?: string | null
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
@@ -85,6 +87,7 @@ export interface UpdateEventBody {
   title?: string | null
   startsAt?: string | null
   description?: string | null
+  bookingUrl?: string | null
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>

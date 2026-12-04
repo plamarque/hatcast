@@ -244,6 +244,39 @@ describe('EventFormDialog optional start time', () => {
   })
 })
 
+describe('EventFormDialog booking URL', () => {
+  it('lets an organizer clear the saved link without sending protected fields', async () => {
+    const saved = { ...event('ev-1'), bookingUrl: 'https://example.test/tickets' }
+    const updateEvent = vi.fn().mockResolvedValue({
+      ok: true, status: 200, data: { ...saved, bookingUrl: null },
+    })
+    const { fixture } = await setup({
+      mode: 'edit',
+      seasonId: 'season-1',
+      event: saved,
+      canManageEvents: false,
+      canManageBooking: true,
+    }, { updateEvent })
+    const harness = dialogHarness(fixture)
+    expect(harness.form.controls['bookingUrl'].value).toBe(saved.bookingUrl)
+    harness.form.patchValue({ bookingUrl: '' })
+    await harness.submit()
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', { bookingUrl: null })
+  })
+
+  it('blocks submission of a link with an unsupported scheme', async () => {
+    const updateEvent = vi.fn()
+    const { fixture } = await setup({
+      mode: 'edit', seasonId: 'season-1', event: event('ev-1'),
+    }, { updateEvent })
+    const harness = dialogHarness(fixture)
+    harness.form.patchValue({ bookingUrl: 'ftp://example.test/tickets' })
+    await harness.submit()
+    expect(harness.form.controls['bookingUrl'].invalid).toBe(true)
+    expect(updateEvent).not.toHaveBeenCalled()
+  })
+})
+
 describe('EventFormDialog category regression', () => {
   it('does not expose a category field in the form', async () => {
     const { fixture } = await setup({

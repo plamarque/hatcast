@@ -49,7 +49,8 @@ class PublicAgendaIntegrationTest {
         val nextSeason = season(troupe, "second")
         val other = season(troupes.save(TroupeEntity(id = UUID.randomUUID(), name = "Troupe fictive B", slug = "fictive-b")), "other")
         val winter = save(home, "winter", "2032-01-04T19:00:00Z", id = UUID(0, 1))
-        val sameStart = save(home, "tie", "2032-01-04T19:00:00Z", id = UUID(0, 2))
+        val bookingUrl = "https://example.test/tickets"
+        val sameStart = save(home, "tie", "2032-01-04T19:00:00Z", id = UUID(0, 2), bookingUrl = bookingUrl)
         val summer = save(nextSeason, "summer", "2032-04-04T18:00:00Z", publicEnd = "2032-04-04T19:45:00Z")
         val otherEvent = save(other, "another-troupe", "2032-01-04T19:00:00Z")
         save(home, "open-without-opt-in", "2032-01-04T19:00:00Z").setPublicListing(null)
@@ -80,6 +81,7 @@ class PublicAgendaIntegrationTest {
         val second = mvc.perform(get(route).param("cursor", cursor))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.events[0].id").value(sameStart.id.toString()))
+            .andExpect(jsonPath("$.events[0].bookingUrl").value(bookingUrl))
             .andReturn()
         val next = mapper.readTree(second.response.contentAsByteArray).get("nextCursor").asText()
         mvc.perform(get(route).param("cursor", next))
@@ -154,12 +156,14 @@ class PublicAgendaIntegrationTest {
         type: String = "cabaret",
         description: String? = "Texte public",
         publicEnd: String? = null,
+        bookingUrl: String? = null,
     ) = events.save(EventEntity(
         id = id,
         season = season,
         slug = slug,
         title = "Titre interne",
         description = "Informations privées",
+        bookingUrl = bookingUrl,
         location = "Lieu de rendez-vous",
         startsAt = now,
         archived = archived,

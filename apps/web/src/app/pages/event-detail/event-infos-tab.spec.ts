@@ -291,6 +291,28 @@ describe('EventInfosTab', () => {
     expect(dialogOpen).toHaveBeenCalledTimes(2)
   })
 
+  it('opens the optional booking URL from the expanded information of a private show', () => {
+    const bookingUrl = 'https://example.test/tickets'
+    fixture.componentRef.setInput('event', ev({ bookingUrl, publicListing: null }))
+    fixture.detectChanges()
+    const host: HTMLElement = fixture.nativeElement
+    const selector = 'a.event-infos__booking-link'
+    const toggle = host.querySelector<HTMLButtonElement>('.event-infos__details-action')!
+    toggle.click()
+    fixture.detectChanges()
+    expect(host.querySelector(selector)).toBeNull()
+
+    toggle.click()
+    fixture.detectChanges()
+    const link = host.querySelector<HTMLAnchorElement>('#event-infos-extra ' + selector)
+    expect(link?.getAttribute('href')).toBe(bookingUrl)
+    expect(link?.target).toBe('_blank')
+
+    fixture.componentRef.setInput('event', ev({ bookingUrl: null }))
+    fixture.detectChanges()
+    expect(host.querySelector(selector)).toBeNull()
+  })
+
   it('hides description block when empty', () => {
     expect(document.querySelector('.event-infos__field--description')).toBeNull()
     expect(fixture.nativeElement.textContent).not.toContain('Non renseignée')

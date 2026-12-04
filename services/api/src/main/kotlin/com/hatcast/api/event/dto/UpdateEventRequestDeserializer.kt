@@ -26,6 +26,7 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
             title = stringField(p, node, "title"),
             startsAt = instantField(p, node, "startsAt"),
             description = stringField(p, node, "description"),
+            bookingUrl = stringField(p, node, "bookingUrl"),
             location = stringField(p, node, "location"),
             templateType = stringField(p, node, "templateType"),
             roleSlots = roleSlotsField(p, node, "roleSlots"),

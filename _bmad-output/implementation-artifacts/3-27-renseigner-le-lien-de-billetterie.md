@@ -1,6 +1,6 @@
 # Story 3.27 : Renseigner le lien de billetterie
 
-Status: backlog
+Status: done
 
 ## Story
 
@@ -17,6 +17,8 @@ Nicolas renseigne le lien de billetterie lorsqu’il en dispose. La saisie se li
 3. Le serveur contrôle les droits sur le spectacle ciblé. Les administrateurs déjà habilités conservent leurs droits. L’autorisation accordée aux organisateurs porte sur la billetterie seule. Un membre ordinaire ou un organisateur hors périmètre ne peut pas modifier le lien, même par appel direct à l’API. Une requête combinant un changement autorisé du lien et une modification interdite est rejetée intégralement.
 4. Le lien accepte une URL absolue HTTP ou HTTPS avec un hôte, après retrait des espaces de bord. Une valeur invalide est refusée par le serveur et produit une erreur explicite dans le formulaire. L’API distingue le champ omis lors d’une modification (conserver la valeur) de l’effacement explicite (stocker une valeur absente). Le formulaire envoie un effacement explicite si le champ est vidé.
 5. Le lien enregistré reste une donnée du spectacle. Son ajout ne déclenche ni diffusion publique ni notification de changement de spectacle. Pour une représentation diffusée, le flux JSON public expose le lien facultatif sur l’entrée correspondant à son UUID. Une représentation publique sans lien reste dans le flux. Passer la représentation en « Privé » retire son entrée du flux, lien compris.
+
+6. Dans « Infos → Voir plus », la ligne « Billetterie » apparaît après la description dès que le lien existe, y compris pour un spectacle privé accessible au membre. « Ouvrir la billetterie » ouvre un nouvel onglet.
 
 **Couverture produit** — Demande de billetterie pour les spectacles et parcours de publication interne de la story 3.21.
 
@@ -42,4 +44,9 @@ Nicolas renseigne le lien de billetterie lorsqu’il en dispose. La saisie se li
 
 ## Dev Agent Record
 
-À renseigner lors de l’implémentation.
+- Implemented the optional booking URL in the event editor, authenticated event API and public agenda projection. H2 applied migration V95 during offline startup.
+- The targeted event service and public agenda integration tests passed. The Angular suite passed with 2,337 tests on Node 22. Two stale selectors were updated to use the current show actions menu (BUG-147).
+- Chromium at 390 px verified an already published fixture without a link, invalid URL feedback, creation and replacement of the link, explicit clearing, and removal from the anonymous feed after withdrawal. The Material input, visible optional label, keyboard blur and wrapping error were checked. Verification used a local H2 fixture and an administrator session. The organizer authorization cases were verified at service level.
+- The full API suite reported failures in Advent tests, including the two integration suites tracked by BUG-141.
+
+- Local closure verification on v2 at 2fa975c6: booking migration moved to V96 after the existing thumbnail V95. The Angular suite passed. The full API comparison found 28 failures on baseline and 28 with the story, with no additional failing test in the story build.

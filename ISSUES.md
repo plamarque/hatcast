@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-147 — Show editor tests target the former banner button
+
+- **Status:** Corrected in the story 3.27 worktree. **Severity:** Low. **Affected area:** Angular event detail tests.
+- **Observed behavior:** Two editor tests look for the former standalone edit button. A third test expects the show format in the compact header, although it moved to the expanded details.
+- **Expected behavior:** The editor tests use the current « Actions du spectacle → Modifier » menu, and the format test expands the details.
+
 ### BUG-146 — Advent gift missing after a La Malice member is added
 
 - **Status:** In progress. Reported in production on December 4, 2026. **Severity:** Medium. **Affected area:** Member onboarding and Advent access.

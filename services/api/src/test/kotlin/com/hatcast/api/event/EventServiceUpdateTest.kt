@@ -23,6 +23,7 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.openapitools.jackson.nullable.JsonNullable
 import org.springframework.http.HttpStatus
@@ -183,6 +184,42 @@ class EventServiceUpdateTest {
             service.openAvailability(seasonId, eventId, principal, listing)
         }.statusCode)
         assertNull(service.openAvailability(seasonId, eventId, principal).publicListing)
+    }
+
+    @Test
+    fun `event organizer may update and clear the booking URL without notification`() {
+        val event = baseEvent().apply { availabilityOpenedAt = startsAt }
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(false)
+        whenever(organizerAccess.isEventOrganizer(eventId, principal)).thenReturn(true)
+
+        val url = "https://example.test/tickets"
+        val update = UpdateEventRequest(bookingUrl = JsonNullable.of("  $url  "))
+        val updated = service.update(seasonId, eventId, update, principal)
+        assertEquals(url, updated.bookingUrl)
+        assertEquals(event.startsAt, updated.availabilityOpenedAt)
+        val cleared = service.update(
+            seasonId, eventId, UpdateEventRequest(bookingUrl = JsonNullable.of(null)), principal,
+        )
+        assertNull(cleared.bookingUrl)
+        verifyNoInteractions(eventPublisher)
+    }
+
+    @Test
+    fun `booking URL does not grant permission to edit show details`() {
+        val event = baseEvent()
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(false)
+        whenever(organizerAccess.isSeasonOrganizer(seasonId, principal)).thenReturn(true)
+
+        val mixed = UpdateEventRequest(
+            title = JsonNullable.of("Titre interdit"),
+            bookingUrl = JsonNullable.of("https://example.test/tickets"),
+        )
+        val failure = assertThrows<ResponseStatusException> { service.update(seasonId, eventId, mixed, principal) }
+        assertEquals(HttpStatus.FORBIDDEN, failure.statusCode)
+        assertEquals("Spectacle", event.title)
+        assertNull(event.bookingUrl)
     }
 
     @Test

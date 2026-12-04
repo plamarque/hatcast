@@ -96,6 +96,10 @@ paths:
                         timeZone:
                           type: string
                           enum: [Europe/Paris]
+                        bookingUrl:
+                          type: string
+                          format: uri
+                          description: Optional HTTP or HTTPS booking URL for the show.
                         thumbnailUrl:
                           type: string
                           format: uri
@@ -889,6 +893,10 @@ components:
         description:
           type: string
           nullable: true
+        bookingUrl:
+          type: string
+          format: uri
+          nullable: true
         location:
           type: string
           nullable: true
@@ -974,6 +982,10 @@ components:
           format: date-time
         description:
           type: string
+        bookingUrl:
+          type: string
+          format: uri
+          nullable: true
         location:
           type: string
         templateType:
@@ -1007,6 +1019,11 @@ components:
           format: date-time
         description:
           type: string
+        bookingUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: Omit to keep the current URL. Send null to clear it.
         location:
           type: string
         templateType:

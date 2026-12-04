@@ -54,6 +54,7 @@ export interface EventFormDialogData {
   /** Peut publier / remettre en brouillon (organisateur spectacle ou admin). */
   canManagePublication?: boolean
   canManageEvents?: boolean
+  canManageBooking?: boolean
   canManageComposition?: boolean
   troupeId?: string
   troupeSlug?: string
@@ -127,6 +128,17 @@ function startTimeValidator(): ValidatorFn {
   }
 }
 
+function bookingUrlValidator(control: AbstractControl<string>): ValidationErrors | null {
+  const value = control.value.trim()
+  if (!value) return null
+  if (!/^https?:\/\/[^/\s]/i.test(value) || /[\s\\]/.test(value)) return { invalidBookingUrl: true }
+  try {
+    return new URL(value).hostname ? null : { invalidBookingUrl: true }
+  } catch {
+    return { invalidBookingUrl: true }
+  }
+}
+
 @Component({
   selector: 'app-event-form-dialog',
   imports: [
@@ -174,6 +186,9 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected categoriesError = ''
   protected selectedCategoryMissing = false
   protected get canEditDetails(): boolean { return this.data.mode === 'create' || this.data.canManageEvents !== false }
+  protected get canEditBooking(): boolean {
+    return !this.data.publicListing && (this.canEditDetails || this.data.canManageBooking === true)
+  }
   protected get canEditFormat(): boolean { return this.data.canManageComposition === true }
   protected get formatChanged(): boolean { return this.selectedTemplate !== this.initialTemplate }
   protected get formatWarning(): boolean {
@@ -208,6 +223,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     location: [''],
     description: [''],
     publicEnd: [''],
+    bookingUrl: ['', [bookingUrlValidator]],
   })
 
   ngOnInit(): void {
@@ -237,10 +253,14 @@ export class EventFormDialog implements OnInit, OnDestroy {
         location: listing?.location ?? e.location ?? '',
         description: this.data.publicListing ? listing?.description ?? '' : e.description ?? '',
         publicEnd: listing?.endsAt ? localDateTimeInput(listing.endsAt) : '',
+        bookingUrl: this.data.publicListing ? '' : e.bookingUrl ?? '',
       })
     }
 
-    if (!this.canEditDetails) this.form.disable()
+    if (!this.canEditDetails) {
+      this.form.disable()
+      if (this.canEditBooking) this.form.controls.bookingUrl.enable()
+    }
     this.formChangeSub = this.form.valueChanges.subscribe(() => {
       this.formError = ''
     })
@@ -292,13 +312,18 @@ export class EventFormDialog implements OnInit, OnDestroy {
       })
       return
     }
-    const payload = this.canEditDetails ? details : {}
+    const payload = this.canEditDetails ? { ...details } : {}
+    const bookingUrl = v.bookingUrl.trim() || null
+    if (this.canEditBooking && this.data.mode === 'edit' &&
+        bookingUrl !== (this.data.event?.bookingUrl ?? null)) {
+      Object.assign(payload, { bookingUrl })
+    }
     if (this.data.mode === 'edit' && this.canEditDetails && this.data.troupeId && this.selectedCategory !== (this.data.event?.category ?? null)) Object.assign(payload, { category: this.selectedCategory })
     if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, roleSlots: normalizeRoleSlots(applyTemplate(this.selectedTemplate)) })
     this.saving = true
     try {
       if (this.data.mode === 'create') {
-        const r = await this.api.createEvent(this.data.seasonId, details)
+        const r = await this.api.createEvent(this.data.seasonId, bookingUrl ? { ...details, bookingUrl } : details)
         if (!r.ok) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

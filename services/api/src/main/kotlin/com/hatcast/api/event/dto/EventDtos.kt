@@ -22,6 +22,7 @@ data class EventResponseDto(
     val category: String? = null,
     val title: String,
     val description: String?,
+    val bookingUrl: String? = null,
     val location: String?,
     val startsAt: Instant,
     val archived: Boolean,
@@ -55,6 +56,7 @@ data class EventResponseDto(
                 category = e.category,
                 title = e.title,
                 description = e.description,
+                bookingUrl = e.bookingUrl,
                 location = e.location,
                 startsAt = e.startsAt,
                 archived = e.archived,
@@ -109,6 +111,7 @@ data class CreateEventRequest(
     val startsAt: Instant,
     @field:Size(max = 4000)
     val description: String? = null,
+    val bookingUrl: String? = null,
     @field:Size(max = 512)
     val location: String? = null,
     val templateType: String? = null,
@@ -128,6 +131,7 @@ data class UpdateEventRequest(
     val startsAt: JsonNullable<Instant> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = effacer. */
     val description: JsonNullable<String> = JsonNullable.undefined(),
+    val bookingUrl: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = effacer. */
     val location: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = interdit (400). */

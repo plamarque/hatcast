@@ -437,10 +437,16 @@ export class EventDetail implements OnDestroy, OnInit {
     )
   }
 
+  private canManageBookingFor(eventId: string): boolean {
+    const permissions = this.seasonPermissions()
+    return this.canManageEvents() || permissions?.isSeasonOrganizer === true ||
+      permissions?.eventOrganizerFor.includes(eventId) === true
+  }
+
   protected canOpenEdit(): boolean {
     const ev = this.event()
     return !!ev && !ev.archived && (
-      this.canManageEvents() || this.canManageTroupe() || this.canManageEventOrganizersFor(ev.id) ||
+      this.canManageBookingFor(ev.id) || this.canManageTroupe() || this.canManageEventOrganizersFor(ev.id) ||
       (this.canManageComposition() && !this.compositionInteractionBlocked())
     )
   }
@@ -464,6 +470,7 @@ export class EventDetail implements OnDestroy, OnInit {
           event: ev,
           canManagePublication: this.canManageComposition(),
           canManageEvents: this.canManageEvents(),
+          canManageBooking: this.canManageBookingFor(ev.id),
           canManageComposition: this.canManageComposition() && !this.compositionInteractionBlocked(),
           troupeId: this.troupeId(),
           troupeSlug: this.routeTroupeSlug(),
