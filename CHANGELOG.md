@@ -1,5 +1,43 @@
 # Changelog
 
+## [2.9.0] - 2026-12-05
+
+### ✨ New Features
+- feat(advent): Show sleigh on race button
+- feat(agenda): Add show booking links
+- feat(agenda): Share public show cards
+- feat(agenda): Integrate final show posters
+- feat(agenda): Finalize show posters and layout
+- feat(advent): Integrate the sleigh race
+- feat(advent): Replay the sleigh race
+- feat(agenda): Integrate show card updates
+- feat(agenda): Refine show cards and thumbnails
+- feat(agenda): Expose public troupe agendas
+
+### 🐛 Bug Fixes
+- fix(advent): Move gift left of mobile settings
+- fix(advent): Separate gift and settings on mobile
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- test(e2e): Serialize shared fixture resets
+- test(e1): Scope composition publish action
+- test(agenda): Fix show date assertion
+- chore(v2): Add 2.9.0 release notes
+- docs(advent): Close mobile gift fix
+- test(advent): Stabilize API integration tests
+- docs: Specify native event card sharing
+- docs: Clarify public ticketing URL contract
+- docs: Track Advent access investigation
+- docs: Plan Advent PostHog refresh
+- docs: Record Advent PostHog deployment issue
+- chore(agenda): Close public agenda story
+- docs: Plan show ticketing and sharing
+- docs: Add La Malice public agenda story
+- chore(v2): sync release v2.8.4-rc.1 artifacts to v2
+
+---
+
 ## [2.8.4] - 2026-12-03
 
 ### ✨ New Features
