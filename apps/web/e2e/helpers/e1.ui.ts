@@ -87,7 +87,7 @@ export async function seedMemberDisposForActivite(
 }
 
 export async function publishComposition(page: Page) {
-  const publish = page.getByRole('button', { name: 'Publier' }).first()
+  const publish = page.getByTestId('composition-actions-toolbar').getByRole('button', { name: 'Publier', exact: true })
   await expect(publish).toBeVisible({ timeout: 30_000 })
   await publish.click()
 }
