@@ -16,7 +16,7 @@ describe('public listing confirmation', () => {
     ])
   })
 
-  it('leaves public description empty and keeps internal publishing available', () => {
+  it('requires confirmed public fields before continuing', () => {
     TestBed.configureTestingModule({
       providers: [{
         provide: MAT_DIALOG_DATA,
@@ -40,9 +40,8 @@ describe('public listing confirmation', () => {
     expect(start.value).toBe('2032-01-03T20:00')
     expect(end.value).toBe('')
     const buttons = [...host.querySelectorAll('button')]
-    const internal = buttons.find(button => button.textContent?.includes('Publier dans HatCast seul'))!
-    const publicButton = buttons.find(button => button.textContent?.includes('Publier et diffuser sur le site'))!
-    expect(internal.disabled).toBe(false)
+    const publicButton = buttons.find(button => button.textContent?.includes('Continuer'))!
+    expect(buttons.map(button => button.textContent?.trim())).toEqual(['Annuler', 'Continuer'])
     expect(publicButton.disabled).toBe(true)
     description.value = 'Texte public'
     description.dispatchEvent(new Event('input'))

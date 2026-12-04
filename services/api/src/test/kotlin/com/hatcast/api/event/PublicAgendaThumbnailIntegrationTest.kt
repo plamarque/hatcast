@@ -8,6 +8,12 @@ import com.hatcast.api.troupe.TroupeCategoryEntity
 import com.hatcast.api.troupe.TroupeCategoryRepository
 import com.hatcast.api.troupe.TroupeEntity
 import com.hatcast.api.troupe.TroupeRepository
+import com.hatcast.api.troupe.TroupeMembershipEntity
+import com.hatcast.api.troupe.TroupeMembershipRepository
+import com.hatcast.api.troupe.TroupeMembershipStatus
+import com.hatcast.api.user.UserEntity
+import com.hatcast.api.user.UserRepository
+import com.fasterxml.jackson.databind.ObjectMapper
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -27,6 +33,9 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -49,6 +58,9 @@ class PublicAgendaThumbnailIntegrationTest {
     @Autowired private lateinit var seasons: SeasonRepository
     @Autowired private lateinit var troupes: TroupeRepository
     @Autowired private lateinit var categories: TroupeCategoryRepository
+    @Autowired private lateinit var users: UserRepository
+    @Autowired private lateinit var memberships: TroupeMembershipRepository
+    @Autowired private lateinit var mapper: ObjectMapper
     @MockBean(name = "publicAgendaClock") private lateinit var clock: Clock
     @MockBean private lateinit var organizerAccess: OrganizerAccessService
 
@@ -71,7 +83,11 @@ class PublicAgendaThumbnailIntegrationTest {
         val fallback = mvc.perform(get(publicUrl)).andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.IMAGE_JPEG)).andExpect(header().string("Cache-Control", "no-store"))
             .andReturn().response.contentAsByteArray
-        mvc.perform(get(principalUrl).with(session)).andExpect(status().isForbidden)
+        mvc.perform(get(principalUrl).with(session)).andExpect(status().isNotFound)
+
+        addMembership(troupe)
+        mvc.perform(get(principalUrl).with(session)).andExpect(status().isOk)
+        mvc.perform(get("$principalUrl/library").with(session)).andExpect(status().isForbidden)
 
         whenever(organizerAccess.canManageComposition(local.id, season.id, principal)).thenReturn(true)
         mvc.perform(get(principalUrl).with(session)).andExpect(header().string("X-HatCast-Thumbnail-Source", "format"))
@@ -129,6 +145,60 @@ class PublicAgendaThumbnailIntegrationTest {
             mvc.perform(get("/v1/public/troupes/${troupeWithoutAgenda.slug}/agenda/${hiddenEvent.id}/thumbnail"))
                 .andExpect(status().isNotFound)
         }
+    }
+
+    @Test
+    fun `upload is atomic and shared images stay scoped and linked after rename`() {
+        val troupe = troupes.save(TroupeEntity(id = firstTroupeId, slug = "fictive-a", name = "Troupe fictive"))
+        val other = troupes.save(TroupeEntity(id = UUID.randomUUID(), slug = "fictive-b", name = "Autre troupe"))
+        addMembership(troupe)
+        addMembership(other)
+        val season = seasons.save(SeasonEntity(troupe = troupe, slug = "fictive", title = "Saison fictive"))
+        val otherSeason = seasons.save(SeasonEntity(troupe = other, slug = "fictive", title = "Saison fictive"))
+        val first = saveEvent(season)
+        val second = saveEvent(season)
+        val foreign = saveEvent(otherSeason)
+        for (event in listOf(first, second, foreign)) {
+            whenever(organizerAccess.canManageComposition(event.id, event.season.id, principal)).thenReturn(true)
+        }
+        fun path(event: EventEntity) = "/v1/seasons/${event.season.id}/events/${event.id}/public-listing/thumbnail"
+        val firstLibrary = "${path(first)}/library"
+        val secondLibrary = "${path(second)}/library"
+        val foreignLibrary = "${path(foreign)}/library"
+
+        mvc.perform(multipart(firstLibrary).file(MockMultipartFile("file", "x.png", "image/png", byteArrayOf(1)))
+            .param("name", "Image brisée").with(session).with(csrf())).andExpect(status().isBadRequest)
+        mvc.perform(get(firstLibrary).with(session))
+            .andExpect(jsonPath("$.entries").isEmpty).andExpect(jsonPath("$.selectedId").isEmpty)
+        mvc.perform(multipart(firstLibrary).file(MockMultipartFile("file", "x.jpg", "image/jpeg", jpeg(Color.RED)))
+            .param("name", "Affiche de Noël").with(session).with(csrf())).andExpect(status().isNoContent)
+        val library = mvc.perform(get(firstLibrary).with(session)).andExpect(jsonPath("$.entries[0].name").value("Affiche de Noël"))
+            .andReturn().response.contentAsByteArray
+        val id = mapper.readTree(library)["selectedId"].asText()
+        fun select(endpoint: String) = put("$endpoint/selection").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"id":"$id"}""").with(session).with(csrf())
+        mvc.perform(select(secondLibrary)).andExpect(status().isNoContent)
+        mvc.perform(put("$secondLibrary/selection").contentType(MediaType.APPLICATION_JSON)
+            .content("{}").with(session).with(csrf())).andExpect(status().isBadRequest)
+        mvc.perform(get("$foreignLibrary/$id").with(session)).andExpect(status().isNotFound)
+        mvc.perform(select(foreignLibrary)).andExpect(status().isNotFound)
+        mvc.perform(get(foreignLibrary).with(session)).andExpect(jsonPath("$.selectedId").isEmpty)
+        mvc.perform(patch("$secondLibrary/$id").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"name":"Affiche partagée"}""").with(session).with(csrf())).andExpect(status().isNoContent)
+        mvc.perform(get(firstLibrary).with(session)).andExpect(jsonPath("$.entries[0].name").value("Affiche partagée"))
+        val image = mvc.perform(get("$firstLibrary/$id").with(session))
+            .andExpect(status().isOk).andReturn().response.contentAsByteArray
+        for (event in listOf(first, second)) {
+            assertArrayEquals(image, mvc.perform(get(path(event)).with(session))
+                .andExpect(status().isOk).andReturn().response.contentAsByteArray)
+        }
+    }
+
+    private fun addMembership(troupe: TroupeEntity) {
+        val user = users.findById(principal.userId).orElseGet {
+            users.save(UserEntity(id = principal.userId, googleSub = principal.googleSub, email = principal.email))
+        }
+        memberships.save(TroupeMembershipEntity(troupe = troupe, user = user, status = TroupeMembershipStatus.ACTIVE, displayName = "Membre"))
     }
 
     @Autowired private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate

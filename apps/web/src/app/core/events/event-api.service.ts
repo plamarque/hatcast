@@ -18,6 +18,18 @@ export interface PublicListing {
   endsAt?: string | null
 }
 
+export interface ThumbnailLibraryEntry {
+  id: string
+  name: string
+  editable: boolean
+  temporary: boolean
+}
+
+export interface ThumbnailLibrary {
+  entries: ThumbnailLibraryEntry[]
+  selectedId: string | null
+}
+
 export interface EventResponse {
   id: string
   seasonId: string
@@ -365,6 +377,23 @@ export class EventApiService {
       status: open.status,
       errorMessage: open.errorMessage ?? 'Publication impossible.',
     }
+  }
+
+  async getThumbnailLibrary(path: string): Promise<ThumbnailLibrary> {
+    const response = await fetch(path, { credentials: 'include', cache: 'no-store' })
+    if (!response.ok) throw new Error(await readApiErrorMessage(response) ?? 'Impossible de charger la bibliothèque.')
+    return response.json()
+  }
+
+  async changeThumbnailLibrary(path: string, method: 'POST' | 'PUT' | 'PATCH', payload: FormData | object): Promise<void> {
+    const multipart = payload instanceof FormData
+    const response = await fetch(path, {
+      method,
+      credentials: 'include',
+      headers: { ...csrfHeaders(), ...(!multipart && { 'Content-Type': 'application/json' }) },
+      body: multipart ? payload : JSON.stringify(payload),
+    })
+    if (!response.ok) throw new Error(await readApiErrorMessage(response) ?? 'Impossible de modifier la vignette.')
   }
 
   async updatePublicListing(

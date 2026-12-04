@@ -16,7 +16,7 @@ import { openEventAnnounceDialog } from '../../shared/share-announce/share-annou
 import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
 import { openPublicListingDialog } from './public-listing-dialog'
 import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
-import { openPublicThumbnailDialog } from '../../shared/public-thumbnail/public-thumbnail-dialog'
+import { openEventThumbnailDialog } from '../../shared/public-thumbnail/event-thumbnail-dialog'
 import type { EventResponse, PublicListing } from '../../core/events/event-api.service'
 import { EventApiService } from '../../core/events/event-api.service'
 import {
@@ -118,6 +118,9 @@ export class EventInfosTab {
 
   protected readonly isDraft = computed(() => isEventDraft(this.event()))
   protected readonly publishing = signal(false)
+  protected readonly thumbnailRevision = signal(0)
+  protected readonly thumbnailPath = computed(() => eventPublicThumbnailPath(this.seasonId(), this.event().id))
+  protected readonly thumbnailUrl = computed(() => this.thumbnailPath() + '?revision=' + this.thumbnailRevision())
   protected readonly detailsExpanded = signal(false)
   protected readonly statusHelpOpen = signal(false)
   protected readonly glossary = signal<TroupeCategory[]>([])
@@ -268,10 +271,9 @@ export class EventInfosTab {
     if (!this.canManageComposition() || !this.isDraft() || this.publishing()) return
     if (ev.publicListingEligible) {
       openPublicListingDialog(this.dialog, {
-      event: ev,
-      draft: true,
-      thumbnailEndpoint: eventPublicThumbnailPath(this.seasonId(), ev.id),
-    }).subscribe(choice => {
+        event: ev,
+        draft: true,
+      }).subscribe(choice => {
         if (choice) void this.runPublish(ev, choice.listing)
       })
       return
@@ -301,17 +303,15 @@ export class EventInfosTab {
       }
       this.eventUpdated.emit(result.data)
       this.snack.open('Spectacle publié.', 'OK', { duration: 4000 })
-      openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
+      if (!listing) openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
     } finally { this.publishing.set(false) }
   }
 
   protected managePublicThumbnail(): void {
     const ev = this.event()
-    if (!this.canManageComposition() || !ev.publicListingEligible) return
-    openPublicThumbnailDialog(this.dialog, {
-      title: 'Vignette du site',
-      endpoint: eventPublicThumbnailPath(this.seasonId(), ev.id),
-      kind: 'event',
+    if (!this.canManageComposition() || ev.archived || ev.templateType === 'survey') return
+    openEventThumbnailDialog(this.dialog, this.seasonId(), ev.id).subscribe(changed => {
+      if (changed) this.thumbnailRevision.update(revision => revision + 1)
     })
   }
 
@@ -321,7 +321,6 @@ export class EventInfosTab {
     openPublicListingDialog(this.dialog, {
       event: ev,
       draft: false,
-      thumbnailEndpoint: eventPublicThumbnailPath(this.seasonId(), ev.id),
     }).subscribe(choice => {
       if (choice?.listing) void this.updatePublicListing(ev, choice.listing)
     })
@@ -330,15 +329,7 @@ export class EventInfosTab {
   protected withdrawPublicListing(): void {
     const ev = this.event()
     if (!this.canManageComposition() || !ev.publicListing || this.publishing()) return
-    this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
-      data: {
-        title: 'Retirer du site public',
-        message: 'Ce spectacle restera dans l’agenda des membres. Veux-tu retirer sa diffusion sur le site ?',
-        confirmLabel: 'Retirer du site',
-      },
-    }).afterClosed().subscribe(ok => {
-      if (ok) void this.updatePublicListing(ev, null)
-    })
+    void this.updatePublicListing(ev, null)
   }
 
   private async updatePublicListing(ev: EventResponse, listing: PublicListing | null): Promise<void> {

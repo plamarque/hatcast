@@ -6,15 +6,15 @@ import { MatInputModule } from '@angular/material/input'
 import { MatSelectModule } from '@angular/material/select'
 import type { EventResponse, PublicListing } from '../../core/events/event-api.service'
 import { HatcastDialogDismiss } from '../../shared/dialog-chrome/hatcast-dialog-dismiss'
-import { PublicThumbnailPanel } from '../../shared/public-thumbnail/public-thumbnail-panel'
+import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
+import { map, of, switchMap } from 'rxjs'
 
 export interface PublicListingDialogData {
   event: Pick<EventResponse, 'title' | 'location' | 'startsAt' | 'publicListing'>
   draft: boolean
-  thumbnailEndpoint?: string
 }
 
-export type PublicListingChoice = { listing?: PublicListing }
+export type PublicListingChoice = { listing: PublicListing }
 
 const parisTime = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -49,19 +49,24 @@ export function openPublicListingDialog(dialog: MatDialog, data: PublicListingDi
     data,
     width: 'min(calc(100vw - 2rem), 32rem)',
     maxWidth: 'none',
-  }).afterClosed()
+  }).afterClosed().pipe(switchMap(choice => {
+    if (!choice || !data.draft) return of(choice)
+    return dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+      data: {
+        title: 'Publier le spectacle ?',
+        message: 'Les membres pourront saisir leurs disponibilités. La date sera publique et pourra être relayée sur vos canaux officiels.',
+        confirmLabel: 'Publier',
+      },
+    }).afterClosed().pipe(map(confirmed => confirmed ? choice : undefined))
+  }))
 }
 
 @Component({
   selector: 'app-public-listing-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, HatcastDialogDismiss, PublicThumbnailPanel],
+  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, HatcastDialogDismiss],
   template: `
-    <h2 mat-dialog-title>{{ data.draft ? 'Publier le spectacle' : 'Diffuser sur le site public' }}</h2>
+    <h2 mat-dialog-title>Informations publiques</h2>
     <mat-dialog-content class="public-listing-fields">
-      @if (data.draft) {
-        <p>Les membres verront le spectacle dans leur agenda et pourront indiquer leurs disponibilités.</p>
-      }
-      <p>Vérifie les informations que le public verra sur le site public.</p>
       <mat-form-field>
         <mat-label>Titre public</mat-label>
         <input matInput required maxlength="255" [value]="title()" (input)="title.set($any($event.target).value)" />
@@ -113,20 +118,11 @@ export function openPublicListingDialog(dialog: MatDialog, data: PublicListingDi
       } @else if (!listing()) {
         <p role="status">Renseigne tous les champs obligatoires pour diffuser le spectacle sur le site.</p>
       }
-      @if (data.thumbnailEndpoint; as endpoint) {
-        <section class="listing-thumbnail" aria-label="Vignette du site">
-          <h3>Vignette du site</h3>
-          <app-public-thumbnail-panel [endpoint]="endpoint" [editable]="true" />
-        </section>
-      }
     </mat-dialog-content>
     <mat-dialog-actions align="end" class="public-listing-actions">
       <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="null" />
-      @if (data.draft) {
-        <button type="button" mat-stroked-button [mat-dialog-close]="{}">Publier dans HatCast seul</button>
-      }
       <button type="button" mat-flat-button [disabled]="!listing()" [mat-dialog-close]="{ listing: listing() }">
-        {{ data.draft ? 'Publier et diffuser sur le site' : 'Confirmer la diffusion' }}
+        {{ data.draft ? 'Continuer' : 'Rendre public' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -136,8 +132,6 @@ export function openPublicListingDialog(dialog: MatDialog, data: PublicListingDi
     .public-listing-actions { gap: 0.5rem; flex-wrap: wrap; }
     .public-listing-actions button { min-height: 48px; }
     .public-listing-error { color: var(--mat-sys-error); }
-    .listing-thumbnail { margin-block: 0.75rem; }
-    .listing-thumbnail h3 { font: var(--mat-sys-title-small); margin: 0 0 0.5rem; }
   `,
 })
 export class PublicListingDialog {

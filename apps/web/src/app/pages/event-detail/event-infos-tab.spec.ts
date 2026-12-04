@@ -157,14 +157,20 @@ describe('EventInfosTab', () => {
     expect(banner.querySelector('mat-icon')?.textContent).not.toContain('help_outline')
   })
 
-  it('shows edit inside the banner only when permitted and emits the action', () => {
+  it('offers editing from the card actions only when permitted', async () => {
+    const selector = '.event-infos__banner [aria-label="Actions du spectacle"]'
+    expect(document.querySelector(selector)).toBeNull()
     fixture.componentRef.setInput('canEdit', true)
     fixture.detectChanges()
     const edit = vi.fn()
     fixture.componentInstance.edit.subscribe(edit)
-    const button = document.querySelector('.event-infos__banner [aria-label="Modifier le spectacle"]') as HTMLButtonElement
-    expect(button).not.toBeNull()
-    button.click()
+    document.querySelector<HTMLButtonElement>(selector)!.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    const action = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+      .find(button => button.textContent?.trim() === 'Modifier le spectacle')
+    expect(action).toBeDefined()
+    action!.click()
     expect(edit).toHaveBeenCalledOnce()
   })
 
@@ -191,8 +197,7 @@ describe('EventInfosTab', () => {
     ;(banner.querySelector('[data-testid="composition-status-help-trigger"]') as HTMLButtonElement).click()
     fixture.detectChanges()
     expect(banner.textContent).toContain('Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités.')
-    expect(banner.textContent).toContain('Publier le spectacle')
-    expect([...banner.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Publier')).toBe(true)
+    expect([...banner.querySelectorAll('button')].filter(button => button.textContent?.trim() === 'Publier')).toHaveLength(1)
   })
 
   it('shows the member draft explanation without publishing actions', () => {
@@ -213,15 +218,44 @@ describe('EventInfosTab', () => {
     expect(banner.querySelector('.event-infos__publish')).toBeNull()
   })
 
-  it.each(['cta', 'help'])('asks for confirmation from %s and cancels without publishing', (source) => {
+  it('asks for confirmation from the card and cancels without publishing', () => {
     fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null }))
     fixture.componentRef.setInput('canManageComposition', true)
     fixture.detectChanges()
     const dialogOpen = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open').mockReturnValue({ afterClosed: () => of(false) } as never)
-    if (source === 'help') { (document.querySelector('[data-testid="composition-status-help-trigger"]') as HTMLButtonElement).click(); fixture.detectChanges() }
-    const button = source === 'cta' ? document.querySelector('.event-infos__publish') : [...document.querySelectorAll('.event-infos__status-help button')].find((el) => el.textContent?.trim() === 'Publier')
+    const button = document.querySelector('.event-infos__publish')
     ;(button as HTMLButtonElement).click()
     expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: expect.objectContaining({ title: 'Publier le spectacle', confirmLabel: 'Publier' }) }))
+    expect(openAvailabilityResilient).not.toHaveBeenCalled()
+  })
+
+  it('shows ordinary members the image and visibility without edit controls', () => {
+    fixture.componentRef.setInput('event', ev({ publicListingEligible: true }))
+    fixture.detectChanges()
+    const banner = fixture.nativeElement.querySelector('.event-infos__banner') as HTMLElement
+    expect(banner.querySelector<HTMLImageElement>('img[alt="Vignette du spectacle"]')?.getAttribute('src'))
+      .toContain('/public-listing/thumbnail')
+    expect(banner.querySelector('span.event-infos__visibility')?.textContent?.trim()).toBe('Privé')
+    expect(banner.querySelector('[aria-label="Modifier la vignette"]')).toBeNull()
+    expect(banner.querySelector('button.event-infos__visibility')).toBeNull()
+  })
+
+  it('collects public fields then shows the exact confirmation and preserves the draft on cancel', () => {
+    fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null, publicListingEligible: true }))
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.detectChanges()
+    const listing = { title: 'Cabaret', description: 'Un cabaret', location: 'Salle', startsAt: '2032-01-03T19:00:00Z' }
+    const dialogOpen = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open')
+      .mockReturnValueOnce({ afterClosed: () => of({ listing }) } as never)
+      .mockReturnValueOnce({ afterClosed: () => of(false) } as never)
+    ;(document.querySelector('.event-infos__publish') as HTMLButtonElement).click()
+    expect(dialogOpen).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({
+      data: {
+        title: 'Publier le spectacle ?',
+        message: 'Les membres pourront saisir leurs disponibilités. La date sera publique et pourra être relayée sur vos canaux officiels.',
+        confirmLabel: 'Publier',
+      },
+    }))
     expect(openAvailabilityResilient).not.toHaveBeenCalled()
   })
 
