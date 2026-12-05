@@ -10,6 +10,15 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-154 — Staging cannot render small public agenda JPEGs
+
+- **Status:** Open. **Severity:** High. **Affected area:** Show thumbnail previews and small public agenda images on Cloud Run staging.
+- **Observed behavior:** The 2.9.0 RC logs show `UnsatisfiedLinkError: no javajpeg` in `PublicAgendaThumbnailService.small` when ImageIO initializes its JPEG decoder.
+- **Mobile report (December 5):** All six built-in posters appear as broken images under “Affiches par format” in the show thumbnail picker. Each preview requests `size=small`, which uses the failing JPEG path.
+- **Expected behavior:** The deployed API serves resized JPEG thumbnails successfully.
+- **Local fix:** Install the full Alpine OpenJDK runtime in the Cloud Run image to provide the native JPEG codec. Staging verification remains pending.
+
+
 ### BUG-152 — Stale event date selector blocks the staging gate
 
 - **Status:** Corrected. **Severity:** High (release gate). **Affected area:** V2 Playwright staging checks.
