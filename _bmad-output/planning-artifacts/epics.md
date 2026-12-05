@@ -4031,6 +4031,14 @@ En tant que membre, je veux rejouer la progression du classement de l’Avent su
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.31: Utiliser son lutin comme avatar
+
+En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou télécharger le portrait de mon lutin depuis son quiz ou le résultat de sa case dans le calendrier.
+
+**Critères.** Une association privée permet de reconnaître le compte sur les contributions à venir et déjà passées. Le portrait du membre offre le même halo doré et les mêmes actions dans les deux scènes, à son emplacement dans chacune. Le changement d’avatar demande une confirmation explicite. Les règles d’accès et de révélation restent applicables.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
 ## Final validation
 
 
