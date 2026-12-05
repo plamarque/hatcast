@@ -765,6 +765,16 @@ afin de gérer les transitions réelles (ex. ancien membre invité MC ; Laetitia
 5. **Given** accès dispos/agenda, **when** évalué, **then** guards utilisent le **mode saison** ; invité ≠ membre troupe.
 6. **Couverture :** ADR-0022, LIMIT-005, FR7, FR43–FR45. **Priorité :** P1. **Depends :** **2.21**, **3.23**, **3.25** (done). **ADR :** [0022](../../docs/adr/0022-season-participation-mode-role-lifecycle.md). **Story file :** [2-26-participation-mode-role-lifecycle.md](../implementation-artifacts/2-26-participation-mode-role-lifecycle.md).
 
+#### Story 2.27 : Identifier les membres sur mobile
+
+As a troupe administrator, I want to read each member’s full name and email and see whether a HatCast account is linked, so I can distinguish people with the same name before managing their membership.
+
+- **Given** two entries with the same name, **when** an administrator views the list, **then** each entry shows its email and account-link status.
+- **Given** a narrow viewport, **when** a long name or email is displayed, **then** it wraps alongside a single actions menu.
+- **Given** a removal request, **when** the confirmation opens, **then** it identifies the selected entry by name and email when available.
+
+**Dependencies** 2.8 and 2.26. **UI** UX-DR11.
+
 ### Epic 3 — Saisons, spectacles et gouvernance organisateur
 
 #### Story 3.1 : Gestion des saisons (création, édition, archivage) et liste saisons
