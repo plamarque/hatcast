@@ -1,13 +1,11 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, signal, viewChild, viewChildren, NgZone } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
-import { UserAvatarComponent } from '../../shared/user-avatar/user-avatar'
 
 export interface AdventReplayEntry {
   name: string
   score: number
   mine: boolean
-  avatarUrl?: string | null
   elfPortraitUrl?: string | null
   pointsByDay?: Record<number, number>
 }
@@ -28,7 +26,7 @@ const LABEL_CLEARANCE_PX = 32
 
 @Component({
   selector: 'app-advent-ranking-replay',
-  imports: [MatButtonModule, MatIconModule, UserAvatarComponent],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './advent-ranking-replay.html',
   styleUrl: './advent-ranking-replay.scss',
 })
