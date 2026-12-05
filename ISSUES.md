@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### Member management — Names and emails are clipped on mobile
+
+- **Status:** Open. **Severity:** High. **Affected area:** V2 troupe member administration on mobile.
+- **Observed behavior:** Inline edit, role, activation and removal controls squeeze names and email addresses down to a few characters. An administrator reported being unable to distinguish two entries named Victor.
+- **Expected behavior:** Administrators can read the full name and email and tell whether an entry is linked to a HatCast account before changing or removing it.
+
 ### BUG-152 — Stale event date selector blocks the staging gate
 
 - **Status:** Corrected. **Severity:** High (release gate). **Affected area:** V2 Playwright staging checks.
