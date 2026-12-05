@@ -237,6 +237,7 @@ jobs:
           TARGET_ENV: ${{ needs.classify-ref.outputs.target_env }}
           ADVENT_TROUPE_ID: ${{ vars.HATCAST_ADVENT_TROUPE_ID }}
           ADVENT_EXCLUDED_USER_IDS: ${{ vars.HATCAST_ADVENT_EXCLUDED_USER_IDS }}
+          ADVENT_RACE_PORTRAITS: ${{ secrets.HATCAST_ADVENT_RACE_PORTRAITS }}
           ADVENT_PREVIEW_ALLOWED_EMAILS: ${{ vars.HATCAST_ADVENT_PREVIEW_ALLOWED_EMAILS }}
           ADVENT_CLOCK_OFFSET_SECONDS: ${{ vars.HATCAST_ADVENT_CLOCK_OFFSET_SECONDS }}
           ADVENT_ANALYTICS_ENABLED: ${{ vars.HATCAST_ADVENT_ANALYTICS_ENABLED }}
@@ -327,6 +328,9 @@ jobs:
           for key in ADVENT_TROUPE_ID ADVENT_EXCLUDED_USER_IDS; do
             append_env "HATCAST_${key}" "${!key}"
           done
+          if [ -n "${ADVENT_RACE_PORTRAITS}" ]; then
+            append_env HATCAST_ADVENT_RACE_PORTRAITS "${ADVENT_RACE_PORTRAITS}"
+          fi
           if [ "${TARGET_ENV}" = "development" ] && [ -n "${ADVENT_CLOCK_OFFSET_SECONDS}" ]; then
             append_env HATCAST_ADVENT_CLOCK_OFFSET_SECONDS "${ADVENT_CLOCK_OFFSET_SECONDS}"
           fi
