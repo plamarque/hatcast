@@ -35,8 +35,9 @@ RUN rm -f apps/web/public/version.local.txt \
 
 # --- Runtime : Nginx + JRE + supervisord
 FROM alpine:3.20
+# The full JRE provides the native ImageIO JPEG codec used by show thumbnails.
 RUN apk add --no-cache \
-  openjdk21-jre-headless \
+  openjdk21-jre \
   nginx \
   supervisor \
   gettext \
