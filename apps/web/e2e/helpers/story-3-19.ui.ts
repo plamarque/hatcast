@@ -133,13 +133,19 @@ export async function promoteToSeasonOrganizer(page: Page, memberName: string) {
   )
 }
 
-export async function removeMemberFromTroupe(page: Page, troupeSlug: string, memberName: string) {
+export async function removeMemberFromTroupe(page: Page, troupeSlug: string, memberName: string, memberEmail: string) {
   await page.goto(troupeMembresPath(troupeSlug))
   const row = troupeMemberRow(page, memberName)
   await expect(row).toBeVisible({ timeout: 30_000 })
-  await row.getByRole('button', { name: 'Retirer ce membre de la troupe' }).click()
+  const email = row.locator('.membres-tab__email')
+  await expect(email).toContainText(memberEmail)
+  await expect(row.getByText('Compte lié', { exact: false })).toBeVisible()
+  expect(await email.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  await row.getByRole('button', { name: /^Actions pour / }).click()
+  await page.getByRole('menuitem', { name: 'Retirer ce membre de la troupe' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Retirer ce membre de la troupe ?' })).toBeVisible()
+  await expect(dialog.getByText(memberEmail, { exact: false })).toBeVisible()
   await dialog.getByRole('button', { name: 'Retirer' }).click()
   await expect(page.getByText('Membre retiré de la troupe.')).toBeVisible()
   await expect(row).toHaveCount(0)

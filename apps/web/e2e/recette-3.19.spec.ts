@@ -75,7 +75,10 @@ test.describe('Recette 3.19 — retrait roster saison (E2E)', () => {
     expect(compositionAfter.slotCount).toBe(compositionBefore.slotCount)
 
     // S6 — cascade troupe + réactivation
-    await removeMemberFromTroupe(page, fx.troupeSlug, member)
+    const desktopViewport = page.viewportSize()!
+    await page.setViewportSize({ width: 360, height: 800 })
+    await removeMemberFromTroupe(page, fx.troupeSlug, member, fx.targetMemberEmail)
+    await page.setViewportSize(desktopViewport)
     await page.goto(seasonParticipantsPath(fx.seasonASlug))
     await expectSeasonMemberAbsent(page, member)
     await page.goto(seasonParticipantsPath(fx.seasonBSlug))

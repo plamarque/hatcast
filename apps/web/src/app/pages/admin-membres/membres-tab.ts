@@ -183,16 +183,6 @@ export class MembresTab implements OnInit, OnDestroy {
     this.roleMenuMember.set(member)
   }
 
-  protected roleMenuTooltip(member: TroupeMemberAdmin): string {
-    if (this.isLastAdmin(member)) {
-      return 'La troupe doit conserver au moins un administrateur actif.'
-    }
-    if (member.status !== 'ACTIVE') {
-      return 'Réactivez cette personne pour modifier son rôle.'
-    }
-    return 'Changer le rôle dans la troupe'
-  }
-
   protected async selectRole(role: TroupeBaselineRole): Promise<void> {
     const member = this.roleMenuMember()
     this.roleMenuMember.set(null)
@@ -292,12 +282,14 @@ export class MembresTab implements OnInit, OnDestroy {
       return
     }
     const isExterne = this.isExterne(member)
+    const identity = member.email ? `${member.displayName} (${member.email})` : member.displayName
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
         title: isExterne ? 'Retirer cet externe du carnet ?' : 'Retirer ce membre de la troupe ?',
         message: isExterne
-          ? "Cette action retire l'externe du carnet de la troupe. L'historique des spectacles est conservé."
-          : "Cette action retire le membre de la troupe et lui enlève l'accès associé. Son compte HatCast n'est pas supprimé.",
+          ? `Cette action retire ${identity} du carnet de la troupe. L’historique des spectacles est conservé.`
+          : `Cette action retire ${identity} de la troupe et lui enlève l’accès associé. Son compte HatCast est conservé.`,
+        destructive: true,
         confirmLabel: 'Retirer',
       },
       width: 'min(100vw - 2rem, 28rem)',

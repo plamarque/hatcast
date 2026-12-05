@@ -47,10 +47,6 @@
   gap: 0.35rem;
 }
 
-.membres-tab__role-chip--static {
-  cursor: default;
-}
-
 .membres-tab__spinner {
   display: flex;
   justify-content: center;
@@ -71,62 +67,36 @@
 .membres-tab__row {
   align-items: center;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  justify-content: space-between;
-  padding: 0.45rem 0;
-}
-
-.membres-tab__row--inactive {
-  opacity: 0.6;
-}
-
-.membres-tab__avatar {
-  flex-shrink: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 0.65rem 0;
 }
 
 .membres-tab__identity {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 0.15rem;
-  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .membres-tab__name {
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.membres-tab__email {
-  color: color-mix(in srgb, var(--mat-sys-on-surface) 70%, transparent);
+.membres-tab__email,
+.membres-tab__metadata {
+  color: var(--mat-sys-on-surface-variant);
   font-size: 0.875rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.membres-tab__controls {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: flex-end;
+.membres-tab__row--inactive .membres-tab__name {
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.membres-tab__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.membres-tab__role-chip {
-  cursor: pointer;
-  min-width: unset;
+.membres-tab__actions-trigger {
+  min-width: 48px;
+  min-height: 48px;
 }
 
 @media (max-width: 480px) {

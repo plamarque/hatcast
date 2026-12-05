@@ -206,7 +206,7 @@ describe('MembresTab', () => {
       expect.objectContaining({
         data: expect.objectContaining({
           title: 'Retirer ce membre de la troupe ?',
-          message: expect.stringContaining("Son compte HatCast n'est pas supprimé."),
+          message: expect.stringMatching(/Membre \(member@example\.com\).*Son compte HatCast est conservé/),
           confirmLabel: 'Retirer',
         }),
       }),
@@ -356,12 +356,9 @@ describe('MembresTab', () => {
     })
     fixture.detectChanges()
 
-    expect(
-      fixture.nativeElement.querySelector('button[aria-label="Modifier le membre"]'),
-    ).not.toBeNull()
-    expect(
-      fixture.nativeElement.querySelector('button[aria-label="Modifier cet externe"]'),
-    ).not.toBeNull()
+    expect(fixture.nativeElement.querySelectorAll('.membres-tab__actions-trigger')).toHaveLength(2)
+    expect(fixture.nativeElement.textContent).toContain('Email du compte : member@example.com')
+    expect(fixture.nativeElement.textContent).toContain('Aucun compte lié')
 
     const cmp = fixture.componentInstance as MembresTab & {
       members: () => Array<{ id: string }>
