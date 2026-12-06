@@ -43,7 +43,16 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
     if (path.endsWith('/answer/reconcile')) return route.fulfill({ json: { status: 'available', generation: 'generation' } })
     if (path.endsWith('/answer/reserve')) return route.fulfill({ json: { status: 'available' } })
     if (path.endsWith('/answer')) return route.fulfill({ json: { status: route.request().method() === 'POST' ? 'recorded' : 'available' } })
-    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 2, entries: [{ name: 'Fictif', score: 0, rank: 2, mine: true }, { name: 'Camille', score: 0, rank: 2, mine: false }] } } })
+    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 3, entries: [
+      { name: 'Camille', score: 46, rank: 1, mine: false, pointTimeline: [
+        { day: 1, bonus: false, correct: true, responsePoints: 10, participationPoints: 1, streakPoints: 0, quizPoints: 11, cumulativePoints: 11 },
+        { day: 1, bonus: true, correct: true, responsePoints: 10, participationPoints: 6, streakPoints: 0, quizPoints: 16, cumulativePoints: 27 },
+        { day: 2, bonus: false, correct: true, responsePoints: 10, participationPoints: 1, streakPoints: 2, quizPoints: 13, cumulativePoints: 40 },
+        { day: 2, bonus: true, correct: false, responsePoints: 0, participationPoints: 6, streakPoints: 0, quizPoints: 6, cumulativePoints: 46 },
+      ] },
+      { name: 'Fictif', score: 0, rank: 3, mine: true, pointTimeline: [] },
+      { name: 'Lou', score: 0, rank: 3, mine: false, pointTimeline: [] },
+    ] } } })
     return route.fulfill({ json: {} })
   })
   await page.goto('/avent')
@@ -145,11 +154,44 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
   await expect(page.getByRole('heading', { name: 'Classement', exact: true })).toBeFocused()
   await expect(page.locator('.advent__ranking')).toContainText('Ton score actuel : 0 points')
   await expect(page.locator('.advent__ranking')).not.toContainText('Mode test')
+  await page.setViewportSize({ width: 320, height: 700 })
+  const camille = page.getByRole('button', { name: 'Détail des points — Camille, rang 1, 46 points' })
+  const self = page.getByRole('button', { name: 'Détail des points — Fictif (toi), rang 3 ex æquo, 0 points' })
+  expect((await camille.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  await expect(camille).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Tab')
+  await expect(camille).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(camille).toBeFocused()
+  await expect(camille).toHaveAttribute('aria-expanded', 'true')
+  const timeline = page.getByRole('list', { name: 'Chronologie des points' })
+  await expect(timeline.getByRole('heading')).toHaveText([
+    '1 décembre · Quiz quotidien', '1 décembre · Quiz bonus',
+    '2 décembre · Quiz quotidien', '2 décembre · Quiz bonus',
+  ])
+  const streak = timeline.getByRole('listitem').nth(2)
+  await expect(streak).toContainText('Bonne réponse')
+  await expect(streak.locator('dd')).toHaveText(['+10', '+1', '+2', '+13', '40'])
+  const bonus = timeline.getByRole('listitem').nth(3)
+  await expect(bonus).toContainText('Mauvaise réponse')
+  await expect(bonus).toContainText('dont 5 pour les deux quiz')
+  await expect(bonus.locator('dd')).toHaveText(['+0', '+6', '+0', '+6', '46'])
+  await expect(timeline).toHaveCSS('animation-name', 'none')
+  await page.locator('.advent__ranking-timeline:visible').screenshot({ path: testInfo.outputPath('ranking-timeline-320.png'), animations: 'disabled' })
   for (const width of [320, 375, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 700 })
     const overflow = await page.locator('main.advent').evaluate(root => ({ client: root.clientWidth, scroll: root.scrollWidth, offenders: [...root.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > root.getBoundingClientRect().right + 1).map(el => ({ tag: el.tagName, className: String(el.className), right: Math.round(el.getBoundingClientRect().right) })).slice(0, 20) }))
     expect(overflow.scroll, JSON.stringify({ viewport: width, ...overflow })).toBeLessThanOrEqual(overflow.client)
   }
+  await page.keyboard.press('Tab')
+  await expect(self).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(camille).toHaveAttribute('aria-expanded', 'false')
+  await expect(self).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText('Aucun point gagné pour le moment.')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(self).toBeFocused()
+  await expect(self).toHaveAttribute('aria-expanded', 'false')
   expect(requests.every(path => !path.startsWith('/v1/advent-test/'))).toBe(true)
 })
 
@@ -771,6 +813,7 @@ test('isolated tester can project and restore a fictional ranking', async ({ pag
   await expect(generate).toBeVisible()
   await generate.click()
   await expect(page.getByRole('status').filter({ hasText: 'Classement fictif' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Détail des points/ })).toHaveCount(0)
   await expect(page.locator('.advent__ranking-summary')).toContainText('hors classement')
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 700 })

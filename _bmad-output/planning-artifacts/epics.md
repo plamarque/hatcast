@@ -4049,6 +4049,14 @@ En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou t�
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.34: Chronologie des points
+
+En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne du classement pour comprendre la progression du score affiché.
+
+**Critères.** Toute ligne du classement membre ouvre une chronologie des quiz révélés. Chaque étape détaille les bonnes et mauvaises réponses, les points de participation, les séries, les quiz bonus et le total cumulé. Le choix exact et les horaires de réponse restent privés. Le dernier total correspond au classement pour le même instant serveur.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
 ## Final validation
 
 

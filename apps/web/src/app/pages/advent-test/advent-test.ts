@@ -28,7 +28,24 @@ interface AdventResult { answerId: string; day: number; selectedChoice: number; 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
 
 type ChristmasFixture = 'sole' | 'shared' | 'participant' | 'participant-tied' | 'zero'
-interface AdventRanking { score: number; rank: number | null; entries: (AdventReplayEntry & { rank: number; tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null })[] }
+interface AdventRankingStep {
+  day: number
+  bonus: boolean
+  correct: boolean
+  responsePoints: number
+  participationPoints: number
+  streakPoints: number
+  quizPoints: number
+  cumulativePoints: number
+}
+
+interface AdventRankingEntry extends AdventReplayEntry {
+  rank: number
+  tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null
+  pointTimeline?: AdventRankingStep[]
+}
+
+interface AdventRanking { score: number; rank: number | null; entries: AdventRankingEntry[] }
 
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
@@ -366,7 +383,8 @@ export class AdventTest {
       this.calendarDays.set([]); this.calendarOpen.set(false); this.welcome.set(false); this.discoveryError.set(false)
       this.result.set(null); this.resultContent.set(null); this.history.set(null)
       this.christmasFixture.set(null)
-      this.ranking.set(null); this.fictionalRanking.set(null); this.lastFictionalRanking = null; this.rankingOpen.set(false); this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false)
+      this.closeRanking()
+      this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false)
       this.quiz.set(null); this.preview.set(null); this.clearVisibilityListener(); this.stopWaiting()
       this.loading.set(false); this.submitting.set(false); this.closingDay.set(null)
       this.error.set(false); this.rankingError.set(false); this.christmasError.set(false); this.calendarActionMessage.set('')
@@ -498,6 +516,7 @@ export class AdventTest {
   }
   private readonly api = '/v1/advent'
   readonly ranking = signal<AdventRanking | null>(null)
+  readonly expandedRankingEntry = signal<AdventRankingEntry | null>(null)
   private readonly injector = inject(Injector)
   readonly activeRace = signal<AdventRanking | null>(null)
   readonly raceOpen = computed(() => this.rankingOpen() && !this.fictionalRanking() &&
@@ -1283,6 +1302,7 @@ export class AdventTest {
   closeRanking(restoreFocus = false): void {
     this.activeRace.set(null)
     this.rankingOpen.set(false)
+    this.expandedRankingEntry.set(null)
     this.ranking.set(null)
     this.fictionalRanking.set(null)
     this.lastFictionalRanking = null

@@ -44,8 +44,17 @@ class AdventMemberGameTest {
         assertEquals("unavailable", game.state(other, 1, bonus = true).status)
         assertNull(game.result(other, 1, bonus = true))
         assertNull(game.result(member, 1, bonus = true))
-        assertEquals(0, game.ranking(member, troupe, excluded).ranking!!.score)
+        at("2026-12-01T22:59:59Z")
+        val pending = game.ranking(other, troupe, excluded).ranking!!.entries.single { !it.mine }
+        assertEquals(0, pending.score)
+        assertEquals(emptyList<AdventRankingStep>(), pending.pointTimeline)
         at("2026-12-01T23:00:00Z")
+        val revealed = game.ranking(other, troupe, excluded).ranking!!.entries.single { !it.mine }
+        assertEquals(27, revealed.score)
+        assertEquals(listOf(
+            AdventRankingStep(1, false, true, 10, 1, 0, 11, 11),
+            AdventRankingStep(1, true, true, 10, 6, 0, 16, 27),
+        ), revealed.pointTimeline)
         val daily = game.latestUnseen(member)!!
         assertFalse(daily.bonus)
         game.acknowledge(member, 1, UUID.fromString(daily.answerId))
@@ -73,7 +82,9 @@ class AdventMemberGameTest {
         game.confirm(member, 4, 0, lateAttempt, bonus = true)
         val result=game.result(member, 4, bonus = true)!!
         assertTrue(result.late);assertEquals(0, result.responsePoints + result.participationPoints + result.bonusPoints);assertEquals(11, result.totalPoints)
-        assertEquals(11, game.ranking(member, troupe, excluded).ranking!!.score)
+        val ranking = game.ranking(member, troupe, excluded).ranking!!
+        assertEquals(11, ranking.score)
+        assertEquals(listOf(AdventRankingStep(4, false, true, 10, 1, 0, 11, 11)), ranking.entries.single { it.mine }.pointTimeline)
     }
     @Test fun `replaying the daily answer clears the bonus answer too`() {
         jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 5")
