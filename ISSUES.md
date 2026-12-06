@@ -25,6 +25,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Expected behavior:** The local demo account can open the two prepared December 1 results and its elf options.
 - **Notes:** A fresh Chromium mobile session through the same Tailscale origin reached both results and downloaded both images. The account, browser state and failing request from the original phone session remain unverified.
 
+### BUG-161 — Troupe identity is squeezed by mobile top actions
+
+- **Status:** Fixed locally; mobile recording approved. **Severity:** Medium. **Affected area:** V2 troupe hub on mobile.
+- **Observed behavior:** On the La Malice hub, the troupe name and the link to other troupes occupy a narrow column beside the Advent gift, settings, and account controls.
+- **Expected behavior:** The troupe identity has its own row below the top actions. Members with multiple troupes can return to the list via a back arrow.
+- **Fix:** Separate the top actions from the identity and replace the text link with an accessible arrow to `/troupes`.
+- **Verification:** Mobile browser at 390 px with the La Malice logo and description; the back arrow opens the troupe list.
+
 ### BUG-159 — Double Advent result is hard to read on mobile
 
 - **Status:** Corrected in the story worktree, pending phone confirmation. **Severity:** Medium. **Affected area:** Story 25.31, double result in the local preview.
