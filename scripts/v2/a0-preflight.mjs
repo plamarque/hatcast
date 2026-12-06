@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { observe, resolveRuntimeManifest } from './collect-cloud-run-evidence.mjs'
+import { executedActions, fixtureObservation, sameFixture } from './a0-proof-inputs.mjs'
 
 const deployWorkflow = '.github/workflows/deploy-v2-cloud-run.yml'
 const gates = {
@@ -92,8 +93,6 @@ function verifiedInputs(check, attempt, inputs, manifest, caller, gate, reasons)
   }
   const digest = 'sha256:' + createHash('sha256').update(canonical(inputs)).digest('hex')
   if (digest !== check.inputsDigest) reasons.push('observed-input-digest-mismatch')
-  // An old input record cannot establish the current state of staging data.
-  if (check.environment === 'staging') reasons.push('current-staging-fixture-generation-unverified')
 }
 
 function coverage(check, attempt, gate, results, reasons) {
@@ -105,7 +104,7 @@ function coverage(check, attempt, gate, results, reasons) {
     if (report?.available !== true || !Array.isArray(report.tests) || report.tests.length === 0) {
       reasons.push(`report-unavailable:${suite}`)
     } else if (suite === 'nodeSpecs') {
-      if (report.tests.some(test => test.outcome !== 'passed')) reasons.push('node-specs-not-clean')
+      if (report.nestedNotClean > 0 || report.tests.some(test => test.outcome !== 'passed')) reasons.push('node-specs-not-clean')
     } else if (report.globalErrorCount !== 0 || report.tests.some(test =>
       test.expectedStatus !== 'passed' || test.outcome !== 'expected' || test.attempts?.length !== 1 ||
       test.attempts[0].retry !== 0 || test.attempts[0].status !== 'passed')) {
@@ -241,6 +240,29 @@ async function staging(attempt, manifest, files, job, source, reasons) {
   return { status: 'matched', generationId: fresh.generationId, observedAt: fresh.completedAt }
 }
 
+async function observedFixture(files, source, job, attempt, sha) {
+  const historical = [files?.fixtureBefore, files?.fixtureAfter]
+  const [before, after] = historical
+  const playwright = job.steps?.find(step => step.name.startsWith('Run E1 Playwright gate'))
+  if (!before || !after || before.phase !== 'before-e1' || after.phase !== 'after-e1' ||
+      historical.some(row => row.runId !== attempt.runId || row.attempt !== attempt.attempt || row.sha !== sha) ||
+      !(date(before.startedAt) <= date(before.observedAt) && date(before.observedAt) <= date(playwright?.started_at) + 999 &&
+        date(after.startedAt) >= date(playwright?.completed_at) && date(after.startedAt) <= date(after.observedAt))) {
+    return { status: 'unverified', reason: 'fixture-observations-unavailable-or-unattributed' }
+  }
+  if (!sameFixture(historical)) {
+    const changed = historical.every(row => row.status === 'matched') && before.generation !== after.generation
+    return { status: changed ? 'changed' : 'unverified', reason: changed ? 'fixture-changed-during-e1' : 'fixture-marker-unverified' }
+  }
+  const fresh = await source.freshFixture?.().catch(() => null)
+  if (fresh?.phase !== 'preflight' || fresh.status !== 'matched' || !(date(fresh.startedAt) >= date(after.observedAt) &&
+      date(fresh.observedAt) >= date(fresh.startedAt))) {
+    return { status: 'unverified', generation: before.generation, reason: fresh?.reason ?? 'current-fixture-generation-unverified' }
+  }
+  if (!sameFixture([...historical, fresh])) return { status: 'changed', reason: 'current-fixture-generation-changed' }
+  return { status: 'matched', scope: 'reserved-reminder-bootstrap-marker', generation: before.generation, observedAt: fresh.observedAt }
+}
+
 async function checkAttempt(manifest, check, gateId, attempt, source, historyAmbiguous) {
   const gate = gates[gateId]
   const sha = manifest.candidate.sha
@@ -261,7 +283,8 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
   const [metadata, files] = await Promise.all([
     source.run(runId, number).catch(() => null),
     source.artifact(runId, name, { summary: 'attempt.json', details: 'details.json',
-      ...(gateId === 'e1' && { before: 'cloud-run-before.json', after: 'cloud-run-after.json' }) }).catch(() => null),
+      ...(gateId === 'e1' && { before: 'cloud-run-before.json', after: 'cloud-run-after.json',
+        fixtureBefore: 'fixture-before.json', fixtureAfter: 'fixture-after.json' }) }).catch(() => null),
   ])
   const { summary, details } = files ?? {}
   result.availability = metadata && summary && details ? 'available' : 'incomplete'
@@ -286,6 +309,22 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
     summary.runAttempt === number && summary.job === gate.job && summary.triggerSha === sha &&
     summary.workflowSha === sha && summary.workflowRef?.startsWith(ref)
   if (!attributed) reasons.push('actions-attempt-identity-unverified')
+  if (attributed) {
+    const observed = runPattern.test(job.id) ? await source.actions?.(job.id).catch(() => null) : null
+    const required = ['actions/checkout@v4', 'actions/setup-node@v4', 'actions/upload-artifact@v4',
+      ...(gateId === 't1' ? ['actions/setup-java@v4'] : []),
+      ...(job.steps?.some(step => step.name === 'Authenticate Cloud Run evidence reader' && step.conclusion === 'success')
+        ? ['google-github-actions/auth@v2'] : [])]
+    const missing = required.filter(action => !observed?.actions[action])
+    const matched = observed?.status === 'matched' && !missing.length
+    result.executedActions = { jobId: job.id, status: matched ? 'matched' : 'unverified',
+      shas: observed?.actions ?? {}, unresolved: [...new Set([...(observed?.unresolved ?? []), ...missing])].sort() }
+    if (!matched) reasons.push('executed-action-shas-unverified')
+    const profileActions = details?.inputs?.profile === 'hatcast-ci-inputs/v1' && details.inputs.toolchain?.actions
+    if (profileActions && canonical(profileActions) !== canonical(observed?.actions)) {
+      reasons.push('observed-action-shas-mismatch')
+    }
+  }
   const checkout = details?.inputs?.checkoutSha ?? details?.inputs?.candidateSha
   if (checkout !== sha) reasons.push('tested-checkout-unverified')
   if (details) {
@@ -309,6 +348,13 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
       gate.steps.some(step => summary?.checks?.[step]?.outcome !== 'success')) reasons.push('execution-not-clean')
   if (gateId === 'e1') {
     result.staging = attributed && files ? await staging(attempt, manifest, files, job, source, reasons) : { status: 'unverified' }
+    result.fixture = attributed ? await observedFixture(files, source, job, attempt, sha)
+      : { status: 'unverified', reason: 'actions-attempt-identity-unverified' }
+    if (result.fixture.status !== 'matched') reasons.push(result.fixture.reason)
+    else if (details?.inputs?.profile === 'hatcast-ci-inputs/v1' &&
+        details.inputs.context?.fixtureGeneration !== result.fixture.generation) reasons.push('observed-fixture-generation-mismatch')
+    // E1 also uses live season data discovered independently of this reserved event.
+    reasons.push('e1-live-season-baseline-unverified')
   }
   const failed = attributed && job.conclusion === 'failure'
   return { ...result, verdict: failed ? 'failed' : reasons.length ? 'blocked' : 'pass' }
@@ -379,6 +425,11 @@ function liveSource(repo, tmp) {
       const latestAttempt = api(runPath(id)).run_attempt
       return { run, latestAttempt, jobs: pages.flatMap(page => page.jobs) }
     },
+    async actions(jobId) {
+      return executedActions(cliCommand('gh', ['api', '--hostname', 'github.com', '--method', 'GET',
+        `repos/${repo}/actions/jobs/${jobId}/logs`]))
+    },
+    freshFixture: () => fixtureObservation('preflight'),
     async artifact(id, name, entries) {
       const pages = api('--paginate', '--slurp', `${runPath(id)}/artifacts?name=${name}&per_page=100`)
       const matches = pages.flatMap(page => page.artifacts).filter(artifact => artifact.name === name)
@@ -419,6 +470,8 @@ async function main() {
       kind: 'replay', repo: values.repo,
       run: async (id, attempt) => json(join(replay, `run-${id}-attempt-${attempt}.json`)),
       artifact: async (_id, name, entries) => artifactFiles(join(replay, name), { ...entries, url: 'artifact-url.json' }),
+      actions: async jobId => executedActions(readFileSync(join(replay, `job-${jobId}.log`), 'utf8')),
+      freshFixture: async () => json(join(replay, 'fixture-fresh.json')),
       fresh: async () => json(join(replay, 'fresh.json')),
     } : liveSource(values.repo, tmp)
     const report = await preflight(manifest, source)

@@ -58,10 +58,31 @@ the observation's deployment attempt.
 The current collectors publish a partial input record. A matching
 observed digest requires a complete `hatcast-ci-inputs/v1` record. Until
 the collectors emit it, the preflight reports the CI input proof as
-unresolved. E1 also requires independent revalidation of the fixture
-generation, which this command reports as unresolved. Staging occupancy
+unresolved. E1 also requires a fresh read of the reserved reminder marker and proof
+of the full live season baseline. The latter remains unresolved. Staging occupancy
 can be reported as matching independently. Waivers and human decisions
 are reported as recorded only. The command checks the manifest fields consumed
 by T1, E1 and staging continuity. Full manifest schema validation, decision authority
 and human recipe evidence are separate from this automated check, and the report grants no release
 authorization.
+
+## Assertion selection awaiting approval
+
+The [draft selection](assertion-selection.draft.json) proposes all
+configured tests for the complete T1/E1 scope. It was generated with
+Playwright `--list` for the T1 default suite, local multiseason suite, and
+the four E1 staging projects including their setup dependencies. The set
+of Playwright project/ID pairs matched run `47641530049`, attempt 1.
+For the Node suite the nine top-level TAP entries have unique ordinals
+within this exact checkout and ordered invocation. The collector tracks
+non-passing nested outcomes separately. Recompute the draft if the suite
+or candidate changes.
+
+The draft preserves seven T1 and two E1 cases skipped in the comparison
+run. Before approval, decide whether the isolated reminder case in three
+T1 projects and the four migration cases should be obtained in separate
+runs or formally excluded from this check. For E1-MEM-031 and E1-MEM-032,
+decide whether the staging poll cases need dedicated data or their
+coverage will be established elsewhere. Every retained requirement needs
+an explicit, attributable result. The draft does not change CI filters
+or grant a waiver.

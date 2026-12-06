@@ -91,3 +91,37 @@ semantics. A matching fingerprint concerns staging occupancy only.
 Fixture identity, test coverage, live Actions artifact access, and a fresh
 observation for promotion remain separate checks. Cancellation or an
 interrupted artifact upload can leave an attempt without complete evidence.
+
+## Observing executed actions and E1 fixture generation
+
+The preflight reads the GitHub Actions job log only after attributing the
+job and artifact to the declared SHA, workflow, run and attempt. It
+joins the SHA from the runner's setup download record with the action
+reference that started in the same log. A prepared but skipped action
+supplies no execution proof. Missing logs, conflicting SHAs or missing
+expected actions produce an unresolved diagnosis. The report retains the
+job ID and filtered reference-to-SHA map. Raw logs are not copied into
+release evidence. The collector's in-job `external-action-commit-shas`
+entry remains provisional because the log is queried after completion.
+
+E1 reads the reserved reminder row just before and after Playwright in a
+PostgreSQL read-only transaction. Each attempt artifact keeps an opaque
+marker derived from the season/event identifiers, PostgreSQL tuple
+version and exact opening stamp. The existing fixture bootstrap rewrites
+the row; the observer adds no database writes. The preflight compares
+those records to a third read when `A0_E1_DATABASE_URL`,
+`HATCAST_E2E_STAGING_TARGET=staging` and `HATCAST_E2E_SEASON_SLUG` are
+configured. Use the same troupe/fixture slugs if they override the E1
+defaults, and supply staging read-only credentials in the connection
+URL. The URL, credentials and unhashed values are absent from the report.
+
+This is the reserved reminder bootstrap marker. An identical restored or
+cloned row, edits to recipient state/permissions, or mutations to other
+Malice events can escape it. A matched marker does not establish the
+full live season baseline or its branch identity, which remains an
+explicit verification gap. Missing observations or a changed marker
+invalidate reuse conservatively. Cloud Run occupancy stays independent.
+
+In replay mode, `job-<jobId>.log` supplies local job logs,
+`fixture-before.json` and `fixture-after.json` belong to the E1 artifact,
+and `fixture-fresh.json` supplies the simulated third fixture read.

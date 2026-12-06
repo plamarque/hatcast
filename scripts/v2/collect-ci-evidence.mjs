@@ -153,13 +153,18 @@ function chromiumInputs() {
 function nodeSpecReport() {
   const path = join(tmp, 'a0-ci-raw', 'node-specs.tap')
   if (!existsSync(path)) return { available: false, reason: checks.node_specs.reason ?? 'report-not-produced' }
-  // TAP diagnostics can contain arbitrary values. Export only assertion sequence and disposition.
-  const tests = Array.from(readFileSync(path, 'utf8').matchAll(/^\s*(ok|not ok) (\d+)(?: - [^\r\n]*)?$/gm), match => ({
+  // Top-level TAP ordinals are unique. Preserve nested cleanliness separately
+  // because TAP scopes restart ordinal numbering inside each suite.
+  const tap = readFileSync(path, 'utf8')
+  const outcome = match => / # SKIP\b/i.test(match[0]) ? 'skipped' : / # TODO\b/i.test(match[0]) ? 'todo'
+    : match[1] === 'ok' ? 'passed' : 'failed'
+  const tests = Array.from(tap.matchAll(/^(ok|not ok) (\d+)(?: - [^\r\n]*)?$/gm), match => ({
     ordinal: Number(match[2]),
-    outcome: / # SKIP\b/i.test(match[0]) ? 'skipped' : / # TODO\b/i.test(match[0]) ? 'todo'
-      : match[1] === 'ok' ? 'passed' : 'failed',
+    outcome: outcome(match),
   }))
-  return { available: tests.length > 0, tests }
+  const nestedNotClean = Array.from(tap.matchAll(/^[ \t]+(ok|not ok) (\d+)(?: - [^\r\n]*)?$/gm))
+    .filter(match => outcome(match) !== 'passed').length
+  return { available: tests.length > 0, tests, nestedNotClean }
 }
 
 const results = Object.fromEntries(reports.map(name => [name, playwrightReport(name)]))

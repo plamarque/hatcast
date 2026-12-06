@@ -17,13 +17,16 @@ const service = { name: 'projects/123/locations/europe-west9/services/hatcast-st
 const time = minute => `2026-12-06T09:${String(minute).padStart(2, '0')}:00Z`
 
 function fixture() {
+  const t1Actions = Object.fromEntries([
+    'actions/checkout@v4', 'actions/setup-java@v4', 'actions/setup-node@v4', 'actions/upload-artifact@v4',
+  ].map(ref => [ref, sha]))
   const selection = [{ assertionIds: ['spec-1'], project: 'chromium', suite: 'playwright' }]
   const inputs = {
     candidateSha: sha, checkId: 't1', context: { environment: 'ci', fixtureIds: ['local-api'] },
     contract: { execution: { filters: [], retries: 0, workers: 1 }, id: 'release-v1', revision: sha, selection, workflows: { [t1]: sha } },
     dependencies: { files: { 'package-lock.json': digest }, images: { postgres: digest } },
     profile: 'hatcast-ci-inputs/v1',
-    toolchain: { actions: { 'actions/checkout': sha }, chromium: '1', gradle: '1', java: '1', node: '1',
+    toolchain: { actions: t1Actions, chromium: '1', gradle: '1', java: '1', node: '1',
       npm: '1', playwright: '1', runnerArch: 'X64', runnerImageOs: 'ubuntu24', runnerImageVersion: '1', runnerOs: 'Linux' },
   }
   const inputDigest = 'sha256:' + createHash('sha256').update(JSON.stringify(inputs)).digest('hex')
@@ -70,9 +73,9 @@ function fixture() {
   const metadata = (id, workflow, job, referenced_workflows = []) => ({
     latestAttempt: 1,
     run: { id, run_attempt: 1, head_sha: sha, path: workflow + '@main', status: 'completed', referenced_workflows },
-    jobs: [{ name: job, run_id: id, head_sha: sha, status: 'completed', conclusion: 'success', steps: [
+    jobs: [{ id: id + 100, name: job, run_id: id, head_sha: sha, status: 'completed', conclusion: 'success', steps: [
       { name: 'Staging health check (E1-SAN §0)', started_at: time(4) },
-      { name: 'Run E1 Playwright gate', completed_at: time(7) },
+      { name: 'Run E1 Playwright gate', started_at: time(6), completed_at: time(7) },
     ] }],
   })
   const runs = {
@@ -102,6 +105,7 @@ function fixture() {
   }
   const fresh = observation('preflight', 9, 10)
   const source = { kind: 'replay', repo, run: async id => runs[id],
+    actions: async () => ({ status: 'matched', actions: t1Actions, unresolved: [] }),
     artifact: async (_id, name) => artifacts[name], fresh: async () => fresh }
   return { manifest, source, runs, artifacts, fresh }
 }
@@ -213,4 +217,33 @@ test('independently resolves the published OCI index and rejects tampered manife
   assert.equal((await check()).staging.status, 'matched')
   image.registryManifestBase64 = Buffer.from('tampered').toString('base64')
   assert((await check()).reasons.includes('published-build-evidence-unverified'))
+})
+
+test('checks exact action log SHA attribution and the fresh E1 bootstrap marker independently', async () => {
+  const { manifest, source, artifacts } = fixture()
+  const e1 = artifacts['a0-e1-102-attempt-1']
+  Object.assign(e1, {
+    fixtureBefore: { profile: 'hatcast-e1-reminder/v1', phase: 'before-e1', runId: '102', attempt: 1, sha,
+      startedAt: time(5), observedAt: time(6), generation: digest, status: 'matched' },
+    fixtureAfter: { profile: 'hatcast-e1-reminder/v1', phase: 'after-e1', runId: '102', attempt: 1, sha,
+      startedAt: time(7), observedAt: time(8), generation: digest, status: 'matched' },
+  })
+  const fresh = { profile: 'hatcast-e1-reminder/v1', phase: 'preflight',
+    startedAt: time(9), observedAt: time(10), generation: digest, status: 'matched' }
+  source.freshFixture = async () => fresh
+  const report = async () => (await preflight(manifest, source)).checks.map(row => row.attempts[0])
+  let [t1, e1Result] = await report()
+  assert.equal(t1.executedActions.status, 'matched')
+  assert.equal(e1Result.fixture.status, 'matched')
+  assert(e1Result.reasons.includes('e1-live-season-baseline-unverified'))
+
+  fresh.generation = 'sha256:' + 'd'.repeat(64)
+  delete source.actions
+  ;[t1, e1Result] = await report()
+  assert(t1.reasons.includes('executed-action-shas-unverified'))
+  assert.equal(e1Result.fixture.reason, 'current-fixture-generation-changed')
+
+  e1.fixtureAfter.attempt = 2
+  ;[, e1Result] = await report()
+  assert.equal(e1Result.fixture.reason, 'fixture-observations-unavailable-or-unattributed')
 })

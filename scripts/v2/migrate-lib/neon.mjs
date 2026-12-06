@@ -8,9 +8,9 @@ import { normalizePostgresUrl } from '../../migrate-malice-load.mjs'
 
 const { Client } = pg
 
-export async function withClient(databaseUrl, fn) {
+export async function withClient(databaseUrl, fn, options = {}) {
   const connectionString = normalizePostgresUrl(databaseUrl)
-  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } })
+  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false }, ...options })
   await client.connect()
   try {
     return await fn(client)

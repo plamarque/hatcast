@@ -143,6 +143,13 @@ jobs:
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
+      - name: Read E1 fixture generation before Playwright
+        if: steps.malice_ready.outcome == 'success'
+        continue-on-error: true
+        run: |
+          mkdir -p "${RUNNER_TEMP}/a0-ci-evidence"
+          node scripts/v2/a0-proof-inputs.mjs before-e1 "${RUNNER_TEMP}/a0-ci-evidence/fixture-before.json"
+
       - name: Run E1 Playwright gate (member, organizer reminder, and desktop admin)
         id: playwright
         if: steps.malice_ready.outcome == 'success'
@@ -157,6 +164,11 @@ jobs:
           --project=e1-mobile-orga
           --project=e1-desktop-orga
           --project=e1-desktop-reminder-organizer
+
+      - name: Read E1 fixture generation after Playwright
+        if: always() && steps.playwright.outcome != '' && steps.playwright.outcome != 'skipped'
+        continue-on-error: true
+        run: node scripts/v2/a0-proof-inputs.mjs after-e1 "${RUNNER_TEMP}/a0-ci-evidence/fixture-after.json"
 
       - name: Observe staging after E1
         if: always() && steps.a0_before.outcome != 'skipped' && steps.a0_before.outcome != ''
