@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.9.1",
+    "date": "2026-12-06",
+    "changes": [
+      "🐛 Administration de la troupe — sur mobile, lis les noms et adresses e-mail en entier pour distinguer les homonymes."
+    ]
+  },
+  {
     "version": "2.9.0",
     "date": "2026-12-05",
     "changes": [
