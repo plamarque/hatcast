@@ -1,5 +1,35 @@
 # Changelog
 
+## [2.9.1] - 2026-12-06
+
+### ✨ New Features
+- feat(advent): Integrate elf portraits
+- feat(advent): Offer personal elf portraits
+
+### 🐛 Bug Fixes
+- fix(advent): Split personal portrait styles
+- fix(advent): Reuse elf portrait associations
+- fix(ui): Integrate mobile member management
+- fix(ui): Simplify member row labels
+- fix(ui): Make member details readable
+- fix(deploy): Restore show thumbnail rendering
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- chore(v2): promote v2 to staging-v2
+- test(advent): Verify mobile gift placement
+- chore(release): Prepare HatCast 2.9.1
+- docs: Record pending HatCast issues
+- chore(git): Reconcile local v2 history
+- chore(bmad): Sync sprint status for 25-31-utiliser-son-lutin-comme-avatar
+- chore(v2): sync release v2.9.0-rc.2 artifacts to v2
+- docs(advent): Capture the elf avatar story
+- chore(bmad): Sync sprint status for 2-27-identifier-les-membres-sur-mobile
+- docs: Register mobile member list story
+- docs: Record mobile member list defect
+
+---
+
 ## [2.9.0] - 2026-12-05
 
 ### 🐛 Bug Fixes
