@@ -1,12 +1,12 @@
 ---
-status: in-review
+status: done
 feature_branch: feat/25-32-attribuer-des-lutins-bonus
 baseline_commit: e359ccfed3981ab31a89a52fc82b39eb1a77901c
 ---
 
 # Story 25.32 — Attribuer des lutins bonus
 
-Status: review
+Status: done
 
 ## Story
 
@@ -60,3 +60,5 @@ Le [contrat du catalogue](../../docs/v2/technical/AVENT_CATALOGUE.md) et son [va
 - Le changement de référence après la révélation demande une coordination de la base et des deux mappings. La procédure documente la fenêtre d’indisponibilité possible.
 
 - Cadeau de cinq points — 89 tests API et 250 tests Angular passent. V98 passe sur H2 et PostgreSQL jetable. Le parcours de Vivi est vérifié sur mobile simulé via Tailscale. Le cadeau de Victor et sa révélation sont vérifiés via l’API locale avec dates simulées. Les réponses déjà enregistrées ne sont pas modifiées à l’installation.
+
+- Clôture locale — Réconciliation avec les votes du cadeau et la chronologie du classement. Les cinq points y figurent comme gain distinct. Suites Avent API et Angular, vérifications catalogue et PostgreSQL jetable passées. Les actions de publication et de synchronisation restent soumises à l’autorisation propre à chaque cible.
