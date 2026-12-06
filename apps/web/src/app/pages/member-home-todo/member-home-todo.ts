@@ -214,7 +214,13 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
       this.applyInboxResponse(cached)
       this.inboxRevalidating.set(true)
       try {
-        await this.fetchInbox({ force: true, showLoading: false })
+        await this.fetchInbox({
+          force: true,
+          showLoading: false,
+          fallbackAgendaGeneration: cached.nextEvent && !cached.noParticipation
+            ? this.agendaGeneration
+            : undefined,
+        })
       } finally {
         this.inboxRevalidating.set(false)
       }
@@ -225,7 +231,11 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     await this.fetchInbox({ force: false, showLoading: true })
   }
 
-  private async fetchInbox(options: { force: boolean; showLoading: boolean }): Promise<void> {
+  private async fetchInbox(options: {
+    force: boolean
+    showLoading: boolean
+    fallbackAgendaGeneration?: number
+  }): Promise<void> {
     if (options.showLoading) {
       this.inboxLoadingRequests++
       this.loadingInbox.set(true)
@@ -259,6 +269,9 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     }
 
     if (this.inboxLoaded()) {
+      if (options.fallbackAgendaGeneration === this.agendaGeneration) {
+        void this.loadUpcomingEvents(this.agendaGeneration)
+      }
       return
     }
 
@@ -278,7 +291,8 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
       this.upcomingEvents.set([enrichAgendaCardFields(next)])
     }
     const generation = ++this.agendaGeneration
-    if (next && !data.noParticipation) void this.loadUpcomingEvents(generation)
+    // The cached inbox can render the next event while the fresh inbox is loading.
+    if (confirmed && next && !data.noParticipation) void this.loadUpcomingEvents(generation)
     if (confirmed) this.detectCompletedGhosts(data.actions)
     this.inboxLoaded.set(true)
   }
