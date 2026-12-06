@@ -48,7 +48,7 @@ async function readObject(bucket,name,limit) {
 }
 
 // The caller verifies bucket identity and effective permissions before each phase.
-export async function prepareExtra(bucket, entry, portraitBytes) {
+export async function prepareExtra(bucket, entry, portraitBytes, {updatePending = false} = {}) {
   if (!Buffer.isBuffer(portraitBytes) || portraitBytes.length>IMAGE_LIMIT) fail();
   validatePng(portraitBytes);
   const source=await readObject(bucket,'catalogue/avent-2026.json',LIMIT);
@@ -56,11 +56,21 @@ export async function prepareExtra(bucket, entry, portraitBytes) {
   validateCatalogueDocument(root);
   const before=structuredClone(root);
   if (root.extra_contributions === undefined) root.extra_contributions=[];
-  root.extra_contributions.push(structuredClone(entry));
+  let index;
+  if (updatePending) {
+    index = root.extra_contributions.findIndex(candidate => candidate.character_id === entry?.character_id);
+    const previous = root.extra_contributions[index];
+    if (!previous || previous.statements !== null || previous.name !== entry.name) fail();
+    root.extra_contributions[index] = {...previous, ...structuredClone(entry)};
+  } else {
+    root.extra_contributions.push(structuredClone(entry));
+  }
   validateCatalogueDocument(root);
   const encoded=Buffer.from(JSON.stringify(root,null,2)+'\n');
   if (encoded.length>LIMIT) fail();
-  const checked=structuredClone(root); checked.extra_contributions.pop();
+  const checked = structuredClone(root);
+  if (updatePending) checked.extra_contributions[index] = before.extra_contributions[index];
+  else checked.extra_contributions.pop();
   if (before.extra_contributions === undefined) delete checked.extra_contributions;
   if (JSON.stringify(checked)!==JSON.stringify(before)) fail();
   const name=entry.portrait.object;

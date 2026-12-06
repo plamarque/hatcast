@@ -26,7 +26,7 @@ class AdventTestAnswers(
 
     fun quiz(day: Int, bonus: Boolean = false): AdventQuiz? {
         if (day !in 1..24) return null
-        return jdbc.query("SELECT display_name, portrait_ref, statement_0, statement_1, statement_2, false_choice, explanation FROM ${if (bonus) "advent_bonus_quizzes" else "advent_quizzes"} WHERE quiz_day = ?", { rs, _ ->
+        return jdbc.query("SELECT display_name, portrait_ref, statement_0, statement_1, statement_2, false_choice, explanation FROM ${if (bonus) "advent_bonus_quizzes" else "advent_quizzes"} WHERE quiz_day = ? AND false_choice IS NOT NULL", { rs, _ ->
             AdventQuiz(rs.getString(1), rs.getString(2), listOf(rs.getString(3), rs.getString(4), rs.getString(5)), rs.getInt(6), rs.getString(7))
         }, day).singleOrNull()?.takeIf { quiz ->
             quiz.name.isNotBlank() && quiz.statements.all { it.isNotBlank() } && quiz.falseChoice in 0..2 &&

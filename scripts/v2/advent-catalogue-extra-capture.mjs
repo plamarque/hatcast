@@ -19,10 +19,14 @@ async function readPrivate(path,limit) {
   } finally { await f.close(); }
 }
 async function main(){
-  if (process.argv.length!==4 || !stdin.isTTY || !stdout.isTTY || !process.env.ADVENT_OPERATOR_PRINCIPAL) refuse();
-  const entryBytes=await readPrivate(process.argv[2],2_000_000);
+  const args = process.argv.slice(2);
+  const updatePending = args[0] === '--update-pending';
+  if (updatePending) args.shift();
+  if (args.length!==2 || !stdin.isTTY || !stdout.isTTY || !process.env.ADVENT_OPERATOR_PRINCIPAL) refuse();
+  const [entryPath, portraitPath] = args;
+  const entryBytes=await readPrivate(entryPath,2_000_000);
   const entry=parseSafeJson(entryBytes);
-  const portrait=await readPrivate(process.argv[3],5_000_000);
+  const portrait=await readPrivate(portraitPath,5_000_000);
   const {GoogleAuth}=require('google-auth-library'),{Storage}=require('@google-cloud/storage');
   const auth=new GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']});
   const storage=new Storage({authClient:await auth.getClient(),projectId:'impro-selector'});
@@ -34,15 +38,16 @@ async function main(){
     if (!['storage.objects.get','storage.objects.create','storage.objects.update'].every(x=>p[x]===true)) refuse();
   }
   await verify();
-  const plan=await prepareExtra(bucket,entry,portrait);
+  const plan=await prepareExtra(bucket,entry,portrait,{updatePending});
   const digest=createHash('sha256').update(plan.outputBytes).update(plan.portraitBytes).digest('hex');
   const phrase=`CAPTURER ${digest.slice(0,16)}`;
-  writeFileSync('/dev/tty', `\nUnique ajout au catalogue privé (à relire) :\n${JSON.stringify(entry,null,2)}\n`);
+  const action = updatePending ? 'Mise à jour de la contribution en préparation' : 'Ajout de la contribution';
+  writeFileSync('/dev/tty', `\n${action} dans le catalogue privé (à relire) :\n${JSON.stringify(entry,null,2)}\n`);
   console.log(`Contribution préparée ; génération source ${plan.sourceGeneration} ; condensat ${digest}. Relire les fichiers privés et vérifier les textes et le portrait avant confirmation.`);
   const prompt=createInterface({input:stdin,output:stdout});let answer;
   try {answer=await prompt.question(`Pour publier ce plan, saisir ${phrase} : `);} finally {prompt.close();}
   if (answer!==phrase) refuse();
-  if (!(await readPrivate(process.argv[2],2_000_000)).equals(entryBytes) || !(await readPrivate(process.argv[3],5_000_000)).equals(portrait)) refuse();
+  if (!(await readPrivate(entryPath,2_000_000)).equals(entryBytes) || !(await readPrivate(portraitPath,5_000_000)).equals(portrait)) refuse();
   await verify();
   const result=await applyExtra(bucket,plan);
   console.log(`Catalogue privé vérifié ; génération ${result.generation}. Aucune base synchronisée.`);

@@ -82,6 +82,12 @@
 
 .advent__calendar-cell { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; }
 .advent__calendar-cell .advent__calendar-door { width: 100%; }
+.advent__bonus-elf-download.mat-mdc-icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--advent-text);
+}
+.advent__bonus-elf-download:focus-visible { outline: 3px solid var(--advent-focus); outline-offset: 2px; }
 /* The CSS gift remains visible if the decorative image fails to load. */
 .advent__gift-art { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .advent__gift-art[hidden] { display: none; }

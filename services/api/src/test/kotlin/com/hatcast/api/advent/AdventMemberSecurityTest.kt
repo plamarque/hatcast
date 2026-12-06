@@ -230,7 +230,7 @@ class AdventMemberSecurityTest {
     }
     @Test fun `anonymous and unrelated user cannot access member data and errors are not cached`() {
         val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "outsider-advent-member")
-        for (path in listOf("/v1/advent/editor/days", "/v1/advent/editor/23", "/v1/advent/preview-capability", "/v1/advent/discovery", "/v1/advent/entry", "/v1/advent/clock", "/v1/advent/doors/1", "/v1/advent/doors/1/answer", "/v1/advent/doors/1/result", "/v1/advent/results/latest-unseen", "/v1/advent/ranking", "/v1/advent/calendar", "/v1/advent/doors/1/history", "/v1/advent/doors/1?bonus=true", "/v1/advent/doors/1/answer?bonus=true", "/v1/advent/doors/1/result?bonus=true", "/v1/advent/doors/1/history?bonus=true", "/v1/advent/editor/1?bonus=true")) {
+        for (path in listOf("/v1/advent/editor/days", "/v1/advent/editor/23", "/v1/advent/preview-capability", "/v1/advent/discovery", "/v1/advent/entry", "/v1/advent/clock", "/v1/advent/doors/1", "/v1/advent/doors/1/answer", "/v1/advent/doors/1/result", "/v1/advent/results/latest-unseen", "/v1/advent/ranking", "/v1/advent/calendar", "/v1/advent/doors/1/history", "/v1/advent/doors/1?bonus=true", "/v1/advent/doors/1/answer?bonus=true", "/v1/advent/doors/1/result?bonus=true", "/v1/advent/doors/1/history?bonus=true", "/v1/advent/editor/1?bonus=true", "/v1/advent/doors/1/bonus-elf-download")) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized).andExpect(header().string("Cache-Control", "private, no-store"))
             mvc.perform(get(path).cookie(cookie)).andExpect(status().isForbidden).andExpect(header().string("Cache-Control", "private, no-store"))
         }

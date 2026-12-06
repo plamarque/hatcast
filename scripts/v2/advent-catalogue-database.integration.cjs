@@ -10,6 +10,7 @@ const os = require('node:os');
  const {applySelectedContent,inspectSelectedContent} = await import('./advent-catalogue-reservations.mjs');
  const {replaceGeneric} = await import('./advent-catalogue-replace-generic.mjs');
  const {runCloudContent} = await import('./advent-catalogue-cloud-content.mjs');
+ const {runBonusContent} = await import('./advent-catalogue-bonus.mjs');
  const {createLocalPortraitStore} = await import('./advent-catalogue-local-store.mjs');
  const config={host:'127.0.0.1',port:Number(process.env.ADVENT_TEST_PORT),user:'postgres',password:'fictional-test',database:'advent_catalogue_disposable'};
  const a=new Client(config), b=new Client(config); await a.connect(); await b.connect();
@@ -17,7 +18,7 @@ const os = require('node:os');
   await a.query('CREATE SCHEMA fixture'); await a.query('SET search_path TO fixture'); await b.query('SET search_path TO fixture');
   await a.query('CREATE TABLE users (id UUID PRIMARY KEY)');
   const migrations=path.resolve(__dirname,'../../services/api/src/main/resources/db/migration');
-  for (const filename of fs.readdirSync(migrations).filter(f=>/^V(?:7[0-9]|8[0-5]|87)__.*\.sql$/.test(f)).sort()) await a.query(fs.readFileSync(path.join(migrations,filename),'utf8'));
+  for (const filename of fs.readdirSync(migrations).filter(f=>/^V(?:7[0-9]|8[0-5]|87|97)__.*\.sql$/.test(f)).sort()) await a.query(fs.readFileSync(path.join(migrations,filename),'utf8'));
   await a.query("INSERT INTO users VALUES ('00000000-0000-0000-0000-000000000001')");
   const gameTables=['advent_test_clock','advent_test_clock_advances','advent_test_member_state','advent_test_answers','advent_test_attempts','advent_test_generations','advent_test_replays','advent_member_lock','advent_member_answers','advent_member_attempts','advent_member_generations','advent_member_replays','advent_member_demo_quizzes','advent_content_transition','advent_offline_content_conflicts'];
   async function snapshot() { const state={}; for(const table of gameTables) state[table]=(await a.query(`SELECT COALESCE(json_agg(t ORDER BY row_to_json(t)::text), '[]'::json) AS rows FROM ${table} t`)).rows[0].rows; return state; }
@@ -100,6 +101,35 @@ const os = require('node:os');
   assert.equal((await a.query('SELECT correct_streak FROM advent_test_member_state WHERE user_id=$1',[user])).rows[0].correct_streak,3);
   assert.equal((await a.query('SELECT COUNT(*)::int AS n FROM advent_test_generations WHERE quiz_day=11')).rows[0].n,0);
   assert.equal((await a.query('SELECT COUNT(*)::int AS n FROM advent_member_answers WHERE quiz_day=3')).rows[0].n,1);
+  // A portrait-only assignment can become playable in place on PostgreSQL.
+  const pendingBonus = {
+    ...q(13), character_key: 'pending-synthetic', statement_0: null,
+    statement_1: null, statement_2: null, false_choice: null,
+  };
+  let bonusRow = pendingBonus;
+  const bonusSource = {
+    verify: async () => {},
+    snapshot: async () => ({rows: [bonusRow]}),
+    acquire: async () => ({verify: async () => {}, release: async () => {}}),
+  };
+  const publishBonus = () => runBonusContent({
+    source: bonusSource, store: {verify: async () => {}}, db: a, days: [13],
+    environment: 'development', ask: async () => 'APPLIQUER bonus 13', write: () => {},
+  });
+  const readBonus = async () => (await a.query(
+    'SELECT character_key, portrait_ref, false_choice, content_revision::int FROM advent_bonus_quizzes WHERE quiz_day = 13'
+  )).rows[0];
+  const beforeBonus = await snapshot();
+  await publishBonus();
+  assert.deepEqual(await readBonus(), {character_key: 'pending-synthetic', portrait_ref: 'synthetic.png', false_choice: null, content_revision: 0});
+  await assert.rejects(a.query("UPDATE advent_bonus_quizzes SET statement_0 = 'Partial' WHERE quiz_day = 13"), {code: '23514'});
+  bonusRow = {...q(13), character_key: 'pending-synthetic', portrait_ref: 'finished.png'};
+  await publishBonus();
+  await publishBonus();
+  assert.deepEqual(await readBonus(), {character_key: 'pending-synthetic', portrait_ref: 'finished.png', false_choice: 2, content_revision: 1});
+  bonusRow = {...bonusRow, portrait_ref: 'changed.png'};
+  await assert.rejects(publishBonus);
+  assert.deepEqual(await snapshot(), beforeBonus);
   await a.query('BEGIN');
   await a.query('SELECT id FROM advent_member_lock WHERE id=1 FOR UPDATE');
   await a.query("INSERT INTO advent_member_attempts (id,user_id,quiz_day) VALUES ('00000000-0000-0000-0000-000000000005',$1,4)",[user]);

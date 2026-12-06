@@ -55,6 +55,19 @@ describe('AdventTest', () => {
     window.history.replaceState({}, '', '/')
   })
 
+  it('shows the personal download on a released day without a bonus quiz affordance', () => {
+    const component = fixture.componentInstance
+    component.welcome.set(false)
+    component.calendarOpen.set(true)
+    component.calendarDays.set([{ day: 12, state: 'past-unplayed', bonusElfDownload: true }])
+    fixture.detectChanges()
+
+    const download = fixture.nativeElement.querySelector('[aria-label="Télécharger mon lutin du 12 décembre"]')
+    expect(download?.getAttribute('href')).toBe('/v1/advent/doors/12/bonus-elf-download')
+    expect(download?.getAttribute('download')).toBe('mon-lutin.png')
+    expect(fixture.nativeElement.querySelector('[aria-label="Quiz bonus du 12 décembre"]')).toBeNull()
+  })
+
   it('does not count the recorded waiting scene as a quiz view', () => {
     const c = fixture.componentInstance
     const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventScreen')

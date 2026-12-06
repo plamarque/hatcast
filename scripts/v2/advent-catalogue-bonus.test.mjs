@@ -37,7 +37,7 @@ test('applies only the reviewed bonus on the explicitly verified target',async()
  const row=validateBonusSelection(root(),[7])[0],snapshot={generation:'1',rows:[row],portraits:[]},calls=[]
  const source={verify:async write=>calls.push(`source:${!!write}`),snapshot:async()=>snapshot,acquire:async()=>({verify:async()=>calls.push('hold'),release:async()=>calls.push('release')})}
  const store={verify:async write=>calls.push(`target:${!!write}`)}
- const db={query:async(sql,values)=>{calls.push(sql);if(sql.startsWith('SELECT quiz_day'))return {rows:[]};if(sql.startsWith('INSERT')){assert.equal(values[0],7);assert.equal(values[1],'extra:test')}return {rows:[]}}}
+ const db={query:async(sql,values)=>{calls.push(sql);if(sql.startsWith('SELECT quiz_day'))return {rows:[]};if(sql.startsWith('INSERT')){assert.equal(values[0],7);assert.equal(values[1],'extra:test');return {rowCount:1}}return {rows:[]}}}
  await runBonusContent({source,store,db,days:[7],environment:'development',ask:async()=> 'APPLIQUER bonus 7',write:()=>{}})
  assert.equal(calls.filter(x=>x.startsWith('INSERT')).length,1);assert(calls.includes('COMMIT'));assert(calls.includes('release'))
 })
@@ -47,3 +47,48 @@ test('refuses a changed target comparison before insertion',async()=>{
  const db={query:async sql=>{if(sql.startsWith('SELECT quiz_day'))return {rows:++reads===1?[]:[{...row,character_key:'other'}]};if(sql.startsWith('INSERT'))inserted=true;if(sql==='ROLLBACK')rolledBack=true;return {rows:[]}}}
  await assert.rejects(runBonusContent({source,store,db,days:[7],environment:'development',ask:async()=> 'APPLIQUER bonus 7',write:()=>{}}));assert.equal(inserted,false);assert.equal(rolledBack,true)
 })
+
+test('projects a pending assignment without quiz fields and rejects partial quiz content', () => {
+ const doc = root();
+ const entry = doc.extra_contributions[0];
+ Object.assign(entry, {statements:null, false_statement_index:null, reveal:null});
+ const [row] = validateBonusSelection(doc, [7]);
+ assert.deepEqual([row.statement_0,row.statement_1,row.statement_2,row.false_choice,row.explanation], Array(5).fill(null));
+ entry.false_statement_index = 0;
+ assert.throws(() => validateBonusSelection(doc, [7]));
+});
+
+test('updates a reviewed pending assignment in place and refuses finalized divergence', async () => {
+ const [row] = validateBonusSelection(root(), [7]);
+ let target = {...row, portrait_ref:'temporary.png', statement_0:null, statement_1:null, statement_2:null, false_choice:null};
+ const snapshot = {generation:'1',rows:[row],portraits:[]};
+ const source = {verify:async()=>{},snapshot:async()=>snapshot,acquire:async()=>({verify:async()=>{},release:async()=>{}})};
+ const store = {verify:async()=>{}};
+ const messages = [];
+ const db = {query:async(sql, values) => {
+  if (sql.startsWith('SELECT quiz_day')) return {rows:[target]};
+  if (sql.startsWith('UPDATE')) {
+   assert.match(sql, /WHERE quiz_day = \$1 AND false_choice IS NULL/);
+   assert.deepEqual(values.slice(0,6),[7,'extra.png','A','B','C',0]);
+   target = row;
+   return {rowCount:1};
+  }
+  return {rows:[]};
+ }};
+ const args = {source,store,db,days:[7],environment:'development',ask:async()=> 'APPLIQUER bonus 7',write:line=>messages.push(line)};
+ await runBonusContent(args);
+ assert.match(messages[0], /finalisation.*remplacement du portrait/);
+ snapshot.rows = [{...row, portrait_ref:'other.png'}];
+ await assert.rejects(runBonusContent(args));
+});
+
+test('refuses an assigned bonus portrait reused by a different assigned character', () => {
+ const doc = root();
+ const [entry] = doc.extra_contributions;
+ doc.extra_contributions.push({...entry, character_id:'extra:other'});
+ doc.bonus_assignments.push({day:8, character_id:'extra:other'});
+ assert.throws(() => validateCatalogueDocument(doc));
+ doc.bonus_assignments.pop();
+ entry.portrait = doc.quizzes[0].portrait;
+ assert.throws(() => validateCatalogueDocument(doc));
+});

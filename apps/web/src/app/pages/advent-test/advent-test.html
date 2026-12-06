@@ -141,6 +141,12 @@
               <span class="advent__gift-caption" aria-hidden="true"><strong>{{ day.day }}</strong></span>
             </button>
             @if (day.bonusState) { <button mat-button type="button" class="advent__bonus-calendar" (click)="openCalendarBonus(day)" [attr.aria-label]="'Quiz bonus du ' + day.day + ' décembre'">Bonus</button> }
+            @if (day.bonusElfDownload) {
+              <a mat-icon-button class="advent__bonus-elf-download" [href]="'/v1/advent/doors/' + day.day + '/bonus-elf-download'"
+                 download="mon-lutin.png" [attr.aria-label]="'Télécharger mon lutin du ' + day.day + ' décembre'" title="Télécharger mon lutin">
+                <mat-icon aria-hidden="true">download</mat-icon>
+              </a>
+            }
             </div>
           }
         </div>

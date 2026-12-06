@@ -13,6 +13,32 @@ import java.util.Base64
 import java.util.UUID
 
 class AdventCloudPortraitTest {
+    @Test fun `bonus elf download uses assigned gift and checks authorization before storage`() {
+        val troupe = UUID.randomUUID()
+        val principal = TestAuthSupport.testPrincipal()
+        val memberships = mock<TroupeMembershipService>()
+        val game = mock<AdventMemberGame>()
+        val storage = mock<AdventMemberPortraitStorage>()
+        val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
+            .withProperty("hatcast.advent.gift-illustrations", "elf.png=elf-with-gift.png")
+        val controller = AdventMemberController(env, memberships, game, mock(), mock(), mock(), storage, mock(), mock())
+
+        val denied = assertThrows(org.springframework.web.server.ResponseStatusException::class.java) {
+            controller.downloadBonusElf(12, principal)
+        }
+        assertEquals(404, denied.statusCode.value())
+        org.mockito.Mockito.verifyNoInteractions(storage)
+
+        whenever(game.bonusElfDownload(principal.userId, 12)).thenReturn("elf.png")
+        val bytes = byteArrayOf(1, 2, 3)
+        whenever(storage.read("impro-selector-avent-content-private", "portraits/elf-with-gift.png")).thenReturn(bytes)
+        val result = controller.downloadBonusElf(12, principal)
+
+        org.mockito.Mockito.verify(memberships, org.mockito.Mockito.times(2)).requireActiveMemberMembership(principal.userId, troupe)
+        assertArrayEquals(bytes, result.body)
+        assertEquals("mon-lutin.png", result.headers.contentDisposition.filename)
+    }
+
     @Test fun `authorized door reads prefixed cloud object and returns its bytes`() {
         val troupe = UUID.randomUUID()
         val session = UUID.randomUUID()

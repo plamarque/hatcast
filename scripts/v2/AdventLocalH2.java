@@ -9,6 +9,12 @@ public final class AdventLocalH2 {
   static final String[] TABLES={"advent_member_answers","advent_member_attempts","advent_member_generations","advent_member_replays","advent_test_answers","advent_test_attempts","advent_test_generations","advent_test_replays"};
   static String encode(String s) { return s==null?"-":Base64.getEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8)); }
   static String decode(String s) { return s.equals("-")?null:new String(Base64.getDecoder().decode(s),StandardCharsets.UTF_8); }
+  static void bindBonusValue(PreparedStatement query, int parameter, String value, boolean integer) throws SQLException {
+    String decoded=decode(value);
+    if(!integer) query.setString(parameter,decoded);
+    else if(decoded==null) query.setNull(parameter,Types.INTEGER);
+    else query.setInt(parameter,Integer.parseInt(decoded));
+  }
   public static void main(String[] args) {
     try {
       if(args.length!=1)throw new Exception();
@@ -31,7 +37,20 @@ public final class AdventLocalH2 {
             try(PreparedStatement lock=c.prepareStatement("SELECT id FROM advent_member_lock WHERE id=1 FOR UPDATE")){lock.executeQuery();}
             try(PreparedStatement q=c.prepareStatement("SELECT 1 FROM advent_character_reservations WHERE character_key=? UNION ALL SELECT 1 FROM advent_bonus_quizzes WHERE character_key=?")) {q.setString(1,decode(p[2]));q.setString(2,decode(p[2]));try(ResultSet r=q.executeQuery()){if(r.next())throw new Exception();}}
             try(PreparedStatement q=c.prepareStatement("INSERT INTO advent_bonus_quizzes (quiz_day,character_key,display_name,portrait_ref,statement_0,statement_1,statement_2,false_choice,explanation,story_0,story_1,story_2) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
-              q.setInt(1,day);for(int i=0;i<11;i++){if(i==6)q.setInt(i+2,Integer.parseInt(decode(p[i+2])));else q.setString(i+2,decode(p[i+2]));}if(q.executeUpdate()!=1)throw new Exception();
+              q.setInt(1,day);
+              for(int i=0;i<11;i++) bindBonusValue(q,i+2,p[i+2],i==6);
+              if(q.executeUpdate()!=1)throw new Exception();
+            } out.println("OK");
+          } else if(p[0].equals("BONUS_UPDATE_PENDING")&&p.length==13) {
+            int day=Integer.parseInt(p[1]);if(day<1||day>24)throw new Exception();
+            try(PreparedStatement lock=c.prepareStatement("SELECT id FROM advent_member_lock WHERE id=1 FOR UPDATE")){lock.executeQuery();}
+            String sql="UPDATE advent_bonus_quizzes SET portrait_ref=?,statement_0=?,statement_1=?,statement_2=?,"
+              +"false_choice=?,explanation=?,story_0=?,story_1=?,story_2=?,content_revision=content_revision+1 "
+              +"WHERE quiz_day=? AND character_key=? AND display_name=? AND false_choice IS NULL";
+            try(PreparedStatement q=c.prepareStatement(sql)) {
+              for(int i=0;i<9;i++) bindBonusValue(q,i+1,p[i+4],i==4);
+              q.setInt(10,day);q.setString(11,decode(p[2]));q.setString(12,decode(p[3]));
+              if(q.executeUpdate()!=1)throw new Exception();
             } out.println("OK");
           } else if(p[0].equals("CHECK")&&p.length==2) {
             int day=Integer.parseInt(p[1]);if(day<1||day>24)throw new Exception();

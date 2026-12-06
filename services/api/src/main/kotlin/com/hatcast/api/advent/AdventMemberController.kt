@@ -9,7 +9,10 @@ import com.hatcast.api.notification.adventReminderPayload
 import com.hatcast.api.notification.dto.RegisterPushSubscriptionRequest
 import jakarta.validation.Valid
 import org.springframework.core.env.Environment
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
@@ -329,6 +332,15 @@ class AdventMemberController(
         return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
+    @GetMapping("/doors/{day}/bonus-elf-download", produces = ["image/png"])
+    fun downloadBonusElf(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal): ResponseEntity<ByteArray> {
+        authorize(principal)
+        val ref = game.bonusElfDownload(principal.userId, day) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val bytes = giftIllustrationBytes(ref) ?: portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=mon-lutin.png").body(bytes)
+    }
+
     private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean): FictionalQuiz {
         val (portrait, generic) = image(quiz.portraitRef)
         val offline = "offline" in environment.activeProfiles
@@ -343,14 +355,16 @@ class AdventMemberController(
         // Gift illustrations can be supplied separately. Ownership uses the mapping
         // already provisioned for the Advent sleighs, including unranked members.
         val own = game.ownsElfPortrait(principal.userId, quiz.portraitRef)
-        val giftRef = if (own) {
-            environment.getProperty("hatcast.advent.gift-illustrations", "").split(',')
-                .map { it.trim().split('=', limit = 2) }
-                .singleOrNull { it.size == 2 && it[0] == quiz.portraitRef }?.get(1)
-        } else null
-        val gift = giftRef?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,251}[.]png")) }
-            ?.let(::portraitBytes)?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
+        val gift = quiz.portraitRef?.takeIf { own }?.let(::giftIllustrationBytes)
+            ?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
         return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift)
+    }
+
+    private fun giftIllustrationBytes(portraitRef: String): ByteArray? {
+        val giftRef = environment.getProperty("hatcast.advent.gift-illustrations", "").split(',')
+            .map { it.trim().split('=', limit = 2) }
+            .singleOrNull { it.size == 2 && it[0] == portraitRef }?.get(1)
+        return giftRef?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,251}[.]png")) }?.let(::portraitBytes)
     }
 
     private fun portraitBytes(ref: String): ByteArray? {

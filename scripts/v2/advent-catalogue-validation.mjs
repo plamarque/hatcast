@@ -38,9 +38,11 @@ function validateCatalogueInternal(root, selectedDays, documentOnly = false) {
         !/^[A-Za-z0-9_:/.-]{1,255}$/.test(q.character_id) || identities.has(q.character_id) ||
         !q.portrait || q.portrait.type !== 'bucket-object' || typeof q.portrait.object !== 'string' ||
         !portraitPattern.test(q.portrait.object) || q.portrait.object.slice('portraits/'.length).length > 255 ||
-        !Array.isArray(q.statements) || q.statements.length !== 3 || !q.statements.every(nonempty) ||
-        !integerIn(q.false_statement_index, 0, 2) || !(q.reveal === null || typeof q.reveal === 'string') ||
-        (q.stories !== undefined && (!Array.isArray(q.stories) || q.stories.length !== 3 || !q.stories.every(v => v === null || nonempty(v))))) fail();
+        !((q.statements === null && q.false_statement_index === null && q.reveal === null && q.stories === undefined) ||
+          (Array.isArray(q.statements) && q.statements.length === 3 && q.statements.every(nonempty) &&
+           integerIn(q.false_statement_index, 0, 2) && (q.reveal === null || typeof q.reveal === 'string') &&
+           (q.stories === undefined || (Array.isArray(q.stories) && q.stories.length === 3 &&
+             q.stories.every(v => v === null || nonempty(v))))))) fail();
     if (q.desired_date !== undefined && q.desired_date !== null) {
       if (typeof q.desired_date !== 'string' || !/^2026-\d{2}-\d{2}$/.test(q.desired_date)) fail();
       const date = new Date(`${q.desired_date}T00:00:00.000Z`);
@@ -51,11 +53,17 @@ function validateCatalogueInternal(root, selectedDays, documentOnly = false) {
   if (root.bonus_assignments !== undefined && !Array.isArray(root.bonus_assignments)) fail();
   const bonusDays = new Set();
   const bonusCharacters = new Set();
+  const assignedPortraits = new Set(root.quizzes
+    .filter(q => q.kind === 'contribution' && q.portrait.type === 'bucket-object')
+    .map(q => q.portrait.object));
   for (const assignment of root.bonus_assignments ?? []) {
     if (!assignment || !integerIn(assignment.day, 1, 24) || bonusDays.has(assignment.day) ||
-        typeof assignment.character_id !== 'string' || bonusCharacters.has(assignment.character_id) ||
-        !(root.extra_contributions ?? []).some(q => q.character_id === assignment.character_id)) fail();
-    bonusDays.add(assignment.day); bonusCharacters.add(assignment.character_id);
+        typeof assignment.character_id !== 'string' || bonusCharacters.has(assignment.character_id)) fail();
+    const entry = (root.extra_contributions ?? []).find(q => q.character_id === assignment.character_id);
+    if (!entry || assignedPortraits.has(entry.portrait.object)) fail();
+    bonusDays.add(assignment.day);
+    bonusCharacters.add(assignment.character_id);
+    assignedPortraits.add(entry.portrait.object);
   }
   return selectedDays.map(day => {
     const q = root.quizzes.find(item => item.day === day);
@@ -80,7 +88,8 @@ export function validateBonusSelection(root, selectedDays) {
     const q = (root.extra_contributions ?? []).find(item => item.character_id === assignment?.character_id);
     if (!q) throw new CatalogueValidationError();
     return { quiz_day: day, character_key: q.character_id, display_name: q.name,
-      portrait_ref: q.portrait.object.slice('portraits/'.length), statement_0: q.statements[0], statement_1: q.statements[1], statement_2: q.statements[2],
+      portrait_ref: q.portrait.object.slice('portraits/'.length), statement_0: q.statements?.[0] ?? null,
+      statement_1: q.statements?.[1] ?? null, statement_2: q.statements?.[2] ?? null,
       false_choice: q.false_statement_index, explanation: q.reveal, story_0: q.stories?.[0] ?? null, story_1: q.stories?.[1] ?? null, story_2: q.stories?.[2] ?? null };
   });
 }

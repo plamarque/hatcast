@@ -26,6 +26,66 @@ import java.util.concurrent.TimeoutException
 @SpringBootTest
 @ActiveProfiles("test")
 class AdventMemberGameTest {
+    @Test fun `pending bonus elf is private until reveal and awards points only once playable`() {
+        val day = 12
+        val portrait = "pending-fixture.png"
+        val realClock = org.mockito.Mockito.mock(AdventRealClock::class.java)
+        fun advanceTo(instant: String) {
+            at(instant)
+            `when`(realClock.instant()).thenReturn(Instant.parse(instant))
+        }
+        val ownerGame = AdventMemberGame(jdbc, clock, testGame,
+            MockEnvironment().withProperty("hatcast.advent.race-portraits", "$member=$portrait"), realClock)
+        jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (?, 'Fictif', 'A', 'B', 'C', 0)", day)
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, portrait_ref) VALUES (?, 'pending-fixture', 'Fictif bonus', ?)", day, portrait)
+        try {
+            advanceTo("2026-12-12T23:00:00Z")
+            val unplayed = ownerGame.calendar(member).days!![day - 1]
+            assertEquals("past-unplayed", unplayed.state)
+            assertTrue(unplayed.bonusElfDownload)
+
+            advanceTo("2026-12-12T12:00:00Z")
+            assertFalse(ownerGame.calendar(member, preview = true).days!![day - 1].bonusElfDownload)
+            val generation = ownerGame.reconcile(member, day).generation!!
+            val attempt = UUID.randomUUID()
+            ownerGame.reserve(member, day, attempt, generation)
+            ownerGame.confirm(member, day, 0, attempt)
+            assertNull(ownerGame.quiz(day, bonus = true, user = member))
+            assertEquals("unavailable", ownerGame.reconcile(member, day, bonus = true).status)
+            assertNull(ownerGame.calendar(member).days!![day - 1].bonusState)
+            assertNull(ownerGame.bonusElfDownload(member, day))
+            assertNull(ownerGame.racePortrait(troupe, member, excluded))
+
+            advanceTo("2026-12-12T23:00:00Z")
+            val result = ownerGame.result(member, day)!!
+            assertFalse(result.bonusAvailable)
+            assertEquals(11, result.totalPoints)
+            ownerGame.acknowledge(member, day, UUID.fromString(result.answerId))
+            assertTrue(ownerGame.calendar(member).days!![day - 1].bonusElfDownload)
+            assertFalse(ownerGame.calendar(other).days!![day - 1].bonusElfDownload)
+            assertEquals(portrait, ownerGame.bonusElfDownload(member, day))
+            assertNull(ownerGame.bonusElfDownload(other, day))
+            assertEquals(portrait, ownerGame.racePortrait(troupe, member, excluded))
+            assertNull(ownerGame.racePortrait(troupe, member, excluded + member))
+
+            jdbc.update("UPDATE advent_quizzes SET portrait_ref = ? WHERE quiz_day = ?", portrait, day)
+            assertFalse(ownerGame.calendar(member).days!![day - 1].bonusElfDownload)
+            assertNull(ownerGame.bonusElfDownload(member, day))
+            assertNull(ownerGame.racePortrait(troupe, member, excluded))
+            jdbc.update("UPDATE advent_quizzes SET portrait_ref = NULL WHERE quiz_day = ?", day)
+
+            jdbc.update("UPDATE advent_bonus_quizzes SET statement_0 = 'D', statement_1 = 'E', statement_2 = 'F', false_choice = 1 WHERE quiz_day = ?", day)
+            assertEquals("available", ownerGame.calendar(member).days!![day - 1].bonusState)
+            assertEquals(listOf("D", "E", "F"), ownerGame.quiz(day, bonus = true, user = member)!!.statements)
+            assertEquals(portrait, ownerGame.bonusElfDownload(member, day))
+            assertEquals(11, ownerGame.result(member, day)!!.totalPoints)
+        } finally {
+            jdbc.update("DELETE FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", member, day)
+            jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = ?", day)
+            jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = ?", day)
+        }
+    }
+
     @Test fun `bonus requires daily answer and reveals after it without leaking pending points`() {
         jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = 1")
         jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (1, 'bonus-fictif', 'Bonus fictif', 'A', 'B', 'C', 0)")

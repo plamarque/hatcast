@@ -28,7 +28,7 @@ class AdventQuizEditor(private val jdbc: JdbcTemplate, private val realClock: Ad
     @Transactional
     fun editableDays(bonus: Boolean = false): List<Int> {
         jdbc.queryForObject("SELECT id FROM advent_member_lock WHERE id = 1 FOR UPDATE", Int::class.java)
-        val days = jdbc.query("SELECT quiz_day FROM ${if (bonus) "advent_bonus_quizzes" else "advent_quizzes"} ORDER BY quiz_day") { rs, _ -> rs.getInt(1) }
+        val days = jdbc.query("SELECT quiz_day FROM ${if (bonus) "advent_bonus_quizzes" else "advent_quizzes"} WHERE false_choice IS NOT NULL ORDER BY quiz_day") { rs, _ -> rs.getInt(1) }
         val now = realClock.instant()
         return days.filter { now.isBefore(LocalDate.of(2026, 12, it).atStartOfDay(paris).toInstant()) }
     }
@@ -42,7 +42,7 @@ class AdventQuizEditor(private val jdbc: JdbcTemplate, private val realClock: Ad
     private fun lock(day: Int, bonus: Boolean): AdventQuizEditView {
         if (day !in 1..24) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         jdbc.queryForObject("SELECT id FROM advent_member_lock WHERE id = 1 FOR UPDATE", Int::class.java)
-        val view = jdbc.query("SELECT display_name, statement_0, statement_1, statement_2, story_0, story_1, story_2, false_choice, explanation, content_revision FROM ${if (bonus) "advent_bonus_quizzes" else "advent_quizzes"} WHERE quiz_day = ? FOR UPDATE", { rs, _ ->
+        val view = jdbc.query("SELECT display_name, statement_0, statement_1, statement_2, story_0, story_1, story_2, false_choice, explanation, content_revision FROM ${if (bonus) "advent_bonus_quizzes" else "advent_quizzes"} WHERE quiz_day = ? AND false_choice IS NOT NULL FOR UPDATE", { rs, _ ->
             val content = AdventQuizEditContent(listOf(rs.getString(2), rs.getString(3), rs.getString(4)), listOf(rs.getString(5), rs.getString(6), rs.getString(7)), rs.getInt(8), rs.getString(9))
             AdventQuizEditView(day, rs.getString(1), version(content, rs.getLong(10)), content)
         }, day).singleOrNull() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)

@@ -8,6 +8,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {createLocalPortraitStore} from './advent-catalogue-local-store.mjs';
 import {compareQuizzes,storyChanges} from './advent-catalogue-compare.mjs';
+import {classifyBonusChange,describeBonusChange} from './advent-catalogue-bonus.mjs';
 const fail=()=>{throw Error('Local synchronization refused')};
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const encode=x=>x===undefined?'~':x===null?'-':Buffer.from(String(x)).toString('base64');
@@ -140,14 +141,19 @@ export async function applyLocalBonus({source,days,database,portraitDir,jar,conf
   const identity=await localDatabaseIdentity(database);
   const store=createLocalPortraitStore(portraitDir);await store.verify();await source.verify();db=await openH2(database,jar);
   if(await localDatabaseIdentity(database)!==identity)fail();
-  const snapshot=await source.snapshot(days,'bonus'), selected=materialize(snapshot), additions=[];
-  for(const row of selected.rows) {
-   const reply=await db.query(`BONUS_CHECK\t${row.quiz_day}`);
-   if(reply==='ABSENT'){additions.push(row);write(`Jour ${row.quiz_day} : ajout du bonus`);continue;}
-   const parts=reply.split('\t');if(parts.length!==12||parts[0]!=='ROW')fail();
-   const old=parts.slice(1).map(decode);
-   if(!fields.every((key,i)=>String(row[key]??'')===String(old[i]??'')))fail();
-   write(`Jour ${row.quiz_day} : inchangé`);
+  const snapshot=await source.snapshot(days,'bonus'), selected=materialize(snapshot), changes=[];
+  for (const row of selected.rows) {
+   const reply = await db.query(`BONUS_CHECK\t${row.quiz_day}`);
+   let previous;
+   if (reply !== 'ABSENT') {
+    const parts = reply.split('\t');
+    if (parts.length !== 12 || parts[0] !== 'ROW') fail();
+    previous = {quiz_day: row.quiz_day, ...Object.fromEntries(fields.map((key, index) => [key, decode(parts[index+1])]))};
+    if (previous.false_choice !== null) previous.false_choice = Number(previous.false_choice);
+   }
+   const change = classifyBonusChange(row, previous);
+   changes.push({row, change});
+   write(`Jour ${row.quiz_day} : ${describeBonusChange(change, row, previous)}`);
   }
   const portraits=await store.inspect(selected.portraits);if(portraits.some(p=>p.status==='divergence'))fail();
   const phrase=`APPLIQUER bonus ${[...days].sort((a,b)=>a-b).join(',')}`;
@@ -157,7 +163,11 @@ export async function applyLocalBonus({source,days,database,portraitDir,jar,conf
   await store.stagePortraits(selected.portraits,portraits);
   if((await store.inspect(selected.portraits)).some(p=>p.status!=='unchanged'))fail();
   if(materialize(await source.snapshot(days,'bonus')).fingerprint!==selected.fingerprint)fail();
-  for(const row of additions)if(await db.query(['BONUS_ADD',row.quiz_day,...fields.map(field=>encode(row[field]))].join('\t'))!=='OK')fail();
+  for (const {row, change} of changes) {
+   if (change === 'unchanged') continue;
+   const operation = change === 'addition' ? 'BONUS_ADD' : 'BONUS_UPDATE_PENDING';
+   if (await db.query([operation,row.quiz_day,...fields.map(field=>encode(row[field]))].join('\t')) !== 'OK') fail();
+  }
   await hold.verify();await store.verify();if(await localDatabaseIdentity(database)!==identity)fail();
   if(await db.query('COMMIT')!=='COMMITTED')fail();
   write('Affectations bonus locales vérifiées.');return 'applied';

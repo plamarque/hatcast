@@ -1,5 +1,6 @@
 package com.hatcast.api.advent
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.hatcast.api.avatar.AvatarService
 import org.springframework.core.env.Environment
 import org.springframework.context.ApplicationEventPublisher
@@ -357,13 +358,35 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun ownsElfPortrait(user: UUID, portraitRef: String?): Boolean =
         portraitRef != null && racePortraitBindings[user] == portraitRef
 
+    private fun releasedBonusElfDays(user: UUID): Map<Int, String> {
+        val ref = racePortraitBindings[user] ?: return emptyMap()
+        if (racePortraitBindings.values.count { it == ref } != 1) return emptyMap()
+        val time = realClock.instant()
+        if (!AdventParisTime.memberAccessOpen(time)) return emptyMap()
+        return jdbc.query("""SELECT MIN(quiz_day) FROM advent_bonus_quizzes AS bonus
+            WHERE portrait_ref = ?
+              AND NOT EXISTS (SELECT 1 FROM advent_quizzes AS daily WHERE daily.portrait_ref = bonus.portrait_ref)
+            HAVING COUNT(*) = 1""", { rs, _ ->
+            rs.getInt(1)
+        }, ref).filter { AdventParisTime.isClosed(it, time) }.associateWith { ref }
+    }
+
+    @Transactional(readOnly = true)
+    fun bonusElfDownload(user: UUID, day: Int): String? {
+        checkDay(day)
+        return releasedBonusElfDays(user)[day]
+    }
+
     private fun releasedRacePortraits(): Set<String> {
         val time = clock.instant()
         if (racePortraitBindings.isEmpty() || !AdventParisTime.memberAccessOpen(time)) return emptySet()
-        return jdbc.query("""SELECT quiz_day, portrait_ref FROM advent_quizzes WHERE portrait_ref IS NOT NULL
-            UNION ALL SELECT quiz_day, portrait_ref FROM advent_bonus_quizzes WHERE portrait_ref IS NOT NULL""", { rs, _ ->
-            rs.getInt(1) to rs.getString(2)
-        }).filter { (day, _) -> AdventParisTime.isClosed(day, time) }.map { it.second }.toSet()
+        return jdbc.query("""SELECT quiz_day, portrait_ref, FALSE AS bonus FROM advent_quizzes WHERE portrait_ref IS NOT NULL
+            UNION ALL SELECT quiz_day, portrait_ref, TRUE AS bonus FROM advent_bonus_quizzes WHERE portrait_ref IS NOT NULL""", { rs, _ ->
+            Triple(rs.getInt(1), rs.getString(2), rs.getBoolean(3))
+        }).groupBy { it.second }.filterValues { assignments ->
+            (assignments.size == 1 || assignments.none { it.third }) &&
+                assignments.any { AdventParisTime.isClosed(it.first, time) }
+        }.keys
     }
 
     @Transactional(readOnly = true)
@@ -391,6 +414,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             val outcome = if ((!preview && rs.getTimestamp(2).toInstant().isAfter(time))) "pending" else if (rs.getInt(3) == rs.getInt(4)) "correct" else "incorrect"
             rs.getInt(1) to outcome
         }, user).toMap()
+        val personalBonusElfDays = releasedBonusElfDays(user)
         val days = (1..25).map { day ->
             val target = LocalDate.of(2026, 12, day)
             val state = when {
@@ -404,7 +428,8 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             val bonusState = if (day <= 24 && state == "played" && memberQuiz(day, true) != null) {
                 if (jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0) "recorded" else "available"
             } else null
-            AdventCalendarDay(day, state, if (state == "played") answered[day] else null, bonusState)
+            AdventCalendarDay(day, state, if (state == "played") answered[day] else null, bonusState,
+                bonusElfDownload = day in personalBonusElfDays)
         }
         return AdventCalendarResponse(days = days)
     }
@@ -469,7 +494,13 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 private data class MemberResultRow(val day: Int, val answerId: String, val choice: Int, val correctChoice: Int, val seen: Boolean, val late: Boolean, val bonus: Boolean)
 
 
-data class AdventCalendarDay(val day: Int, val state: String, val outcome: String? = null, val bonusState: String? = null)
+data class AdventCalendarDay(
+    val day: Int,
+    val state: String,
+    val outcome: String? = null,
+    val bonusState: String? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_DEFAULT) val bonusElfDownload: Boolean = false,
+)
 data class AdventCalendarResponse(val days: List<AdventCalendarDay>? = null, val priorityResult: AdventResult? = null)
 data class AdventHistory(val quiz: AdventQuiz, val result: AdventResult?, val falseChoice: Int?)
 

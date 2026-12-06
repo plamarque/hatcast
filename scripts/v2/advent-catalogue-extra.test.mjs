@@ -31,3 +31,20 @@ test('rejects lossy JSON encodings before any writes',async()=>{
  for(const injected of ['"future":1.0000000000000001,','"future":1e-400,','"future":1,"future":2,','"future":1,"fu\\u0074ure":2,']){const f=fixture(),r=f.records.get('catalogue/avent-2026.json');r.bytes=Buffer.from(r.bytes.toString().replace('"year":2026',injected+'"year":2026'));await assert.rejects(prepareExtra(f.bucket,entry(),png));assert.deepEqual(f.state.writes,[]);}
  const f=fixture(),r=f.records.get('catalogue/avent-2026.json');const bytes=r.bytes;const pos=bytes.indexOf(Buffer.from('"year"'));r.bytes=Buffer.concat([bytes.subarray(0,pos),Buffer.from([0xff]),bytes.subarray(pos)]);await assert.rejects(prepareExtra(f.bucket,entry(),png));assert.deepEqual(f.state.writes,[]);
 });
+
+test('finalizes a private pending contribution and preserves its existing assignment', async () => {
+ const f = fixture();
+ const complete = entry();
+ const {stories, ...pending} = {...complete, statements:null, false_statement_index:null, reveal:null};
+ await applyExtra(f.bucket, await prepareExtra(f.bucket,pending,png), {acquire:f.acquire});
+ const record = f.records.get('catalogue/avent-2026.json');
+ const previous = JSON.parse(record.bytes);
+ previous.bonus_assignments = [{day:7,character_id:pending.character_id}];
+ record.bytes = Buffer.from(JSON.stringify(previous));
+ complete.portrait.object = 'portraits/final.png';
+ const options = {updatePending:true};
+ await applyExtra(f.bucket, await prepareExtra(f.bucket,complete,png,options), {acquire:f.acquire});
+ const saved = JSON.parse(f.records.get('catalogue/avent-2026.json').bytes);
+ assert.deepEqual(saved,{...previous,extra_contributions:[complete]});
+ await assert.rejects(prepareExtra(f.bucket,complete,png,options));
+});
