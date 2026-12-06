@@ -57,12 +57,12 @@ Les [captures du calendrier et du résultat](../planning-artifacts/mockups/25-33
 |---|---|---|
 | Prior troupe votes after reconfiguration | false | The environment hosts one Advent game and uses one configured access troupe. The query follows that game's existing answer ownership. Reusing the environment for a second game would need a separate lifecycle decision. |
 | Operator votes on the real quiz date | false | The aggregate counts on-time votes irrespective of ranking eligibility. The real date bounds and late flag apply to all voters. |
-| Simulated confirmations use the real answer timestamp (blind) | low | Actual timestamps determine the aggregate. Isolated simulation can omit an otherwise valid test ballot. Deferred to BUG-161. |
+| Simulated confirmations use the real answer timestamp (blind) | low | Actual timestamps determine the aggregate. Isolated simulation can omit an otherwise valid test ballot. Deferred to BUG-165. |
 | Failed historical bonus read has no calendar feedback | medium | The history catch sets the shared error; patch the calendar feedback guard. |
 | Replay between result and totals reads | low | A concurrent operator reset can invalidate a previously displayed personal result. Aggregate availability is still fenced by session and current result in the browser; this rare mutation does not apply to ordinary members. |
 | Late flag not independently exercised | low | The old test placed the late row outside the eligible interval; patch the fixture. |
 | Bonus and daily fixtures share content | low | Distinct content makes the bonus selection regression observable; patch the existing browser scenario. |
-| Simulated vote missing from totals (edge) | low | Same isolated timestamp limitation as BUG-161. |
+| Simulated vote missing from totals (edge) | low | Same isolated timestamp limitation as BUG-165. |
 | Recorded bonus after midnight with stale browser date | low | When the freshly read calendar reports a revealed outcome, it takes the history path. A calendar left open across the date boundary may need reopening to obtain the updated projection. |
 | Inconsistent response counts | low | Reject malformed totals before calculating percentages. |
 | Bonus HTTP query forwarding | low | The service and browser fixture alone do not exercise controller parameter binding; patch MockMvc coverage. |

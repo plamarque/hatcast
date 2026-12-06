@@ -26,7 +26,7 @@
 .advent__reveal-star--right { font-size: 1.5rem; }
 .advent__result-banner { @include advent.panel; display: flex; justify-content: center; align-items: center; gap: .4rem; padding: .65rem .6rem; position: relative; z-index: 1; }
 .advent__result-banner h1 { margin: 0; color: var(--hatcast-avent-red); font: 700 clamp(1.85rem, 8vw, 2.4rem)/1.12 var(--advent-heading-font); }
-.advent__reveal--correct .advent__result-banner h1 { color: var(--hatcast-avent-green); }
+[data-advent-correct] .advent__result-banner h1 { color: var(--hatcast-avent-green); }
 .advent__result-banner h1:focus { outline: none; }
 .advent__banner-star { flex: 0 0 auto; color: var(--advent-gold-ink); font-size: 1.1rem; }
 .advent__result-points { margin: .55rem 0 0; color: var(--hatcast-avent-green); font: 700 1rem/1.25 var(--advent-body-font); }
@@ -74,7 +74,7 @@
   border-radius: 1.5rem 1.5rem .7rem .7rem;
   background: radial-gradient(ellipse at 50% 40%, #d4513c 0%, #9d1f2b 55%, #651323 100%);
 }
-.advent__reveal--correct .advent__result-illustration {
+.advent__result-illustration[data-advent-correct] {
   background: radial-gradient(ellipse at 50% 40%, #39875b 0%, #086044 55%, #003c31 100%);
 }
 .advent__result-illustration .advent__date { position: relative; z-index: 2; color: #fff6e4; padding-top: .55rem; }
@@ -93,7 +93,7 @@
   padding: 1.6rem .65rem .8rem;
   box-shadow: 0 -.2rem 0 #e8d5a9, 0 .3rem .8rem #301b1b35;
 }
-.advent__reveal--correct .advent__result-banner { border-radius: 50% 50% 40% 40% / 2rem 2rem 1rem 1rem; }
+[data-advent-correct] .advent__result-banner { border-radius: 50% 50% 40% 40% / 2rem 2rem 1rem 1rem; }
 .advent__reveal .advent__banner-star { font-size: clamp(1.3rem, 6vw, 2.1rem); }
 .advent__result-illustration::after {
   content: '';
@@ -104,18 +104,18 @@
   pointer-events: none;
 }
 /* Presents and meteor trails are decorative and carry no result information. */
-.advent__reveal--correct .advent__result-scenery::before,
-.advent__reveal--correct .advent__result-scenery::after {
+[data-advent-correct] .advent__result-scenery::before,
+[data-advent-correct] .advent__result-scenery::after {
   content: '';
   position: absolute;
   width: 18%;
   aspect-ratio: 1;
   background: url('/advent/gifts/gift-closed-v1.png') center / contain no-repeat;
 }
-.advent__reveal--correct .advent__result-scenery::before { left: 1%; bottom: 12%; transform: rotate(-15deg); }
-.advent__reveal--correct .advent__result-scenery::after { right: 1%; bottom: 20%; transform: rotate(16deg); }
-.advent__reveal:not(.advent__reveal--correct) .advent__result-scenery span:nth-child(2)::after,
-.advent__reveal:not(.advent__reveal--correct) .advent__result-scenery span:nth-child(3)::after {
+[data-advent-correct] .advent__result-scenery::before { left: 1%; bottom: 12%; transform: rotate(-15deg); }
+[data-advent-correct] .advent__result-scenery::after { right: 1%; bottom: 20%; transform: rotate(16deg); }
+.advent__result-illustration:not([data-advent-correct]) .advent__result-scenery span:nth-child(2)::after,
+.advent__result-illustration:not([data-advent-correct]) .advent__result-scenery span:nth-child(3)::after {
   content: '';
   display: block;
   position: absolute;
@@ -134,7 +134,7 @@
 .advent__result-title-band { display: flex; align-items: center; justify-content: center; gap: .15rem; padding: .3rem .45rem; }
 .advent__result-title-content { flex: 1 1 auto; min-width: 0; }
 .advent__result-title-band h1 { flex: 1 1 auto; min-width: 0; }
-.advent__reveal--correct .advent__result-title-band {
+[data-advent-correct] .advent__result-title-band {
   margin: 0 -.2rem;
   padding: .2rem .45rem .85rem;
   border: .2rem solid #d5a74f;
@@ -172,7 +172,7 @@
   margin: .3rem 0 .7rem;
 }
 
-.advent__reveal:not(.advent__reveal--correct) .advent__result-banner {
+#advent-result-panel:not([data-advent-correct]) .advent__result-banner {
   margin-top: .25rem;
 }
 
@@ -199,8 +199,8 @@
   .advent__result-illustration .advent__date { width: 100%; padding-inline: 4px; white-space: nowrap; }
   .advent__reveal .advent__result-title-band { padding: 12px 8px; border-radius: 50% 50% 1rem 1rem / 1rem 1rem 1rem 1rem; }
   .advent__result-title-band .advent__banner-star { display: none; }
-  .advent__reveal--correct .advent__result-title-band h1 svg { display: none; }
-  .advent__reveal--correct .advent__result-title-band h1::after { content: 'Bravo, tu as trouvé !'; }
+  [data-advent-correct] .advent__result-title-band h1 svg { display: none; }
+  [data-advent-correct] .advent__result-title-band h1::after { content: 'Bravo, tu as trouvé !'; }
   .advent__reveal .advent__result-card { padding-inline: 8px; }
   .advent__reveal .advent__reminder-label { flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px; }
   .advent__reveal .advent__reminder-label input { flex: none; width: 52px; height: 52px; }
@@ -214,30 +214,4 @@
 .advent__story .mat-expansion-panel-header-title { min-width: 0; overflow-wrap: anywhere; }
 .advent__story-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 
-.advent__vote-heading, .advent__vote-title { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
-.advent__vote-heading { justify-content: space-between; margin-block-end: .75rem; }
-.advent__vote-heading h2 { margin: 0; }
-.advent__vote-title > :first-child { flex: 1 1 8rem; min-width: 0; }
-.advent__vote-marker { display: block; color: var(--hatcast-avent-green); font-size: .85em; font-weight: 700; }
-.advent__vote-marker--false { color: var(--advent-error); }
-.advent__story--false { border: 2px solid var(--advent-error); }
-.advent__vote-count {
-  padding: .2em .55em;
-  border-radius: 1em;
-  background: var(--hatcast-avent-mint);
-  color: var(--hatcast-avent-green);
-  font: 700 .88rem/1.35 var(--advent-body-font);
-  overflow-wrap: anywhere;
-}
-
-.advent__stories .mat-expansion-panel-header:focus-visible {
-  outline: 3px solid var(--advent-focus);
-  outline-offset: -4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host ::ng-deep .advent__stories .advent__story,
-  :host ::ng-deep .advent__stories .advent__story :is(.mat-expansion-panel-content-wrapper, .mat-expansion-panel-content, .mat-expansion-panel-header, .mat-expansion-indicator) {
-    transition-duration: 0s;
-  }
-}
+.advent__replay-decoration { display: contents; }

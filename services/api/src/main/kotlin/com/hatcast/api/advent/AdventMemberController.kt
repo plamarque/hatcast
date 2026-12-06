@@ -332,7 +332,7 @@ class AdventMemberController(
     fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
         val troupe = authorize(principal)
         val ref = game.racePortrait(troupe, rider, exclusions()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return portraitBytes(ref)?.let(::adventRaceThumbnail) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
     private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean): FictionalQuiz {

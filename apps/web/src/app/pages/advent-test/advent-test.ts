@@ -39,12 +39,34 @@ interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResu
 
 interface FictionalQuiz { ownElf?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
+async function prepareElfAvatar(portrait: Blob): Promise<File> {
+  const bitmap = await createImageBitmap(portrait)
+  try {
+    // Advent illustrations place the face above the center, with the gift below.
+    const cropSize = Math.max(1, Math.round(Math.min(bitmap.width, bitmap.height) * 0.7))
+    const cropX = Math.round((bitmap.width - cropSize) / 2)
+    const cropY = Math.round((bitmap.height - cropSize) * 0.15)
+    const avatarSize = Math.min(384, cropSize)
+    const canvas = document.createElement('canvas')
+    canvas.width = avatarSize
+    canvas.height = avatarSize
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Avatar canvas unavailable')
+    context.drawImage(bitmap, cropX, cropY, cropSize, cropSize, 0, 0, avatarSize, avatarSize)
+    const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+    if (!image) throw new Error('Avatar encoding failed')
+    return new File([image], 'lutin.png', { type: image.type })
+  } finally {
+    bitmap.close()
+  }
+}
+
 @Component({
   selector: 'app-advent-test',
   standalone: true,
   imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay],
   templateUrl: './advent-test.html',
-  styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
+  styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
 export class AdventTest {
   private readonly auth = inject(AuthApiService)
@@ -66,9 +88,9 @@ export class AdventTest {
       try {
         const portrait = await fetch(content.portrait, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
         if (!portrait.ok) throw new Error('Portrait unavailable')
-        const image = await portrait.blob()
+        const image = await prepareElfAvatar(await portrait.blob())
         if (!this.contextCurrent(epoch, identity ?? null)) return
-        const avatar = await this.auth.uploadAvatar(new File([image], 'lutin', { type: image.type }))
+        const avatar = await this.auth.uploadAvatar(image)
         if (!avatar.ok) throw new Error('Avatar upload failed')
         if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Ton avatar a été mis à jour.')
       } catch {

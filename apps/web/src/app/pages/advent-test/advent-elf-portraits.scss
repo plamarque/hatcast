@@ -1,9 +1,9 @@
 /* Both results share the original top-right portrait placement. */
 .advent__reveal:has(.advent__elf-results) { background: var(--advent-surface); }
-.advent__reveal .advent__result-illustration--double .advent__reveal-mood {
+.advent__reveal [data-advent-double] .advent__reveal-mood {
   width: min(22rem, calc(100% - 8.25rem));
 }
-.advent__result-illustration--double .advent__date { width: 100%; }
+[data-advent-double] .advent__date { width: 100%; }
 .advent__elf-results { display: flex; gap: .35rem; }
 .advent__elf-result.mat-mdc-icon-button {
   width: 3.75rem;

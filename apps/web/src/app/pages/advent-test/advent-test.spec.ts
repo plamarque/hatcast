@@ -805,9 +805,23 @@ describe('AdventTest', () => {
     expect(disable).not.toHaveBeenCalled()
     expect(vi.mocked(window.fetch).mock.calls.at(-1)?.[0]).toBe('/v1/advent/reminder-preference')
   })
-  it('marks all Advent content as excluded from analytics capture and replay', () => {
+  it('keeps global autocapture blocked and limits replay blocking to private quiz content', () => {
+    const component = fixture.componentInstance
+    component.welcome.set(false)
+    component.calendarOpen.set(false)
+    component.rankingOpen.set(false)
+    component.answerState.set('available')
+    component.quiz.set({ day: 1, name: 'Lutin privé', portrait: '/private-portrait', statements: ['Anecdote privée'], genericElf: false })
+    fixture.detectChanges()
     const root = fixture.nativeElement.querySelector('main.advent') as HTMLElement
     expect(root.classList.contains('ph-no-capture')).toBe(true)
+    expect(root.querySelector('.advent__header')?.closest('.ph-no-replay')).toBeNull()
+    expect(root.querySelector('.advent__portrait img')?.closest('.ph-no-replay')).toBeTruthy()
+    expect(root.querySelector('.advent__options')?.closest('.ph-no-replay')).toBeTruthy()
+    const confirmButton = Array.from(root.querySelectorAll('button'))
+      .find(button => button.textContent?.includes('Confirmer ma réponse'))
+    expect(confirmButton).toBeDefined()
+    expect(confirmButton?.closest('.ph-no-replay')).toBeNull()
   })
   it('opens a future test gift without changing the simulated date', async () => {
     const component = fixture.componentInstance

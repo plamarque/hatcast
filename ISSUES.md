@@ -10,7 +10,25 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
-### BUG-161 — Simulated Advent votes can be omitted from the aggregate
+### BUG-164 — Android users report crashes during the Advent sleigh race
+
+- **Status:** Mitigation verified locally on a 2 GiB Android emulator; production rollout and affected-device verification pending. **Severity:** High for affected players. **Affected area:** V2 Advent sleigh race on Android.
+- **Observed behavior:** Two players reported that the app crashed during the race. PostHog shows Advent leaderboard views on Android in Chrome and Samsung Internet. The race has no dedicated analytics event, and Advent content is excluded from session replay. No JavaScript exception was recorded for the examined period.
+- **Session evidence:** Chrome reached the leaderboard twice on 2.9.1, with a subsequent page load after the first visit. The Samsung Internet recording with two leaderboard views was on 2.8.4, before the race shipped. A later Samsung Internet session updated to 2.9.1 and returned to Advent, with no leaderboard view recorded.
+- **Expected behavior:** Players can open and finish the race on supported mobile browsers.
+- **Production evidence:** Between December 6 at 00:25 and 10:00 Europe/Paris, Cloud Run logged 28 ranking requests and 36 race portrait requests, all HTTP 200. The largest portrait response was 2,975,611 bytes.
+- **Working hypothesis:** Decoding full-size PNG portraits while animating the sleighs may increase memory pressure on mobile. Verify on an affected Android device and compare the race with generic portraits and with resized thumbnails.
+- **Local mitigation:** The race portrait endpoint now returns a transparent PNG capped at 192 pixels on its longest side. Production rollout and reproduction on an affected Android device are pending.
+- **Local verification:** Mobile Chromium through the private Tailscale preview completed all 24 days with 29 synthetic players, 638 scored player-days and 23 thumbnails. All portrait requests succeeded and no page errors were recorded. Physical Android verification is pending.
+- **Android emulator verification:** Chrome 124 on an Android 15 ARM64 emulator with 2 GiB configured RAM and 2,022,316 KiB reported by the guest reached December 24 five times in the same tab with the same fixture. All 23 portrait requests succeeded and no tab crashes or JavaScript errors were recorded.
+
+### BUG-163 — Advent portrait upload exceeds the avatar limit
+
+- **Status:** Corrected locally; production deployment pending. **Severity:** Medium. **Affected area:** Advent portrait confirmation in HatCast 2.9.1.
+- **Observed behavior:** Production returned HTTP 413 for a 2.81 MB avatar upload. The Advent picker sent the original portrait PNG as a multipart upload.
+- **Expected behavior:** Use a resized image for the avatar while retaining the original image for download.
+
+### BUG-165 — Simulated Advent votes can be omitted from the aggregate
 
 - **Status:** Open. **Severity:** Low. **Affected area:** Isolated Advent date simulation.
 - **Observed behavior:** Confirmation uses the simulated date to accept a vote, then persists the real clock as `answered_at`. A vote made outside the real Paris day for that quiz is therefore omitted from the historical aggregate when an operator advances the simulated date.
@@ -31,6 +49,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Observed behavior:** The phone displays « Le lutin est indisponible. Réessaie. » on the Advent screen at port 20038.
 - **Expected behavior:** The local demo account can open the two prepared December 1 results and its elf options.
 - **Notes:** A fresh Chromium mobile session through the same Tailscale origin reached both results and downloaded both images. The account, browser state and failing request from the original phone session remain unverified.
+
+### BUG-161 — Troupe identity is squeezed by mobile top actions
+
+- **Status:** Fixed locally; mobile recording approved. **Severity:** Medium. **Affected area:** V2 troupe hub on mobile.
+- **Observed behavior:** On the La Malice hub, the troupe name and the link to other troupes occupy a narrow column beside the Advent gift, settings, and account controls.
+- **Expected behavior:** The troupe identity has its own row below the top actions. Members with multiple troupes can return to the list via a back arrow.
+- **Fix:** Separate the top actions from the identity and replace the text link with an accessible arrow to `/troupes`.
+- **Verification:** Mobile browser at 390 px with the La Malice logo and description; the back arrow opens the troupe list.
 
 ### BUG-159 — Double Advent result is hard to read on mobile
 
