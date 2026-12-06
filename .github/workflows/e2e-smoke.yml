@@ -43,9 +43,16 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@v4
+      - name: Prepare CI evidence directory
+        id: evidence_setup
+        continue-on-error: true
+        run: mkdir -p "${RUNNER_TEMP}/a0-ci-raw"
 
-      - uses: actions/setup-java@v4
+      - id: checkout
+        uses: actions/checkout@v4
+
+      - id: java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
@@ -54,37 +61,51 @@ jobs:
             services/api/build.gradle.kts
             services/api/gradle/wrapper/gradle-wrapper.properties
 
-      - uses: actions/setup-node@v4
+      - id: node
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install monorepo dependencies
+        id: dependencies
         run: npm ci
 
       - name: Verify staging fixture and mail health configuration
-        run: node --test scripts/v2/e1-staging-reminder-fixture.test.mjs scripts/v2/staging-mail-health-config.test.mjs
+        id: node_specs
+        run: >-
+          node --test --test-reporter=tap --test-reporter-destination=stdout
+          --test-reporter=tap --test-reporter-destination="${RUNNER_TEMP}/a0-ci-raw/node-specs.tap"
+          scripts/v2/e1-staging-reminder-fixture.test.mjs scripts/v2/staging-mail-health-config.test.mjs
 
       - name: Verify staging participant SQL on PostgreSQL
+        id: postgres
         env:
           E1_TEST_PG_PORT: '5432'
         run: node scripts/v2/e1-reminder-participant-postgres.integration.mjs
 
       - name: Install Playwright Chromium
+        id: chromium
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
       - name: Verify mobile hub season selection
+        id: multiseason
         working-directory: apps/web
         env:
           CI: 'true'
-        run: npx playwright test --config playwright.local-multiseason.config.ts --project local-mobile-multiseason
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-ci-raw/multiseason.json
+        run: npx playwright test --reporter=github,html,json --config playwright.local-multiseason.config.ts --project local-mobile-multiseason
 
       - name: Run Playwright E2E suite
+        id: playwright
         working-directory: apps/web
         env:
           CI: 'true'
-        run: npm run test:e2e
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-ci-raw/playwright.json
+        run: npm run test:e2e -- --reporter=github,html,json
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -93,3 +114,80 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report/
           retention-days: 7
+
+      - name: Record CI attempt and skipped checks
+        if: always()
+        continue-on-error: true
+        env:
+          A0_JOB_STATUS: ${{ job.status }}
+          A0_CHECKS: evidence_setup checkout java node dependencies node_specs postgres chromium multiseason playwright
+          A0_GATE: t1
+          A0_STEP_evidence_setup: ${{ steps.evidence_setup.outcome }}
+          A0_STEP_checkout: ${{ steps.checkout.outcome }}
+          A0_STEP_java: ${{ steps.java.outcome }}
+          A0_STEP_node: ${{ steps.node.outcome }}
+          A0_STEP_dependencies: ${{ steps.dependencies.outcome }}
+          A0_STEP_node_specs: ${{ steps.node_specs.outcome }}
+          A0_STEP_postgres: ${{ steps.postgres.outcome }}
+          A0_STEP_chromium: ${{ steps.chromium.outcome }}
+          A0_STEP_multiseason: ${{ steps.multiseason.outcome }}
+          A0_STEP_playwright: ${{ steps.playwright.outcome }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/a0-ci-evidence"
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs'
+          import { join } from 'node:path'
+
+          const env = process.env
+          const checks = {}
+          let firstFailure
+          for (const id of env.A0_CHECKS.split(' ')) {
+            const outcome = env['A0_STEP_' + id] || 'skipped'
+            if (outcome === 'skipped') {
+              let reason = firstFailure ? 'prerequisite-' + firstFailure : 'not-scheduled-or-job-interrupted'
+              if (env.A0_GATE === 'e1' && checks.malice_ready?.outcome === 'failure'
+                  && ['fixture', 'chromium', 'playwright'].includes(id)) {
+                reason = 'malice-probe-unsuccessful'
+              }
+              checks[id] = { outcome, state: 'not-started', reason }
+            } else {
+              checks[id] = { outcome, state: outcome === 'cancelled' ? 'interrupted' : 'completed' }
+              if (outcome !== 'success') firstFailure ??= id
+            }
+          }
+          const summary = {
+            evidenceVersion: 1,
+            gate: env.A0_GATE,
+            runId: env.GITHUB_RUN_ID,
+            runAttempt: Number(env.GITHUB_RUN_ATTEMPT),
+            job: env.GITHUB_JOB,
+            workflowRef: env.GITHUB_WORKFLOW_REF,
+            workflowSha: env.GITHUB_WORKFLOW_SHA,
+            triggerSha: env.GITHUB_SHA,
+            jobStatus: env.A0_JOB_STATUS,
+            runner: {
+              os: env.RUNNER_OS ?? null,
+              arch: env.RUNNER_ARCH ?? null,
+              imageOs: env.ImageOS ?? null,
+              imageVersion: env.ImageVersion ?? null,
+            },
+            checks,
+          }
+          writeFileSync(join(env.RUNNER_TEMP, 'a0-ci-evidence', 'attempt.json'), JSON.stringify(summary, null, 2) + '\n')
+          JS
+
+      - name: Collect filtered CI inputs and test results
+        if: always() && steps.checkout.outcome == 'success'
+        continue-on-error: true
+        env:
+          A0_POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: node scripts/v2/collect-ci-evidence.mjs t1 "${RUNNER_TEMP}/a0-ci-evidence"
+
+      - name: Publish CI attempt evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-t1-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a0-ci-evidence/
+          if-no-files-found: error

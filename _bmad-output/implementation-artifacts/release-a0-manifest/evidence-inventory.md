@@ -1,0 +1,23 @@
+# A0 — Inventaire des preuves déjà disponibles
+
+Relevé en lecture seule depuis le worktree A0. Les runs ci-dessous servent à vérifier les sources et leurs limites.
+
+| Source | Observé | Données à ajouter pour A0 |
+| --- | --- | --- |
+| [T1 sur v2, run 47612333881](https://github.com/plamarque/hatcast/actions/runs/47612333881) | GitHub lie le run vert au SHA `54341314b4a2c609a209fd9ed3b35d2baf960059`. Les logs montrent Chromium 148.0.7778.96, révision Playwright Chromium 1223, et le bilan de la suite principale sur 150 tests avec un worker, 142 réussis, 7 ignorés, 1 flaky. Le contrôle multiséson séparé réussit 2 tests. L’API des artefacts renvoie zéro fichier. | Relevé structuré des entrées effectives par job, résultats Playwright par projet et test avec tentatives et skips, collectés sur succès et échec. Conserver aussi les résultats des contrôles exécutés hors Playwright. |
+| [Déploiement staging, run 47497681121](https://github.com/plamarque/hatcast/actions/runs/47497681121) | GitHub lie le run au SHA `66899b7442633ff1ed57d381e56046b510f23c66`. Le log contient le nom de révision `hatcast-v2-staging-00167-f7p` et plusieurs digests Docker. La chaîne exécute la publication de l’image, le déploiement par tag et la bascule explicite du trafic. | Enregistrer le digest du manifeste réellement publié, puis le vérifier sur la révision servie. Exporter un relevé Cloud Run filtré avec UID, génération, état de réconciliation et trafic. |
+| [E1 dans ce même run staging](https://github.com/plamarque/hatcast/actions/runs/47497681121/attempts/2) | E1 est un job réutilisable du run de déploiement. GitHub indique une deuxième tentative et un E1 vert. Le bilan E1 lu dans les logs est de 34 réussis et 2 ignorés. Le workflow peut aussi ignorer entièrement Playwright lorsque la sonde Malice échoue. | Relevé E1 par tentative avec résultats effectivement exécutés, identité et génération vérifiables des fixtures, observations Cloud Run immédiatement avant et après le test. Relire le trafic au préflight et conserver les résultats de la première tentative. |
+
+## Découpage proposé pour la première implémentation
+
+1. **T1 et E1.** Produire un relevé filtré et un rapport Playwright JSON par exécution, avec des noms distincts pour la suite principale et le contrôle multiséson. Publier ces fichiers en artefact sur les tentatives terminées, y compris les échecs. Quand une suite n’a pas démarré, conserver son état et son motif. Les rapports HTML actuels servent au diagnostic.
+2. **Déploiement puis E1.** Émettre le couple SHA et digest au push de l’image. Capturer l’identité Cloud Run après la bascule de trafic, encadrer E1 avec deux lectures et vérifier la cohérence avec la lecture fraîche du préflight. Valider sur staging autorisé que l’identité de l’image réellement servie et l’attribution de l’URL sont vérifiables en lecture. Vérifier séparément la version des fixtures externes.
+3. **Préflight local en observation.** Utiliser les champs et références du [contrat des preuves](evidence-contract.md). Les runs historiques fournissent des traces partielles. Exercer les refus sur des fixtures synthétiques allant du mauvais SHA jusqu’au retour à la même révision après un changement de génération.
+
+Références versionnées du checkout A0. [T1 et son upload sur échec](../../../.github/workflows/e2e-smoke.yml#L77) · [Déploiement et réglage de trafic](../../../.github/workflows/deploy-v2-cloud-run.yml#L355) · [E1 et ses conditions d’exécution](../../../.github/workflows/e1-preprod-gate.yml#L78)
+
+## Artefacts ajoutés par le premier lot
+
+Les jobs T1 et E1 publient `a0-<gate>-<runId>-attempt-<n>` à leur fin, y compris si une étape échoue ou si Playwright est ignoré. `attempt.json` contient les résultats des étapes et le motif connu d’une suite non démarrée. Il est produit indépendamment du checkout. `details.json` est collecté lorsque le checkout est disponible. Il contient les entrées effectivement observables et les résultats Playwright par test, projet et relance. Les rapports bruts, messages d’erreur et sorties de tests sont exclus du nouvel artefact. Les rapports HTML existants restent disponibles sur échec selon leurs règles actuelles.
+
+La collecte est en observation. Les étapes de collecte et de publication peuvent signaler une erreur sans changer le verdict du contrôle. Si GitHub ne démarre jamais le job, coupe son runner ou ne permet pas la finalisation, l’état reste à lire dans les métadonnées Actions et la preuve d’artefact est manquante. Les SHA des actions externes et la génération des fixtures staging restent des entrées non résolues dans ce lot. Le collecteur ne produit donc pas d’empreinte complète éligible au préflight.
