@@ -195,19 +195,55 @@
     } @else if (result(); as reveal) {
       @if (resultContent(); as content) {
         <section class="advent__quiz advent__reveal" [class.advent__reveal--correct]="reveal.correct" aria-labelledby="advent-result-title">
-          <div class="advent__result-illustration">
+          <div class="advent__result-illustration" [class.advent__result-illustration--double]="otherResult()?.forAnswer === reveal.answerId">
           <p class="advent__date">{{ content.day }} décembre</p>
           <div class="advent__result-scenery" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div>
           <div class="advent__reveal-mood" aria-hidden="true"><img [src]="reveal.correct ? '/advent/elf-celebration-v1.webp' : '/advent/elf-disappointed-v1.png'" alt=""></div>
           <div class="advent__reveal-scene">
             <span class="advent__reveal-star advent__reveal-star--left" aria-hidden="true">✦</span>
-            <div class="advent__portrait advent__reveal-portrait" [hidden]="!content.portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin ' + owner(content.name)"></div>
+            @if (otherResult()?.forAnswer === reveal.answerId) {
+              @let other = otherResult()!;
+              <div class="advent__elf-results" role="tablist" aria-label="Résultats du jour">
+                @for (bonus of [false, true]; track bonus) {
+                  @let active = !!reveal.bonus === bonus;
+                  @let elf = active ? content : other.content;
+                  <button mat-icon-button type="button" role="tab" class="advent__portrait advent__reveal-portrait advent__elf-result"
+                      [class.advent__own-portrait]="elf.ownElf"
+                      [id]="bonus ? 'advent-result-tab-bonus' : 'advent-result-tab-daily'"
+                      [attr.aria-label]="(bonus ? 'Quiz bonus' : 'Quiz du jour') + ' · ' + elf.name"
+                      [attr.title]="bonus ? 'Quiz bonus' : 'Quiz du jour'"
+                      aria-controls="advent-result-panel" [attr.aria-selected]="active" [attr.aria-disabled]="loading()"
+                      [attr.tabindex]="active ? 0 : -1" (click)="active ? (elf.ownElf && openElfPicker(elf)) : switchElfResult(reveal)"
+                      (keydown.arrowleft)="focusElfResult($event, !bonus)" (keydown.arrowright)="focusElfResult($event, !bonus)"
+                      (keydown.home)="focusElfResult($event, false)" (keydown.end)="focusElfResult($event, true)">
+                    <img [src]="elf.portrait" alt="">
+                  </button>
+                }
+              </div>
+              @for (bonus of [false, true]; track bonus) {
+                @let elf = (!!reveal.bonus === bonus) ? content : other.content;
+                @if (elf.ownElf) {
+                  <button mat-icon-button type="button" class="advent__elf-sparkle-action"
+                      [class.advent__elf-sparkle-action--daily]="!bonus"
+                      aria-label="Options de mon lutin" (click)="openElfPicker(elf)">
+                    <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+                  </button>
+                }
+              }
+            } @else if (content.ownElf) {
+              <button mat-icon-button type="button" class="advent__portrait advent__reveal-portrait advent__own-portrait"
+                  aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(content)"><img [src]="content.portrait" alt=""></button>
+            } @else {
+              <div class="advent__portrait advent__reveal-portrait" [hidden]="!content.portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin ' + owner(content.name)"></div>
+            }
             <span class="advent__reveal-star advent__reveal-star--right" aria-hidden="true">✧</span>
           </div>
           </div>
           @if (reveal.correct && !reveal.seen && !historicalResult()) {
             <div class="advent__confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           }
+          <div id="advent-result-panel" [attr.role]="otherResult()?.forAnswer === reveal.answerId ? 'tabpanel' : null"
+              [attr.aria-labelledby]="otherResult()?.forAnswer === reveal.answerId ? (reveal.bonus ? 'advent-result-tab-bonus' : 'advent-result-tab-daily') : null">
           <div class="advent__result-banner">
             <div class="advent__result-title-band">
               <span class="advent__banner-star" aria-hidden="true">✦</span>
@@ -249,6 +285,16 @@
                 }
               }
             </section>
+          }
+          </div>
+          @if (otherResult()?.forAnswer === reveal.answerId) {
+            @let companion = otherResult()!.content;
+            @let personalElf = content.ownElf ? content : companion.ownElf ? companion : null;
+            @if (personalElf) {
+              @if (elfFeedback()) { <p role="status">{{ elfFeedback() }}</p> }
+            }
+          } @else if (content.ownElf && elfFeedback()) {
+            <p role="status">{{ elfFeedback() }}</p>
           }
           <ng-container [ngTemplateOutlet]="reminderControl" />
           @if (historicalResult() && (reveal.bonusAvailable || reveal.bonusUnseen)) { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
@@ -368,8 +414,13 @@
         @if (waiting()) { <p class="advent__date">{{ content.day }} décembre</p> }
         @if (answerState() !== 'recorded') {
           <p class="advent__date">{{ content.day }} décembre</p>
-          <div class="advent__portrait-scene"><span class="advent__portrait-spark advent__portrait-spark--left" aria-hidden="true">✦</span><div class="advent__portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin '+ owner(content.name)"></div><span class="advent__portrait-spark advent__portrait-spark--right" aria-hidden="true">✧</span></div>
+          <div class="advent__portrait-scene"><span class="advent__portrait-spark advent__portrait-spark--left" aria-hidden="true">✦</span>@if (content.ownElf) {
+            <button mat-icon-button type="button" class="advent__portrait advent__own-portrait"
+                aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(content)"><img [src]="content.portrait" alt=""></button>
+          } @else { <div class="advent__portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin '+ owner(content.name)"></div> }<span class="advent__portrait-spark advent__portrait-spark--right" aria-hidden="true">✧</span></div>
         }
+        @if (content.ownElf && answerState() !== 'recorded') { <p>C’est ton lutin !</p> }
+        @if (content.ownElf && elfFeedback()) { <p role="status">{{ elfFeedback() }}</p> }
         <h2 #quizHeading id="quiz-title" tabindex="-1" [hidden]="answerState() === 'recorded'">Une anecdote sur <span class="advent__name">{{ content.name }}</span></h2>
         @if (answerState() === 'available') {
           <p class="advent__question" [hidden]="answerState() === 'recorded'">Quelle affirmation est fausse ?</p>
