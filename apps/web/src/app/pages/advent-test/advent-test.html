@@ -116,9 +116,9 @@
         <p class="advent__bonus-hint">{{ selectedDayIsPast() ? 'À jouer pour le plaisir, sans points' : 'Touche le cadeau !' }}</p>
       </section>
     } @else if (history(); as past) {
-      <section class="advent__quiz" aria-labelledby="history-title">
+      <section class="advent__quiz ph-no-replay" aria-labelledby="history-title">
         <p class="advent__date">{{ past.quiz.day }} décembre</p>
-        <div class="advent__portrait-scene"><div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div></div>
+        <div class="advent__portrait-scene ph-no-replay"><div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div></div>
         <h1 #historyHeading id="history-title" tabindex="-1">Les anecdotes {{ owner(past.quiz.name).slice(0, -past.quiz.name.length) }}<span class="advent__name">{{ owner(past.quiz.name).slice(-past.quiz.name.length) }}</span></h1>
         <ul class="advent__history-list">
           @for (statement of past.quiz.statements; track $index) {
@@ -135,7 +135,7 @@
         <p [class.advent__visually-hidden]="!calendarActionMessage()" [class.advent__feedback]="calendarActionMessage()" role="status" aria-live="polite">{{ calendarActionMessage() }}</p>
         <div class="advent__calendar">
           @for (day of calendarDays(); track day.day) {
-            <div class="advent__calendar-cell">
+            <div class="advent__calendar-cell" [class.ph-no-replay]="!!day.outcome">
             <button mat-button class="advent__calendar-door" type="button" [attr.data-day]="day.day" [attr.data-state]="day.state" [attr.data-outcome]="day.outcome || null" [attr.data-today]="isCalendarToday(day)" [attr.data-future]="futureGiftAppearance(day)" [disabled]="day.state === 'locked' || closingDay() !== null" (click)="openCalendarDay(day)" [attr.aria-label]="day.day + ' décembre : ' + calendarLabel(day) + (isCalendarToday(day) && day.state !== 'today' ? ', aujourd’hui' : '')">
               <span class="advent__gift-box" aria-hidden="true"><img class="advent__gift-art" [src]="day.state === 'played' ? '/advent/gifts/gift-open-v2.png' : '/advent/gifts/gift-closed-v1.png'" alt="" (error)="$any($event.target).hidden = true" (load)="$any($event.target).hidden = false"><span class="advent__gift-lid"><span class="advent__gift-snow"></span></span><span class="advent__gift-body"></span></span>
               <span class="advent__gift-caption" aria-hidden="true"><strong>{{ day.day }}</strong></span>
@@ -171,8 +171,8 @@
                 @if (fictionalRanking()) { <button mat-stroked-button type="button" (click)="restoreCalculatedRanking()">Revenir au classement calculé</button> }
               </div>
             }
-            <p class="advent__ranking-summary">Ton score actuel : <strong>{{ board.score }} {{ board.score === 1 ? 'point' : 'points' }}</strong>@if (board.rank !== null) { · {{ board.rank }}@if (isTied(board, board.rank)) { ex æquo } } @else { · hors classement }</p>
-            <ol class="advent__ranking-list">
+            <p class="advent__ranking-summary ph-no-replay">Ton score actuel : <strong>{{ board.score }} {{ board.score === 1 ? 'point' : 'points' }}</strong>@if (board.rank !== null) { · {{ board.rank }}@if (isTied(board, board.rank)) { ex æquo } } @else { · hors classement }</p>
+            <ol class="advent__ranking-list ph-no-replay">
               @for (entry of board.entries; track $index) {
                 <li [class.advent__ranking-me]="entry.mine"><span class="advent__ranking-position" [attr.aria-label]="'Position '+ entry.rank">{{ entry.rank }}</span><span class="advent__ranking-person"><strong>{{ entry.name }}@if (entry.mine) { <span class="advent__ranking-you">(toi)</span> }</strong>@if (isTied(board, entry.rank)) { <span class="advent__ranking-tie">ex æquo</span> }</span><span class="advent__ranking-score"><strong>{{ entry.score }}</strong><span>{{ entry.score === 1 ? 'point' : 'points' }}</span></span></li>
               }
@@ -194,8 +194,8 @@
       </div>
     } @else if (result(); as reveal) {
       @if (resultContent(); as content) {
-        <section class="advent__quiz advent__reveal" [class.advent__reveal--correct]="reveal.correct" aria-labelledby="advent-result-title">
-          <div class="advent__result-illustration" [class.advent__result-illustration--double]="otherResult()?.forAnswer === reveal.answerId">
+        <section class="advent__quiz advent__reveal" aria-labelledby="advent-result-title">
+          <div class="advent__result-illustration ph-no-replay" [attr.data-advent-correct]="reveal.correct ? 'true' : null" [attr.data-advent-double]="otherResult()?.forAnswer === reveal.answerId ? 'true' : null">
           <p class="advent__date">{{ content.day }} décembre</p>
           <div class="advent__result-scenery" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></div>
           <div class="advent__reveal-mood" aria-hidden="true"><img [src]="reveal.correct ? '/advent/elf-celebration-v1.webp' : '/advent/elf-disappointed-v1.png'" alt=""></div>
@@ -239,10 +239,12 @@
             <span class="advent__reveal-star advent__reveal-star--right" aria-hidden="true">✧</span>
           </div>
           </div>
+          <div class="ph-no-replay advent__replay-decoration" aria-hidden="true">
           @if (reveal.correct && !reveal.seen && !historicalResult()) {
             <div class="advent__confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           }
-          <div id="advent-result-panel" [attr.role]="otherResult()?.forAnswer === reveal.answerId ? 'tabpanel' : null"
+          </div>
+          <div id="advent-result-panel" class="ph-no-replay" [attr.data-advent-correct]="reveal.correct ? 'true' : null" [attr.role]="otherResult()?.forAnswer === reveal.answerId ? 'tabpanel' : null"
               [attr.aria-labelledby]="otherResult()?.forAnswer === reveal.answerId ? (reveal.bonus ? 'advent-result-tab-bonus' : 'advent-result-tab-daily') : null">
           <div class="advent__result-banner">
             <div class="advent__result-title-band">
@@ -291,10 +293,10 @@
             @let companion = otherResult()!.content;
             @let personalElf = content.ownElf ? content : companion.ownElf ? companion : null;
             @if (personalElf) {
-              @if (elfFeedback()) { <p role="status">{{ elfFeedback() }}</p> }
+              @if (elfFeedback()) { <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p> }
             }
           } @else if (content.ownElf && elfFeedback()) {
-            <p role="status">{{ elfFeedback() }}</p>
+            <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p>
           }
           <ng-container [ngTemplateOutlet]="reminderControl" />
           @if (historicalResult() && (reveal.bonusAvailable || reveal.bonusUnseen)) { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
@@ -318,16 +320,16 @@
         <div class="advent__christmas-card">
           <h1 #christmasHeading id="christmas-title" tabindex="-1">Joyeux <span>Noël !</span></h1>
           @if (christmasScore() !== null) {
-            @if (christmasPreviewOpen() || christmasFixture()) { <p class="advent__christmas-message">Aperçu provisoire du classement</p> }
-            <section class="advent__christmas-personal" aria-label="Ton bilan personnel">
+            @if (christmasPreviewOpen() || christmasFixture()) { <p class="advent__christmas-message ph-no-replay">Aperçu provisoire du classement</p> }
+            <section class="advent__christmas-personal ph-no-replay" aria-label="Ton bilan personnel">
               <p>Ton score</p>
               <strong>{{ christmasScore() }} {{ christmasScore() === 1 ? 'point' : 'points' }}</strong>
               @if (christmasBoard()?.rank; as rank) { <p>Ta place : <strong>{{ rank }}{{ rank === 1 ? 'ʳᵉ' : 'ᵉ' }}</strong></p> }
               @else { <p>Non classé</p> }
             </section>
             @if (podiumEntries().length) {
-              <h2 class="advent__christmas-message">Le podium du Quiz de l’Avent</h2>
-              <ol class="advent__podium" aria-label="Podium du Quiz de l’Avent">
+              <h2 class="advent__christmas-message ph-no-replay">Le podium du Quiz de l’Avent</h2>
+              <ol class="advent__podium ph-no-replay" aria-label="Podium du Quiz de l’Avent">
                 @for (entry of podiumEntries(); track $index) {
                   <li class="advent__podium-place">
                     @if (entry.rank === 1) { <span class="advent__podium-crown" aria-hidden="true">♛</span> }
@@ -338,10 +340,10 @@
                   </li>
                 }
               </ol>
-              @if (podiumReason(); as reason) { <p class="advent__podium-reason">{{ reason }}</p> }
+              @if (podiumReason(); as reason) { <p class="advent__podium-reason ph-no-replay">{{ reason }}</p> }
             }
-            @if (christmasScore()! > 0) { <p class="advent__christmas-message">Merci pour ta participation !</p> }
-            <p class="advent__christmas-message">Belles fêtes et à la rentrée !</p>
+            @if (christmasScore()! > 0) { <p class="advent__christmas-message ph-no-replay">Merci pour ta participation !</p> }
+            <p class="advent__christmas-message ph-no-replay">Belles fêtes et à la rentrée !</p>
             @if (!loading()) {
               <div class="advent__entry-actions advent__christmas-actions">
                 @if (finalRankingAvailable()) { <button #rankingButton mat-flat-button type="button" (click)="openRanking()" [disabled]="submitting()">Voir le classement final <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
@@ -354,7 +356,7 @@
       </section>
     } @else if (!quiz()) {
       @if (preview(); as character) {
-        <div class="advent__heading">
+        <div class="advent__heading ph-no-replay">
           <p class="advent__date">{{ character.day }} décembre</p>
           <h1 class="advent__title"><span class="advent__name">{{ character.name }}</span> a un défi pour toi</h1>
         </div>
@@ -364,7 +366,7 @@
             <span class="advent__decoration advent__decoration--two">❄</span>
             <span class="advent__decoration advent__decoration--three">✧</span>
             <span class="advent__decoration advent__decoration--four">❄</span>
-            <span class="advent__elf" [attr.data-day]="character.day"><img [src]="character.portrait" alt="" /></span>
+            <span class="advent__elf ph-no-replay" [attr.data-day]="character.day"><img [src]="character.portrait" alt="" /></span>
           </span>
           <span class="advent__hint" aria-hidden="true">Découvrir le quiz <mat-icon aria-hidden="true">arrow_forward</mat-icon></span>
         </button>
@@ -381,7 +383,7 @@
         }
         @if (editMessage() && !editDraft()) { <p id="advent-edit-success" role="status" aria-live="polite" tabindex="-1">{{ editMessage() }}</p> }
         @if (editDraft(); as draft) {
-          <section aria-labelledby="advent-editor-title">
+          <section class="ph-no-replay" aria-labelledby="advent-editor-title">
             <h2 id="advent-editor-title" tabindex="-1">Modifier le quiz du {{ draft.day }} décembre : {{ draft.name }}</h2>
             <p>Les modifications sont possibles jusqu’au début de ce jour, heure de Paris.</p>
             <form (submit)="$event.preventDefault(); saveEditor()">
@@ -414,18 +416,18 @@
         @if (waiting()) { <p class="advent__date">{{ content.day }} décembre</p> }
         @if (answerState() !== 'recorded') {
           <p class="advent__date">{{ content.day }} décembre</p>
-          <div class="advent__portrait-scene"><span class="advent__portrait-spark advent__portrait-spark--left" aria-hidden="true">✦</span>@if (content.ownElf) {
+          <div class="advent__portrait-scene ph-no-replay"><span class="advent__portrait-spark advent__portrait-spark--left" aria-hidden="true">✦</span>@if (content.ownElf) {
             <button mat-icon-button type="button" class="advent__portrait advent__own-portrait"
                 aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(content)"><img [src]="content.portrait" alt=""></button>
           } @else { <div class="advent__portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin '+ owner(content.name)"></div> }<span class="advent__portrait-spark advent__portrait-spark--right" aria-hidden="true">✧</span></div>
         }
-        @if (content.ownElf && answerState() !== 'recorded') { <p>C’est ton lutin !</p> }
-        @if (content.ownElf && elfFeedback()) { <p role="status">{{ elfFeedback() }}</p> }
-        <h2 #quizHeading id="quiz-title" tabindex="-1" [hidden]="answerState() === 'recorded'">Une anecdote sur <span class="advent__name">{{ content.name }}</span></h2>
+        @if (content.ownElf && answerState() !== 'recorded') { <p class="ph-no-replay">C’est ton lutin !</p> }
+        @if (content.ownElf && elfFeedback()) { <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p> }
+        <h2 class="ph-no-replay" #quizHeading id="quiz-title" tabindex="-1" [hidden]="answerState() === 'recorded'">Une anecdote sur <span class="advent__name">{{ content.name }}</span></h2>
         @if (answerState() === 'available') {
           <p class="advent__question" [hidden]="answerState() === 'recorded'">Quelle affirmation est fausse ?</p>
           @if (lateDiscovery()) { <p>{{ clockDate() === '2026-12-' + (selectedDay() < 10 ? '0' : '') + selectedDay() ? 'Ce rejeu ne rapporte pas de points.' : 'Cette case est passée : tu peux jouer pour le plaisir, sans gagner de points.' }}</p> }
-          <mat-radio-group class="advent__options" aria-label="Quelle affirmation est fausse ?" [value]="choice()" (change)="choice.set($event.value)">
+          <mat-radio-group class="advent__options ph-no-replay" aria-label="Quelle affirmation est fausse ?" [value]="choice()" (change)="choice.set($event.value)">
             @for (statement of content.statements; track $index) {
               @if (content.stories?.[$index]; as story) {
                 <mat-radio-button [value]="$index" [disabled]="submitting()" (click)="storyPanel.open()" (change)="storyPanel.open()">{{ statement }}</mat-radio-button>
