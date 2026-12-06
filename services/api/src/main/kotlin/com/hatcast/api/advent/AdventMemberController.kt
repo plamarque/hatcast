@@ -255,8 +255,7 @@ class AdventMemberController(
         authorize(principal)
         val quiz = (if (bonus) game.quiz(day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), testFuture = canControl(principal, request), bonus = true, user = principal.userId)
             else game.quiz(day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), testFuture = canControl(principal, request))) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        val (image, generic) = image(quiz.portraitRef)
-        return FictionalQuiz(day, quiz.name, image, quiz.statements, generic, quiz.stories)
+        return quizContent(day, quiz, principal, bonus)
     }
 
     @GetMapping("/doors/{day}/answer")
@@ -314,8 +313,7 @@ class AdventMemberController(
         if (read.priorityResult != null) return AdventHistoryResponse(priorityResult = read.priorityResult)
         val history = read.history ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val quiz = history.quiz
-        val (portrait, generic) = image(quiz.portraitRef)
-        return AdventHistoryResponse(FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic), history.falseChoice, history.result)
+        return AdventHistoryResponse(quizContent(day, quiz, principal, bonus), history.falseChoice, history.result)
     }
 
     @GetMapping("/ranking")
@@ -329,6 +327,28 @@ class AdventMemberController(
         val troupe = authorize(principal)
         val ref = game.racePortrait(troupe, rider, exclusions()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
+    private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean): FictionalQuiz {
+        val (portrait, generic) = image(quiz.portraitRef)
+        val offline = "offline" in environment.activeProfiles
+        if (offline && day == 1 && quiz.portraitRef == null &&
+            quiz.name == if (bonus) "Lutin bonus fictif" else "Lutin fictif 1") {
+            val own = !bonus && principal.email == "patrice@seed.improbots.test"
+            val demoPortrait = if (bonus) "/advent/elf-celebration-v1.webp" else "/advent/welcome-elf-v1.webp"
+            return FictionalQuiz(day, quiz.name, demoPortrait, quiz.statements, false, quiz.stories,
+                ownElf = own, giftIllustration = demoPortrait.takeIf { own })
+        }
+
+        // Entries use the private catalogue portrait filename, a stable contribution reference.
+        val mapping = quiz.portraitRef?.takeUnless { generic }?.let { ref ->
+            environment.getProperty("hatcast.advent.elf-owners", "").split(';').map { it.trim().split(':') }
+                .singleOrNull { it.size in 2..3 && it[0] == ref }
+        }
+        val own = mapping?.get(1)?.equals(principal.userId.toString(), ignoreCase = true) == true
+        val gift = if (own) mapping?.getOrNull(2)?.takeIf { it.matches(Regex("[A-Za-z0-9_-]+[.]png")) }
+            ?.let(::portraitBytes)?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) } else null
+        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift)
     }
 
     private fun portraitBytes(ref: String): ByteArray? {

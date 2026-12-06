@@ -1,3 +1,5 @@
+import { MatDialog } from '@angular/material/dialog'
+import { AdventElfPicker, type AdventElfImages, type AdventElfAvatarChoice } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
 import { Component, ElementRef, ViewChild, HostListener, signal, computed, inject, effect, afterNextRender, Injector } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
@@ -34,7 +36,7 @@ interface QuizEditView { day: number; name: string; version: string; content: Qu
 interface CalendarDay { day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null }
 interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
 
-interface FictionalQuiz { day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
+interface FictionalQuiz { ownElf?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
 @Component({
   selector: 'app-advent-test',
@@ -46,6 +48,73 @@ interface FictionalQuiz { day: number; name: string; portrait: string; statement
 export class AdventTest {
   private readonly auth = inject(AuthApiService)
   private readonly router = inject(Router)
+  private readonly dialog = inject(MatDialog)
+  readonly elfFeedback = signal('')
+  readonly otherResult = signal<{ result: AdventResult; content: FictionalQuiz; forAnswer: string } | null>(null)
+
+  openElfPicker(content: FictionalQuiz): void {
+    if (!content.ownElf) return
+    const identity = this.auth.sessionUser()?.id
+    const epoch = this.projectionEpoch
+    this.elfFeedback.set('')
+    this.dialog.open<AdventElfPicker, AdventElfImages, AdventElfAvatarChoice>(AdventElfPicker, {
+      data: { portrait: content.portrait, giftIllustration: content.giftIllustration },
+      width: 'min(410px, calc(100vw - 24px))', maxWidth: 'none', ariaLabel: 'Emporte ton lutin !',
+    }).afterClosed().subscribe(async choice => {
+      if (choice?.action !== 'avatar' || !this.contextCurrent(epoch, identity ?? null)) return
+      try {
+        const portrait = await fetch(content.portrait, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+        if (!portrait.ok) throw new Error('Portrait unavailable')
+        const image = await portrait.blob()
+        if (!this.contextCurrent(epoch, identity ?? null)) return
+        const avatar = await this.auth.uploadAvatar(new File([image], 'lutin', { type: image.type }))
+        if (!avatar.ok) throw new Error('Avatar upload failed')
+        if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Ton avatar a été mis à jour.')
+      } catch {
+        if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Impossible de mettre à jour ton avatar. Tu peux réessayer.')
+      }
+    })
+  }
+
+  private async loadOtherResult(current: AdventResult): Promise<void> {
+    if (current.bonus === undefined || (!current.bonus && current.bonusAvailable)) return
+    const options: RequestInit = { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }
+    const door = `/v1/advent-test/doors/${current.day}`
+    const query = `?bonus=${!current.bonus}`
+    try {
+      const result = await this.requestJson<AdventResult | null>(`${door}/result${query}`, options, true)
+      if (!result || result.day !== current.day || !!result.bonus === !!current.bonus || this.result()?.answerId !== current.answerId) return
+      const content = await this.requestJson<FictionalQuiz | null>(door + query, options, true)
+      if (content && this.result()?.answerId === current.answerId) this.otherResult.set({ result, content, forAnswer: current.answerId })
+    } catch { /* The displayed result remains usable when its companion cannot be retrieved. */ }
+  }
+
+  focusElfResult(event: Event, bonus: boolean): void {
+    event.preventDefault()
+    const tab = event.currentTarget as HTMLElement
+    const target = bonus ? '#advent-result-tab-bonus' : '#advent-result-tab-daily'
+    tab.parentElement?.querySelector<HTMLElement>(target)?.focus()
+  }
+
+  async switchElfResult(current: AdventResult): Promise<void> {
+    const other = this.otherResult()
+    if (this.loading() || !other || other.forAnswer !== current.answerId) return
+    this.loading.set(true)
+    this.error.set(false)
+    this.elfFeedback.set('')
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    try {
+      if (!(await this.acknowledgeDisplayedResult(current))) throw new Error('Result not acknowledged')
+      await this.showResult(other.result, this.historicalResult(), undefined, false)
+    } catch (error) {
+      if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) {
+        this.selectedBonus.set(current.bonus === true)
+        this.error.set(true)
+      }
+    } finally { if (this.contextCurrent(epoch, identity)) this.loading.set(false) }
+  }
+
   private readonly push = inject(PushNotificationsService)
   private readonly analytics = inject(ProductAnalyticsService)
   private lastTrackedScreen = ''
@@ -805,7 +874,7 @@ export class AdventTest {
     return pending
   }
 
-  private async showResult(result: AdventResult, historical = false, waitingGeneration?: number): Promise<void> {
+  private async showResult(result: AdventResult, historical = false, waitingGeneration?: number, focusHeading = true): Promise<void> {
     const waitingCurrent = () => waitingGeneration === undefined || (this.waiting() && this.waitingGeneration === waitingGeneration)
     if (!waitingCurrent()) return
     this.selectedBonus.set(result.bonus === true)
@@ -830,10 +899,18 @@ export class AdventTest {
     this.quiz.set(null)
     this.replayToken = state.replayToken ?? null
     this.answerState.set('recorded')
+    const previousContent = this.resultContent()
     this.resultContent.set(content)
     this.unavailable.set(false)
     this.resultAckId = current.answerId; this.resultDisplayed = false; this.resultAcknowledged = current.seen; this.resultAckPromise = null
+    const previousResult = this.result()
     this.result.set(current)
+    if (previousResult && previousContent && previousResult.day === current.day && previousResult.bonus !== current.bonus) {
+      this.otherResult.set({ result: previousResult, content: previousContent, forAnswer: current.answerId })
+    } else {
+      this.otherResult.set(null)
+      void this.loadOtherResult(current)
+    }
     this.loading.set(false)
     const resultEpoch = this.projectionEpoch
     const resultIdentity = this.auth.sessionUser()?.id ?? null
@@ -850,7 +927,7 @@ export class AdventTest {
           }
           return
         }
-        heading.focus()
+        if (focusHeading) heading.focus()
         this.resultDisplayed = true
         void this.acknowledgeDisplayedResult(current)
       }))

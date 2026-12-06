@@ -118,3 +118,9 @@ Patrice et Antoine, membres actifs avec adresse vérifiée, peuvent modifier les
 ### Quiz bonus Avent
 
 Une affectation privée est représentée dans `bonus_assignments` par `{ "day": 1, "character_id": "identifiant-prive" }` et référence une entrée complète de `extra_contributions`. La commande `node scripts/v2/advent-catalogue-assign-bonus.mjs JOUR` prépare l’ajout avec vérification de génération et confirmation ; elle ne synchronise aucune base. Pour comparer puis appliquer les affectations choisies, utiliser `node scripts/v2/advent-catalogue-sync.mjs bonus CIBLE JOURS` ou `node scripts/v2/advent-catalogue-local-sync.mjs bonus local JOURS`, après autorisation spécifique de la cible. Une divergence est refusée ; les quiz quotidiens et les réponses ne sont pas remplacés. Aucune affectation réelle ni synchronisation n’est autorisée par cette documentation.
+
+## Images personnelles du lutin
+
+La configuration privée du serveur `HATCAST_ADVENT_ELF_OWNERS` associe la référence de portrait du catalogue au UUID stable du compte HatCast. Elle accepte une liste séparée par des points-virgules, au format `portrait.png:UUID:illustration.png`. L’illustration avec le cadeau est facultative et suit les mêmes règles de stockage privé que le portrait. Les valeurs réelles restent dans la configuration privée de l’environnement. Une référence non associée ou ambiguë ne donne pas accès au sélecteur. L’API vérifie les droits du quiz avant de retourner le droit personnel et l’image associée.
+
+Sur une journée dont les deux résultats sont révélés pour le membre, les deux portraits servent à passer d’un résultat à l’autre. Les actions personnelles sont accessibles sur le quiz et son résultat, pour les quiz quotidiens et bonus. Le portrait peut être téléchargé ou confirmé comme avatar HatCast. L’illustration avec le cadeau peut être téléchargée quand elle existe.
