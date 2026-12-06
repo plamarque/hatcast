@@ -186,17 +186,24 @@ test.describe('Recette — agenda participation status cell (APC-E2E)', () => {
       await expect(dialog.getByRole('textbox')).toHaveValue('BUG-021 conservé')
       await dialog.getByRole('button', { name: 'Annuler', exact: true }).click()
 
-      // Keep the same real event as the Home card even if unrelated fixture events come first.
-      await page.route('**/v1/me/inbox**', async route => {
-        const response = await route.fetch()
-        const body = await response.json()
-        const latest = await page.request.get('/v1/me/agenda?scope=upcoming&size=50')
-        const agenda = await latest.json()
-        const nextEvent = agenda.content.find((row: any) => row.eventSlug === fx.eventUnknownDispoSlug)
-        await route.fulfill({ response, json: { ...body, nextEvent } })
-      })
+      await page.goto('about:blank')
+      // Build the first Home inbox response before navigation. Keeping an
+      // async route open while it looks up the agenda races request cancellation.
+      const [inbox, agenda] = await Promise.all([
+        page.request.get('/v1/me/inbox'),
+        page.request.get('/v1/me/agenda?scope=upcoming&size=50'),
+      ])
+      expect(inbox.ok()).toBe(true)
+      expect(agenda.ok()).toBe(true)
+      const inboxBody = await inbox.json()
+      const agendaBody = await agenda.json()
+      const nextEvent = agendaBody.content.find((row: any) => row.eventSlug === fx.eventUnknownDispoSlug)
+      expect(nextEvent).toBeTruthy()
+      await page.route(url => url.pathname === '/v1/me/inbox', route =>
+        route.fulfill({ json: { ...inboxBody, nextEvent } }), { times: 1 })
       // Home now expands the inbox teaser from the agenda; isolate the same real fixture here.
-      await page.route('**/v1/me/agenda**', async route => {
+      await page.route(url => url.pathname === '/v1/me/agenda' &&
+        url.searchParams.get('scope') === 'upcoming', async route => {
         const response = await route.fetch({ url: new URL('/v1/me/agenda?scope=upcoming&size=50', route.request().url()).toString() })
         const body = await response.json()
         const content = body.content.filter((row: any) => row.eventSlug === fx.eventUnknownDispoSlug)
@@ -213,9 +220,9 @@ test.describe('Recette — agenda participation status cell (APC-E2E)', () => {
       await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click()
       await expect(dialog).toHaveCount(0)
       await expect(homeCard.locator('.participation-event-cell--unavailable')).toBeVisible()
+      await page.unrouteAll({ behavior: 'wait' })
       await homeCard.getByRole('button', { name: `Ouvrir ${fx.eventUnknownDispoTitle}` }).click()
       await expect(page).toHaveURL(saisonEventPath(fx.troupeSlug, fx.seasonSlug, fx.eventUnknownDispoSlug))
-      await page.unrouteAll({ behavior: 'wait' })
     })
   }
 

@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "hatcast-9.99.0-rc.1",
+  "recordRevision": 3,
+  "createdAt": "2026-12-10T09:00:00Z",
+  "updatedAt": "2026-12-10T09:23:00Z",
+  "productionBaseline": {
+    "candidateSha": "1111111111111111111111111111111111111111",
+    "version": "9.98.0",
+    "buildId": "fictitious-build-prod",
+    "imageDigest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "project": "example-prod",
+    "region": "europe-west1",
+    "service": "example-hatcast-prod",
+    "revision": "example-hatcast-prod-00001-demo",
+    "observedAt": "2026-12-10T08:55:00Z",
+    "evidenceUrl": "https://release-example.invalid/observations/prod/0855"
+  },
+  "candidate": {
+    "sha": "2222222222222222222222222222222222222222",
+    "version": "9.99.0",
+    "rcRef": "refs/tags/v9.99.0-rc.1",
+    "deltaCompareUrl": "https://release-example.invalid/compare/1111111111111111111111111111111111111111...2222222222222222222222222222222222222222"
+  },
+  "verification": {
+    "contractId": "demo-complete-v2",
+    "contractRevision": "3333333333333333333333333333333333333333",
+    "path": "complete",
+    "checks": [
+      {
+        "id": "t1",
+        "requirement": "blocking",
+        "environment": "ci",
+        "workflow": ".github/workflows/e2e-smoke.yml",
+        "selection": [
+          {
+            "suite": "t1",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T1-01",
+              "DEMO-T1-02"
+            ]
+          }
+        ],
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "fixtureIds": [
+          "demo-ci"
+        ],
+        "scopeReason": "Sélection T1 miniature pour cet exemple fictif."
+      },
+      {
+        "id": "t2",
+        "requirement": "blocking",
+        "environment": "staging",
+        "workflow": ".github/workflows/deploy-v2-cloud-run.yml",
+        "selection": [
+          {
+            "suite": "t2",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T2-01"
+            ]
+          }
+        ],
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "fixtureIds": [
+          "demo-staging"
+        ],
+        "scopeReason": "Contrôle technique staging fictif."
+      }
+    ],
+    "humanScenarioIds": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "DEMO-DELTA"
+    ]
+  },
+  "evidence": {
+    "attempts": [
+      {
+        "checkId": "t1",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "workflow": ".github/workflows/e2e-smoke.yml",
+        "runId": "1001",
+        "runUrl": "https://release-example.invalid/actions/runs/1001/attempts/1",
+        "attempt": 1,
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "executed": [
+          {
+            "suite": "t1",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T1-01",
+              "DEMO-T1-02"
+            ]
+          }
+        ],
+        "startedAt": "2026-12-10T09:02:00Z",
+        "finishedAt": "2026-12-10T09:05:00Z",
+        "execution": "completed",
+        "result": "failed",
+        "skippedAssertionIds": [],
+        "detail": "La fixture CI était indisponible. Incident documenté, fixture rétablie avant relance."
+      },
+      {
+        "checkId": "t1",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "workflow": ".github/workflows/e2e-smoke.yml",
+        "runId": "1001",
+        "runUrl": "https://release-example.invalid/actions/runs/1001/attempts/2",
+        "attempt": 2,
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "executed": [
+          {
+            "suite": "t1",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T1-01",
+              "DEMO-T1-02"
+            ]
+          }
+        ],
+        "startedAt": "2026-12-10T09:07:00Z",
+        "finishedAt": "2026-12-10T09:10:00Z",
+        "execution": "completed",
+        "result": "pass",
+        "skippedAssertionIds": [],
+        "detail": "Assertions de la sélection fictive exécutées lors de la relance."
+      },
+      {
+        "checkId": "t2",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "workflow": ".github/workflows/deploy-v2-cloud-run.yml",
+        "runId": "1002",
+        "runUrl": "https://release-example.invalid/actions/runs/1002/attempts/1",
+        "attempt": 1,
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "executed": [
+          {
+            "suite": "t2",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T2-01"
+            ]
+          }
+        ],
+        "startedAt": "2026-12-10T09:14:00Z",
+        "finishedAt": "2026-12-10T09:17:00Z",
+        "execution": "completed",
+        "result": "pass",
+        "skippedAssertionIds": [],
+        "detail": "Identité et santé observées sur la révision staging fictive.",
+        "stagingTarget": {
+          "beforeObservationId": "staging-before",
+          "afterObservationId": "staging-after",
+          "generationId": "demo-generation-1",
+          "continuityEvidenceUrl": "https://release-example.invalid/staging/generation-1"
+        }
+      }
+    ],
+    "stagingObservations": [
+      {
+        "id": "staging-before",
+        "generationId": "demo-generation-1",
+        "deployment": {
+          "candidateSha": "2222222222222222222222222222222222222222",
+          "version": "9.99.0-rc.1",
+          "buildId": "fictitious-build-staging",
+          "imageDigest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "project": "example-staging",
+          "region": "europe-west1",
+          "service": "example-hatcast-staging",
+          "revision": "example-hatcast-staging-00001-demo",
+          "observedAt": "2026-12-10T09:13:00Z",
+          "evidenceUrl": "https://release-example.invalid/observations/staging/0913"
+        }
+      },
+      {
+        "id": "staging-after",
+        "generationId": "demo-generation-1",
+        "deployment": {
+          "candidateSha": "2222222222222222222222222222222222222222",
+          "version": "9.99.0-rc.1",
+          "buildId": "fictitious-build-staging",
+          "imageDigest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "project": "example-staging",
+          "region": "europe-west1",
+          "service": "example-hatcast-staging",
+          "revision": "example-hatcast-staging-00001-demo",
+          "observedAt": "2026-12-10T09:18:00Z",
+          "evidenceUrl": "https://release-example.invalid/observations/staging/0918"
+        }
+      },
+      {
+        "id": "staging-recipe",
+        "generationId": "demo-generation-1",
+        "deployment": {
+          "candidateSha": "2222222222222222222222222222222222222222",
+          "version": "9.99.0-rc.1",
+          "buildId": "fictitious-build-staging",
+          "imageDigest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+          "project": "example-staging",
+          "region": "europe-west1",
+          "service": "example-hatcast-staging",
+          "revision": "example-hatcast-staging-00001-demo",
+          "observedAt": "2026-12-10T09:22:00Z",
+          "evidenceUrl": "https://release-example.invalid/observations/staging/0922"
+        }
+      }
+    ],
+    "humanSmoke": [
+      {
+        "id": "demo-smoke-c1",
+        "observedAt": "2026-12-10T09:22:00Z",
+        "operator": "demo-operator",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "stagingObservationId": "staging-recipe",
+        "scenarioId": "C1",
+        "role": "member",
+        "fixtureId": "demo-staging",
+        "actions": [
+          "Se connecter et ouvrir un événement courant depuis l’accueil."
+        ],
+        "expected": "L’événement courant affiché correspond à la fixture.",
+        "observed": "L’événement courant affiché correspond à la fixture.",
+        "persistence": "not-applicable",
+        "deviceContext": "Téléphone fictif, navigateur mobile",
+        "result": "pass"
+      },
+      {
+        "id": "demo-smoke-c2",
+        "observedAt": "2026-12-10T09:22:00Z",
+        "operator": "demo-operator",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "stagingObservationId": "staging-recipe",
+        "scenarioId": "C2",
+        "role": "member",
+        "fixtureId": "demo-staging",
+        "actions": [
+          "Modifier puis relire une disponibilité."
+        ],
+        "expected": "La disponibilité choisie est visible après rechargement.",
+        "observed": "La disponibilité choisie est visible après rechargement.",
+        "persistence": "verified",
+        "deviceContext": "Téléphone fictif, navigateur mobile",
+        "result": "pass"
+      },
+      {
+        "id": "demo-smoke-c3",
+        "observedAt": "2026-12-10T09:22:00Z",
+        "operator": "demo-operator",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "stagingObservationId": "staging-recipe",
+        "scenarioId": "C3",
+        "role": "organizer",
+        "fixtureId": "demo-staging",
+        "actions": [
+          "Enregistrer puis relire une composition."
+        ],
+        "expected": "La composition enregistrée est retrouvée après réouverture.",
+        "observed": "La composition enregistrée est retrouvée après réouverture.",
+        "persistence": "verified",
+        "deviceContext": "Téléphone fictif, navigateur mobile",
+        "result": "pass"
+      },
+      {
+        "id": "demo-smoke-c4",
+        "observedAt": "2026-12-10T09:22:00Z",
+        "operator": "demo-operator",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "stagingObservationId": "staging-recipe",
+        "scenarioId": "C4",
+        "role": "member",
+        "fixtureId": "demo-staging",
+        "actions": [
+          "Confirmer puis relire l’état de participation."
+        ],
+        "expected": "La confirmation persiste après rechargement.",
+        "observed": "La confirmation persiste après rechargement.",
+        "persistence": "verified",
+        "deviceContext": "Téléphone fictif, navigateur mobile",
+        "result": "pass"
+      },
+      {
+        "id": "demo-smoke-c5",
+        "observedAt": "2026-12-10T09:22:00Z",
+        "operator": "demo-operator",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "stagingObservationId": "staging-recipe",
+        "scenarioId": "C5",
+        "role": "member",
+        "fixtureId": "demo-staging",
+        "actions": [
+          "Ouvrir une notification de la fixture."
+        ],
+        "expected": "L’application ouvre l’événement prévu.",
+        "observed": "L’application ouvre l’événement prévu.",
+        "persistence": "not-applicable",
+        "deviceContext": "Téléphone fictif, navigateur mobile",
+        "result": "pass"
+      },
+      {
+        "id": "demo-smoke-demo-delta",
+        "observedAt": "2026-12-10T09:22:00Z",
+        "operator": "demo-operator",
+        "candidateSha": "2222222222222222222222222222222222222222",
+        "stagingObservationId": "staging-recipe",
+        "scenarioId": "DEMO-DELTA",
+        "role": "member",
+        "fixtureId": "demo-staging",
+        "actions": [
+          "Ouvrir le détail de l’événement modifié."
+        ],
+        "expected": "Le détail attendu est affiché.",
+        "observed": "Le détail attendu est affiché.",
+        "persistence": "not-applicable",
+        "deviceContext": "Téléphone fictif, navigateur mobile",
+        "result": "pass"
+      }
+    ],
+    "productionDeployment": null
+  },
+  "decisions": [
+    {
+      "kind": "release-go",
+      "actor": "demo-operator",
+      "decidedAt": "2026-12-10T08:58:00Z",
+      "candidateSha": "2222222222222222222222222222222222222222",
+      "recordRevision": 1,
+      "scope": [
+        "t1",
+        "t2",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "DEMO-DELTA"
+      ],
+      "reason": "Périmètre fictif accepté.",
+      "sourceUrl": "https://release-example.invalid/decisions/release-go"
+    },
+    {
+      "kind": "staging-acceptance",
+      "actor": "demo-operator",
+      "decidedAt": "2026-12-10T09:23:00Z",
+      "candidateSha": "2222222222222222222222222222222222222222",
+      "recordRevision": 3,
+      "scope": [
+        "demo-smoke-c1",
+        "demo-smoke-c2",
+        "demo-smoke-c3",
+        "demo-smoke-c4",
+        "demo-smoke-c5",
+        "demo-smoke-demo-delta"
+      ],
+      "reason": "Recette fictive acceptée sur la révision observée.",
+      "sourceUrl": "https://release-example.invalid/decisions/staging-acceptance"
+    }
+  ],
+  "timing": {
+    "candidateReadyAt": "2026-12-10T09:00:00Z",
+    "intervals": [
+      {
+        "step": "t1-runner",
+        "kind": "wait",
+        "startedAt": "2026-12-10T09:00:00Z",
+        "finishedAt": "2026-12-10T09:02:00Z"
+      },
+      {
+        "step": "t1-attempt-1",
+        "kind": "execution",
+        "startedAt": "2026-12-10T09:02:00Z",
+        "finishedAt": "2026-12-10T09:05:00Z"
+      },
+      {
+        "step": "t1-attempt-2",
+        "kind": "execution",
+        "startedAt": "2026-12-10T09:07:00Z",
+        "finishedAt": "2026-12-10T09:10:00Z"
+      },
+      {
+        "step": "staging-build-deploy",
+        "kind": "execution",
+        "startedAt": "2026-12-10T09:10:00Z",
+        "finishedAt": "2026-12-10T09:13:00Z"
+      },
+      {
+        "step": "t2",
+        "kind": "execution",
+        "startedAt": "2026-12-10T09:14:00Z",
+        "finishedAt": "2026-12-10T09:17:00Z"
+      },
+      {
+        "step": "human-smoke",
+        "kind": "execution",
+        "startedAt": "2026-12-10T09:18:00Z",
+        "finishedAt": "2026-12-10T09:22:00Z"
+      }
+    ],
+    "incidents": [
+      {
+        "observedAt": "2026-12-10T09:05:00Z",
+        "step": "t1-attempt-1",
+        "detail": "Indisponibilité fictive de la fixture CI, rétablie avant la seconde tentative."
+      }
+    ]
+  }
+}

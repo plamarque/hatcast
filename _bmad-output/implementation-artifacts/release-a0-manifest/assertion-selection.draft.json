@@ -1,0 +1,525 @@
+{
+  "status": "draft-awaiting-approval",
+  "sourceCheckoutSha": "ab81e7da5fea57b7e3261acfee416b78bb4c5f0b",
+  "comparisonRunId": "47641530049",
+  "comparisonRunAttempt": 1,
+  "proposals": {
+    "t1": [
+      {
+        "suite": "multiseason",
+        "project": "local-mobile-multiseason",
+        "assertionIds": [
+          "56d35332857d115fc9d0-18cbab5b6764ecd25cc8",
+          "56d35332857d115fc9d0-23be4ab31b76d506137d"
+        ]
+      },
+      {
+        "suite": "nodeSpecs",
+        "project": "node",
+        "assertionIds": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-1-8",
+        "assertionIds": [
+          "e370fa1b0dd85f4119c1-02da8ad73e4f94af3a07",
+          "e370fa1b0dd85f4119c1-98015356b2aed2c85ce6",
+          "e370fa1b0dd85f4119c1-aa2ce8492ce6e79b6862"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-19-19c",
+        "assertionIds": [
+          "3439e2b9df8f997c67db-1523dc4f85bf30123b13",
+          "3439e2b9df8f997c67db-163e5be1fed1bc4db52e",
+          "3439e2b9df8f997c67db-98a736b9920ef3311db7",
+          "3439e2b9df8f997c67db-b0d8b554ff250ee94a40",
+          "3439e2b9df8f997c67db-c731ae9773da4c511d26"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-19-20",
+        "assertionIds": [
+          "f2ab6f49286c51da9ae8-1c677776f0e098991fdd",
+          "f2ab6f49286c51da9ae8-918042ec2a9820979133",
+          "f2ab6f49286c51da9ae8-fb50dc8c5502fe001cd9"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-19-21",
+        "assertionIds": [
+          "c3e37023123ced113d56-1336c263f19614ce8333",
+          "c3e37023123ced113d56-31fb381eabc04188deb0",
+          "c3e37023123ced113d56-4f408c250b5081561898",
+          "c3e37023123ced113d56-81116abe8abb3ccaf0e7",
+          "c3e37023123ced113d56-87a4a7596c88248aab8a",
+          "c3e37023123ced113d56-d7962ea9315950f8bee6",
+          "c3e37023123ced113d56-e2c7aa4fb76a41509f9a",
+          "c3e37023123ced113d56-f8aed6a21f1861f27382"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-3-19",
+        "assertionIds": [
+          "c4e2d476b22479d6ae10-1504c8429b326038e89e",
+          "c4e2d476b22479d6ae10-8791817f139fcff46a06",
+          "c4e2d476b22479d6ae10-95abfffaeeae19f734f4"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-3-25",
+        "assertionIds": [
+          "4ac57f2a7c6c5c4947f8-0da09f4f98257945788b",
+          "4ac57f2a7c6c5c4947f8-17ef1cf810fc248555a1",
+          "4ac57f2a7c6c5c4947f8-5c633ec164986447ef48",
+          "4ac57f2a7c6c5c4947f8-67dff41160fd2c042eb2",
+          "4ac57f2a7c6c5c4947f8-7b11a100901ec86078d2",
+          "4ac57f2a7c6c5c4947f8-7e22068690d6820fb9b5",
+          "4ac57f2a7c6c5c4947f8-857ac102638197051ac5",
+          "4ac57f2a7c6c5c4947f8-9835a2b2672da51f0eb5",
+          "4ac57f2a7c6c5c4947f8-9bd3d74b752697eff853",
+          "4ac57f2a7c6c5c4947f8-a165806d0ed62629d656",
+          "4ac57f2a7c6c5c4947f8-aafaa9f941324c777d45",
+          "4ac57f2a7c6c5c4947f8-beec13437a86ef9b8c02",
+          "4ac57f2a7c6c5c4947f8-c888a5c8f6f26c70081f",
+          "4ac57f2a7c6c5c4947f8-cab987428317b218c6f0",
+          "4ac57f2a7c6c5c4947f8-d886b7fedbc194121782",
+          "4ac57f2a7c6c5c4947f8-eb7d42856f1b89534c7a",
+          "4ac57f2a7c6c5c4947f8-ed6fc1e5c647222e192a",
+          "4ac57f2a7c6c5c4947f8-ee3748246fa4b11ef83b"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-3-8d",
+        "assertionIds": [
+          "296fca0bd22c539cffc9-462c79d5503b8cf1cc5b",
+          "296fca0bd22c539cffc9-59d9b69a390802b6c6fa",
+          "296fca0bd22c539cffc9-621e9679631449d4c4a5",
+          "296fca0bd22c539cffc9-769eef03a8e178a32bd3",
+          "296fca0bd22c539cffc9-dd817d524662908d144e"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-5-10-desktop-member",
+        "assertionIds": [
+          "a2f9a1a27e9d621ef967-575139028200464f6a37"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-5-10-desktop-organizer",
+        "assertionIds": [
+          "8e16a09977618f635fdc-de291df6fb402bec8692",
+          "8e16a09977618f635fdc-f6f5be6cfa809379027f"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-5-10-member",
+        "assertionIds": [
+          "a2f9a1a27e9d621ef967-36f4cdb2f6fb50ef764e"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-5-10-organizer",
+        "assertionIds": [
+          "8e16a09977618f635fdc-09e5cb35771ed2dfb3d3",
+          "8e16a09977618f635fdc-dc6d90d287e57ab0ed93"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-5-10-scoped-organizer",
+        "assertionIds": [
+          "8e16a09977618f635fdc-efcd56cef75f08d7a114",
+          "8e16a09977618f635fdc-fad760690d81d22b9174"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-6-25",
+        "assertionIds": [
+          "f1c4c83d91b169e394ff-b27085a74385c30882b9"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-accueil-feedback",
+        "assertionIds": [
+          "621aa61d4907f77c742f-14129ee541e148c62897",
+          "621aa61d4907f77c742f-15e342d72901311f97a4",
+          "621aa61d4907f77c742f-45b20252ef476da2857f",
+          "621aa61d4907f77c742f-4fb8c8681059204b82bb",
+          "621aa61d4907f77c742f-6953a24b3abc2bd26c40",
+          "621aa61d4907f77c742f-a40ea5d7a1c7d2cc1474",
+          "621aa61d4907f77c742f-a7a67c852e6325608012",
+          "621aa61d4907f77c742f-afbd06af4391be5c4144",
+          "621aa61d4907f77c742f-be6511ba2e133af99721",
+          "621aa61d4907f77c742f-c808c89c09221c2500d5",
+          "621aa61d4907f77c742f-f2d95e52e8e39ee7cdc9",
+          "621aa61d4907f77c742f-fb59935b876d5ecbee12",
+          "621aa61d4907f77c742f-fd611e935b3fd18cdb09"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-advent-answer",
+        "assertionIds": [
+          "24680b7cebf8e47251fc-060da4a82ecf6dbfae68",
+          "24680b7cebf8e47251fc-31f619bbb2ef8fdd6e27",
+          "24680b7cebf8e47251fc-f90aca013d3c98f76b3c",
+          "491a3fca3a3317eadfc3-11687b31b6eb96aac173",
+          "491a3fca3a3317eadfc3-121ff249ebc65af562e9",
+          "491a3fca3a3317eadfc3-1ad5826eae6be1e95ca1",
+          "491a3fca3a3317eadfc3-7db10593cc10e8685a6f",
+          "491a3fca3a3317eadfc3-961b92affa44c87fcefb",
+          "491a3fca3a3317eadfc3-be7168e814bf25b91ecd",
+          "491a3fca3a3317eadfc3-f030edd7d3c4aafbafe9",
+          "cef9dacffbb804679945-2b0dda123243887b7808",
+          "cef9dacffbb804679945-42072ba01194c5154c64",
+          "cef9dacffbb804679945-44b9cdf5cc360a067d89",
+          "cef9dacffbb804679945-46d6d4695a577dd584f9",
+          "cef9dacffbb804679945-4f2c2e35b2daef830ee2",
+          "cef9dacffbb804679945-79f598fa17ff67561cef",
+          "cef9dacffbb804679945-8d6c0d3280dc1007fa21",
+          "cef9dacffbb804679945-8edcb7ca6cf918a681aa",
+          "cef9dacffbb804679945-93361c5d6681ebf8e16d",
+          "cef9dacffbb804679945-93f7bfd5822c495b2706",
+          "cef9dacffbb804679945-9c6f989bf9693040a053",
+          "cef9dacffbb804679945-a3382387575c1b0cd922",
+          "cef9dacffbb804679945-a3c6f6bb1dee538aeb45",
+          "cef9dacffbb804679945-ab7dfe72837ab9966fd6",
+          "cef9dacffbb804679945-c0a9ef2aca9d4d8c09f3",
+          "cef9dacffbb804679945-dd9079b1fa9e4b94de93",
+          "cef9dacffbb804679945-f5f6c7db69c2a151a7c9",
+          "cef9dacffbb804679945-f74134627133590bac2f",
+          "cef9dacffbb804679945-fc32d0efb933fa5b53bb"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "chromium-agenda-participation",
+        "assertionIds": [
+          "b10b2ec119fa5039a7fc-0b97d9c2f1df1fe45d94",
+          "b10b2ec119fa5039a7fc-1a6f868efe3696ac51a4",
+          "b10b2ec119fa5039a7fc-1c199743d2d5345df639",
+          "b10b2ec119fa5039a7fc-3d3306041beafa54f9e4",
+          "b10b2ec119fa5039a7fc-45c5a6dfbe7a6302b160",
+          "b10b2ec119fa5039a7fc-4d5762d8c87e0408b094",
+          "b10b2ec119fa5039a7fc-65fef448eceb604b2330",
+          "b10b2ec119fa5039a7fc-674612e6d86771a77e2b",
+          "b10b2ec119fa5039a7fc-6d53e5c665fcace6b079",
+          "b10b2ec119fa5039a7fc-91ca1979b1510615ebaf",
+          "b10b2ec119fa5039a7fc-a1a3b9323db3dbd011a2",
+          "b10b2ec119fa5039a7fc-bd79a9cc127a3348edad",
+          "b10b2ec119fa5039a7fc-cf09a2a9b00faa4157b4",
+          "b10b2ec119fa5039a7fc-db9d85121f9babbba650"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-desktop-orga",
+        "assertionIds": [
+          "2cac387c6dad575749ff-912f6e41430ad95f08cc",
+          "2cac387c6dad575749ff-9b5c6a59f581a33fc3be",
+          "2cac387c6dad575749ff-cdb4b2e88653d06fe60f",
+          "61dbad9552ae1f19ccb0-2796e8caab8084a76895",
+          "61dbad9552ae1f19ccb0-2bc86334244e00925c42",
+          "61dbad9552ae1f19ccb0-9ab0ff3d5696fa3061b4",
+          "61dbad9552ae1f19ccb0-e7b0ae6236cc4394c90e",
+          "fa5800f75fc9b7d6efad-aa277fbd4f2a298ebf32"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-desktop-reminder-organizer",
+        "assertionIds": [
+          "792a6aa722b2e61524ff-4c15a15807b3c6dc54e5"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-mobile-member",
+        "assertionIds": [
+          "24764b1c9c1b8d12e3e2-4ce21e2297453a088a73",
+          "24764b1c9c1b8d12e3e2-5e5011b1aefb1e62099b",
+          "24764b1c9c1b8d12e3e2-a8ec5c44ed28eb21be3f",
+          "24764b1c9c1b8d12e3e2-c9bc65722a461039a9eb",
+          "24764b1c9c1b8d12e3e2-dc754c80566671b7ad8c",
+          "3fdc7e12635f9c574d6b-4676e9c596b199db9065",
+          "78f88b2da5e5e24104e5-6116a88c8e39135102f9",
+          "78f88b2da5e5e24104e5-c322161f9ab8673c8bfc",
+          "7c8e3b74efed8c530e0f-0a9792f9a094ca097157",
+          "7c8e3b74efed8c530e0f-36103cb3ff9f7b9bf901",
+          "7c8e3b74efed8c530e0f-61e28e8646bc0bed7c19",
+          "7c8e3b74efed8c530e0f-842cde7758ce2c390f29",
+          "7c8e3b74efed8c530e0f-85f1d1a0e2eb749d9582",
+          "7c8e3b74efed8c530e0f-e5be03079cc724a2ab63",
+          "dc751533c1cf4966a3e8-337db2d1abd435272844",
+          "dc751533c1cf4966a3e8-a89f93d2ffe992a7e7e3",
+          "dc751533c1cf4966a3e8-dfb877c5c234f0faf1bc",
+          "dd3d06cdc7d771e6bda2-889bda225f85e261da2c",
+          "dd3d06cdc7d771e6bda2-97aa66f267825d4acd73",
+          "dd3d06cdc7d771e6bda2-b4900e752e86e8b73918",
+          "dd3d06cdc7d771e6bda2-e4887033eeddb6009687",
+          "e8e560f14a1427f7d1f9-7d5e083ba8ab00434fb1",
+          "e8e560f14a1427f7d1f9-ac4bcbce8ea1766bea9d"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-mobile-orga",
+        "assertionIds": [
+          "9dd8fd5de96f4754a89d-e06cf8ab7525610b0606"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "migration-desktop-orga",
+        "assertionIds": [
+          "fe126dc839b8db950ed8-084a2a7b71c8bdce8124"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "migration-mobile-member",
+        "assertionIds": [
+          "735d86f05865f1c11856-69f0e410d162131884ba",
+          "735d86f05865f1c11856-7fbff1f6a9125d4e25d0",
+          "735d86f05865f1c11856-80c4497fb618f8f21fb3"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "setup-admin",
+        "assertionIds": [
+          "17e3fe6f4d9d8bd79c6b-535bcaf8dd4115be2816"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "setup-member",
+        "assertionIds": [
+          "d843ee1f5f2387c5a5ce-03cf479dbb64cfc361e5"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "setup-reminder-organizer",
+        "assertionIds": [
+          "b33a619163e6329db99b-c6127825ea68e4bd9951"
+        ]
+      }
+    ],
+    "e1": [
+      {
+        "suite": "playwright",
+        "project": "e1-desktop-orga",
+        "assertionIds": [
+          "2cac387c6dad575749ff-912f6e41430ad95f08cc",
+          "2cac387c6dad575749ff-9b5c6a59f581a33fc3be",
+          "2cac387c6dad575749ff-cdb4b2e88653d06fe60f",
+          "61dbad9552ae1f19ccb0-2796e8caab8084a76895",
+          "61dbad9552ae1f19ccb0-2bc86334244e00925c42",
+          "61dbad9552ae1f19ccb0-9ab0ff3d5696fa3061b4",
+          "61dbad9552ae1f19ccb0-e7b0ae6236cc4394c90e",
+          "fa5800f75fc9b7d6efad-aa277fbd4f2a298ebf32"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-desktop-reminder-organizer",
+        "assertionIds": [
+          "792a6aa722b2e61524ff-4c15a15807b3c6dc54e5"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-mobile-member",
+        "assertionIds": [
+          "24764b1c9c1b8d12e3e2-4ce21e2297453a088a73",
+          "24764b1c9c1b8d12e3e2-5e5011b1aefb1e62099b",
+          "24764b1c9c1b8d12e3e2-a8ec5c44ed28eb21be3f",
+          "24764b1c9c1b8d12e3e2-c9bc65722a461039a9eb",
+          "24764b1c9c1b8d12e3e2-dc754c80566671b7ad8c",
+          "3fdc7e12635f9c574d6b-4676e9c596b199db9065",
+          "78f88b2da5e5e24104e5-6116a88c8e39135102f9",
+          "78f88b2da5e5e24104e5-c322161f9ab8673c8bfc",
+          "7c8e3b74efed8c530e0f-0a9792f9a094ca097157",
+          "7c8e3b74efed8c530e0f-36103cb3ff9f7b9bf901",
+          "7c8e3b74efed8c530e0f-61e28e8646bc0bed7c19",
+          "7c8e3b74efed8c530e0f-842cde7758ce2c390f29",
+          "7c8e3b74efed8c530e0f-85f1d1a0e2eb749d9582",
+          "7c8e3b74efed8c530e0f-e5be03079cc724a2ab63",
+          "dc751533c1cf4966a3e8-337db2d1abd435272844",
+          "dc751533c1cf4966a3e8-a89f93d2ffe992a7e7e3",
+          "dc751533c1cf4966a3e8-dfb877c5c234f0faf1bc",
+          "dd3d06cdc7d771e6bda2-889bda225f85e261da2c",
+          "dd3d06cdc7d771e6bda2-97aa66f267825d4acd73",
+          "dd3d06cdc7d771e6bda2-b4900e752e86e8b73918",
+          "dd3d06cdc7d771e6bda2-e4887033eeddb6009687",
+          "e8e560f14a1427f7d1f9-7d5e083ba8ab00434fb1",
+          "e8e560f14a1427f7d1f9-ac4bcbce8ea1766bea9d"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "e1-mobile-orga",
+        "assertionIds": [
+          "9dd8fd5de96f4754a89d-e06cf8ab7525610b0606"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "setup-admin",
+        "assertionIds": [
+          "17e3fe6f4d9d8bd79c6b-535bcaf8dd4115be2816"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "setup-member",
+        "assertionIds": [
+          "d843ee1f5f2387c5a5ce-03cf479dbb64cfc361e5"
+        ]
+      },
+      {
+        "suite": "playwright",
+        "project": "setup-reminder-organizer",
+        "assertionIds": [
+          "b33a619163e6329db99b-c6127825ea68e4bd9951"
+        ]
+      }
+    ]
+  },
+  "previouslySkipped": [
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "chromium-5-10-organizer",
+      "assertionId": "8e16a09977618f635fdc-dc6d90d287e57ab0ed93",
+      "file": "story-5-10-organizer.spec.ts",
+      "title": "isolated reminder confirmation names only unanswered recipients"
+    },
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "chromium-5-10-desktop-organizer",
+      "assertionId": "8e16a09977618f635fdc-de291df6fb402bec8692",
+      "file": "story-5-10-organizer.spec.ts",
+      "title": "isolated reminder confirmation names only unanswered recipients"
+    },
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "chromium-5-10-scoped-organizer",
+      "assertionId": "8e16a09977618f635fdc-fad760690d81d22b9174",
+      "file": "story-5-10-organizer.spec.ts",
+      "title": "isolated reminder confirmation names only unanswered recipients"
+    },
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "migration-mobile-member",
+      "assertionId": "735d86f05865f1c11856-7fbff1f6a9125d4e25d0",
+      "file": "migration/migration-consultation.mobile.spec.ts",
+      "title": "MIG-E2E-001 — agenda saison + déplacement consultable"
+    },
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "migration-mobile-member",
+      "assertionId": "735d86f05865f1c11856-80c4497fb618f8f21fb3",
+      "file": "migration/migration-consultation.mobile.spec.ts",
+      "title": "MIG-E2E-002 — historique + onglet Activité sans erreur"
+    },
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "migration-mobile-member",
+      "assertionId": "735d86f05865f1c11856-69f0e410d162131884ba",
+      "file": "migration/migration-consultation.mobile.spec.ts",
+      "title": "MIG-E2E-003 — Mes Stats KPIs (golden Patrice)"
+    },
+    {
+      "gate": "t1",
+      "suite": "playwright",
+      "project": "migration-desktop-orga",
+      "assertionId": "fe126dc839b8db950ed8-084a2a7b71c8bdce8124",
+      "file": "migration/migration-consultation.desktop.spec.ts",
+      "title": "MIG-E2E-004 — stats saison + audit sans erreur"
+    },
+    {
+      "gate": "e1",
+      "suite": "playwright",
+      "project": "e1-mobile-member",
+      "assertionId": "24764b1c9c1b8d12e3e2-a8ec5c44ed28eb21be3f",
+      "file": "e1/member-dispos-poll.mobile.spec.ts",
+      "title": "E1-MEM-031 — poll counters reflect availability changes"
+    },
+    {
+      "gate": "e1",
+      "suite": "playwright",
+      "project": "e1-mobile-member",
+      "assertionId": "24764b1c9c1b8d12e3e2-4ce21e2297453a088a73",
+      "file": "e1/member-dispos-poll.mobile.spec.ts",
+      "title": "E1-MEM-032 — role vote persists after reload"
+    }
+  ],
+  "nodeDescriptions": [
+    {
+      "id": "1",
+      "title": "e1-staging-reminder-fixture contract"
+    },
+    {
+      "id": "2",
+      "title": "organizer participant bootstrap"
+    },
+    {
+      "id": "3",
+      "title": "mail health staging email=(unset)"
+    },
+    {
+      "id": "4",
+      "title": "mail health staging email=false"
+    },
+    {
+      "id": "5",
+      "title": "mail health staging email=off"
+    },
+    {
+      "id": "6",
+      "title": "mail health staging email=true"
+    },
+    {
+      "id": "7",
+      "title": "mail health staging email=yes"
+    },
+    {
+      "id": "8",
+      "title": "mail health production email=false"
+    },
+    {
+      "id": "9",
+      "title": "mail health development email=false"
+    }
+  ]
+}

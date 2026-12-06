@@ -26,9 +26,13 @@ const assert = require('node:assert/strict')
     const context = await browser.newContext()
     const page = await context.newPage()
     await page.goto(`http://127.0.0.1:${server.address().port}/`)
-    await page.evaluate(async () => { await navigator.serviceWorker.register('/ngsw-worker.js'); await navigator.serviceWorker.ready })
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('/custom-sw.js')
+      await navigator.serviceWorker.ready
+    })
     await page.reload()
-    assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), true, 'worker must control the page')
+    assert.equal(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
+      new URL('/custom-sw.js', page.url()).href, 'production worker must control the page')
     for (const identity of ['first', 'second']) {
       const result = await page.evaluate(async identity => {
         const r = await fetch('/v1/advent/doors/23/result', { headers: { 'X-Advent-Preview': 'true', 'X-Fixture-Identity': identity }, cache: 'no-store' })

@@ -134,6 +134,10 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ${{ needs.classify-ref.outputs.target_env }}
+    outputs:
+      runtime_digest: ${{ steps.a0_image.outputs.runtime_digest }}
+      deployed_fingerprint: ${{ steps.a0_deployed.outputs.fingerprint }}
+      deployment_attempt: ${{ steps.a0_image.outputs.attempt }}
     env:
       # Defaults: prod tags (vX.Y.Z) -> europe-west1 (custom domain mapping),
       # v2/staging-v2/rc tags -> europe-west9. Can be overridden by env var GCP_REGION.
@@ -190,6 +194,7 @@ jobs:
         run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
 
       - name: Build and push image
+        id: push_image
         env:
           VERSION_CHANNEL: ${{ needs.classify-ref.outputs.target_env }}
           POSTHOG_KEY: ${{ secrets.HATCAST_POSTHOG_PROJECT_API_KEY }}
@@ -207,10 +212,31 @@ jobs:
             -t "${{ secrets.GCP_ARTIFACT_REGISTRY }}:latest" \
             -f Dockerfile \
             .
-          docker push "${IMAGE_TAG}"
+          if [ "${VERSION_CHANNEL}" = "staging" ]; then
+            # Keep docker's exit status authoritative even if writing the evidence log fails.
+            set +e
+            docker push "${IMAGE_TAG}" | tee "${RUNNER_TEMP}/a0-docker-push.log"
+            push_status=${PIPESTATUS[0]}
+            set -e
+            if [ "${push_status}" -ne 0 ]; then exit "${push_status}"; fi
+            printf 'sha_push_succeeded=true\n' >> "${GITHUB_OUTPUT}" || true
+          else
+            docker push "${IMAGE_TAG}"
+          fi
           docker push "${{ secrets.GCP_ARTIFACT_REGISTRY }}:latest"
 
+      - name: Record published candidate image
+        id: a0_image
+        if: always() && needs.classify-ref.outputs.target_env == 'staging' && steps.push_image.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          A0_SHA_PUSH_SUCCEEDED: ${{ steps.push_image.outputs.sha_push_succeeded }}
+        run: |
+          A0_CLOUD_RUN_TOKEN="$(gcloud auth print-access-token)" \
+            node scripts/v2/collect-cloud-run-evidence.mjs publish "${RUNNER_TEMP}/a0-deploy/image.json"
+
       - name: Deploy to Cloud Run
+        id: cloud_run_deploy
         env:
           HATCAST_GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ secrets.HATCAST_GOOGLE_OAUTH_WEB_CLIENT_ID }}
           HATCAST_DATASOURCE_URL: ${{ secrets.HATCAST_DATASOURCE_URL }}
@@ -380,6 +406,29 @@ jobs:
             --role="roles/run.invoker" \
             || echo "::warning::Public invoker IAM not applied — set manually if users get 403 Forbidden"
 
+      - name: Observe staging after traffic update
+        id: a0_deployed
+        if: steps.cloud_run_deploy.outcome == 'success' && needs.classify-ref.outputs.target_env == 'staging'
+        continue-on-error: true
+        env:
+          A0_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+          A0_REGION: ${{ env.GCP_REGION }}
+          A0_SERVICE: ${{ env.SERVICE_NAME }}
+          A0_RUNTIME_DIGEST: ${{ steps.a0_image.outputs.runtime_digest }}
+          BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
+        run: |
+          A0_CLOUD_RUN_TOKEN="$(gcloud auth print-access-token)" \
+            node scripts/v2/collect-cloud-run-evidence.mjs deployed "${RUNNER_TEMP}/a0-deploy/cloud-run-deployed.json"
+
+      - name: Publish staging deployment evidence
+        if: always() && needs.classify-ref.outputs.target_env == 'staging' && steps.push_image.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-staging-deploy-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a0-deploy/
+          if-no-files-found: error
+
   posthog-check:
     if: github.event_name == 'workflow_dispatch' && inputs.operation == 'posthog-check'
     permissions:
@@ -440,4 +489,8 @@ jobs:
       needs.deploy.result == 'success' &&
       needs.classify-ref.outputs.target_env == 'staging'
     uses: ./.github/workflows/e1-preprod-gate.yml
+    with:
+      a0_runtime_digest: ${{ needs.deploy.outputs.runtime_digest }}
+      a0_deployed_fingerprint: ${{ needs.deploy.outputs.deployed_fingerprint }}
+      a0_deployment_attempt: ${{ needs.deploy.outputs.deployment_attempt }}
     secrets: inherit

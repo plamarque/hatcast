@@ -85,11 +85,17 @@ const base = 'http://127.0.0.1:14331'
     assert.equal(await page.locator('#advent-entry-mobile, #advent-entry-desktop').count(), 0)
     assert.equal(await page.getByText(/quiz de l’avent|calendrier de l’avent/i).count(), 0)
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register('/ngsw-worker.js')
-      await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('Worker not ready')), 45000))])
+      // Angular registers the same script. A second script at this scope can
+      // replace the worker while this test changes documents.
+      await navigator.serviceWorker.register('/custom-sw.js')
+      const registration = await Promise.race([navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Worker not ready')), 45000))])
+      if (new URL(registration.active.scriptURL).pathname !== '/custom-sw.js') {
+        throw new Error('Production worker is not active')
+      }
     })
     await page.reload()
-    assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), true)
+    assert.equal(await page.evaluate(() => new URL(navigator.serviceWorker.controller.scriptURL).pathname), '/custom-sw.js')
     await login('advent-preview-one')
     await openPreview(); await answer(23, 'Explication fictive vingt-trois')
     const own = await api('/v1/advent/doors/23/result', true)
