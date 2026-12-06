@@ -7,6 +7,13 @@ name: E1 preprod gate (staging)
 
 on:
   workflow_call:
+    inputs:
+      a0_published_digest:
+        type: string
+      a0_deployed_fingerprint:
+        type: string
+      a0_deployment_attempt:
+        type: string
   workflow_dispatch:
 
 concurrency:
@@ -16,9 +23,18 @@ concurrency:
 jobs:
   e1-preprod-gate:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     timeout-minutes: 35
     environment: staging
     env:
+      A0_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+      A0_REGION: ${{ vars.GCP_REGION || 'europe-west9' }}
+      A0_SERVICE: ${{ vars.CLOUD_RUN_SERVICE_NAME || 'hatcast-v2-staging' }}
+      A0_PUBLISHED_DIGEST: ${{ inputs.a0_published_digest }}
+      A0_DEPLOYED_FINGERPRINT: ${{ inputs.a0_deployed_fingerprint }}
+      A0_DEPLOYMENT_ATTEMPT: ${{ inputs.a0_deployment_attempt }}
       BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
       PLAYWRIGHT_STAGING_E2E: '1'
       PLAYWRIGHT_BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
@@ -78,6 +94,25 @@ jobs:
         id: dependencies
         run: npm ci
 
+      - name: Authenticate Cloud Run evidence reader
+        id: a0_auth
+        if: vars.GCP_A0_READER_SERVICE_ACCOUNT != ''
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_A0_READER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Observe staging before E1
+        id: a0_before
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/collect-cloud-run-evidence.mjs before-e1 "${RUNNER_TEMP}/a0-ci-evidence/cloud-run-before.json"
+
       - name: Staging health check (E1-SAN §0)
         id: health
         run: curl -fsS "${BASE_URL}/actuator/health" | head -c 500
@@ -122,6 +157,13 @@ jobs:
           --project=e1-mobile-orga
           --project=e1-desktop-orga
           --project=e1-desktop-reminder-organizer
+
+      - name: Observe staging after E1
+        if: always() && steps.a0_before.outcome != 'skipped' && steps.a0_before.outcome != ''
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/collect-cloud-run-evidence.mjs after-e1 "${RUNNER_TEMP}/a0-ci-evidence/cloud-run-after.json"
 
       - name: Upload Playwright report on failure
         if: failure() && steps.malice_ready.outcome == 'success'

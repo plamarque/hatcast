@@ -51,4 +51,36 @@ Dans le manifeste v1, encoder `generationId` sous la forme `cloud-run:<serviceUi
 | Service stable, fixture réinitialisée | Continuité Cloud Run intacte. Preuve du parcours à réévaluer sur les entrées. |
 | Preuve de run absente ou lecture Cloud Run impossible | Préflight bloqué en observation. |
 
-Avant activation, vérifier en staging autorisé les lectures Cloud Run, la chaîne SHA → digest → révision de [l’actuel workflow de déploiement](../../../.github/workflows/deploy-v2-cloud-run.yml), l’attribution de l’URL et la lisibilité des artefacts Actions. Les workflows de test et de déploiement ont actuellement des groupes de concurrence distincts. Ce cadrage fixe les données à vérifier et ne change aucun workflow.
+Avant activation, vérifier en staging autorisé les lectures Cloud Run, la chaîne SHA → digest → révision de [l’actuel workflow de déploiement](../../../.github/workflows/deploy-v2-cloud-run.yml), l’attribution de l’URL et la lisibilité des artefacts Actions. Les workflows de test et de déploiement ont actuellement des groupes de concurrence distincts.
+
+## Actions collection for staging
+
+The staging deployment job records the checkout SHA and the manifest digest
+reported by Docker for the SHA-tag push in `image.json`. The mutable
+`latest` push is outside the measurement. The same artifact contains
+`cloud-run-deployed.json`, sampled after the traffic update. E1 publishes
+`cloud-run-before.json` and `cloud-run-after.json` with its existing
+attempt artifact. E1 carries the originating deployment attempt, artifact
+name and observation ID even when only E1 is retried. The last observation
+compares all three readings using a
+fingerprint of the candidate, service UID and generations, effective
+traffic, revision UID and resolved digest, and direct service origin.
+
+The deploy job uses its existing Google credentials for its observation.
+For E1, configure the staging variable `GCP_A0_READER_SERVICE_ACCOUNT`
+with a dedicated federated identity that can read the staging service and
+revision (`run.services.get` and `run.revisions.get`). The existing
+workload identity provider must allow that identity to be impersonated
+from E1. Missing credentials produce an unverified observation. Manual
+E1 runs can observe staging but have no deployment baseline or published
+digest supplied by the caller.
+
+Only an HTTPS origin reported by the Cloud Run service, under
+`run.app` and outside a tagged route, is attributed by this implementation.
+The service is read again after resolving the revision. The filtered
+artifacts exclude API response bodies, credentials and configured test
+URLs. Collection steps are best effort and keep the existing gate
+semantics. A matching fingerprint concerns staging occupancy only.
+Fixture identity, test coverage, live Actions artifact access, and a fresh
+observation for promotion remain separate checks. Cancellation or an
+interrupted artifact upload can leave an attempt without complete evidence.
