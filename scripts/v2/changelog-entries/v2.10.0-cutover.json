@@ -1,0 +1,20 @@
+{
+  "version": "2.10.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🎁 Ton lutin en avatar — utilise ton portrait de lutin comme photo de profil HatCast.",
+    "🎁 Les votes par cadeau — retrouve le nombre de votes et le pourcentage de chaque réponse pour les cadeaux déjà révélés.",
+    "🎁 La chronologie des points — ouvre le détail d’un score depuis le classement pour voir où les points ont été gagnés.",
+    "🎁 Les cadeaux surprise — un lutin peut t’offrir cinq points quand tu réponds à temps au quiz du jour.",
+    "🐛 Course de traîneaux — correction d’un plantage qui pouvait interrompre la course sur Android."
+  ],
+  "changes_en": [
+    "🎁 Your elf as your avatar — use your elf portrait as your HatCast profile picture.",
+    "🎁 Votes by gift — see vote counts and percentages for each answer on gifts that have already been revealed.",
+    "🎁 Points timeline — open a score in the leaderboard to see how the points were earned.",
+    "🎁 Surprise gifts — an elf can give you five points when you answer the daily quiz on time.",
+    "🐛 Sleigh race — fixed a crash that could interrupt the race on Android."
+  ]
+}
