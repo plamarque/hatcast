@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "hatcast-9.99.0-rc.1",
+  "recordRevision": 1,
+  "createdAt": "2026-12-10T09:00:00Z",
+  "updatedAt": "2026-12-10T09:00:00Z",
+  "productionBaseline": {
+    "candidateSha": "1111111111111111111111111111111111111111",
+    "version": "9.98.0",
+    "buildId": "fictitious-build-prod",
+    "imageDigest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "project": "example-prod",
+    "region": "europe-west1",
+    "service": "example-hatcast-prod",
+    "revision": "example-hatcast-prod-00001-demo",
+    "observedAt": "2026-12-10T08:55:00Z",
+    "evidenceUrl": "https://release-example.invalid/observations/prod/0855"
+  },
+  "candidate": {
+    "sha": "2222222222222222222222222222222222222222",
+    "version": "9.99.0",
+    "rcRef": "refs/tags/v9.99.0-rc.1",
+    "deltaCompareUrl": "https://release-example.invalid/compare/1111111111111111111111111111111111111111...2222222222222222222222222222222222222222"
+  },
+  "verification": {
+    "contractId": "demo-complete-v2",
+    "contractRevision": "3333333333333333333333333333333333333333",
+    "path": "complete",
+    "checks": [
+      {
+        "id": "t1",
+        "requirement": "blocking",
+        "environment": "ci",
+        "workflow": ".github/workflows/e2e-smoke.yml",
+        "selection": [
+          {
+            "suite": "t1",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T1-01",
+              "DEMO-T1-02"
+            ]
+          }
+        ],
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "fixtureIds": [
+          "demo-ci"
+        ],
+        "scopeReason": "Sélection T1 miniature pour cet exemple fictif."
+      },
+      {
+        "id": "t2",
+        "requirement": "blocking",
+        "environment": "staging",
+        "workflow": ".github/workflows/deploy-v2-cloud-run.yml",
+        "selection": [
+          {
+            "suite": "t2",
+            "project": "chromium",
+            "assertionIds": [
+              "DEMO-T2-01"
+            ]
+          }
+        ],
+        "inputsDigest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+        "fixtureIds": [
+          "demo-staging"
+        ],
+        "scopeReason": "Contrôle technique staging fictif."
+      }
+    ],
+    "humanScenarioIds": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "DEMO-DELTA"
+    ]
+  },
+  "evidence": {
+    "attempts": [],
+    "stagingObservations": [],
+    "humanSmoke": [],
+    "productionDeployment": null
+  },
+  "decisions": [
+    {
+      "kind": "release-go",
+      "actor": "demo-operator",
+      "decidedAt": "2026-12-10T08:58:00Z",
+      "candidateSha": "2222222222222222222222222222222222222222",
+      "recordRevision": 1,
+      "scope": [
+        "t1",
+        "t2",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "DEMO-DELTA"
+      ],
+      "reason": "Périmètre fictif accepté.",
+      "sourceUrl": "https://release-example.invalid/decisions/release-go"
+    }
+  ],
+  "timing": {
+    "candidateReadyAt": "2026-12-10T09:00:00Z",
+    "intervals": [],
+    "incidents": []
+  }
+}

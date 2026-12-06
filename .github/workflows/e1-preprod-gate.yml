@@ -7,6 +7,13 @@ name: E1 preprod gate (staging)
 
 on:
   workflow_call:
+    inputs:
+      a0_published_digest:
+        type: string
+      a0_deployed_fingerprint:
+        type: string
+      a0_deployment_attempt:
+        type: string
   workflow_dispatch:
 
 concurrency:
@@ -16,9 +23,18 @@ concurrency:
 jobs:
   e1-preprod-gate:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     timeout-minutes: 35
     environment: staging
     env:
+      A0_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+      A0_REGION: ${{ vars.GCP_REGION || 'europe-west9' }}
+      A0_SERVICE: ${{ vars.CLOUD_RUN_SERVICE_NAME || 'hatcast-v2-staging' }}
+      A0_PUBLISHED_DIGEST: ${{ inputs.a0_published_digest }}
+      A0_DEPLOYED_FINGERPRINT: ${{ inputs.a0_deployed_fingerprint }}
+      A0_DEPLOYMENT_ATTEMPT: ${{ inputs.a0_deployment_attempt }}
       BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
       PLAYWRIGHT_STAGING_E2E: '1'
       PLAYWRIGHT_BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
@@ -43,7 +59,13 @@ jobs:
       HATCAST_DATASOURCE_USERNAME: ${{ secrets.HATCAST_DATASOURCE_USERNAME }}
       HATCAST_DATASOURCE_PASSWORD: ${{ secrets.HATCAST_DATASOURCE_PASSWORD }}
     steps:
+      - name: Prepare CI evidence directory
+        id: evidence_setup
+        continue-on-error: true
+        run: mkdir -p "${RUNNER_TEMP}/a0-ci-raw"
+
       - name: Check required configuration
+        id: configuration
         run: |
           set -euo pipefail
           test -n "${BASE_URL}" || (echo "Missing secret HATCAST_E2E_STAGING_BASE_URL" && exit 1)
@@ -59,20 +81,44 @@ jobs:
           test -n "${HATCAST_DATASOURCE_USERNAME}" || (echo "Missing secret HATCAST_DATASOURCE_USERNAME (Neon staging probe)" && exit 1)
           test -n "${HATCAST_DATASOURCE_PASSWORD}" || (echo "Missing secret HATCAST_DATASOURCE_PASSWORD (Neon staging probe)" && exit 1)
 
-      - uses: actions/checkout@v4
+      - id: checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - id: node
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install monorepo dependencies
+        id: dependencies
         run: npm ci
 
+      - name: Authenticate Cloud Run evidence reader
+        id: a0_auth
+        if: vars.GCP_A0_READER_SERVICE_ACCOUNT != ''
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_A0_READER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Observe staging before E1
+        id: a0_before
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/collect-cloud-run-evidence.mjs before-e1 "${RUNNER_TEMP}/a0-ci-evidence/cloud-run-before.json"
+
       - name: Staging health check (E1-SAN §0)
+        id: health
         run: curl -fsS "${BASE_URL}/actuator/health" | head -c 500
 
       - name: PWA smoke (E1 §7 partial)
+        id: pwa
         run: BASE_URL="${BASE_URL}" ./scripts/check-pwa.sh
 
       - name: Probe Malice season on Neon (skip E1 if replay in progress)
@@ -87,25 +133,37 @@ jobs:
           echo "::warning::After migrate-from-v1.sh, run Actions → Migration staging gate (Malice)."
 
       - name: Bootstrap isolated staging reminder fixture
+        id: fixture
         if: steps.malice_ready.outcome == 'success'
         run: node scripts/v2/e1-staging-reminder-fixture.mjs
 
       - name: Install Playwright Chromium
+        id: chromium
         if: steps.malice_ready.outcome == 'success'
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
       - name: Run E1 Playwright gate (member, organizer reminder, and desktop admin)
+        id: playwright
         if: steps.malice_ready.outcome == 'success'
         working-directory: apps/web
         env:
           CI: 'true'
+          PLAYWRIGHT_HTML_OPEN: never
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-ci-raw/playwright.json
         run: >
-          npm run test:e2e --
+          npm run test:e2e -- --reporter=github,html,json
           --project=e1-mobile-member
           --project=e1-mobile-orga
           --project=e1-desktop-orga
           --project=e1-desktop-reminder-organizer
+
+      - name: Observe staging after E1
+        if: always() && steps.a0_before.outcome != 'skipped' && steps.a0_before.outcome != ''
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/collect-cloud-run-evidence.mjs after-e1 "${RUNNER_TEMP}/a0-ci-evidence/cloud-run-after.json"
 
       - name: Upload Playwright report on failure
         if: failure() && steps.malice_ready.outcome == 'success'
@@ -114,3 +172,79 @@ jobs:
           name: e1-preprod-playwright-report
           path: apps/web/playwright-report/
           retention-days: 14
+
+      - name: Record CI attempt and skipped checks
+        if: always()
+        continue-on-error: true
+        env:
+          A0_JOB_STATUS: ${{ job.status }}
+          A0_CHECKS: evidence_setup configuration checkout node dependencies health pwa malice_ready fixture chromium playwright
+          A0_GATE: e1
+          A0_STEP_evidence_setup: ${{ steps.evidence_setup.outcome }}
+          A0_STEP_configuration: ${{ steps.configuration.outcome }}
+          A0_STEP_checkout: ${{ steps.checkout.outcome }}
+          A0_STEP_node: ${{ steps.node.outcome }}
+          A0_STEP_dependencies: ${{ steps.dependencies.outcome }}
+          A0_STEP_health: ${{ steps.health.outcome }}
+          A0_STEP_pwa: ${{ steps.pwa.outcome }}
+          A0_STEP_malice_ready: ${{ steps.malice_ready.outcome }}
+          A0_STEP_fixture: ${{ steps.fixture.outcome }}
+          A0_STEP_chromium: ${{ steps.chromium.outcome }}
+          A0_STEP_playwright: ${{ steps.playwright.outcome }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/a0-ci-evidence"
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs'
+          import { join } from 'node:path'
+
+          const env = process.env
+          const checks = {}
+          let firstFailure
+          for (const id of env.A0_CHECKS.split(' ')) {
+            const outcome = env['A0_STEP_' + id] || 'skipped'
+            if (outcome === 'skipped') {
+              let reason = firstFailure ? 'prerequisite-' + firstFailure : 'not-scheduled-or-job-interrupted'
+              if (env.A0_GATE === 'e1' && checks.malice_ready?.outcome === 'failure'
+                  && ['fixture', 'chromium', 'playwright'].includes(id)) {
+                reason = 'malice-probe-unsuccessful'
+              }
+              checks[id] = { outcome, state: 'not-started', reason }
+            } else {
+              checks[id] = { outcome, state: outcome === 'cancelled' ? 'interrupted' : 'completed' }
+              if (outcome !== 'success') firstFailure ??= id
+            }
+          }
+          const summary = {
+            evidenceVersion: 1,
+            gate: env.A0_GATE,
+            runId: env.GITHUB_RUN_ID,
+            runAttempt: Number(env.GITHUB_RUN_ATTEMPT),
+            job: env.GITHUB_JOB,
+            workflowRef: env.GITHUB_WORKFLOW_REF,
+            workflowSha: env.GITHUB_WORKFLOW_SHA,
+            triggerSha: env.GITHUB_SHA,
+            jobStatus: env.A0_JOB_STATUS,
+            runner: {
+              os: env.RUNNER_OS ?? null,
+              arch: env.RUNNER_ARCH ?? null,
+              imageOs: env.ImageOS ?? null,
+              imageVersion: env.ImageVersion ?? null,
+            },
+            checks,
+          }
+          writeFileSync(join(env.RUNNER_TEMP, 'a0-ci-evidence', 'attempt.json'), JSON.stringify(summary, null, 2) + '\n')
+          JS
+
+      - name: Collect filtered CI inputs and test results
+        if: always() && steps.checkout.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/v2/collect-ci-evidence.mjs e1 "${RUNNER_TEMP}/a0-ci-evidence"
+
+      - name: Publish CI attempt evidence
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-e1-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a0-ci-evidence/
+          if-no-files-found: error

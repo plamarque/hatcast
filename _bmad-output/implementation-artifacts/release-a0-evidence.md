@@ -1,0 +1,61 @@
+---
+feature_branch: feat/release-a0-evidence
+baseline_commit: 54341314b4a2c609a209fd9ed3b35d2baf960059
+---
+
+# Story A0 — Manifeste de release V2 et préflight des preuves
+
+Status: backlog
+
+## Story
+
+En tant qu’opérateur de release HatCast, je veux rattacher les preuves au candidat final et à la révision réellement servie en staging, afin de savoir si les contrôles requis sont valides et de mesurer le coût du cycle de release.
+
+## Contrat du manifeste
+
+Une fiche durable par release sur la branche Git de preuves dédiée, commune à toutes les releases et distincte de `v2` et `staging-v2`. Les rapports détaillés restent dans GitHub Actions. Le tableau définit le contenu attendu. Le nom de branche, le format sérialisé et les champs concrets restent à fixer.
+
+| Bloc | Contenu attendu |
+| --- | --- |
+| Identité | Version du schéma, identifiant stable de la fiche et version de l’enregistrement. SHA, version et révision réellement servis en production au départ, référence du delta cumulé, SHA final avec version et notes, version cible et référence RC. |
+| Artefacts et environnements | Identité du build, digest d’image, service, environnement et révision Cloud Run pour staging et production, liés au candidat. Une observation manquante ou encore attendue est explicite. |
+| Contrat de vérification | Référence versionnée du contrat, contrôles requis ou hors périmètre, workflows, suites, projets, assertions, environnement, identifiants des entrées pertinentes et des fixtures sans données sensibles. |
+| Preuves automatisées | Contrôle associé, SHA testé, workflow, identifiant et URL du run, tentative, couverture réellement exécutée, résultats et motifs. En staging, révisions servies avant et après et preuve de continuité de la même occupation. Historique des tentatives, skips, annulations et résultats partiels. |
+| Recette et décisions | SHA et révision de la recette, rôle et fixture, actions et résultat attendu/observé, persistance vérifiée lorsque requise, contexte appareil si pertinent. Auteur, date, périmètre et motif pour l’autorisation de release, la recette, les dérogations et l’autorisation de production. |
+| Chronologie | Début et fin des étapes, temps d’exécution et d’attente identifiés, relances et incidents. Les durées parallèles sont visibles séparément du temps écoulé. |
+
+## Acceptance Criteria
+
+1. **Given** un candidat final figé, **when** le contrôleur crée sa fiche, **then** celle-ci lie la production effectivement servie, le delta cumulé, le SHA final, la version et le RC. Un nouveau commit sur `v2` ne change pas cette identité. Les observations staging et production peuvent être ajoutées lorsqu’elles deviennent disponibles. [PLAN A0, AD-1, AD-3]
+2. **Given** un contrôle déclaré, **when** le contrôleur rattache une exécution Actions, **then** il vérifie SHA, workflow, tentative, sélection exécutée et entrées pertinentes. Une correspondance ambiguë ou un détail inaccessible produit un diagnostic de preuve manquante. Les rapports restent dans Actions. Le contrôleur conserve les tentatives et distingue `pass`, `failed`, `blocked` et `waived`. Un skip, une annulation ou une réussite après relance ne vaut pas réussite complète au premier passage. [AD-3, AD-4, contrat de vérification]
+3. **Given** deux mises à jour concurrentes, **when** la première avance la branche de preuves, **then** la seconde est rejetée. Le contrôleur relit l’état avant tout nouvel essai. Une décision humaine conflictuelle requiert une nouvelle résolution explicite. [AD-3, contrat de vérification]
+4. **Given** une fiche complète, **when** le préflight de promotion est exercé en lecture seule, **then** il explique, contrôle par contrôle, si la preuve est recevable. Il refuse un SHA différent, une preuve obligatoire absente ou inaccessible, une couverture insuffisante, des entrées incompatibles ou un résultat dont la validité ne peut être établie. Une dérogation reste identifiable et requiert l’autorité prévue par le contrat. La disponibilité des artefacts Actions et la validité des preuves sont évaluées séparément. [PLAN A0, AD-2, AD-4]
+5. **Given** des preuves de staging et une recette humaine, **when** le préflight vérifie le staging courant, **then** il établit le lien candidat → build → digest → révision effectivement servie et vérifie que les preuves et la recette se rapportent à cette révision. Si le staging a été remplacé, si la continuité d’occupation est indémontrable ou si le trafic servi est ambigu, le verdict est bloquant. Le hash de `version.txt` est une observation à recouper. [AD-2, AD-4, AD-7]
+6. **Given** des résultats recevables, **when** le préflight rend son verdict, **then** il distingue l’état des preuves, l’acceptation humaine du staging et la décision explicite de production. Il permet de lire la durée écoulée du cycle et les attentes connues sans cumuler des travaux parallèles. [PLAN A0, AD-2, AD-3]
+
+**UI : N/A** — Scripts, intégrations CI en lecture et documentation opérateur.
+
+## Tasks / Subtasks
+
+- [ ] **AC 1–3** — Écrire le schéma versionné et deux exemples fictifs, un candidat préparé et un candidat avec preuves. Choisir le format, la convention de nommage et les champs requis par phase. Vérifier la lisibilité et l’absence de secrets.
+- [ ] **AC 2, 4–5** — Inventorier ce que les workflows exposent aujourd’hui, y compris les détails de runs réussis et les preuves de révision servie. Identifier les champs réellement vérifiables et les preuves à rendre accessibles.
+- [ ] **AC 1–3** — Spécifier puis mettre en œuvre les mises à jour du contrôleur par avance non forcée. Tester l’échec sur avance concurrente et la reprise avec relecture dans un dépôt de test.
+- [ ] **AC 2, 4–6** — Exercer le préflight en mode lecture seule avec des preuves représentatives. Tester la fiche valide, le mauvais SHA, la couverture partielle, l’expiration ou la perte d’accès, les statuts et relances, la divergence d’image, le changement de staging et l’absence de décision humaine.
+- [ ] **AC 4–6** — Inventorier les chemins de promotion réels et leurs protections externes, dont pushes, tags et déclenchements manuels. Documenter ceux qui resteraient sans contrôle effectif avant activation. Vérifier les réglages réels de rétention Actions et les surcharges par artefact.
+
+## Dev Notes
+
+- **Point de départ** — [PLAN A0](../../PLAN.md#volet-a--mêmes-preuves-sur-le-candidat-final-moins-de-répétitions), [audit de la chaîne](../../docs/v2/technical/RELEASE_CHAIN_AUDIT_2026-10-23.md), [architecture AD-1 à AD-7](../specs/spec-release-delivery/ARCHITECTURE-SPINE.md) et [contrat des preuves](../specs/spec-release-delivery/verification-contract.md).
+- **Entrées existantes** — [T1](../../.github/workflows/e2e-smoke.yml), [déploiement Cloud Run](../../.github/workflows/deploy-v2-cloud-run.yml), [promotion staging](../../scripts/v2/promote-to-staging.sh) et [promotion production](../../scripts/v2/promote-tag-to-prod.sh). Distinguer une source consultée d’une source qui établit réellement la preuve.
+- **Décisions ouvertes** — Q-1 pour le schéma, les permissions et la vérifiabilité des sources. Q-3 pour les dispositions précises des retries, skips et dérogations. Q-5 pour la preuve de continuité staging et l’application effective aux chemins de promotion. Un contrôle requis dont la preuve est indéterminée reste bloqué dans le préflight.
+- **Périmètre du cadrage** — Le premier livrable à valider est le schéma et ses exemples. Le préflight A0 est exercé en observation. L’activation d’une porte de promotion relève d’une décision distincte. Le cycle staging unique relève d’A1, le remplacement des préflights locaux d’A2 et le chevauchement build/tests d’A3.
+
+## Dev Agent Record
+
+### Completion Notes List
+
+- Cadrage initial. Implémentation à engager après validation du contrat du manifeste.
+
+### File List
+
+- `_bmad-output/implementation-artifacts/release-a0-evidence.md`
