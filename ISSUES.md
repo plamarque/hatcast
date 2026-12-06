@@ -10,14 +10,64 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-158 — Advent avatar story phone preview shows unavailable elf
+
+- **Status:** Reported on phone. **Severity:** Medium. **Affected area:** Local story 25.31 preview over Tailscale.
+- **Observed behavior:** The phone displays « Le lutin est indisponible. Réessaie. » on the Advent screen at port 20038.
+- **Expected behavior:** The local demo account can open the two prepared December 1 results and its elf options.
+- **Notes:** A fresh Chromium mobile session through the same Tailscale origin reached both results and downloaded both images. The account, browser state and failing request from the original phone session remain unverified.
+
+### BUG-159 — Double Advent result is hard to read on mobile
+
+- **Status:** Corrected in the story worktree, pending phone confirmation. **Severity:** Medium. **Affected area:** Story 25.31, double result in the local preview.
+- **Observed behavior:** The phone screenshot showed white portrait labels over the snowy illustration. The personal image actions were absent while the bonus result was selected.
+- **Expected behavior:** Both portraits have readable labels, and the personal image actions are available from either result.
+- **Fix:** Place both portrait controls on an opaque surface above the illustration and keep the personal action near them when either result is active.
+
+### BUG-156 — PostHog survey blocks the staging member smoke test
+
+- **Status:** Corrected in staging survey targeting. **Severity:** High (release gate). **Affected area:** Staging E1 mobile member path.
+- **Observed behavior:** In RC2 run 47497681121, test E1-MEM-034 located the candidate gauge but a PostHog survey intercepted pointer events on both attempts. The E1 run reported 33 passed, 1 failed, and 2 skipped.
+- **Expected behavior:** The member can open the candidate gauge and inspect the breakdown without the survey intercepting the interaction.
+- **Verification:** The survey now excludes staging Cloud Run hosts. E1 passed on the unchanged RC2 commit in run 47497681121, attempt 2.
+
+### BUG-157 — La Malice member loses troupe access after deactivation
+
+- **Status:** Access restored in production. Member phone retest pending. **Severity:** High for the affected member. **Affected area:** V2 troupe membership.
+- **Observed behavior:** On December 5 a member reported that the La Malice hub displayed “Tu n’es pas membre de cette troupe.”
+- **Cause:** The production audit records an admin membership update from active to inactive on December 4 at 19:27 Europe/Paris. The reason for the admin change is unknown.
+- **Expected behavior:** An active La Malice member can open the troupe hub.
+- **Correction:** Reactivated the existing membership through member administration. Production confirms the membership and both associated seasons are active for the member.
+
+### Member management — Names and emails are clipped on mobile
+
+- **Status:** Open. **Severity:** High. **Affected area:** V2 troupe member administration on mobile.
+- **Observed behavior:** Inline edit, role, activation and removal controls squeeze names and email addresses down to a few characters. An administrator reported being unable to distinguish two entries named Victor.
+- **Expected behavior:** Administrators can read the full name and email and tell whether an entry is linked to a HatCast account before changing or removing it.
+
+### BUG-155 — Sleigh replay falls back to avatars in staging
+
+- **Status:** Deployed to staging; signed-in visual retest pending. **Severity:** Medium. **Affected area:** Advent leaderboard replay on 2.9.0 staging.
+- **Observed behavior:** The deployed service has no `HATCAST_ADVENT_RACE_PORTRAITS` mapping. The replay shows a mixture of the generic elf and profile avatar placeholders.
+- **Expected behavior:** Use the player's verified elf portrait after its reveal. Use the generic elf when a personal portrait is unavailable.
+- **Correction:** Configured the 23 eligible mappings privately and removed the profile-avatar fallback in staging revision `hatcast-v2-staging-00165-5xd`.
+
 ### BUG-154 — Staging cannot render small public agenda JPEGs
 
-- **Status:** Open. **Severity:** High. **Affected area:** Show thumbnail previews and small public agenda images on Cloud Run staging.
+- **Status:** Corrected on staging; phone retest pending. **Severity:** High. **Affected area:** Show thumbnail previews and small public agenda images on Cloud Run staging.
 - **Observed behavior:** The 2.9.0 RC logs show `UnsatisfiedLinkError: no javajpeg` in `PublicAgendaThumbnailService.small` when ImageIO initializes its JPEG decoder.
 - **Mobile report (December 5):** All six built-in posters appear as broken images under “Affiches par format” in the show thumbnail picker. Each preview requests `size=small`, which uses the failing JPEG path.
 - **Expected behavior:** The deployed API serves resized JPEG thumbnails successfully.
+- **Verification:** Revision `hatcast-v2-staging-00166-5qk` served the same public agenda JPEG as a 1080 × 1080 original and a 256 × 256 thumbnail, both HTTP 200.
 - **Local fix:** Install the full Alpine OpenJDK runtime in the Cloud Run image to provide the native JPEG codec. Staging verification remains pending.
 
+### BUG-153 — Advent ranking returns HTTP 503 in staging
+
+- **Status:** Staging configuration corrected; signed-in retest pending. **Severity:** High. **Affected area:** Advent leaderboard and sleigh race on `v2.9.0-rc.1` staging.
+- **Observed behavior:** Cloud Run records repeated HTTP 503 responses from `/v1/advent/ranking` around 06:58 Europe/Paris on December 5. The calendar remains visible and the UI reports that the leaderboard could not be loaded.
+- **Expected behavior:** A signed-in, eligible member can load the leaderboard and open the sleigh race.
+- **Cause:** Only one of the two exclusion IDs configured in staging exists in its database. The missing ID is also absent from production, so resetting staging from production would leave the ranking unavailable. Both IDs configured in production exist in both databases.
+- **Correction:** On December 5, aligned the staging GitHub variable and Cloud Run configuration with the two verified IDs, reset staging from production while preserving its prior state, and restarted the same release. Revision `hatcast-v2-staging-00163-942` serves 100% of traffic. Health is UP, Flyway is at V96, and both accounts exist in staging.
 
 ### BUG-152 — Stale event date selector blocks the staging gate
 
@@ -206,6 +256,8 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-123 — Staging release checks fail after data refresh
 
+- **December 5 follow-up:** After refreshing staging from production, E1 run 47491213012 stopped before Playwright because the dedicated reminder organizer membership was missing. Cloud Run deployment and the pre-deployment Playwright and Advent checks passed.
+
 - **Status:** Correction locale en cours de vérification ; validation staging à effectuer. **Severity:** High. **Affected area:** Staging E1 release gate and health reporting.
 - **Observed behavior:** Run 43962761217 attempt 2 failed the reminder organizer participant boundary and four hub assertions. The latter expected the 2025–2026 season while the hub displayed 2026–2027. Staging health returns 503 when a disabled email service's configured SMTP server rejects authentication.
 - **Expected behavior:** Release tests select their intended season and create a stable isolated reminder fixture; health reflects dependencies used by the configured service.
@@ -307,7 +359,8 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-110 — Advent isolation screenshot intermittently differs
 
-- **Status:** Fixed locally; full release gate passed. **Severity:** Low. **Affected area:** Release E2E visual isolation test.
+- **Status:** Test corrected locally; targeted Playwright suite passed (7 tests). **Severity:** Low. **Affected area:** Release E2E visual isolation test.
+- **Recurrence:** On `54341314`, the local staging gate reported 142 passed, 7 skipped and 1 failed. The 430 px before/after screenshots differed within a 37 × 34 px region at the gift. Staging promotion stopped.
 - **Observed:** The 430 px before/after screenshot comparison failed during production promotion; differences were confined to the Advent gift image.
 - **Expected:** Compare the same fully rendered home page before and after the Advent journey.
 - **Context:** The first capture showed a blurred gift. Image decoding and rendering timing are the suspected cause; the test now waits for both before each capture. Root cause is not conclusively proven.

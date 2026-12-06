@@ -1,0 +1,12 @@
+{
+  "version": "2.9.1",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🐛 Administration de la troupe — sur mobile, lis les noms et adresses e-mail en entier pour distinguer les homonymes."
+  ],
+  "changes_en": [
+    "🐛 Troupe admins can now see full names and email addresses on mobile to tell members with the same name apart."
+  ]
+}

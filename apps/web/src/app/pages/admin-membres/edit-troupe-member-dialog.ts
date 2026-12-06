@@ -51,7 +51,10 @@ export interface EditTroupeMemberDialogData {
             <mat-hint>Optionnel — pour pré-lier un compte HatCast existant.</mat-hint>
           </mat-form-field>
         } @else if (data.member.email) {
-          <p class="edit-troupe-member__email-managed">Email géré par le compte HatCast.</p>
+          <p class="edit-troupe-member__email-managed">
+            {{ data.member.userId ? 'Email du compte HatCast' : 'Adresse de contact' }} :
+            {{ data.member.email }}
+          </p>
         }
         @if (error()) {
           <p class="edit-troupe-member__error" role="alert">{{ error() }}</p>
@@ -89,6 +92,7 @@ export interface EditTroupeMemberDialogData {
       }
 
       .edit-troupe-member__email-managed {
+        overflow-wrap: anywhere;
         margin: 0;
         font-size: 0.875rem;
         color: color-mix(in srgb, var(--mat-sys-on-surface) 72%, transparent);

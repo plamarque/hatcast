@@ -1,0 +1,17 @@
+{
+  "command": "HATCAST_E2E_NO_BROWSER_INSTALL=1 PLAYWRIGHT_REUSE_SERVERS=0 scripts/run_e2e.sh -- --project=chromium-3-19",
+  "discovered": [
+    "project:chromium-3-19",
+    "spec:apps/web/e2e/recette-3.19.spec.ts"
+  ],
+  "disposition": "run",
+  "outcome": "passed",
+  "rationale": "Verify the existing troupe removal journey at 360 px for story 2.27",
+  "report_reference": "apps/web/playwright-report/index.html",
+  "schema": "hatcast.story-e2e-evidence.v1",
+  "selection": [
+    "project:chromium-3-19"
+  ],
+  "story_key": "2-27-identifier-les-membres-sur-mobile",
+  "target": "3-19"
+}

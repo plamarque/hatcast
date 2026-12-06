@@ -46,4 +46,23 @@ class AdventCloudPortraitTest {
         verify(storage).read("impro-selector-avent-content-private", "portraits/example.png")
     }
 
+    @Test fun `missing mapped portrait falls back without losing owner access`() {
+        val troupe = UUID.randomUUID()
+        val session = UUID.randomUUID()
+        val principal = TestAuthSupport.testPrincipal()
+        val game = mock<AdventMemberGame>()
+        whenever(game.quiz(1, session)).thenReturn(AdventQuiz("Fictional", "missing.png", listOf("A", "B", "C"), 0, null))
+        whenever(game.ownsElfPortrait(principal.userId, "missing.png")).thenReturn(true)
+        val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
+        val controller = AdventMemberController(env, mock(), game, mock(), mock(), mock(), mock(), mock(), mock())
+        val request = MockHttpServletRequest().apply { addHeader("X-Advent-Test-Session", session.toString()) }
+
+        val result = controller.door(1, principal, request)
+
+        assertTrue(result.genericElf)
+        assertTrue(result.ownElf)
+        assertTrue(result.portrait.startsWith("data:image/png;base64,"))
+        assertNull(result.giftIllustration)
+    }
+
 }

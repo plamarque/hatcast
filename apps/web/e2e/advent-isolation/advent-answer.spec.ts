@@ -31,13 +31,19 @@ async function settleHome(page: Page) {
   return { heading, button }
 }
 
-async function settleGiftImage(page: Page) {
-  const gift = page.locator('.member-shell__advent-entry:visible img')
+async function giftPosition(page: Page, gift: Locator) {
   await expect(gift).toBeVisible()
-  await gift.evaluate(async (image: HTMLImageElement) => {
-    await image.decode()
-  })
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  const mobileGift = page.locator('#advent-entry-mobile')
+  if (await mobileGift.isVisible()) {
+    const settings = page.locator('.member-shell__account-trigger button')
+    await expect(settings).toBeVisible()
+    await expect.poll(async () => {
+      const giftBox = await mobileGift.boundingBox()
+      const settingsBox = await settings.boundingBox()
+      return giftBox !== null && settingsBox !== null && giftBox.x + giftBox.width <= settingsBox.x
+    }).toBe(true)
+  }
+  return gift.boundingBox()
 }
 
 for (const width of [320, 375, 390, 430, 768, 1280]) {
@@ -70,7 +76,11 @@ test(`Advent preserves the HatCast home at ${width}px`, async ({ page }, testInf
 
   await page.goto('/accueil')
   const before = await settleHome(page)
-  await settleGiftImage(page)
+  const gift = page.getByRole('button', { name: 'Ouvrir le quiz de l’Avent', exact: true })
+  const initialGiftPosition = await giftPosition(page, gift)
+  // The gift artwork can rasterize differently after navigation. Check its
+  // position separately and compare the rest of the home page pixel for pixel.
+  const homeScreenshot = { animations: 'disabled', fullPage: true, mask: [gift.locator('img')] } as const
   const headingStyles = await styles(before.heading)
   const buttonStyles = await styles(before.button)
   expect(headingStyles.advent).toBe('')
@@ -79,7 +89,7 @@ test(`Advent preserves the HatCast home at ${width}px`, async ({ page }, testInf
   const buttonImage = await before.button.screenshot({ animations: 'disabled' })
   await page.mouse.move(width - 10, 400)
   await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
-  const homeImage = await page.screenshot({ path: testInfo.outputPath('hatcast-before-advent.png'), animations: 'disabled', fullPage: true })
+  const homeImage = await page.screenshot({ ...homeScreenshot, path: testInfo.outputPath('hatcast-before-advent.png') })
 
   await page.goto('/avent')
   await page.getByRole('button', { name: 'Activer le mode test' }).click()
@@ -98,14 +108,14 @@ test(`Advent preserves the HatCast home at ${width}px`, async ({ page }, testInf
   await page.getByRole('button', { name: 'Fermer le quiz' }).click()
   await expect(page).toHaveURL(/\/accueil$/)
   const after = await settleHome(page)
-  await settleGiftImage(page)
+  await expect.poll(() => giftPosition(page, gift)).toEqual(initialGiftPosition)
   expect(await styles(after.heading)).toEqual(headingStyles)
   expect(await styles(after.button)).toEqual(buttonStyles)
   expect(await after.heading.screenshot({ animations: 'disabled' })).toEqual(headingImage)
   expect(await after.button.screenshot({ animations: 'disabled' })).toEqual(buttonImage)
   await page.mouse.move(width - 10, 400)
   await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
-  const afterImage = await page.screenshot({ path: testInfo.outputPath('hatcast-after-advent.png'), animations: 'disabled', fullPage: true })
+  const afterImage = await page.screenshot({ ...homeScreenshot, path: testInfo.outputPath('hatcast-after-advent.png') })
   expect(afterImage).toEqual(homeImage)
 })
 }

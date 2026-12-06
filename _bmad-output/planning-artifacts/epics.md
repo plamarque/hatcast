@@ -765,6 +765,16 @@ afin de gérer les transitions réelles (ex. ancien membre invité MC ; Laetitia
 5. **Given** accès dispos/agenda, **when** évalué, **then** guards utilisent le **mode saison** ; invité ≠ membre troupe.
 6. **Couverture :** ADR-0022, LIMIT-005, FR7, FR43–FR45. **Priorité :** P1. **Depends :** **2.21**, **3.23**, **3.25** (done). **ADR :** [0022](../../docs/adr/0022-season-participation-mode-role-lifecycle.md). **Story file :** [2-26-participation-mode-role-lifecycle.md](../implementation-artifacts/2-26-participation-mode-role-lifecycle.md).
 
+#### Story 2.27 : Identifier les membres sur mobile
+
+As a troupe administrator, I want to read each member’s full name and email and see whether a HatCast account is linked, so I can distinguish people with the same name before managing their membership.
+
+- **Given** two entries with the same name, **when** an administrator views the list, **then** each entry shows its email when present, and entries without a linked account say so.
+- **Given** a narrow viewport, **when** a long name or email is displayed, **then** it wraps alongside a single actions menu.
+- **Given** a removal request, **when** the confirmation opens, **then** it identifies the selected entry by name and email when available.
+
+**Dependencies** 2.8 and 2.26. **UI** UX-DR11.
+
 ### Epic 3 — Saisons, spectacles et gouvernance organisateur
 
 #### Story 3.1 : Gestion des saisons (création, édition, archivage) et liste saisons
@@ -4028,6 +4038,14 @@ En tant que membre, je veux découvrir certains jours un quiz bonus après le qu
 En tant que membre, je veux rejouer la progression du classement de l’Avent sur une piste enneigée.
 
 **Critères.** Les traîneaux avancent ensemble dans six couloirs fixes et les gains de points les accélèrent. Les prénoms visibles ne se chevauchent pas. Les membres, points et portraits suivent les droits et règles de révélation de l’Avent. La course fonctionne sur téléphone et permet de suspendre la lecture ou de naviguer par jour.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
+### Story 25.31: Utiliser son lutin comme avatar
+
+En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou télécharger le portrait de mon lutin depuis son quiz ou le résultat de sa case dans le calendrier.
+
+**Critères.** Une association privée permet de reconnaître le compte sur les contributions à venir et déjà passées. Le portrait du membre offre le même halo doré et les mêmes actions dans les deux scènes, à son emplacement dans chacune. Le changement d’avatar demande une confirmation explicite. Les règles d’accès et de révélation restent applicables.
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 

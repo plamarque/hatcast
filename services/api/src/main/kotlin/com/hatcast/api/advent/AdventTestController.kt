@@ -255,7 +255,7 @@ class AdventTestController(
     } catch (_: Exception) { false }
 }
 
-data class FictionalQuiz(val day: Int, val name: String, val portrait: String, val statements: List<String>, val genericElf: Boolean, val stories: List<String?>? = null)
+data class FictionalQuiz(val day: Int, val name: String, val portrait: String, val statements: List<String>, val genericElf: Boolean, val stories: List<String?>? = null, val ownElf: Boolean = false, val giftIllustration: String? = null)
 
 /** Images remain in private development storage and are never exposed as public assets. */
 @Component

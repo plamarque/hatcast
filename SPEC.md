@@ -587,3 +587,10 @@ Patrice et Antoine, membres actifs avec adresse vérifiée, peuvent modifier les
 ### Quiz bonus Avent
 
 Après la réponse au quiz quotidien, une surprise propose de jouer le quiz bonus lorsqu’un opérateur en a affecté un à ce jour. Un bonus non répondu reste reprenable sur un autre appareil ; après minuit à Paris il peut être joué une fois pour le plaisir, sans points ni effet sur la série. Le lendemain, les résultats enregistrés sont présentés d’abord pour le quiz quotidien puis pour le bonus, chacun avec ses propres anecdotes et points ; si le bonus a été laissé de côté, le résultat quotidien précède sa proposition tardive. Répondre aux deux quiz dans les délais rapporte cinq points de participation supplémentaires, quel que soit le résultat. Ces points sont révélés avec le résultat du quiz surprise et comptent au classement. Le calendrier conserve un cadeau par jour, coloré selon le quiz quotidien, et permet d’accéder aux deux quiz et résultats. La confidentialité des réponses et points en attente demeure inchangée.
+
+
+### Images personnelles du lutin Avent
+
+Sur son quiz ou son résultat, le membre associé à la contribution peut ouvrir une fenêtre illustrée. Le portrait peut devenir l’avatar HatCast du compte après confirmation. Le téléchargement utilise l’illustration du lutin avec le cadeau lorsqu’elle existe, puis le portrait à défaut. Un portrait absent ou introuvable est remplacé par le lutin générique. L’association est privée et les règles d’accès à la contribution restent applicables.
+
+Lorsque les deux résultats de la journée sont accessibles au membre, les deux portraits côte à côte permettent de basculer entre le résultat quotidien et celui du bonus.
