@@ -94,7 +94,10 @@ class AdventMemberPostgresTest {
                 "INSERT INTO advent_quizzes (quiz_day,display_name,portrait_ref,statement_0,statement_1,statement_2,false_choice,explanation) VALUES (23, 'Fictif', NULL, 'A', 'B', 'C', 1, 'Explication fictive')"
             ).forEach(jdbc::execute)
             jdbc.execute("CREATE TABLE users (id UUID PRIMARY KEY)")
-            ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql")) }
+            ds.connection.use {
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
+            }
             val owner = UUID.randomUUID(); val other = UUID.randomUUID()
             jdbc.update("INSERT INTO advent_member_answers VALUES (?, 23, ?, 1, 1, ?, ?, ?, FALSE)", owner, UUID.randomUUID(), Timestamp.from(Instant.parse("2026-11-30T12:00:00Z")), Timestamp.from(Instant.parse("2026-12-23T23:00:00Z")), Timestamp.from(Instant.parse("2026-11-30T12:00:00Z")))
             val clock = mock(AdventMemberClock::class.java)
@@ -206,7 +209,10 @@ class AdventMemberPostgresTest {
                 "CREATE TABLE advent_quizzes (quiz_day INTEGER, display_name TEXT, portrait_ref TEXT, statement_0 TEXT, statement_1 TEXT, statement_2 TEXT, false_choice INTEGER, explanation TEXT, story_0 TEXT, story_1 TEXT, story_2 TEXT)",
                 "INSERT INTO advent_quizzes (quiz_day,display_name,portrait_ref,statement_0,statement_1,statement_2,false_choice,explanation) VALUES (1, 'Fictif', NULL, 'A', 'B', 'C', 0, NULL)"
             ).forEach(jdbc::execute)
-            ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql")) }
+            ds.connection.use {
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
+            }
             val member = UUID.randomUUID(); val troupe = UUID.randomUUID(); val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
             (excluded + member).forEach { jdbc.update("INSERT INTO users (id) VALUES (?)", it) }
             jdbc.update("INSERT INTO troupe_memberships VALUES (?, ?, 'Fictif', 'ACTIVE', 'MEMBER')", troupe, member)

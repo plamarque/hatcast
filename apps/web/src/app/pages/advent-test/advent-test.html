@@ -109,11 +109,11 @@
         @if (bonusGift(); as gift) {
           <h1 id="bonus-title" tabindex="-1">Cadeau surprise !</h1>
           <img class="advent__bonus-present" src="/advent/gifts/gift-open-v2.png" alt="">
-          <p class="advent__bonus-invitation">
+          <p class="advent__bonus-invitation ph-no-replay">
             @if (gift.points > 0) { Le lutin {{ owner(gift.name) }} vient de t’offrir <strong>{{ gift.points }} points</strong>. }
             @else { Le lutin {{ owner(gift.name) }} t’a réservé une surprise. }
           </p>
-          @if (gift.points === 0) { <p class="advent__bonus-hint">Après le jour du quiz, le cadeau ne rapporte plus de points.</p> }
+          @if (gift.points === 0) { <p class="advent__bonus-hint ph-no-replay">Après le jour du quiz, le cadeau ne rapporte plus de points.</p> }
           <p class="advent__bonus-hint">N’oublie pas de lui envoyer un bisou !</p>
           <button mat-flat-button type="button" class="advent__bonus-continue" (click)="continueAfterBonusGift()">Continuer</button>
         } @else {
@@ -155,7 +155,7 @@
             </button>
             @if (day.bonusState) { <button mat-button type="button" class="advent__bonus-calendar" (click)="openCalendarBonus(day)" [attr.aria-label]="'Quiz bonus du ' + day.day + ' décembre'">Bonus</button> }
             @if (day.bonusElfDownload) {
-              <a mat-icon-button class="advent__bonus-elf-download" [href]="'/v1/advent/doors/' + day.day + '/bonus-elf-download'"
+              <a mat-icon-button class="advent__bonus-elf-download ph-no-replay" [href]="'/v1/advent/doors/' + day.day + '/bonus-elf-download'"
                  download="mon-lutin.png" [attr.aria-label]="'Télécharger mon lutin du ' + day.day + ' décembre'" title="Télécharger mon lutin">
                 <mat-icon aria-hidden="true">download</mat-icon>
               </a>

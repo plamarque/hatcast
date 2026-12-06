@@ -10,6 +10,28 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-171 — Mobile availability help hit target misses 48 px on first attempt
+
+- **Status:** Corrected locally; light and dark passed three times each without retries. Staging CI verification pending. **Severity:** Medium (T1 evidence). **Affected area:** Mobile availability dialog help control in Chromium.
+- **Observed behavior:** The light mobile test measured a width of 47.9359 px against the 48 px requirement on its first attempt.
+- **Expected behavior:** The accessible help control measures at least 48 px on the first attempt.
+- **Evidence:** GitHub Actions run `47656439958`, T1 job `146103855305`.
+
+### BUG-169 — Advent PostHog privacy test expects the previous replay configuration
+
+- **Status:** Corrected locally; Angular and real SDK privacy tests passed. Staging CI verification pending. **Severity:** High (required release gate). **Affected area:** Advent browser analytics privacy regression.
+- **Observed behavior:** The test expects `blockClass: ph-no-capture`. The client config uses `ph-no-replay`, a separate legacy block selector and network masking after the deliberate Advent replay change.
+- **Expected behavior:** The regression verifies the approved privacy configuration and confirms private Advent subtrees and network payloads remain hidden.
+- **Browser smoke:** The SDK recorded a synthetic choice marker placed directly inside the Advent root without the `ph-no-replay` marker. The result establishes a failure of the synthetic privacy scenario. The application's protected subtrees still require direct verification.
+- **Evidence:** GitHub Actions run `47656439958`, jobs `146103855274` and `146103855300`.
+
+### BUG-170 — Advent PostgreSQL fixtures omit the bonus gift name column
+
+- **Status:** Corrected locally; all five PostgreSQL suites passed on PostgreSQL 16. Staging CI verification pending. **Severity:** High (required release gate). **Affected area:** Isolated Advent PostgreSQL privacy and concurrency tests.
+- **Observed behavior:** Two cases fail because their hand-built `advent_member_answers` table lacks `bonus_gift_name`, which the member queries now use. Migration V98 defines the column.
+- **Expected behavior:** The isolated fixtures match the schema expected by the tested queries and exercise preview privacy and ranking under lock.
+- **Evidence:** GitHub Actions run `47656439958`, job `146103855294`.
+
 ### BUG-164 — Android users report crashes during the Advent sleigh race
 
 - **Status:** Mitigation verified locally on a 2 GiB Android emulator; production rollout and affected-device verification pending. **Severity:** High for affected players. **Affected area:** V2 Advent sleigh race on Android.

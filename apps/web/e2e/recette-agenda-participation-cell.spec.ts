@@ -335,9 +335,12 @@ test.describe('Recette — agenda participation status cell (APC-E2E)', () => {
       await expect(help).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(dialog.getByText('Quand tu es disponible, tu es aussi disponible comme bénévole.')).toBeVisible()
-      const helpBox = await help.boundingBox()
-      expect(helpBox!.width).toBeGreaterThanOrEqual(48)
-      expect(helpBox!.height).toBeGreaterThanOrEqual(48)
+      // The dialog scales in. Measure the same 48 px target once the
+      // entrance animation has reached its final size.
+      await expect.poll(async () => {
+        const box = await help.boundingBox()
+        return box ? Math.min(box.width, box.height) : 0
+      }).toBeGreaterThanOrEqual(48)
       for (const role of await dialog.getByRole('checkbox').all()) {
         if (await role.isDisabled()) continue
         await role.check()
