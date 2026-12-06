@@ -19,10 +19,12 @@
   </header>
 
   <div class="advent-race__scene">
-    <div class="advent-race__piste">
+    <div class="advent-race__piste ph-no-replay">
       <div #course class="advent-race__course" [style.--lane-width]="100 / laneCount + '%'">
-        <div class="advent-race__line advent-race__line--start"><span>Départ</span></div>
-        <div class="advent-race__line advent-race__line--finish"><span>Arrivée</span></div>
+        <div class="advent-race__line advent-race__line--start"><span>Départ · 1ᵉʳ décembre</span></div>
+        <div class="advent-race__line advent-race__line--finish">
+          <span>Arrivée · {{ lastDay() === 1 ? '1ᵉʳ' : lastDay() }} décembre</span>
+        </div>
         @for (sleigh of sleighs(); track sleigh.entry) {
           <div #motion class="advent-race__motion" [style.left.%]="(sleigh.lane + .5) * 100 / laneCount">
             <button mat-button class="advent-race__sleigh" type="button" [style.--sleigh-stack]="sleigh.slot"
@@ -49,7 +51,7 @@
           <strong>Couloir {{ sleigh.lane + 1 }}</strong>
           <button mat-button type="button" (click)="closeCrew()">Fermer</button>
         </div>
-        <ul>
+        <ul class="ph-no-replay">
           @for (rider of laneRiders(); track rider.entry) {
             <li [class.advent-race__crew-selected]="rider === sleigh">{{ rider.entry.name }} · {{ rider.scores[completedDay()] }} pts</li>
           }
@@ -57,7 +59,7 @@
       </div>
     }
   </div>
-  <p class="advent-race__lead" aria-live="polite">
+  <p class="advent-race__lead ph-no-replay" aria-live="polite">
     @if (leader().score) {
       @if (leader().names.length === 1) {
         <strong>{{ leader().names[0] }}</strong> en tête · {{ leader().score }} pts

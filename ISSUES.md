@@ -10,6 +10,18 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-164 — Android users report crashes during the Advent sleigh race
+
+- **Status:** Mitigation verified locally on a 2 GiB Android emulator; production rollout and affected-device verification pending. **Severity:** High for affected players. **Affected area:** V2 Advent sleigh race on Android.
+- **Observed behavior:** Two players reported that the app crashed during the race. PostHog shows Advent leaderboard views on Android in Chrome and Samsung Internet. The race has no dedicated analytics event, and Advent content is excluded from session replay. No JavaScript exception was recorded for the examined period.
+- **Session evidence:** Chrome reached the leaderboard twice on 2.9.1, with a subsequent page load after the first visit. The Samsung Internet recording with two leaderboard views was on 2.8.4, before the race shipped. A later Samsung Internet session updated to 2.9.1 and returned to Advent, with no leaderboard view recorded.
+- **Expected behavior:** Players can open and finish the race on supported mobile browsers.
+- **Production evidence:** Between December 6 at 00:25 and 10:00 Europe/Paris, Cloud Run logged 28 ranking requests and 36 race portrait requests, all HTTP 200. The largest portrait response was 2,975,611 bytes.
+- **Working hypothesis:** Decoding full-size PNG portraits while animating the sleighs may increase memory pressure on mobile. Verify on an affected Android device and compare the race with generic portraits and with resized thumbnails.
+- **Local mitigation:** The race portrait endpoint now returns a transparent PNG capped at 192 pixels on its longest side. Production rollout and reproduction on an affected Android device are pending.
+- **Local verification:** Mobile Chromium through the private Tailscale preview completed all 24 days with 29 synthetic players, 638 scored player-days and 23 thumbnails. All portrait requests succeeded and no page errors were recorded. Physical Android verification is pending.
+- **Android emulator verification:** Chrome 124 on an Android 15 ARM64 emulator with 2 GiB configured RAM and 2,022,316 KiB reported by the guest reached December 24 five times in the same tab with the same fixture. All 23 portrait requests succeeded and no tab crashes or JavaScript errors were recorded.
+
 ### BUG-160 — Advent result styles block the production build
 
 - **Status:** Corrected locally; production build passed. **Severity:** High (release gate). **Affected area:** V2 Angular production build in staging CI.

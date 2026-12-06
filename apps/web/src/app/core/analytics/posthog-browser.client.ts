@@ -48,8 +48,20 @@ export async function initPostHogBrowser(config: PostHogBrowserConfig): Promise<
     person_profiles: 'identified_only',
     // SPA (Angular router) — required for PostHog web analytics $pageview health check.
     capture_pageview: 'history_change',
-    // Keep private Advent content out of session replay as well as autocapture.
-    session_recording: { blockClass: 'ph-no-capture' },
+    session_recording: {
+      blockClass: 'ph-no-replay',
+      blockSelector: '.ph-no-capture:not(main.advent)',
+      // Request bodies and URLs can expose content even when the corresponding DOM is blocked.
+      recordBody: false,
+      recordHeaders: false,
+      maskCapturedNetworkRequestFn: request => {
+        const name = request.name ?? ''
+        if (/^(?:data:|blob:)/i.test(name) || /\/(?:v1\/)?advent(?:-test)?(?:[/?#]|$)/.test(name)) {
+          return null
+        }
+        return request
+      },
+    },
     persistence: 'localStorage+cookie',
   })
   posthogInstance = posthog

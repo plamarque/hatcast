@@ -18,7 +18,7 @@ interface Sleigh {
   slot: number
 }
 
-const DAY_DURATION_MS = 1900
+const RACE_DURATION_MS = 10_000
 const LANE_COUNT = 6
 const SHARED_DISTANCE = 0.4
 const STACK_SPACING_PX = 6
@@ -168,8 +168,8 @@ export class AdventRankingReplay implements AfterViewInit {
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
     this.playing.set(true)
     const tick = (now: number) => {
-      const elapsed = Math.max(0, now - startedAt) / DAY_DURATION_MS
-      const position = Math.min(this.lastDay(), start + elapsed)
+      const progress = Math.max(0, now - startedAt) / RACE_DURATION_MS
+      const position = Math.min(this.lastDay(), start + progress * this.lastDay())
       this.renderPosition(reducedMotion ? Math.floor(position) : position)
       if (position === this.lastDay()) this.zone.run(() => this.pause())
       else this.frame = requestAnimationFrame(tick)
