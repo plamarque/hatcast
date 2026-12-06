@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-163 — Advent portrait upload exceeds the avatar limit
+
+- **Status:** Corrected locally; production deployment pending. **Severity:** Medium. **Affected area:** Advent portrait confirmation in HatCast 2.9.1.
+- **Observed behavior:** Production returned HTTP 413 for a 2.81 MB avatar upload. The Advent picker sent the original portrait PNG as a multipart upload.
+- **Expected behavior:** Use a resized image for the avatar while retaining the original image for download.
+
 ### BUG-160 — Advent result styles block the production build
 
 - **Status:** Corrected locally; production build passed. **Severity:** High (release gate). **Affected area:** V2 Angular production build in staging CI.
