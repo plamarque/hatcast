@@ -21,3 +21,47 @@ Patrice a validé le schéma v1. Le [contrat des preuves A0](evidence-contract.m
 - **Mesure.** Les intervalles distinguent exécution et attente. Le temps écoulé se calcule entre les jalons et tient compte du chevauchement des étapes.
 
 [L’inventaire des preuves existantes](evidence-inventory.md) documente les runs T1 et staging examinés et les sorties qui restent à ajouter.
+
+## Read-only A0 preflight
+
+```sh
+A0_STAGING_URL=https://YOUR-STAGING-SERVICE.run.app \\
+  node scripts/v2/a0-preflight.mjs --manifest PATH --repo OWNER/REPO
+```
+
+The live command uses GitHub CLI read access for the exact run attempts and
+their artifacts. Temporary downloads are removed after the report is
+printed. The fresh Cloud Run read uses `A0_CLOUD_RUN_TOKEN` if supplied or
+the current gcloud identity. It takes the staging origin from
+`A0_STAGING_URL` and the service identity from the manifest. The program
+prints a JSON diagnostic and exits successfully for an evaluated report,
+including an adverse verdict. It is independent of CI and promotion.
+
+Use `--evidence-dir DIR` to replay without network access. The directory
+contains `run-<runId>-attempt-<n>.json` with `{ "run": ..., "jobs": [...], "latestAttempt": 1 }`
+from the Actions attempt and jobs endpoints, one subdirectory per exact
+artifact name with its original files and an `artifact-url.json` string
+for the artifact's GitHub URL, and `fresh.json` with a simulated
+preflight Cloud Run reading. A replay is identified as such in the output.
+
+For assertion attribution, selections use the keys of `details.json`
+results as suites. Playwright selections use the recorded project and
+Playwright spec ID. Node TAP selections use `nodeSpecs`, project `node`
+and a string TAP ordinal from the approved run selection. Unmapped IDs
+are reported as missing. Native IDs and ordinals are meaningful only
+against the exact checkout and verification contract. For E1, the continuity
+URL and the before/after observation links refer to the E1 attempt artifact
+at `https://github.com/OWNER/REPO/actions/runs/RUN_ID/artifacts/ARTIFACT_ID`.
+The original staging deployment artifact is resolved independently from
+the observation's deployment attempt.
+
+The current collectors publish a partial input record. A matching
+observed digest requires a complete `hatcast-ci-inputs/v1` record. Until
+the collectors emit it, the preflight reports the CI input proof as
+unresolved. E1 also requires independent revalidation of the fixture
+generation, which this command reports as unresolved. Staging occupancy
+can be reported as matching independently. Waivers and human decisions
+are reported as recorded only. The command checks the manifest fields consumed
+by T1, E1 and staging continuity. Full manifest schema validation, decision authority
+and human recipe evidence are separate from this automated check, and the report grants no release
+authorization.
