@@ -79,3 +79,4 @@ Réutiliser le calculateur de classement et les règles de révélation côté s
 ### Change Log
 
 - 2026-12-06: Defined and implemented the Advent ranking timeline.
+- 2026-12-06: Patrice approved the weekly timeline with one icon per point event. The reconciled tree passed 72 targeted Kotlin tests and five Chromium scenarios.

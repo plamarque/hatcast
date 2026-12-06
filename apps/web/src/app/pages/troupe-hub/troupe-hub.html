@@ -47,25 +47,20 @@
     </section>
   } @else if (troupe(); as t) {
     <div
-      class="troupe-hub__hero"
-      [class.troupe-hub__hero--with-admin]="troupeAdminItems().length > 0"
+      class="troupe-hub__top-actions"
+      [class.troupe-hub__top-actions--with-admin]="troupeAdminItems().length > 0"
     >
-      <span class="troupe-hub__logo" aria-hidden="true">
-        @if (showHubLogo(t)) {
-          <img [src]="t.logoUrl ?? ''" alt="" loading="lazy" (error)="onHubLogoError()" />
-        } @else {
-          <mat-icon>groups</mat-icon>
-        }
-      </span>
-      <div class="troupe-hub__hero-main">
-        <h1 class="troupe-hub__title">{{ t.name }}</h1>
-        @if (showMultiTroupeFooter()) {
-          <a mat-button routerLink="/troupes">Voir les autres troupes</a>
-        }
-        @if (t.description; as description) {
-          <p class="troupe-hub__description">{{ description }}</p>
-        }
-      </div>
+      @if (showTroupesBackLink()) {
+        <a
+          mat-icon-button
+          class="troupe-hub__back"
+          routerLink="/troupes"
+          aria-label="Retour à la liste des troupes"
+          title="Retour à la liste des troupes"
+        >
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+        </a>
+      }
       @if (troupeAdminItems().length > 0) {
         <div class="troupe-hub__hero-admin">
           <app-scope-admin-menu
@@ -76,6 +71,21 @@
           />
         </div>
       }
+    </div>
+    <div class="troupe-hub__hero">
+      <span class="troupe-hub__logo" aria-hidden="true">
+        @if (showHubLogo(t)) {
+          <img [src]="t.logoUrl ?? ''" alt="" loading="lazy" (error)="onHubLogoError()" />
+        } @else {
+          <mat-icon>groups</mat-icon>
+        }
+      </span>
+      <div class="troupe-hub__hero-main">
+        <h1 class="troupe-hub__title">{{ t.name }}</h1>
+        @if (t.description; as description) {
+          <p class="troupe-hub__description">{{ description }}</p>
+        }
+      </div>
     </div>
 
     @if (isDemoTroupe()) {

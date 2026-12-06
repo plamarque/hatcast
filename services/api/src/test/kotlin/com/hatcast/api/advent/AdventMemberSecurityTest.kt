@@ -323,6 +323,21 @@ class AdventMemberSecurityTest {
             .andExpect(jsonPath("$.falseChoice").doesNotExist()).andExpect(jsonPath("$.result").doesNotExist())
         mvc.perform(get("/v1/advent/doors/12/result").cookie(bob).header("X-Advent-Test-Session", token))
             .andExpect(status().isNotFound).andExpect(header().string("Cache-Control", "private, no-store"))
+        val votes = "/v1/advent/doors/12/result/votes"
+        mvc.perform(get(votes)).andExpect(status().isUnauthorized)
+        mvc.perform(get(votes).cookie(bob).header("X-Advent-Test-Session", token)).andExpect(status().isNotFound)
+        mvc.perform(get(votes).cookie(alice).header("X-Advent-Test-Session", token))
+            .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
+            .andExpect(content().json("""{"total":0,"counts":[0,0,0]}""", org.springframework.test.json.JsonCompareMode.STRICT))
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (12, 'http-votes-bonus', 'Bonus', 'D', 'E', 'F', 2)")
+        val aliceId = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = 'late-http-alice'", UUID::class.java)!!
+        jdbc.update("INSERT INTO advent_bonus_answers (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, late) VALUES (?, 12, ?, 2, 2, ?, ?, FALSE)",
+            aliceId, UUID.randomUUID(), java.sql.Timestamp.from(Instant.parse("2026-12-12T12:00:00Z")), java.sql.Timestamp.from(Instant.parse("2026-12-12T23:00:00Z")))
+        mvc.perform(get(votes).param("bonus", "true").cookie(alice).header("X-Advent-Test-Session", token))
+            .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
+            .andExpect(content().json("""{"total":1,"counts":[0,0,1]}""", org.springframework.test.json.JsonCompareMode.STRICT))
+        jdbc.update("UPDATE troupe_memberships SET status = 'INACTIVE' WHERE troupe_id = ? AND user_id = (SELECT id FROM users WHERE google_sub = 'late-http-alice')", troupe)
+        mvc.perform(get(votes).cookie(alice).header("X-Advent-Test-Session", token)).andExpect(status().isForbidden)
     }
 
     @Test fun `ordinary members cannot invoke controls or the old test API`() {

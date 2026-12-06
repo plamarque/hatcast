@@ -40,6 +40,10 @@ uxDr: UX-DR13 (amended post-login), UX-DR14 (agenda distinction)
 
 ---
 
+## Amendement du 6 décembre 2026 — En-tête de la fiche troupe
+
+Cet amendement actualise MT12 et MT13. La rangée supérieure regroupe les actions. Une flèche à gauche mène à `/troupes` avec le libellé accessible « Retour à la liste des troupes » quand le membre a au moins deux troupes actives. Les réglages de la troupe restent à droite pour les personnes autorisées. Le logo, le nom et la description figurent dans une rangée dédiée sous les actions. Sur mobile, cette rangée occupe toute la largeur du contenu.
+
 ## User stories
 
 ### Hub Ma Troupe

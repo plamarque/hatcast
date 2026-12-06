@@ -6,7 +6,6 @@
   padding: 1rem 1rem 2rem;
 
   @media (max-width: 839px) {
-    /* Aligné sur la rangée avatar + gear fixe (member-shell-mobile-chrome). */
     padding-top: max(0.25rem, env(safe-area-inset-top, 0px));
   }
 }
@@ -61,17 +60,26 @@
   }
 }
 
+.troupe-hub__top-actions {
+  display: flex;
+  align-items: center;
+
+  &:has(> *) {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.troupe-hub__back {
+  width: 3rem;
+  height: 3rem;
+}
+
 .troupe-hub__hero {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1rem;
   margin-bottom: 1.5rem;
-  box-sizing: border-box;
-
-  @media (max-width: 839px) {
-    min-height: var(--member-shell-corner-size, 3rem);
-  }
 }
 
 .troupe-hub__logo {
@@ -123,6 +131,7 @@
   margin: 0;
   font-size: 1.5rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
 
