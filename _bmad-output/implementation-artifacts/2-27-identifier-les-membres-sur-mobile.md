@@ -13,7 +13,7 @@ As a troupe administrator, I want to compare full names, email addresses and acc
 
 ## Acceptance Criteria
 
-1. **Given** two entries with the same name, **when** the administrator views the list, **then** each shows its own address when present and explicit account-link status.
+1. **Given** two entries with the same name, **when** the administrator views the list, **then** each shows its own address when present and entries without an account say so. An active linked member shows just the name and address.
 2. **Given** a narrow viewport and a long name or email, **when** the list renders, **then** both can wrap and one menu contains the existing membership actions.
 3. **Given** a removal request, **when** the confirmation opens, **then** it names the selected membership and its address when present.
 
@@ -36,3 +36,4 @@ As a troupe administrator, I want to compare full names, email addresses and acc
 - 32 targeted Angular tests passed using Node 22.
 - The [Playwright evidence](e2e-evidence/2-27-identifier-les-membres-sur-mobile.json) records four passing checks, including troupe removal at a 360px viewport with the selected account email visible both in the list and the confirmation.
 - Material checklist applied to the menu, icon button, existing dialog, theme tokens, French accessible name and mobile target. Global navigation is outside the story scope.
+- Patrice validated the updated mobile layout on his phone through the Tailscale preview.

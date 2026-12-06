@@ -119,15 +119,18 @@
             <span class="membres-tab__name">{{ member.displayName }}</span>
             <span class="membres-tab__email">
               @if (member.email) {
-                {{ member.userId ? 'Email du compte' : 'Adresse de contact' }} : {{ member.email }}
+                {{ member.email }}
               } @else {
                 Aucune adresse email
               }
             </span>
-            <span class="membres-tab__metadata">
-              {{ member.userId ? 'Compte lié' : 'Aucun compte lié' }} ·
-              {{ roleLabel(member.baselineRole) }} · {{ member.status === 'ACTIVE' ? 'Actif' : 'Inactif' }}
-            </span>
+            @if (!member.userId || member.baselineRole !== 'MEMBER' || member.status === 'INACTIVE') {
+              <span class="membres-tab__metadata">
+                @if (member.baselineRole !== 'MEMBER') { {{ roleLabel(member.baselineRole) }} }
+                @if (member.status === 'INACTIVE') { <span>Inactif</span> }
+                @if (!member.userId) { <span>Aucun compte lié</span> }
+              </span>
+            }
           </div>
           <button
             type="button"

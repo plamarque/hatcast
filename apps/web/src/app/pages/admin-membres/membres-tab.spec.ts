@@ -357,7 +357,9 @@ describe('MembresTab', () => {
     fixture.detectChanges()
 
     expect(fixture.nativeElement.querySelectorAll('.membres-tab__actions-trigger')).toHaveLength(2)
-    expect(fixture.nativeElement.textContent).toContain('Email du compte : member@example.com')
+    const memberRow = fixture.nativeElement.querySelector('.membres-tab__row:has([aria-label^="Actions pour Membre"])')
+    expect(memberRow.querySelector('.membres-tab__email').textContent.trim()).toBe('member@example.com')
+    expect(memberRow.querySelector('.membres-tab__metadata')).toBeNull()
     expect(fixture.nativeElement.textContent).toContain('Aucun compte lié')
 
     const cmp = fixture.componentInstance as MembresTab & {

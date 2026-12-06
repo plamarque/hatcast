@@ -769,7 +769,7 @@ afin de gérer les transitions réelles (ex. ancien membre invité MC ; Laetitia
 
 As a troupe administrator, I want to read each member’s full name and email and see whether a HatCast account is linked, so I can distinguish people with the same name before managing their membership.
 
-- **Given** two entries with the same name, **when** an administrator views the list, **then** each entry shows its email and account-link status.
+- **Given** two entries with the same name, **when** an administrator views the list, **then** each entry shows its email when present, and entries without a linked account say so.
 - **Given** a narrow viewport, **when** a long name or email is displayed, **then** it wraps alongside a single actions menu.
 - **Given** a removal request, **when** the confirmation opens, **then** it identifies the selected entry by name and email when available.
 

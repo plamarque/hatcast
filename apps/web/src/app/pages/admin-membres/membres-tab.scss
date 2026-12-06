@@ -90,6 +90,12 @@
   font-size: 0.875rem;
 }
 
+.membres-tab__metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+}
+
 .membres-tab__row--inactive .membres-tab__name {
   color: var(--mat-sys-on-surface-variant);
 }
