@@ -354,6 +354,9 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             .toMap()
     }
 
+    fun ownsElfPortrait(user: UUID, portraitRef: String?): Boolean =
+        portraitRef != null && racePortraitBindings[user] == portraitRef
+
     private fun releasedRacePortraits(): Set<String> {
         val time = clock.instant()
         if (racePortraitBindings.isEmpty() || !AdventParisTime.memberAccessOpen(time)) return emptySet()

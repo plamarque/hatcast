@@ -340,14 +340,16 @@ class AdventMemberController(
                 ownElf = own, giftIllustration = demoPortrait.takeIf { own })
         }
 
-        // Entries use the private catalogue portrait filename, a stable contribution reference.
-        val mapping = quiz.portraitRef?.takeUnless { generic }?.let { ref ->
-            environment.getProperty("hatcast.advent.elf-owners", "").split(';').map { it.trim().split(':') }
-                .singleOrNull { it.size in 2..3 && it[0] == ref }
-        }
-        val own = mapping?.get(1)?.equals(principal.userId.toString(), ignoreCase = true) == true
-        val gift = if (own) mapping?.getOrNull(2)?.takeIf { it.matches(Regex("[A-Za-z0-9_-]+[.]png")) }
-            ?.let(::portraitBytes)?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) } else null
+        // Gift illustrations can be supplied separately. Ownership uses the mapping
+        // already provisioned for the Advent sleighs, including unranked members.
+        val own = game.ownsElfPortrait(principal.userId, quiz.portraitRef)
+        val giftRef = if (own) {
+            environment.getProperty("hatcast.advent.gift-illustrations", "").split(',')
+                .map { it.trim().split('=', limit = 2) }
+                .singleOrNull { it.size == 2 && it[0] == quiz.portraitRef }?.get(1)
+        } else null
+        val gift = giftRef?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,251}[.]png")) }
+            ?.let(::portraitBytes)?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
         return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift)
     }
 
@@ -371,7 +373,6 @@ class AdventMemberController(
 
     private fun image(ref: String?): Pair<String, Boolean> {
         val bytes = ref?.let(::portraitBytes)
-        if (ref != null && bytes == null && "offline" !in environment.activeProfiles) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val content = bytes ?: javaClass.getResourceAsStream("/advent/lutin-generique-net.png")!!.use { it.readBytes() }
         return ("data:image/png;base64," + Base64.getEncoder().encodeToString(content)) to (bytes == null)
     }
