@@ -2,6 +2,19 @@
 
 ## [2.9.0] - 2026-12-05
 
+### 🐛 Bug Fixes
+- fix(deploy): Restore show thumbnail rendering
+- fix(advent): Use generic elf in sleigh replay
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- chore(v2): promote v2 to staging-v2
+- chore(v2): sync release v2.9.0-rc.1 artifacts to v2
+
+---
+
+## [2.9.0] - 2026-12-05
+
 ### ✨ New Features
 - feat(advent): Show sleigh on race button
 - feat(agenda): Add show booking links

@@ -31,8 +31,6 @@
               <span class="advent-race__vehicle" aria-hidden="true">
                 @if (elfPortrait(sleigh); as portrait) {
                   <span class="advent-race__portrait"><img [src]="portrait" alt="" (error)="onPortraitError(portrait)"></span>
-                } @else if (sleigh.entry.avatarUrl) {
-                  <app-user-avatar [displayName]="sleigh.entry.name" [avatarUrl]="sleigh.entry.avatarUrl ?? null" [size]="29" />
                 } @else {
                   <img class="advent-race__elf" src="/advent/welcome-elf-v1.webp" alt="">
                 }

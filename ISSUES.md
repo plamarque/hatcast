@@ -24,6 +24,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Expected behavior:** The deployed API serves resized JPEG thumbnails successfully.
 - **Local fix:** Install the full Alpine OpenJDK runtime in the Cloud Run image to provide the native JPEG codec. Staging verification remains pending.
 
+
 ### BUG-152 — Stale event date selector blocks the staging gate
 
 - **Status:** Corrected. **Severity:** High (release gate). **Affected area:** V2 Playwright staging checks.
