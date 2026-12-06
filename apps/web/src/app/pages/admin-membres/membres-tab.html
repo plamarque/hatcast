@@ -117,63 +117,75 @@
           />
           <div class="membres-tab__identity">
             <span class="membres-tab__name">{{ member.displayName }}</span>
-            <span class="membres-tab__email">{{
-              member.email || (isExterne(member) ? 'Sans email' : 'Email indisponible')
-            }}</span>
-          </div>
-          <div class="membres-tab__controls">
-            <button
-              type="button"
-              mat-icon-button
-              [disabled]="saving()"
-              [attr.aria-label]="isExterne(member) ? 'Modifier cet externe' : 'Modifier le membre'"
-              (click)="openEditMember(member)"
-            >
-              <mat-icon>edit</mat-icon>
-            </button>
-            <div class="membres-tab__chips">
-              <mat-chip
-                class="membres-tab__role-chip"
-                [matMenuTriggerFor]="roleMenu"
-                [disabled]="isLastAdmin(member) || saving() || member.status !== 'ACTIVE'"
-                [matTooltip]="roleMenuTooltip(member)"
-                (menuOpened)="openRoleMenu(member)"
-              >
-                {{ roleLabel(member.baselineRole) }} ▾
-              </mat-chip>
-            </div>
-            <mat-slide-toggle
-              [checked]="member.status === 'ACTIVE'"
-              [disabled]="isLastAdmin(member) || saving()"
-              [matTooltip]="isLastAdmin(member) ? 'La troupe doit conserver au moins un administrateur actif.' : ''"
-              (change)="onActiveToggle(member, $event.checked)"
-            >
-              Actif
-            </mat-slide-toggle>
-            @if (member.status === 'ACTIVE') {
-              <button
-                type="button"
-                mat-icon-button
-                class="admin-row-delete-btn"
-                [disabled]="isLastAdmin(member) || saving()"
-                aria-label="{{ isExterne(member) ? 'Retirer cet externe du carnet' : 'Retirer ce membre de la troupe' }}"
-                [matTooltip]="
-                  isLastAdmin(member)
-                    ? 'La troupe doit conserver au moins un administrateur actif.'
-                    : isExterne(member)
-                      ? 'Retire cet externe du carnet sans supprimer son historique de spectacles.'
-                      : 'Retire ce membre de la troupe sans supprimer son compte HatCast.'
-                "
-                (click)="retirerMembre(member)"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
+            <span class="membres-tab__email">
+              @if (member.email) {
+                {{ member.email }}
+              } @else {
+                Aucune adresse email
+              }
+            </span>
+            @if (!member.userId || member.baselineRole !== 'MEMBER' || member.status === 'INACTIVE') {
+              <span class="membres-tab__metadata">
+                @if (member.baselineRole !== 'MEMBER') { {{ roleLabel(member.baselineRole) }} }
+                @if (member.status === 'INACTIVE') { <span>Inactif</span> }
+                @if (!member.userId) { <span>Aucun compte lié</span> }
+              </span>
             }
           </div>
+          <button
+            type="button"
+            mat-icon-button
+            class="membres-tab__actions-trigger"
+            [attr.aria-label]="'Actions pour ' + member.displayName + (member.email ? ', ' + member.email : '')"
+            [matMenuTriggerFor]="memberActions"
+            [matMenuTriggerData]="{ member: member }"
+            [disabled]="saving()"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
         </li>
       }
     </ul>
   }
+
+  <mat-menu #memberActions="matMenu">
+    <ng-template matMenuContent let-member="member">
+      <button type="button" mat-menu-item (click)="openEditMember(member)">
+        <mat-icon>edit</mat-icon>
+        <span>{{ isExterne(member) ? 'Modifier cet externe' : 'Modifier le membre' }}</span>
+      </button>
+      <button
+        type="button"
+        mat-menu-item
+        [matMenuTriggerFor]="roleMenu"
+        [disabled]="isLastAdmin(member) || saving() || member.status !== 'ACTIVE'"
+        (menuOpened)="openRoleMenu(member)"
+      >
+        <mat-icon>badge</mat-icon>
+        <span>Changer le rôle</span>
+      </button>
+      <button
+        type="button"
+        mat-menu-item
+        [disabled]="isLastAdmin(member) || saving()"
+        (click)="onActiveToggle(member, member.status !== 'ACTIVE')"
+      >
+        <mat-icon>{{ member.status === 'ACTIVE' ? 'person_off' : 'person_check' }}</mat-icon>
+        <span>{{ member.status === 'ACTIVE' ? 'Désactiver' : 'Réactiver' }}</span>
+      </button>
+      @if (member.status === 'ACTIVE') {
+        <button
+          type="button"
+          mat-menu-item
+          [disabled]="isLastAdmin(member) || saving()"
+          (click)="retirerMembre(member)"
+        >
+          <mat-icon>delete</mat-icon>
+          <span>{{ isExterne(member) ? 'Retirer cet externe du carnet' : 'Retirer ce membre de la troupe' }}</span>
+        </button>
+      }
+    </ng-template>
+  </mat-menu>
 
   <mat-menu #roleMenu="matMenu">
     @if (roleMenuMember(); as menuMember) {
