@@ -1748,6 +1748,8 @@ not active work; items listed in the two sections above remain actionable.
 - **Expected behavior**: Pages prioritaires ≤ **1,0–1,5 s** ; NFR-P1/P2 ([perf-improvement-plan-v2-wave2.md](_bmad-output/planning-artifacts/perf-improvement-plan-v2-wave2.md)).
 - **Fix**: Epic **perf-v2** — Vague 1 **PERF-01…08** done ; Vague 2 **PERF-09…15** (BFF event-detail, API agenda, accueil progressif, lazy dispos).
 - **Notes/context**: Script `page.goto` sur-estime vs navigation in-app — PERF-14 prévu.
+- **Mesure locale du 2026-12-06** (stack offline H2 déjà lancée, seed Improbots, HEAD `e26e311c` avec modifications locales Advent) : sur dix lectures de `GET /v1/me/agenda?page=0&size=10&scope=upcoming`, l’API annonce **30 instructions SQL** par réponse, **5–6 ms** dans le pilote et **15–16 ms** de traitement HTTP. Un chargement direct de l’Accueil a déclenché deux GET agenda identiques. Les temps de page du profileur incluent `networkidle` et le scénario SPA a expiré sur Dispos. La latence côté serveur déployé reste à mesurer.
+- **Avant/après du correctif Accueil** (Chromium, stack offline H2 du worktree PERF-002, API déjà optimisée dans les deux séries, dix rechargements avec cache inbox valide après deux passages de chauffe par série) : **2 → 1 GET Agenda**, **54 → 27 instructions SQL** cumulées pour ces GET et **19,1 → 9,5 ko** de réponses Agenda par chargement. Médiane jusqu’à l’affichage des cinq cartes : **120,5 → 110 ms**. Le prochain spectacle s’affiche depuis le cache pendant la revalidation et la liste se charge ensuite une fois, y compris si la revalidation échoue temporairement.
 
 ### LIMIT-002 — Admin back-office pages still use legacy header (chevron back, no breadcrumb)
 - **ID**: LIMIT-002

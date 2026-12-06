@@ -759,6 +759,19 @@ describe('MemberHomeTodo', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="todo-upcoming-see-more"]')).toBeTruthy()
   })
 
+  it('loads the agenda once when a cached inbox is revalidated', async () => {
+    const cached = agendaItem('cached', 'Cached show', isoInDays(1), 'available')
+    const fresh = agendaItem('fresh', 'Fresh show', isoInDays(2), 'available')
+    inboxApi.peekFreshCache.mockReturnValue(inboxResponse([], cached))
+    inboxApi.getInbox.mockResolvedValue({ ok: true, status: 200, data: inboxResponse([], fresh) })
+    listAgenda.mockResolvedValue({ ok: true, status: 200, data: { content: [fresh] } })
+
+    await settle(fixture)
+
+    expect(listAgenda).toHaveBeenCalledTimes(1)
+    expect(fixture.componentInstance['upcomingEvents']()).toMatchObject([fresh])
+  })
+
   it('expands a usable cached inbox even when inbox revalidation fails', async () => {
     const content = Array.from({ length: 5 }, (_, index) =>
       agendaItem(`cached-${index}`, `Cached show ${index}`, isoInDays(index + 1), 'available'))
@@ -766,6 +779,7 @@ describe('MemberHomeTodo', () => {
     inboxApi.getInbox.mockResolvedValue({ ok: false, status: 503 })
     listAgenda.mockResolvedValue({ ok: true, status: 200, data: { content } })
     await settle(fixture)
+    expect(listAgenda).toHaveBeenCalledTimes(1)
     expect(fixture.componentInstance['upcomingEvents']().length).toBe(5)
     expect(fixture.nativeElement.querySelectorAll('[data-testid="todo-next-event-card"]').length).toBe(5)
   })
