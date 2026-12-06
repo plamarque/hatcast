@@ -1,5 +1,48 @@
 # Changelog
 
+## [2.10.0] - 2026-12-06
+
+### ✨ New Features
+- feat(advent): Show each gain on the timeline
+- feat(advent): Award surprise elf gifts
+- feat(advent): Show historical vote totals
+- feat(advent): Add ranking point timeline
+- feat(advent): Support pending bonus elves
+
+### 🔧 Improvements
+- perf(agenda): Reduce redundant requests
+
+### 🐛 Bug Fixes
+- fix(ci): Restore 2.10.0 staging checks
+- fix(advent): Stabilize the sleigh race
+- fix(advent): Stabilize the sleigh race
+- fix(ci): Resolve A0 staging findings
+- fix(advent): Crop and resize elf avatars
+- fix(advent): Crop and resize elf avatars
+- fix(ui): Separate troupe identity from actions
+
+### 📝 Other Changes
+- chore(release): Add 2.10.0 release notes
+- ci(release): Integrate A0 observation
+- chore(release): Reconcile V2 history
+- chore(advent): Close story 25.32
+- chore(advent): Reconcile story 25.32 with v2
+- chore(advent): Close story 25.34
+- chore(perf): Integrate PERF-002 fixes
+- chore(advent): Reconcile story with v2
+- ci(release): Observe A0 proof inputs
+- chore(advent): Close story 25.33
+- ci(release): Merge A0 staging evidence
+- chore(bmad): Start bonus elf story
+- chore(bmad): Sync sprint status for 25-32-attribuer-des-lutins-bonus
+- docs(advent): Capture bonus elf story
+- ci(release): Add read-only A0 preflight
+- chore(v2): sync release v2.9.1-rc.1 artifacts to v2
+- ci(release): Observe Cloud Run around E1
+- ci(release): Collect A0 CI evidence
+
+---
+
 ## [2.9.1] - 2026-12-06
 
 ### ✨ New Features
