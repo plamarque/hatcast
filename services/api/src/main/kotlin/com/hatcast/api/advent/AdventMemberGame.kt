@@ -279,6 +279,32 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         return resultAt(user, day, time, preview, bonus)
     }
 
+    @Transactional
+    fun voteTotals(user: UUID, day: Int, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, bonus: Boolean = false): AdventVoteTotals {
+        checkDay(day)
+        val time = now(expected, simulated, preview)
+        val quizDate = LocalDate.of(2026, 12, day)
+        val start = quizDate.atStartOfDay(paris).toInstant()
+        val end = quizDate.plusDays(1).atStartOfDay(paris).toInstant()
+        if (time.isBefore(end) || memberQuiz(day, bonus) == null)
+            throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val table = if (bonus) "advent_bonus_answers" else "advent_member_answers"
+        val answered = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM $table WHERE user_id = ? AND quiz_day = ? AND reveal_at <= ?",
+            Int::class.java, user, day, Timestamp.from(time),
+        )
+        if (answered == 0) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val counts = IntArray(3)
+        jdbc.query(
+            """SELECT choice, COUNT(*) FROM $table
+               WHERE quiz_day = ? AND late = FALSE AND answered_at >= ? AND answered_at < ?
+               GROUP BY choice""",
+            { rs, _ -> rs.getInt(1) to rs.getInt(2) },
+            day, Timestamp.from(start), Timestamp.from(end),
+        ).forEach { (choice, count) -> counts[choice] = count }
+        return AdventVoteTotals(counts.sum(), counts.toList())
+    }
+
     private fun resultAt(user: UUID, day: Int, time: Instant, preview: Boolean = false, bonus: Boolean = false): AdventResult? {
         val quiz = memberQuiz(day, bonus) ?: return null
         val conflictFilter = if ("offline" in environment.activeProfiles) " AND quiz_day NOT IN (SELECT quiz_day FROM advent_offline_content_conflicts)" else ""
@@ -471,6 +497,8 @@ private data class MemberResultRow(val day: Int, val answerId: String, val choic
 
 data class AdventCalendarDay(val day: Int, val state: String, val outcome: String? = null, val bonusState: String? = null)
 data class AdventCalendarResponse(val days: List<AdventCalendarDay>? = null, val priorityResult: AdventResult? = null)
+data class AdventVoteTotals(val total: Int, val counts: List<Int>)
+
 data class AdventHistory(val quiz: AdventQuiz, val result: AdventResult?, val falseChoice: Int?)
 
 data class AdventHistoryRead(val history: AdventHistory? = null, val priorityResult: AdventResult? = null)

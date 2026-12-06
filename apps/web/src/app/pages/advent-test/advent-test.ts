@@ -23,6 +23,7 @@ class TransientReadError extends Error {}
 class StaleRequestError extends Error {}
 class ReplayBlockedError extends Error {}
 
+interface AdventVoteTotals { total: number; counts: number[] }
 interface AdventResult { answerId: string; day: number; selectedChoice: number; falseChoice: number; correct: boolean; responsePoints: number; participationPoints: number; bonusPoints: number; totalPoints: number; seen: boolean; explanation?: string | null; late?: boolean; stories?: (string | null)[] | null; bonus?: boolean; bonusAvailable?: boolean; bonusUnseen?: boolean }
 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
@@ -106,7 +107,7 @@ export class AdventTest {
     const identity = this.auth.sessionUser()?.id ?? null
     try {
       if (!(await this.acknowledgeDisplayedResult(current))) throw new Error('Result not acknowledged')
-      await this.showResult(other.result, this.historicalResult(), undefined, false)
+      await this.showResult(other.result, this.historicalResult(), undefined, false, this.calendarResult())
     } catch (error) {
       if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) {
         this.selectedBonus.set(current.bonus === true)
@@ -570,6 +571,32 @@ export class AdventTest {
   @ViewChild('rankingButton', { read: ElementRef }) private rankingButton?: ElementRef<HTMLElement>
   @ViewChild('rankingHeading') private rankingHeading?: ElementRef<HTMLElement>
   readonly historicalResult = signal(false)
+  readonly calendarResult = signal(false)
+  readonly voteTotals = signal<AdventVoteTotals | 'loading' | 'unavailable'>('unavailable')
+
+  votePercentage(count: number, total: number): number {
+    return total ? Math.round(count * 100 / total) : 0
+  }
+
+  private async loadVoteTotals(result: AdventResult): Promise<void> {
+    this.voteTotals.set('loading')
+    let totals: AdventVoteTotals | 'unavailable'
+    try {
+      totals = await this.requestJson<AdventVoteTotals>(
+        `/v1/advent-test/doors/${result.day}/result/votes?bonus=${result.bonus === true}`,
+        { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() },
+      )
+      if (!totals || !Array.isArray(totals.counts) || totals.counts.length !== 3
+        || !totals.counts.every(count => Number.isSafeInteger(count) && count >= 0)
+        || !Number.isSafeInteger(totals.total) || totals.total !== totals.counts.reduce((sum, count) => sum + count, 0)) {
+        totals = 'unavailable'
+      }
+    } catch (error) {
+      if (error instanceof StaleRequestError) return
+      totals = 'unavailable'
+    }
+    if (this.result() === result && this.calendarResult()) this.voteTotals.set(totals)
+  }
   readonly result = signal<AdventResult | null>(null)
   readonly resultContent = signal<FictionalQuiz | null>(null)
   readonly clockDate = signal<string | null>(null)
@@ -874,7 +901,7 @@ export class AdventTest {
     return pending
   }
 
-  private async showResult(result: AdventResult, historical = false, waitingGeneration?: number, focusHeading = true): Promise<void> {
+  private async showResult(result: AdventResult, historical = false, waitingGeneration?: number, focusHeading = true, fromCalendar = false): Promise<void> {
     const waitingCurrent = () => waitingGeneration === undefined || (this.waiting() && this.waitingGeneration === waitingGeneration)
     if (!waitingCurrent()) return
     this.selectedBonus.set(result.bonus === true)
@@ -904,7 +931,9 @@ export class AdventTest {
     this.unavailable.set(false)
     this.resultAckId = current.answerId; this.resultDisplayed = false; this.resultAcknowledged = current.seen; this.resultAckPromise = null
     const previousResult = this.result()
+    this.calendarResult.set(fromCalendar)
     this.result.set(current)
+    if (fromCalendar) void this.loadVoteTotals(current)
     if (previousResult && previousContent && previousResult.day === current.day && previousResult.bonus !== current.bonus) {
       this.otherResult.set({ result: previousResult, content: previousContent, forAnswer: current.answerId })
     } else {
@@ -1171,9 +1200,19 @@ export class AdventTest {
     if (this.preview() && !this.error()) await this.openDoor()
   }
 
+  private hasRevealedOutcome(day: CalendarDay): boolean {
+    return !this.productionPreview() && (day.outcome === 'correct' || day.outcome === 'incorrect')
+  }
+
   async openCalendarBonus(day: CalendarDay): Promise<void> {
-    this.calendarOpen.set(false); this.selectedDay.set(day.day); this.selectedBonus.set(true)
+    if (this.loading()) return
+    this.selectedDay.set(day.day); this.selectedBonus.set(true)
     this.lateDiscovery.set(this.selectedDayIsPast())
+    if (day.bonusState === 'recorded' && (this.selectedDayIsPast() || this.hasRevealedOutcome(day))) {
+      await this.openCalendarHistory(day.day)
+      return
+    }
+    this.calendarOpen.set(false)
     if (day.bonusState === 'recorded') {
       await this.selectDay(day.day, true)
       return
@@ -1182,10 +1221,10 @@ export class AdventTest {
   }
 
   async openCalendarDay(day: CalendarDay): Promise<boolean | void> {
+    if (day.state === 'locked' || this.loading()) return
     this.selectedBonus.set(false); this.bonusOffer.set(false)
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
-    if (day.state === 'locked' || this.loading()) return
     if (day.state === 'christmas') {
       this.christmasError.set(false); this.loading.set(true)
       try {
@@ -1197,21 +1236,28 @@ export class AdventTest {
       finally { if (this.contextCurrent(epoch, identity)) this.loading.set(false) }
       return
     }
+    if (day.state === 'played' && this.hasRevealedOutcome(day)) return this.openCalendarHistory(day.day)
     if (day.state === 'today' || (day.state === 'played' && (this.clockDate() === `2026-12-${String(day.day).padStart(2, '0')}` || (this.testControls() && (this.clockDate() ?? '') < `2026-12-${String(day.day).padStart(2, '0')}`)))) {
       this.lateDiscovery.set(false)
       this.calendarOpen.set(false); this.history.set(null); this.unavailable.set(false); await this.selectDay(day.day, day.state === 'played' && day.outcome === 'pending'); return
     }
     if (day.state === 'missing') { this.history.set(null); this.calendarOpen.set(false); this.unavailable.set(true); this.selectedDay.set(day.day); return }
+    return this.openCalendarHistory(day.day)
+  }
+
+  private async openCalendarHistory(day: number): Promise<boolean | void> {
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
     this.loading.set(true); this.error.set(false)
     try {
-      const history = await this.requestJson<History & { priorityResult: AdventResult | null }>(`/v1/advent-test/doors/${day.day}/history`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
+      const history = await this.requestJson<History & { priorityResult: AdventResult | null }>(`/v1/advent-test/doors/${day}/history`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
       if (history.priorityResult) { this.calendarOpen.set(false); await this.showResult(history.priorityResult); return true }
       if (!history.quiz) throw new Error('History unavailable')
+      if (history.result) { await this.showResult(history.result, true, undefined, true, true); return }
       this.calendarOpen.set(false)
-      if (history.result) { await this.showResult(history.result, true); return }
       this.lateDiscovery.set(true)
       this.loading.set(false)
-      await this.selectDay(day.day)
+      await this.selectDay(day)
     } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
       this.error.set(true) }

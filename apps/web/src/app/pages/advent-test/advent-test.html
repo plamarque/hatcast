@@ -131,6 +131,7 @@
     } @else if (calendarOpen()) {
       <section id="advent-calendar-panel" aria-labelledby="calendar-title">
         <h1 #calendarHeading id="calendar-title" class="advent__visually-hidden" tabindex="-1">Calendrier de l’Avent</h1>
+        @if (error()) { <p class="advent__feedback" role="alert">Impossible d’ouvrir ce cadeau. Réessaie.</p> }
         @if (christmasError()) { <p class="advent__feedback" role="alert">Impossible de charger ton score de Noël.</p><button mat-stroked-button type="button" (click)="openCalendarDay({ day: 25, state: 'christmas' })" [disabled]="loading()">Réessayer</button> }
         <p [class.advent__visually-hidden]="!calendarActionMessage()" [class.advent__feedback]="calendarActionMessage()" role="status" aria-live="polite">{{ calendarActionMessage() }}</p>
         <div class="advent__calendar">
@@ -266,25 +267,67 @@
               <span class="advent__banner-star" aria-hidden="true">✦</span>
             </div>
           </div>
-          <div class="advent__result-card">
-            @if (!reveal.correct) {
-              <div class="advent__result-answer"><span class="advent__answer-label">Ton choix</span><p>{{ content.statements[reveal.selectedChoice] }}</p></div>
+          @if (calendarResult()) {
+            @if (reveal.explanation; as explanation) {
+              <div class="advent__result-card"><p class="advent__story-text">{{ explanation }}</p></div>
             }
-            <div class="advent__result-answer advent__result-answer--truth"><span class="advent__answer-label">L’anecdote qui était fausse</span><p>{{ content.statements[reveal.falseChoice] }}</p></div>
-            @if (reveal.explanation) { <p>{{ reveal.explanation }}</p> }
-          </div>
-          @if (reveal.stories; as stories) {
+            @let votes = voteTotals();
             <section class="advent__stories" aria-labelledby="advent-stories-title">
-              <h2 id="advent-stories-title">Les histoires complètes</h2>
-              @for (story of stories; track $index) {
-                @if (story) {
-                  <mat-expansion-panel class="advent__story">
-                    <mat-expansion-panel-header><mat-panel-title>{{ content.statements[$index] }}</mat-panel-title></mat-expansion-panel-header>
-                    <p class="advent__story-text">{{ story }}</p>
-                  </mat-expansion-panel>
-                }
+              <div class="advent__vote-heading">
+                <h2 id="advent-stories-title">Les résultats complets</h2>
+                <span role="status" class="advent__vote-count">
+                  @if (votes === 'loading') { Chargement des votes… }
+                  @else if (votes === 'unavailable') { Statistiques indisponibles }
+                  @else if (votes.total === 0) { Aucun vote }
+                  @else { {{ votes.total }} {{ votes.total === 1 ? 'vote' : 'votes' }} }
+                </span>
+              </div>
+              @for (statement of content.statements; track $index) {
+                @let choice = $index;
+                @let story = reveal.stories?.[choice];
+                <mat-expansion-panel class="advent__story" [class.advent__story--false]="choice === reveal.falseChoice">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title class="advent__vote-title">
+                      <span>
+                        <span>{{ statement }}</span>
+                        @if (choice === reveal.falseChoice) { <span class="advent__vote-marker advent__vote-marker--false">Anecdote fausse</span> }
+                        @else if (choice === reveal.selectedChoice) { <span class="advent__vote-marker">Ton choix</span> }
+                      </span>
+                      @if (votes !== 'loading' && votes !== 'unavailable') {
+                        @let count = votes.counts[choice];
+                        @let percent = votePercentage(count, votes.total);
+                        <span class="advent__vote-count">
+                          <span aria-hidden="true">{{ count }} · {{ percent }} %</span>
+                          <span class="advent__visually-hidden">{{ count }} {{ count === 1 ? 'vote' : 'votes' }}, {{ percent }} %</span>
+                        </span>
+                      }
+                    </mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <p class="advent__story-text">{{ story || 'Aucun récit pour cette anecdote.' }}</p>
+                </mat-expansion-panel>
               }
             </section>
+          } @else {
+            <div class="advent__result-card">
+              @if (!reveal.correct) {
+                <div class="advent__result-answer"><span class="advent__answer-label">Ton choix</span><p>{{ content.statements[reveal.selectedChoice] }}</p></div>
+              }
+              <div class="advent__result-answer advent__result-answer--truth"><span class="advent__answer-label">L’anecdote qui était fausse</span><p>{{ content.statements[reveal.falseChoice] }}</p></div>
+              @if (reveal.explanation) { <p>{{ reveal.explanation }}</p> }
+            </div>
+            @if (reveal.stories; as stories) {
+              <section class="advent__stories" aria-labelledby="advent-stories-title">
+                <h2 id="advent-stories-title">Les histoires complètes</h2>
+                @for (story of stories; track $index) {
+                  @if (story) {
+                    <mat-expansion-panel class="advent__story">
+                      <mat-expansion-panel-header><mat-panel-title>{{ content.statements[$index] }}</mat-panel-title></mat-expansion-panel-header>
+                      <p class="advent__story-text">{{ story }}</p>
+                    </mat-expansion-panel>
+                  }
+                }
+              </section>
+            }
           }
           </div>
           @if (otherResult()?.forAnswer === reveal.answerId) {

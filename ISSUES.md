@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-161 — Simulated Advent votes can be omitted from the aggregate
+
+- **Status:** Open. **Severity:** Low. **Affected area:** Isolated Advent date simulation.
+- **Observed behavior:** Confirmation uses the simulated date to accept a vote, then persists the real clock as `answered_at`. A vote made outside the real Paris day for that quiz is therefore omitted from the historical aggregate when an operator advances the simulated date.
+- **Expected behavior:** An isolated smoke test using only the simulated date can exercise on-time vote totals.
+- **Notes:** Member-mode totals deliberately use actual stored timestamps. The isolation does not alter production date rules.
+
 ### BUG-160 — Advent result styles block the production build
 
 - **Status:** Corrected locally; production build passed. **Severity:** High (release gate). **Affected area:** V2 Angular production build in staging CI.

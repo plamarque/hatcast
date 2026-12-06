@@ -333,9 +333,24 @@ test('calendar remains legible at 320px and past unplayed content can be answere
   await page.setViewportSize({ width: 320, height: 700 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   let lateRecorded = false
-  const lateResult = { answerId: 'late', day: 1, selectedChoice: 0, falseChoice: 1, correct: false, responsePoints: 0, participationPoints: 0, bonusPoints: 0, totalPoints: 0, seen: true, late: true }
+  const longTitle = 'Une anecdote fictive au titre suffisamment long pour se répartir sur plusieurs lignes'
+  const conclusion = 'Voici la conclusion complète du résultat.'
+  const story = 'Première partie du récit.\n\nDernière partie du récit.'
+  let votesUnavailable = false
+  let bonusRecorded = false
+  let bonusHistoryUnavailable = false
+  let invalidVotes = false
+  let total = 12
+  const bonusStatements = ['Premier choix du bonus', 'Deuxième choix du bonus', 'Troisième choix du bonus']
+  const lateResult = { answerId: 'late', day: 1, selectedChoice: 0, falseChoice: 1, correct: false, responsePoints: 0, participationPoints: 0, bonusPoints: 0, totalPoints: 0, seen: true, late: true, explanation: conclusion, stories: [story, null, 'Autre récit.'] }
   await page.route('**/v1/**', async route => {
-    const path = new URL(route.request().url()).pathname
+    const url = new URL(route.request().url())
+    const { pathname: path } = url
+    const bonus = url.searchParams.get('bonus') === 'true'
+    const result = bonus
+      ? { ...lateResult, answerId: 'late-bonus', bonus: true, selectedChoice: 1, correct: true, explanation: null, stories: [null, 'Récit propre au bonus.', null] }
+      : { ...lateResult, bonus: false }
+    const quiz = { day: 1, name: bonus ? 'Bonus fictif' : 'Fiction', portrait: '/advent/elf-encouragement-v1.webp', statements: bonus ? bonusStatements : [longTitle, 'Deuxième anecdote', 'Troisième anecdote'] }
     if (path === '/v1/auth/me') return route.fulfill({ json: { user: { id: 'fiction', slug: 'fiction', displayName: 'Fiction', email: 'fiction@example.test' }, platformAdmin: false } })
     if (path === '/v1/troupes') return route.fulfill({ json: [] })
     if (path === '/v1/me/preferences') return route.fulfill({ json: { memberDisplayName: 'Fiction', preferredRoleKeys: [] } })
@@ -344,10 +359,17 @@ test('calendar remains legible at 320px and past unplayed content can be answere
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 1, entries: [] } } })
-    if (path === '/v1/advent/calendar') return route.fulfill({ json: { priorityResult: null, days: Array.from({ length: 25 }, (_, i) => ({ day: i + 1, state: i === 0 ? 'past-unplayed' : i === 1 ? 'today' : i >= 3 && i <= 5 ? 'played' : i === 6 ? 'missing' : i === 24 ? 'christmas' : 'locked', outcome: i === 3 ? 'pending' : i === 4 ? 'correct' : i === 5 ? 'incorrect' : null })) } })
-    if (path === '/v1/advent/doors/1/history') return route.fulfill({ json: { priorityResult: null, quiz: { day: 1, name: 'Fiction', portrait: '/advent/elf-encouragement-v1.webp', statements: ['A', 'B', 'C'] }, falseChoice: null, result: lateRecorded ? lateResult : null } })
-    if (path === '/v1/advent/doors/1/result') return route.fulfill({ json: lateResult })
-    if (path === '/v1/advent/doors/1') return route.fulfill({ json: { day: 1, name: 'Fiction', portrait: '/advent/elf-encouragement-v1.webp', statements: ['A', 'B', 'C'] } })
+    if (path === '/v1/advent/calendar') return route.fulfill({ json: { priorityResult: null, days: Array.from({ length: 25 }, (_, i) => ({ day: i + 1, state: i === 0 ? (lateRecorded ? 'played' : 'past-unplayed') : i === 1 ? 'today' : i >= 3 && i <= 5 ? 'played' : i === 6 ? 'missing' : i === 24 ? 'christmas' : 'locked', outcome: i === 3 ? 'pending' : i === 4 ? 'correct' : (i === 0 && lateRecorded) || i === 5 ? 'incorrect' : null, bonusState: i === 0 && bonusRecorded ? 'recorded' : null })) } })
+    if (path === '/v1/advent/doors/1/history') return bonus && bonusHistoryUnavailable
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({ json: { priorityResult: null, quiz, falseChoice: null, result: lateRecorded ? result : null } })
+    if (path === '/v1/advent/doors/1/result/votes') {
+      if (votesUnavailable) return route.fulfill({ status: 503 })
+      if (invalidVotes) return route.fulfill({ json: { total: 0, counts: [7, 3, 2] } })
+      return route.fulfill({ json: bonus ? { total: 1, counts: [0, 1, 0] } : { total, counts: total ? [7, 3, 2] : [0, 0, 0] } })
+    }
+    if (path === '/v1/advent/doors/1/result') return bonus && !bonusRecorded ? route.fulfill({ status: 404 }) : route.fulfill({ json: result })
+    if (path === '/v1/advent/doors/1') return route.fulfill({ json: quiz })
     if (path === '/v1/advent/doors/1/answer' && route.request().method() === 'POST') { lateRecorded = true; return route.fulfill({ json: { status: 'recorded', late: true } }) }
     if (path === '/v1/advent/doors/1/answer' && lateRecorded) return route.fulfill({ json: { status: 'recorded', late: true } })
     if (path === '/v1/advent/doors/2') return route.fulfill({ json: { day: 2, name: 'Fiction', portrait: '', statements: ['A', 'B', 'C'] } })
@@ -465,6 +487,80 @@ test('calendar remains legible at 320px and past unplayed content can be answere
   }
   await page.setViewportSize({ width: 320, height: 700 })
   await expect(page.locator('.advent__confetti')).toHaveCount(0)
+
+  const reopenGift = async () => {
+    await page.getByRole('button', { name: 'Voir le calendrier', exact: true }).click()
+    await page.locator('.advent__calendar-door[data-day="1"]').click()
+    await expect(page.getByRole('heading', { name: 'Les résultats complets' })).toBeVisible()
+    await expect(page.getByText(conclusion)).toBeVisible()
+  }
+  await reopenGift()
+  await expect(page.getByText('12 votes', { exact: true })).toBeVisible()
+  const panels = page.locator('.advent__story mat-expansion-panel-header')
+  await expect(panels).toHaveCount(3)
+  await expect(panels.nth(0)).toHaveAccessibleName(/Ton choix.*7 votes, 58 %/)
+  await expect(panels.nth(1)).toHaveAccessibleName(/Anecdote fausse.*3 votes, 25 %/)
+  await expect(panels.nth(2)).toHaveAccessibleName(/2 votes, 17 %/)
+  await expect(panels.nth(0)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByText(longTitle, { exact: true })).toHaveCount(1)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  expect((await panels.nth(0).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await panels.nth(0).focus()
+  await page.keyboard.press('Enter')
+  await expect(panels.nth(0)).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText(/Dernière partie du récit/)).toBeVisible()
+  await panels.nth(1).click()
+  await expect(page.getByText('Aucun récit pour cette anecdote.')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('historical-votes-320-large-text.png'), fullPage: true })
+
+  votesUnavailable = true
+  await reopenGift()
+  await expect(page.getByText('Statistiques indisponibles')).toBeVisible()
+  await panels.nth(0).click()
+  await expect(page.getByText(/Dernière partie du récit/)).toBeVisible()
+
+  votesUnavailable = false
+  invalidVotes = true
+  await reopenGift()
+  await expect(page.getByText('Statistiques indisponibles')).toBeVisible()
+  await expect(page.getByText('Aucun vote', { exact: true })).toHaveCount(0)
+
+  invalidVotes = false
+  total = 0
+  await reopenGift()
+  await expect(page.getByText('Aucun vote', { exact: true })).toBeVisible()
+  await expect(panels.nth(1)).toHaveAccessibleName(/0 votes, 0 %/)
+
+  bonusRecorded = true
+  bonusHistoryUnavailable = true
+  await page.getByRole('button', { name: 'Voir le calendrier', exact: true }).click()
+  const bonusGift = page.getByRole('button', { name: 'Quiz bonus du 1 décembre' })
+  await bonusGift.click()
+  await expect(page.getByRole('alert')).toHaveText('Impossible d’ouvrir ce cadeau. Réessaie.')
+  await expect(bonusGift).toBeVisible()
+  bonusHistoryUnavailable = false
+  await bonusGift.click()
+
+  const dailyTab = page.locator('#advent-result-tab-daily')
+  const bonusTab = page.locator('#advent-result-tab-bonus')
+  await expect(bonusTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { name: 'Bravo, tu as trouvé !' })).toBeVisible()
+  await expect(page.getByText('1 vote', { exact: true })).toBeVisible()
+  await expect(panels.nth(1)).toHaveAccessibleName(/Deuxième choix du bonus.*Anecdote fausse.*1 vote, 100 %/)
+  await expect(page.getByText('Ton choix', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(conclusion)).toHaveCount(0)
+  await panels.nth(1).click()
+  await expect(page.getByText('Récit propre au bonus.')).toBeVisible()
+
+  await dailyTab.click()
+  await expect(dailyTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText('Aucun vote', { exact: true })).toBeVisible()
+  await expect(page.getByText(conclusion)).toBeVisible()
+  await expect(panels.nth(0)).toHaveAccessibleName(/Ton choix.*0 votes, 0 %/)
+  await bonusTab.click()
+  await expect(page.getByText('1 vote', { exact: true })).toBeVisible()
+  await expect(page.getByText(conclusion)).toHaveCount(0)
 })
 
 test('operator can opt in from outside the member window and return without reset', async ({ page }) => {

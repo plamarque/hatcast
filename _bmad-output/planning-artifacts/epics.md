@@ -4049,6 +4049,14 @@ En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou t�
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.33: Voir les votes par cadeau
+
+En tant que membre de la troupe, je veux retrouver la répartition des votes dans les résultats complets d’un cadeau révélé.
+
+**Critères.** Afficher le total, les votes et pourcentages par choix dans « Les résultats complets ». Identifier le panneau de la solution par « Anecdote fausse » dès son en-tête. Afficher la conclusion rédigée, si elle existe, sous le score et avant les panneaux. Présenter les noms sous le récit uniquement selon la règle de visibilité validée. Respecter les contrôles d’accès et de révélation de l’Avent.
+
+**Material 3 et références.** Réutiliser les panneaux dépliants et appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
 ## Final validation
 
 

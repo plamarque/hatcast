@@ -445,6 +445,35 @@ class AdventMemberGameTest {
         assertThrows(ResponseStatusException::class.java) { game.entry(member) }
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    fun `vote totals use the Paris day and keep daily and bonus answers separate`() {
+        val day = 21
+        jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (21, 'Daily', 'A', 'B', 'C', 0)")
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (21, 'bonus-vote-totals', 'Bonus', 'A', 'B', 'C', 0)")
+        val reveal = Timestamp.from(Instant.parse("2026-12-21T23:00:00Z"))
+        fun answer(user: UUID, choice: Int, at: String, late: Boolean = false, bonus: Boolean = false) {
+            val table = if (bonus) "advent_bonus_answers" else "advent_member_answers"
+            jdbc.update("INSERT INTO $table (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, late) VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
+                user, day, UUID.randomUUID(), choice, Timestamp.from(Instant.parse(at)), reveal, late)
+        }
+
+        answer(member, 0, "2026-12-20T23:00:00Z")
+        answer(other, 1, "2026-12-21T22:59:59Z")
+        answer(excluded.first(), 2, "2026-12-20T22:59:59Z")
+        answer(excluded.last(), 2, "2026-12-21T23:00:00Z")
+        answer(member, 2, "2026-12-21T22:59:59Z", bonus = true)
+        answer(other, 1, "2026-12-21T12:00:00Z", late = true, bonus = true)
+
+        at("2026-12-21T22:59:59Z")
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, day) }.statusCode.value())
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, day, preview = true) }.statusCode.value())
+        at("2026-12-21T23:00:00Z")
+        assertEquals(AdventVoteTotals(2, listOf(1, 1, 0)), game.voteTotals(member, day))
+        assertEquals(AdventVoteTotals(1, listOf(0, 0, 1)), game.voteTotals(member, day, bonus = true))
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, 25) }.statusCode.value())
+    }
+
     @Test fun `calendar and history respect Paris dates personal answers and priority revelation`() {
         val attempt = reserve()
         game.confirm(member, 1, 0, attempt)

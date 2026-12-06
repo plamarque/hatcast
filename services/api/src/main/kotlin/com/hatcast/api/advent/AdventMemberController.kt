@@ -294,6 +294,12 @@ class AdventMemberController(
         return game.result(principal.userId, day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), testFuture = canControl(principal, request), bonus = bonus) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
+    @GetMapping("/doors/{day}/result/votes")
+    fun voteTotals(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest, @RequestParam(defaultValue = "false") bonus: Boolean = false): AdventVoteTotals {
+        authorize(principal)
+        return game.voteTotals(principal.userId, day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), bonus = bonus)
+    }
+
     @PostMapping("/doors/{day}/result/acknowledge")
     fun acknowledge(@PathVariable day: Int, @RequestBody body: AcknowledgeResult, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest, @RequestParam(defaultValue = "false") bonus: Boolean = false) {
         authorize(principal)
