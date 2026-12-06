@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-160 — Advent result styles block the production build
+
+- **Status:** Corrected locally; production build passed. **Severity:** High (release gate). **Affected area:** V2 Angular production build in staging CI.
+- **Observed behavior:** On staging commit `147eb2f7`, the production PWA build reported 13.46 kB for `advent-result.scss`, above the 12.00 kB component-style budget. The browser regression step passed before the build failed.
+- **Expected behavior:** The production PWA builds within the configured component-style budget.
+- **Fix:** Load the personal portrait styles from a separate scoped stylesheet, immediately after the result stylesheet. The production build reports 10.88 kB for `advent-result.scss` with the original budget.
+- **Evidence:** GitHub Actions run `47613884568`.
+
 ### BUG-158 — Advent avatar story phone preview shows unavailable elf
 
 - **Status:** Reported on phone. **Severity:** Medium. **Affected area:** Local story 25.31 preview over Tailscale.
