@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.10.0",
+    "date": "2026-12-06",
+    "changes": [
+      "🎁 Ton lutin en avatar — utilise ton portrait de lutin comme photo de profil HatCast.",
+      "🎁 Les votes par cadeau — retrouve le nombre de votes et le pourcentage de chaque réponse pour les cadeaux déjà révélés.",
+      "🎁 La chronologie des points — ouvre le détail d’un score depuis le classement pour voir où les points ont été gagnés.",
+      "🎁 Les cadeaux surprise — un lutin peut t’offrir cinq points quand tu réponds à temps au quiz du jour.",
+      "🐛 Course de traîneaux — correction d’un plantage qui pouvait interrompre la course sur Android."
+    ]
+  },
+  {
     "version": "2.9.1",
     "date": "2026-12-06",
     "changes": [

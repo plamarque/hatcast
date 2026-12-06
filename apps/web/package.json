@@ -1,6 +1,6 @@
 {
   "name": "@hatcast/web",
-  "version": "2.9.1",
+  "version": "2.10.0",
   "scripts": {
     "ng": "ng",
     "dev": "ng serve",
