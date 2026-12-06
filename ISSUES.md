@@ -359,7 +359,8 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-110 — Advent isolation screenshot intermittently differs
 
-- **Status:** Fixed locally; full release gate passed. **Severity:** Low. **Affected area:** Release E2E visual isolation test.
+- **Status:** Test corrected locally; targeted Playwright suite passed (7 tests). **Severity:** Low. **Affected area:** Release E2E visual isolation test.
+- **Recurrence:** On `54341314`, the local staging gate reported 142 passed, 7 skipped and 1 failed. The 430 px before/after screenshots differed within a 37 × 34 px region at the gift. Staging promotion stopped.
 - **Observed:** The 430 px before/after screenshot comparison failed during production promotion; differences were confined to the Advent gift image.
 - **Expected:** Compare the same fully rendered home page before and after the Advent journey.
 - **Context:** The first capture showed a blurred gift. Image decoding and rendering timing are the suspected cause; the test now waits for both before each capture. Root cause is not conclusively proven.
