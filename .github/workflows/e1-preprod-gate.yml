@@ -8,7 +8,7 @@ name: E1 preprod gate (staging)
 on:
   workflow_call:
     inputs:
-      a0_published_digest:
+      a0_runtime_digest:
         type: string
       a0_deployed_fingerprint:
         type: string
@@ -32,7 +32,7 @@ jobs:
       A0_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
       A0_REGION: ${{ vars.GCP_REGION || 'europe-west9' }}
       A0_SERVICE: ${{ vars.CLOUD_RUN_SERVICE_NAME || 'hatcast-v2-staging' }}
-      A0_PUBLISHED_DIGEST: ${{ inputs.a0_published_digest }}
+      A0_RUNTIME_DIGEST: ${{ inputs.a0_runtime_digest }}
       A0_DEPLOYED_FINGERPRINT: ${{ inputs.a0_deployed_fingerprint }}
       A0_DEPLOYMENT_ATTEMPT: ${{ inputs.a0_deployment_attempt }}
       BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}

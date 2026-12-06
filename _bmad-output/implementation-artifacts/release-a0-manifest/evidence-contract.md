@@ -56,8 +56,15 @@ Avant activation, vérifier en staging autorisé les lectures Cloud Run, la cha�
 ## Actions collection for staging
 
 The staging deployment job records the checkout SHA and the manifest digest
-reported by Docker for the SHA-tag push in `image.json`. The mutable
-`latest` push is outside the measurement. The same artifact contains
+reported by Docker for the SHA-tag push in `image.json`. The deployment job
+reads that digest from Artifact Registry and hashes the returned manifest
+bytes. For an image index it requires exactly one Linux amd64 image
+manifest. `image.digest` is the published digest, while
+`image.runtimeDigest` is the digest expected on Cloud Run. The artifact
+keeps the digest-addressed registry manifest bytes in
+`image.registryManifestBase64` so the preflight can verify that
+relationship independently. The mutable `latest` push is outside the
+measurement. The same artifact contains
 `cloud-run-deployed.json`, sampled after the traffic update. E1 publishes
 `cloud-run-before.json` and `cloud-run-after.json` with its existing
 attempt artifact. E1 carries the originating deployment attempt, artifact
@@ -78,8 +85,8 @@ digest supplied by the caller.
 Only an HTTPS origin reported by the Cloud Run service, under
 `run.app` and outside a tagged route, is attributed by this implementation.
 The service is read again after resolving the revision. The filtered
-artifacts exclude API response bodies, credentials and configured test
-URLs. Collection steps are best effort and keep the existing gate
+artifacts exclude Cloud Run response bodies, credentials and configured
+test URLs. Collection steps are best effort and keep the existing gate
 semantics. A matching fingerprint concerns staging occupancy only.
 Fixture identity, test coverage, live Actions artifact access, and a fresh
 observation for promotion remain separate checks. Cancellation or an

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { continuity, observe, publishedImage } from './collect-cloud-run-evidence.mjs'
+import { continuity, observe, publishedImage, resolveRuntimeManifest } from './collect-cloud-run-evidence.mjs'
 
 const sha = 'a'.repeat(40)
 const digest = 'sha256:' + 'b'.repeat(64)
@@ -75,4 +76,22 @@ test('ambiguous and mismatched observations have no continuity fingerprint', asy
     assert(record.reasons.includes(reason))
     assert.equal(record.fingerprint, undefined)
   }
+})
+
+test('resolves an immutable OCI index to exactly one Linux amd64 image manifest', () => {
+  const child = { mediaType: 'application/vnd.oci.image.manifest.v1+json',
+    digest, platform: { os: 'linux', architecture: 'amd64' } }
+  const attestation = { ...child, platform: { os: 'unknown', architecture: 'unknown' } }
+  const index = { schemaVersion: 2, mediaType: 'application/vnd.oci.image.index.v1+json',
+    manifests: [child, attestation] }
+  const pack = object => {
+    const bytes = Buffer.from(JSON.stringify(object))
+    return [ 'sha256:' + createHash('sha256').update(bytes).digest('hex'), bytes ]
+  }
+  assert.equal(resolveRuntimeManifest(...pack(index)), digest)
+  assert.equal(resolveRuntimeManifest(...pack({ ...index, manifests: [child, child] })), null)
+  assert.equal(resolveRuntimeManifest(...pack({ ...index, manifests: [attestation] })), null)
+  assert.equal(resolveRuntimeManifest(digest, pack(index)[1]), null)
+  const direct = pack({ schemaVersion: 2, mediaType: child.mediaType })
+  assert.equal(resolveRuntimeManifest(...direct), direct[0])
 })

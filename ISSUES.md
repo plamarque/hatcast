@@ -10,6 +10,27 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-166 — A0 compares an OCI index digest to the served manifest digest
+
+- **Status:** Corrected locally; the published index from the staging run resolves to the recorded runtime digest with the new resolver. Corrected Actions run pending. **Severity:** Medium (A0 evidence validity). **Affected area:** SHA-to-image and staging continuity evidence.
+- **Observed behavior:** The SHA-tag push for `9564924c` recorded the OCI index digest, while Cloud Run reported the Linux amd64 child manifest digest. A0 marked the observation unverified because the two digests differ. A read of Artifact Registry confirmed that the index bytes hashed to the published digest and that the served manifest is listed in the index.
+- **Expected behavior:** Evidence verifies the immutable registry relationship between the published index and the manifest resolved by Cloud Run before comparing staging observations.
+- **Evidence:** GitHub Actions run `47628874905`, deployment artifact `15979059961`.
+
+### BUG-164 — Advent full-stack preview opens to a blank page in CI
+
+- **Status:** Both smokes now register the production worker at the shared scope and passed locally. The original cause remains unconfirmed and staging CI verification is pending. **Severity:** High (staging gate). **Affected area:** Advent full-stack preview smoke.
+- **Observed behavior:** The first attempt for staging SHA `9564924c` established the preview session, but the page had no visible welcome button or calendar after 12 seconds. The failure skipped staging deployment and E1.
+- **Expected behavior:** An authorized preview session consistently renders the welcome screen or calendar in the isolated smoke test.
+- **Evidence:** GitHub Actions run `47628874905`, browser jobs `146016564044` and `146019435509`.
+
+### BUG-165 — T1 mobile agenda test can handle a mocked route twice
+
+- **Status:** The inbox fixture response is now prepared before navigation and outstanding routes are drained before leaving Home. Three local runs passed without retries. Staging CI verification is pending. **Severity:** Medium (T1 proof quality). **Affected area:** Mobile agenda participation Playwright test.
+- **Observed behavior:** The light mobile explicit save, cancel and reopen scenario initially failed with `route.fulfill: Route is already handled!` and passed on retry. The workflow job concluded success.
+- **Expected behavior:** Each intercepted request has one handler and the assertion passes on the first attempt.
+- **Evidence:** GitHub Actions job `146016563902`, `recette-agenda-participation-cell.spec.ts:196`.
+
 ### BUG-163 — Advent portrait upload exceeds the avatar limit
 
 - **Status:** Corrected locally; production deployment pending. **Severity:** Medium. **Affected area:** Advent portrait confirmation in HatCast 2.9.1.

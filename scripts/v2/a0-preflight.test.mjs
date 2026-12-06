@@ -195,3 +195,22 @@ test('checks manifest evidence links and refuses empty resolved input records', 
   assert(report.checks[0].attempts[0].reasons.includes('input-record-identity-or-shape-mismatch'))
   assert(report.checks[1].attempts[0].reasons.includes('manifest-continuity-artifact-link-mismatch'))
 })
+
+test('independently resolves the published OCI index and rejects tampered manifest bytes', async () => {
+  const { manifest, source, artifacts } = fixture()
+  const image = artifacts['a0-staging-deploy-102-attempt-1'].image.image
+  const bytes = Buffer.from(JSON.stringify({
+    schemaVersion: 2, mediaType: 'application/vnd.oci.image.index.v1+json',
+    manifests: [{ digest, mediaType: 'application/vnd.oci.image.manifest.v1+json',
+      platform: { os: 'linux', architecture: 'amd64' } }],
+  }))
+  Object.assign(image, {
+    digest: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
+    runtimeDigest: digest,
+    registryManifestBase64: bytes.toString('base64'),
+  })
+  const check = async () => (await preflight(manifest, source)).checks[1].attempts[0]
+  assert.equal((await check()).staging.status, 'matched')
+  image.registryManifestBase64 = Buffer.from('tampered').toString('base64')
+  assert((await check()).reasons.includes('published-build-evidence-unverified'))
+})

@@ -135,7 +135,7 @@ jobs:
     environment:
       name: ${{ needs.classify-ref.outputs.target_env }}
     outputs:
-      published_digest: ${{ steps.a0_image.outputs.digest }}
+      runtime_digest: ${{ steps.a0_image.outputs.runtime_digest }}
       deployed_fingerprint: ${{ steps.a0_deployed.outputs.fingerprint }}
       deployment_attempt: ${{ steps.a0_image.outputs.attempt }}
     env:
@@ -231,7 +231,9 @@ jobs:
         continue-on-error: true
         env:
           A0_SHA_PUSH_SUCCEEDED: ${{ steps.push_image.outputs.sha_push_succeeded }}
-        run: node scripts/v2/collect-cloud-run-evidence.mjs publish "${RUNNER_TEMP}/a0-deploy/image.json"
+        run: |
+          A0_CLOUD_RUN_TOKEN="$(gcloud auth print-access-token)" \
+            node scripts/v2/collect-cloud-run-evidence.mjs publish "${RUNNER_TEMP}/a0-deploy/image.json"
 
       - name: Deploy to Cloud Run
         id: cloud_run_deploy
@@ -408,7 +410,7 @@ jobs:
           A0_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
           A0_REGION: ${{ env.GCP_REGION }}
           A0_SERVICE: ${{ env.SERVICE_NAME }}
-          A0_PUBLISHED_DIGEST: ${{ steps.a0_image.outputs.digest }}
+          A0_RUNTIME_DIGEST: ${{ steps.a0_image.outputs.runtime_digest }}
           BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
         run: |
           A0_CLOUD_RUN_TOKEN="$(gcloud auth print-access-token)" \
@@ -484,7 +486,7 @@ jobs:
       needs.classify-ref.outputs.target_env == 'staging'
     uses: ./.github/workflows/e1-preprod-gate.yml
     with:
-      a0_published_digest: ${{ needs.deploy.outputs.published_digest }}
+      a0_runtime_digest: ${{ needs.deploy.outputs.runtime_digest }}
       a0_deployed_fingerprint: ${{ needs.deploy.outputs.deployed_fingerprint }}
       a0_deployment_attempt: ${{ needs.deploy.outputs.deployment_attempt }}
     secrets: inherit

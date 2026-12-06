@@ -15,6 +15,57 @@ export function publishedImage(checkoutSha, triggerSha, pushLog) {
   return { sha: checkoutSha, digest: matches[0][2], source: 'docker-push-sha-tag' }
 }
 
+const imageManifestTypes = [
+  'application/vnd.oci.image.manifest.v1+json',
+  'application/vnd.docker.distribution.manifest.v2+json',
+]
+const imageIndexTypes = [
+  'application/vnd.oci.image.index.v1+json',
+  'application/vnd.docker.distribution.manifest.list.v2+json',
+]
+const maxManifestBytes = 64 * 1024
+
+export function resolveRuntimeManifest(publishedDigest, bytes) {
+  if (!bytes?.length || bytes.length > maxManifestBytes ||
+      'sha256:' + createHash('sha256').update(bytes).digest('hex') !== publishedDigest) return null
+
+  try {
+    const manifest = JSON.parse(bytes.toString('utf8'))
+    if (manifest.schemaVersion !== 2) return null
+    if (imageManifestTypes.includes(manifest.mediaType)) return publishedDigest
+    if (!imageIndexTypes.includes(manifest.mediaType) || !Array.isArray(manifest.manifests)) return null
+    const runtime = manifest.manifests.filter(entry =>
+      entry.platform?.os === 'linux' && entry.platform?.architecture === 'amd64')
+    if (runtime.length !== 1 || !imageManifestTypes.includes(runtime[0].mediaType) ||
+        !digestPattern.test(runtime[0].digest)) return null
+    return runtime[0].digest
+  } catch {
+    return null
+  }
+}
+
+async function readPublishedManifest(imageTag, publishedDigest, token) {
+  const match = /^([a-z0-9-]+-docker\.pkg\.dev)\/([a-z0-9/._-]+):[a-f0-9]{40}$/.exec(imageTag)
+  if (!match || !token) throw new Error('Artifact Registry evidence configuration unavailable')
+  const response = await fetch(`https://${match[1]}/v2/${match[2]}/manifests/${publishedDigest}`, {
+    headers: {
+      authorization: 'Basic ' + Buffer.from('oauth2accesstoken:' + token).toString('base64'),
+      accept: [...imageIndexTypes, ...imageManifestTypes].join(', '),
+    },
+    redirect: 'error',
+    signal: AbortSignal.timeout(10000),
+  })
+  if (!response.ok || !response.body) throw new Error('Published manifest unavailable')
+  const chunks = []
+  let size = 0
+  for await (const chunk of response.body) {
+    size += chunk.length
+    if (size > maxManifestBytes) throw new Error('Published manifest exceeds evidence size limit')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks, size)
+}
+
 function directServiceUrl(value) {
   try {
     const url = new URL(value)
@@ -133,12 +184,26 @@ async function main() {
     } catch {
       record.image = null
     }
-    record.status = record.image ? 'matched' : 'unverified'
-    if (record.image) outputs = `digest=${record.image.digest}\nattempt=${record.attempt}\n`
-    else record.reasons = [env.A0_SHA_PUSH_SUCCEEDED === 'true' ? 'push-digest-unavailable' : 'sha-tag-push-unconfirmed']
+    record.status = 'unverified'
+    if (record.image) {
+      try {
+        const bytes = await readPublishedManifest(env.IMAGE_TAG, record.image.digest, env.A0_CLOUD_RUN_TOKEN)
+        const runtimeDigest = resolveRuntimeManifest(record.image.digest, bytes)
+        if (!runtimeDigest) throw new Error('Runtime manifest is ambiguous or invalid')
+        record.image.runtimeDigest = runtimeDigest
+        // Preserve the exact bytes for an independent digest check in the preflight.
+        record.image.registryManifestBase64 = bytes.toString('base64')
+        record.status = 'matched'
+        outputs = `runtime_digest=${runtimeDigest}\nattempt=${record.attempt}\n`
+      } catch {
+        record.reasons = ['registry-runtime-manifest-unverified']
+      }
+    } else {
+      record.reasons = [env.A0_SHA_PUSH_SUCCEEDED === 'true' ? 'push-digest-unavailable' : 'sha-tag-push-unconfirmed']
+    }
   } else {
     record.sha = shaPattern.test(env.GITHUB_SHA) ? env.GITHUB_SHA : null
-    record.expectedDigest = digestPattern.test(env.A0_PUBLISHED_DIGEST) ? env.A0_PUBLISHED_DIGEST : null
+    record.expectedDigest = digestPattern.test(env.A0_RUNTIME_DIGEST) ? env.A0_RUNTIME_DIGEST : null
     const token = env.A0_CLOUD_RUN_TOKEN
     try {
       if (!token) throw new ObservationError('cloud-run-token-unavailable')

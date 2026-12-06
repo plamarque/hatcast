@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { observe } from './collect-cloud-run-evidence.mjs'
+import { observe, resolveRuntimeManifest } from './collect-cloud-run-evidence.mjs'
 
 const deployWorkflow = '.github/workflows/deploy-v2-cloud-run.yml'
 const gates = {
@@ -176,11 +176,17 @@ async function staging(attempt, manifest, files, job, source, reasons) {
     image: 'image.json', observed: 'cloud-run-deployed.json',
   }).catch(() => null)
   const image = deployment?.image
-  const digest = image?.image?.digest
+  const published = image?.image
+  const encoded = published?.registryManifestBase64
+  // Older direct-digest evidence keeps the original equality check.
+  const digest = encoded === undefined && published?.runtimeDigest === undefined ? published?.digest
+    : typeof encoded === 'string' && encoded.length <= 88 * 1024
+      ? resolveRuntimeManifest(published.digest, Buffer.from(encoded, 'base64')) : null
   const deployed = deployment?.observed
   if (image?.evidenceVersion !== 1 || image.phase !== 'publish' || image.status !== 'matched' ||
       image.runId !== attempt.runId || image.attempt !== deploymentAttempt ||
       image.image?.source !== 'docker-push-sha-tag' || image.image.sha !== sha || !digestPattern.test(digest) ||
+      (encoded !== undefined && published.runtimeDigest !== digest) ||
       deployed?.runId !== attempt.runId || deployed.attempt !== deploymentAttempt ||
       !deployed.observationId || observations.some(record => record.deploymentObservationId !== deployed.observationId)) {
     reasons.push('published-build-evidence-unverified')
