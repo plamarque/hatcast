@@ -591,6 +591,6 @@ Après la réponse au quiz quotidien, une surprise propose de jouer le quiz bonu
 
 ### Images personnelles du lutin Avent
 
-Sur son quiz ou son résultat, le membre associé à la contribution peut ouvrir une fenêtre illustrée. Le portrait peut devenir l’avatar HatCast du compte après confirmation. Le téléchargement utilise l’illustration du lutin avec le cadeau lorsqu’elle existe, puis le portrait à défaut. Un portrait absent ou introuvable est remplacé par le lutin générique. L’association est privée et les règles d’accès à la contribution restent applicables.
+Sur son quiz ou son résultat, le membre associé à la contribution peut ouvrir une fenêtre illustrée. Après confirmation, l’avatar HatCast du compte utilise un cadrage serré sur le visage du lutin. Le téléchargement utilise le fichier original de l’illustration du lutin avec le cadeau lorsqu’elle existe, puis le fichier original du portrait à défaut. Un portrait absent ou introuvable est remplacé par le lutin générique. L’association est privée et les règles d’accès à la contribution restent applicables.
 
 Lorsque les deux résultats de la journée sont accessibles au membre, les deux portraits côte à côte permettent de basculer entre le résultat quotidien et celui du bonus.
