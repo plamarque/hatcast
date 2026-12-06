@@ -44,11 +44,11 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
     if (path.endsWith('/answer/reserve')) return route.fulfill({ json: { status: 'available' } })
     if (path.endsWith('/answer')) return route.fulfill({ json: { status: route.request().method() === 'POST' ? 'recorded' : 'available' } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 3, entries: [
-      { name: 'Camille', score: 46, rank: 1, mine: false, pointTimeline: [
+      { name: 'Camille', score: 41, rank: 1, mine: false, pointTimeline: [
         { day: 1, bonus: false, correct: true, responsePoints: 10, participationPoints: 1, streakPoints: 0, quizPoints: 11, cumulativePoints: 11 },
         { day: 1, bonus: true, correct: true, responsePoints: 10, participationPoints: 6, streakPoints: 0, quizPoints: 16, cumulativePoints: 27 },
         { day: 2, bonus: false, correct: true, responsePoints: 10, participationPoints: 1, streakPoints: 2, quizPoints: 13, cumulativePoints: 40 },
-        { day: 2, bonus: true, correct: false, responsePoints: 0, participationPoints: 6, streakPoints: 0, quizPoints: 6, cumulativePoints: 46 },
+        { day: 8, bonus: false, correct: false, responsePoints: 0, participationPoints: 1, streakPoints: 0, quizPoints: 1, cumulativePoints: 41 },
       ] },
       { name: 'Fictif', score: 0, rank: 3, mine: true, pointTimeline: [] },
       { name: 'Lou', score: 0, rank: 3, mine: false, pointTimeline: [] },
@@ -155,7 +155,7 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
   await expect(page.locator('.advent__ranking')).toContainText('Ton score actuel : 0 points')
   await expect(page.locator('.advent__ranking')).not.toContainText('Mode test')
   await page.setViewportSize({ width: 320, height: 700 })
-  const camille = page.getByRole('button', { name: 'Détail des points — Camille, rang 1, 46 points' })
+  const camille = page.getByRole('button', { name: 'Détail des points — Camille, rang 1, 41 points' })
   const self = page.getByRole('button', { name: 'Détail des points — Fictif (toi), rang 3 ex æquo, 0 points' })
   expect((await camille.boundingBox())?.height).toBeGreaterThanOrEqual(44)
   await expect(camille).toHaveAttribute('aria-expanded', 'false')
@@ -164,20 +164,32 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
   await page.keyboard.press('Enter')
   await expect(camille).toBeFocused()
   await expect(camille).toHaveAttribute('aria-expanded', 'true')
-  const timeline = page.getByRole('list', { name: 'Chronologie des points' })
-  await expect(timeline.getByRole('heading')).toHaveText([
-    '1 décembre · Quiz quotidien', '1 décembre · Quiz bonus',
-    '2 décembre · Quiz quotidien', '2 décembre · Quiz bonus',
-  ])
-  const streak = timeline.getByRole('listitem').nth(2)
-  await expect(streak).toContainText('Bonne réponse')
-  await expect(streak.locator('dd')).toHaveText(['+10', '+1', '+2', '+13', '40'])
-  const bonus = timeline.getByRole('listitem').nth(3)
-  await expect(bonus).toContainText('Mauvaise réponse')
-  await expect(bonus).toContainText('dont 5 pour les deux quiz')
-  await expect(bonus.locator('dd')).toHaveText(['+0', '+6', '+0', '+6', '46'])
+  const timeline = page.getByRole('group', { name: 'Chronologie des points' })
+  const weeks = timeline.getByRole('group', { name: /Semaine du/ })
+  await expect(weeks).toHaveCount(2)
+  await expect(weeks.nth(0).locator('button strong')).toHaveText(['+10', '+1', '+10', '+1', '+5', '+10', '+1', '+2'])
+  const firstGain = timeline.getByRole('button', { name: '1 décembre · Quiz quotidien · Bonne réponse · +10', exact: true })
+  const streak = timeline.getByRole('button', { name: /2 décembre.*Série de trois bonnes réponses/ })
+  const bonus = timeline.getByRole('button', { name: /1 décembre.*Bonus pour les deux quiz/ })
+  const incorrect = timeline.getByRole('button', { name: /8 décembre.*mauvaise réponse/ })
+  const detail = timeline.locator('[aria-live="polite"]')
+  await expect(detail).toBeEmpty()
+  await page.keyboard.press('Tab')
+  await expect(firstGain).toBeFocused()
+  expect((await firstGain.boundingBox())?.width).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press('Enter')
+  await expect(detail).toContainText('Bonne réponse +10')
+  await bonus.click()
+  await expect(firstGain).toHaveAttribute('aria-pressed', 'false')
+  await expect(detail).toContainText('Bonus pour les deux quiz +5')
+  await streak.click()
+  await expect(detail).toHaveText('2 décembre · Quiz quotidien · Série de trois bonnes réponses +2 · 40 au total')
   await expect(timeline).toHaveCSS('animation-name', 'none')
   await page.locator('.advent__ranking-timeline:visible').screenshot({ path: testInfo.outputPath('ranking-timeline-320.png'), animations: 'disabled' })
+  await incorrect.click()
+  await expect(detail).toContainText('Participation malgré une mauvaise réponse +1 · 41 au total')
+  await incorrect.click()
+  await expect(detail).toBeEmpty()
   for (const width of [320, 375, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 700 })
     const overflow = await page.locator('main.advent').evaluate(root => ({ client: root.clientWidth, scroll: root.scrollWidth, offenders: [...root.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > root.getBoundingClientRect().right + 1).map(el => ({ tag: el.tagName, className: String(el.className), right: Math.round(el.getBoundingClientRect().right) })).slice(0, 20) }))

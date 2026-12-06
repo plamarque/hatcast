@@ -16,6 +16,7 @@ import { PushNotificationsService } from '../../core/push/push-notifications.ser
 import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
 
 import { AdventRankingReplay, type AdventReplayEntry } from './advent-ranking-replay'
+import { AdventPointTimeline, type AdventRankingStep } from './advent-point-timeline'
 
 const REQUEST_TIMEOUT_MS = 10_000
 
@@ -28,17 +29,6 @@ interface AdventResult { answerId: string; day: number; selectedChoice: number; 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
 
 type ChristmasFixture = 'sole' | 'shared' | 'participant' | 'participant-tied' | 'zero'
-interface AdventRankingStep {
-  day: number
-  bonus: boolean
-  correct: boolean
-  responsePoints: number
-  participationPoints: number
-  streakPoints: number
-  quizPoints: number
-  cumulativePoints: number
-}
-
 interface AdventRankingEntry extends AdventReplayEntry {
   rank: number
   tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null
@@ -58,7 +48,7 @@ interface FictionalQuiz { ownElf?: boolean; giftIllustration?: string | null; da
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay],
+  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline],
   templateUrl: './advent-test.html',
   styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })

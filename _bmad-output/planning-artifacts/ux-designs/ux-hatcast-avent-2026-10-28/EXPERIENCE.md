@@ -232,3 +232,7 @@ Un lien vers une case verrouillée, absente ou indisponible ouvre le calendrier 
 Un quiz bonus affecté suit la réponse quotidienne, avec reprise multi-appareils. Les résultats sont présentés quotidien puis bonus ; si le bonus a été laissé sans réponse, le résultat quotidien précède sa proposition tardive. Le calendrier conserve un cadeau et offre des accès distincts aux quiz disponibles.
 
 The surprise invitation uses a large actionable gift, with a short prompt and a clear late-play notice when applicable. The gift opens the bonus quiz, supports keyboard interaction and respects reduced-motion settings.
+
+### Chronologie du classement membre
+
+Ouvrir une ligne du classement affiche une frise horizontale des gains révélés, regroupés par semaines de décembre. Chaque gain dispose d’un picto au-dessus de son montant. Séparer la bonne réponse, la participation, le bonus pour avoir joué aux deux quiz et le bonus de série. La participation malgré une mauvaise réponse est identifiée par un signe distinct. Toucher un gain affiche sa date, son type de quiz, son libellé et le total cumulé à cet instant. Toucher de nouveau le gain replie le détail. Sur un écran étroit, une semaine peut se poursuivre à la ligne pour préserver la taille des cibles et l’ordre des gains.

@@ -1,7 +1,8 @@
 @use './advent-sleigh';
 
 /* The ranking uses the same warm Advent panels as the confirmation and result. */
-.advent__ranking { max-width: 42rem; min-width: 0; margin: .5rem auto 1.5rem; overflow-wrap: anywhere; }
+.advent__content.advent__content--ranking { max-width: 60rem; }
+.advent__ranking { max-width: 58rem; min-width: 0; margin: .5rem auto 1.5rem; overflow-wrap: anywhere; }
 .advent__ranking-banner { display: flex; align-items: center; justify-content: center; gap: .75rem; padding: .8rem; text-align: center; color: var(--advent-gold-ink); }
 .advent__ranking-banner h1 { margin: 0; color: var(--hatcast-avent-green); font: 700 clamp(1.75rem, 7vw, 2.25rem)/1.15 var(--advent-heading-font); }
 .advent__ranking-banner h1:focus-visible { outline: 3px solid var(--advent-focus); outline-offset: 4px; }
@@ -40,21 +41,7 @@
   background: var(--advent-surface);
   color: var(--hatcast-avent-ink);
 }
-.advent__ranking-timeline ol { list-style: none; padding: 0; margin: 0; }
-.advent__ranking-timeline li + li { border-top: 1px solid var(--advent-choice-border); margin-top: .75rem; padding-top: .75rem; }
-.advent__ranking-timeline h2 { margin: 0; color: var(--hatcast-avent-green); font: 700 1.125rem/1.2 var(--advent-heading-font); }
-.advent__ranking-timeline p { margin: .25rem 0; }
-.advent__ranking-timeline dl { margin: .5rem 0 0; }
-.advent__ranking-timeline dl > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  column-gap: .5rem;
-}
-.advent__ranking-timeline dt { flex: 1 1 max-content; }
-.advent__ranking-timeline dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
-.advent__ranking-timeline dl > div:nth-last-child(-n + 2) { font-weight: 700; }
+.advent__ranking-timeline > p { margin: .25rem 0; }
 .advent__ranking-position { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--hatcast-avent-mint); color: var(--hatcast-avent-green); font-weight: 700; }
 .advent__ranking-person { min-width: 0; line-height: 1.25; text-align: left; }
 .advent__ranking-person strong { display: block; color: var(--hatcast-avent-ink); }

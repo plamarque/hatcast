@@ -199,21 +199,8 @@
                         @if (entry.pointTimeline.length === 0) {
                           <p>Aucun point gagné pour le moment.</p>
                         } @else {
-                          <ol role="list" aria-label="Chronologie des points">
-                            @for (step of entry.pointTimeline; track $index) {
-                              <li>
-                                <h2>{{ step.day }} décembre · {{ step.bonus ? 'Quiz bonus' : 'Quiz quotidien' }}</h2>
-                                <p>{{ step.correct ? 'Bonne réponse' : 'Mauvaise réponse' }}</p>
-                                <dl>
-                                  <div><dt>Réponse</dt><dd>+{{ step.responsePoints }}</dd></div>
-                                  <div><dt>Participation@if (step.bonus && step.participationPoints > 1) { <small> (dont {{ step.participationPoints - 1 }} pour les deux quiz)</small> }</dt><dd>+{{ step.participationPoints }}</dd></div>
-                                  <div><dt>Série</dt><dd>+{{ step.streakPoints }}</dd></div>
-                                  <div><dt>Points du quiz</dt><dd>+{{ step.quizPoints }}</dd></div>
-                                  <div><dt>Total cumulé</dt><dd>{{ step.cumulativePoints }}</dd></div>
-                                </dl>
-                              </li>
-                            }
-                          </ol>
+                          <app-advent-point-timeline role="group" aria-label="Chronologie des points"
+                            [steps]="entry.pointTimeline" />
                         }
                       }
                     </div>
