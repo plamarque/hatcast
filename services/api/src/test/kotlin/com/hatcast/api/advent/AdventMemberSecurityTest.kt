@@ -323,6 +323,21 @@ class AdventMemberSecurityTest {
             .andExpect(jsonPath("$.falseChoice").doesNotExist()).andExpect(jsonPath("$.result").doesNotExist())
         mvc.perform(get("/v1/advent/doors/12/result").cookie(bob).header("X-Advent-Test-Session", token))
             .andExpect(status().isNotFound).andExpect(header().string("Cache-Control", "private, no-store"))
+        val votes = "/v1/advent/doors/12/result/votes"
+        mvc.perform(get(votes)).andExpect(status().isUnauthorized)
+        mvc.perform(get(votes).cookie(bob).header("X-Advent-Test-Session", token)).andExpect(status().isNotFound)
+        mvc.perform(get(votes).cookie(alice).header("X-Advent-Test-Session", token))
+            .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
+            .andExpect(content().json("""{"total":0,"counts":[0,0,0]}""", org.springframework.test.json.JsonCompareMode.STRICT))
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (12, 'http-votes-bonus', 'Bonus', 'D', 'E', 'F', 2)")
+        val aliceId = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = 'late-http-alice'", UUID::class.java)!!
+        jdbc.update("INSERT INTO advent_bonus_answers (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, late) VALUES (?, 12, ?, 2, 2, ?, ?, FALSE)",
+            aliceId, UUID.randomUUID(), java.sql.Timestamp.from(Instant.parse("2026-12-12T12:00:00Z")), java.sql.Timestamp.from(Instant.parse("2026-12-12T23:00:00Z")))
+        mvc.perform(get(votes).param("bonus", "true").cookie(alice).header("X-Advent-Test-Session", token))
+            .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
+            .andExpect(content().json("""{"total":1,"counts":[0,0,1]}""", org.springframework.test.json.JsonCompareMode.STRICT))
+        jdbc.update("UPDATE troupe_memberships SET status = 'INACTIVE' WHERE troupe_id = ? AND user_id = (SELECT id FROM users WHERE google_sub = 'late-http-alice')", troupe)
+        mvc.perform(get(votes).cookie(alice).header("X-Advent-Test-Session", token)).andExpect(status().isForbidden)
     }
 
     @Test fun `ordinary members cannot invoke controls or the old test API`() {
@@ -399,8 +414,12 @@ class AdventMemberSecurityTest {
             val operatorBoard = mvc.perform(get("/v1/advent/ranking").cookie(first).header("X-Advent-Test-Session", token).header("X-Advent-Test-Mode", "true")).andExpect(status().isOk).andReturn()
             val memberJson = json.readTree(memberBoard.response.contentAsString)
             val operatorJson = json.readTree(operatorBoard.response.contentAsString)
-            assert(memberJson["ranking"]["entries"].first { it["mine"].asBoolean() }["score"].asInt() == 0)
-            assert(operatorJson["ranking"]["entries"].first { it["name"].asText() == "Fictif shared-member" }["score"].asInt() == 27)
+            val pendingEntry = memberJson["ranking"]["entries"].first { it["mine"].asBoolean() }
+            val operatorEntry = operatorJson["ranking"]["entries"].first { it["name"].asText() == "Fictif shared-member" }
+            assert(pendingEntry["score"].asInt() == 0)
+            assert(pendingEntry["pointTimeline"].isArray && pendingEntry["pointTimeline"].isEmpty)
+            assert(operatorEntry["score"].asInt() == 27)
+            assert(!operatorEntry.has("pointTimeline"))
             assert(!memberBoard.response.contentAsString.contains("correct"))
             jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) SELECT 2, 'Fictif', 'A', 'B', 'C', 0 WHERE NOT EXISTS (SELECT 1 FROM advent_quizzes WHERE quiz_day = 2)")
             jdbc.update("UPDATE advent_quizzes SET story_0 = ?, story_1 = NULL, story_2 = ? WHERE quiz_day = 2", "Récit futur\n\nété", "Fin fictive")
@@ -463,6 +482,17 @@ class AdventMemberSecurityTest {
                 .andExpect(status().isNotFound).andExpect(header().string("Cache-Control", "private, no-store"))
             `when`(clock.isolatedControlsAllowed()).thenReturn(true)
             assert(jdbc.queryForObject("SELECT test_offset_seconds FROM advent_member_lock WHERE id = 1", Long::class.java) == 456L)
+            `when`(clock.instant()).thenReturn(Instant.parse("2026-12-01T23:00:00Z"))
+            val atMidnight = mvc.perform(get("/v1/advent/ranking").cookie(second).header("X-Advent-Test-Session", token))
+                .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store")).andReturn()
+            val revealedEntry = json.readTree(atMidnight.response.contentAsString)["ranking"]["entries"].first { it["name"].asText() == "Fictif shared-member" }
+            val timeline = revealedEntry["pointTimeline"]
+            assert(timeline.size() == 2)
+            assert(timeline[0]["bonus"].asBoolean() == false && timeline[1]["bonus"].asBoolean())
+            val fields = setOf("day", "bonus", "correct", "responsePoints", "participationPoints", "streakPoints", "quizPoints", "cumulativePoints")
+            assert(timeline.all { it.fieldNames().asSequence().toSet() == fields })
+            assert(timeline[1]["cumulativePoints"].asInt() == revealedEntry["score"].asInt())
+            `when`(clock.instant()).thenReturn(Instant.parse("2026-12-01T12:00:00Z"))
             mvc.perform(post("/v1/advent/session/reset").cookie(second).with(csrf()).header("X-Advent-Test-Session", token).header("X-Advent-Test-Mode", "true")).andExpect(status().isOk)
             assert(jdbc.queryForObject("SELECT test_offset_seconds FROM advent_member_lock WHERE id = 1", Long::class.java) == 456L)
             mvc.perform(get("/v1/advent/clock").cookie(first).header("X-Advent-Test-Session", token)).andExpect(status().isConflict)

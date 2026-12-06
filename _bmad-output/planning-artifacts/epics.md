@@ -4053,6 +4053,22 @@ En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou t�
 
 **Critères.** Les joueurs bonus peuvent avoir une date et un portrait privés même si leur quiz est en préparation. À cette date, leur lutin offre cinq points après une réponse à temps au quiz quotidien, sous forme de cadeau surprise. Leur lutin est associé à leur compte pour la course de traîneaux et le téléchargement après révélation. Un quiz finalisé peut rejoindre la même affectation en préservant les résultats existants.
 
+### Story 25.33: Voir les votes par cadeau
+
+En tant que membre de la troupe, je veux retrouver la répartition des votes dans les résultats complets d’un cadeau révélé.
+
+**Critères.** Afficher le total, les votes et pourcentages par choix dans « Les résultats complets ». Identifier le panneau de la solution par « Anecdote fausse » dès son en-tête. Afficher la conclusion rédigée, si elle existe, sous le score et avant les panneaux. Présenter les noms sous le récit uniquement selon la règle de visibilité validée. Respecter les contrôles d’accès et de révélation de l’Avent.
+
+**Material 3 et références.** Réutiliser les panneaux dépliants et appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
+### Story 25.34: Chronologie des points
+
+En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne du classement pour comprendre la progression du score affiché.
+
+**Critères.** Toute ligne du classement membre ouvre une chronologie des quiz révélés. Chaque étape détaille les bonnes et mauvaises réponses, les points de participation, les séries, les quiz bonus et le total cumulé. Le choix exact et les horaires de réponse restent privés. Le dernier total correspond au classement pour le même instant serveur.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
+
 ## Final validation
 
 

@@ -48,7 +48,14 @@ class AdventRankingCalculatorTest {
         val rows = listOf(answer(one, 1, true), answer(one, 3, true), answer(one, 4, true),
             answer(one, 5, true), answer(one, 6, true), answer(one, 7, true), answer(one, 8, false),
             answer(one, 9, true), answer(one, 10, true), answer(one, 11, true))
-        assertEquals(106, AdventRankingCalculator.calculate(one, members, rows, null, setOf(excluded)).score)
+        val cutoff = Instant.parse("2026-12-11T23:00:00Z")
+        val entry = AdventRankingCalculator.calculate(one, members, rows, cutoff, setOf(excluded)).entries.first()
+        val timeline = entry.pointTimeline!!
+        assertEquals(106, entry.score)
+        assertEquals(listOf(4, 7, 11), timeline.filter { it.streakPoints > 0 }.map { it.day })
+        assertEquals(AdventRankingStep(4, false, true, 10, 1, 2, 13, 35), timeline.single { it.day == 4 })
+        assertEquals(AdventRankingStep(8, false, false, 0, 1, 0, 1, 71), timeline.single { it.day == 8 })
+        assertEquals(entry.score, timeline.last().cumulativePoints)
     }
     @Test fun `actual member access opens and closes at Paris midnight`() {
         assertFalse(AdventParisTime.memberAccessOpen(Instant.parse("2026-11-30T22:59:59Z")))

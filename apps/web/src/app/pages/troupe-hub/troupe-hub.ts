@@ -258,7 +258,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     groupEventsByMonth(this.teaserEvents().slice(0, TEASER_EVENT_CAP)),
   )
 
-  protected readonly showMultiTroupeFooter = computed(
+  protected readonly showTroupesBackLink = computed(
     () => this.troupeContext.activeTroupes().length >= 2,
   )
 

@@ -16,6 +16,7 @@ import { PushNotificationsService } from '../../core/push/push-notifications.ser
 import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
 
 import { AdventRankingReplay, type AdventReplayEntry } from './advent-ranking-replay'
+import { AdventPointTimeline, type AdventRankingStep } from './advent-point-timeline'
 
 const REQUEST_TIMEOUT_MS = 10_000
 
@@ -23,6 +24,7 @@ class TransientReadError extends Error {}
 class StaleRequestError extends Error {}
 class ReplayBlockedError extends Error {}
 
+interface AdventVoteTotals { total: number; counts: number[] }
 interface BonusGift { name: string; points: number }
 interface AdventAnswerState {
   status: 'available' | 'recorded' | 'closed' | 'unavailable'
@@ -38,7 +40,13 @@ interface AdventResult { answerId: string; day: number; selectedChoice: number; 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
 
 type ChristmasFixture = 'sole' | 'shared' | 'participant' | 'participant-tied' | 'zero'
-interface AdventRanking { score: number; rank: number | null; entries: (AdventReplayEntry & { rank: number; tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null })[] }
+interface AdventRankingEntry extends AdventReplayEntry {
+  rank: number
+  tieReason?: 'CORRECT' | 'ANSWERS' | 'STREAK' | 'ATTAINMENT' | 'NAME' | 'ID' | null
+  pointTimeline?: AdventRankingStep[]
+}
+
+interface AdventRanking { score: number; rank: number | null; entries: AdventRankingEntry[] }
 
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
@@ -48,12 +56,34 @@ interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResu
 
 interface FictionalQuiz { ownElf?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
+async function prepareElfAvatar(portrait: Blob): Promise<File> {
+  const bitmap = await createImageBitmap(portrait)
+  try {
+    // Advent illustrations place the face above the center, with the gift below.
+    const cropSize = Math.max(1, Math.round(Math.min(bitmap.width, bitmap.height) * 0.7))
+    const cropX = Math.round((bitmap.width - cropSize) / 2)
+    const cropY = Math.round((bitmap.height - cropSize) * 0.15)
+    const avatarSize = Math.min(384, cropSize)
+    const canvas = document.createElement('canvas')
+    canvas.width = avatarSize
+    canvas.height = avatarSize
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Avatar canvas unavailable')
+    context.drawImage(bitmap, cropX, cropY, cropSize, cropSize, 0, 0, avatarSize, avatarSize)
+    const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+    if (!image) throw new Error('Avatar encoding failed')
+    return new File([image], 'lutin.png', { type: image.type })
+  } finally {
+    bitmap.close()
+  }
+}
+
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay],
+  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline],
   templateUrl: './advent-test.html',
-  styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
+  styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
 export class AdventTest {
   private readonly auth = inject(AuthApiService)
@@ -75,9 +105,9 @@ export class AdventTest {
       try {
         const portrait = await fetch(content.portrait, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
         if (!portrait.ok) throw new Error('Portrait unavailable')
-        const image = await portrait.blob()
+        const image = await prepareElfAvatar(await portrait.blob())
         if (!this.contextCurrent(epoch, identity ?? null)) return
-        const avatar = await this.auth.uploadAvatar(new File([image], 'lutin', { type: image.type }))
+        const avatar = await this.auth.uploadAvatar(image)
         if (!avatar.ok) throw new Error('Avatar upload failed')
         if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Ton avatar a été mis à jour.')
       } catch {
@@ -116,7 +146,7 @@ export class AdventTest {
     const identity = this.auth.sessionUser()?.id ?? null
     try {
       if (!(await this.acknowledgeDisplayedResult(current))) throw new Error('Result not acknowledged')
-      await this.showResult(other.result, this.historicalResult(), undefined, false)
+      await this.showResult(other.result, this.historicalResult(), undefined, false, this.calendarResult())
     } catch (error) {
       if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) {
         this.selectedBonus.set(current.bonus === true)
@@ -376,7 +406,8 @@ export class AdventTest {
       this.calendarDays.set([]); this.calendarOpen.set(false); this.welcome.set(false); this.discoveryError.set(false)
       this.result.set(null); this.resultContent.set(null); this.history.set(null)
       this.christmasFixture.set(null)
-      this.ranking.set(null); this.fictionalRanking.set(null); this.lastFictionalRanking = null; this.rankingOpen.set(false); this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false)
+      this.closeRanking()
+      this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false)
       this.quiz.set(null); this.preview.set(null); this.clearVisibilityListener(); this.stopWaiting()
       this.loading.set(false); this.submitting.set(false); this.closingDay.set(null)
       this.error.set(false); this.rankingError.set(false); this.christmasError.set(false); this.calendarActionMessage.set('')
@@ -510,6 +541,7 @@ export class AdventTest {
   }
   private readonly api = '/v1/advent'
   readonly ranking = signal<AdventRanking | null>(null)
+  readonly expandedRankingEntry = signal<AdventRankingEntry | null>(null)
   private readonly injector = inject(Injector)
   readonly activeRace = signal<AdventRanking | null>(null)
   readonly raceOpen = computed(() => this.rankingOpen() && !this.fictionalRanking() &&
@@ -582,6 +614,32 @@ export class AdventTest {
   @ViewChild('rankingButton', { read: ElementRef }) private rankingButton?: ElementRef<HTMLElement>
   @ViewChild('rankingHeading') private rankingHeading?: ElementRef<HTMLElement>
   readonly historicalResult = signal(false)
+  readonly calendarResult = signal(false)
+  readonly voteTotals = signal<AdventVoteTotals | 'loading' | 'unavailable'>('unavailable')
+
+  votePercentage(count: number, total: number): number {
+    return total ? Math.round(count * 100 / total) : 0
+  }
+
+  private async loadVoteTotals(result: AdventResult): Promise<void> {
+    this.voteTotals.set('loading')
+    let totals: AdventVoteTotals | 'unavailable'
+    try {
+      totals = await this.requestJson<AdventVoteTotals>(
+        `/v1/advent-test/doors/${result.day}/result/votes?bonus=${result.bonus === true}`,
+        { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() },
+      )
+      if (!totals || !Array.isArray(totals.counts) || totals.counts.length !== 3
+        || !totals.counts.every(count => Number.isSafeInteger(count) && count >= 0)
+        || !Number.isSafeInteger(totals.total) || totals.total !== totals.counts.reduce((sum, count) => sum + count, 0)) {
+        totals = 'unavailable'
+      }
+    } catch (error) {
+      if (error instanceof StaleRequestError) return
+      totals = 'unavailable'
+    }
+    if (this.result() === result && this.calendarResult()) this.voteTotals.set(totals)
+  }
   readonly result = signal<AdventResult | null>(null)
   readonly resultContent = signal<FictionalQuiz | null>(null)
   readonly clockDate = signal<string | null>(null)
@@ -890,7 +948,7 @@ export class AdventTest {
     return pending
   }
 
-  private async showResult(result: AdventResult, historical = false, waitingGeneration?: number, focusHeading = true): Promise<void> {
+  private async showResult(result: AdventResult, historical = false, waitingGeneration?: number, focusHeading = true, fromCalendar = false): Promise<void> {
     const waitingCurrent = () => waitingGeneration === undefined || (this.waiting() && this.waitingGeneration === waitingGeneration)
     if (!waitingCurrent()) return
     this.selectedBonus.set(result.bonus === true)
@@ -920,7 +978,9 @@ export class AdventTest {
     this.unavailable.set(false)
     this.resultAckId = current.answerId; this.resultDisplayed = false; this.resultAcknowledged = current.seen; this.resultAckPromise = null
     const previousResult = this.result()
+    this.calendarResult.set(fromCalendar)
     this.result.set(current)
+    if (fromCalendar) void this.loadVoteTotals(current)
     if (previousResult && previousContent && previousResult.day === current.day && previousResult.bonus !== current.bonus) {
       this.otherResult.set({ result: previousResult, content: previousContent, forAnswer: current.answerId })
     } else {
@@ -1210,9 +1270,19 @@ export class AdventTest {
     if (this.preview() && !this.error()) await this.openDoor()
   }
 
+  private hasRevealedOutcome(day: CalendarDay): boolean {
+    return !this.productionPreview() && (day.outcome === 'correct' || day.outcome === 'incorrect')
+  }
+
   async openCalendarBonus(day: CalendarDay): Promise<void> {
-    this.calendarOpen.set(false); this.selectedDay.set(day.day); this.selectedBonus.set(true)
+    if (this.loading()) return
+    this.selectedDay.set(day.day); this.selectedBonus.set(true)
     this.lateDiscovery.set(this.selectedDayIsPast())
+    if (day.bonusState === 'recorded' && (this.selectedDayIsPast() || this.hasRevealedOutcome(day))) {
+      await this.openCalendarHistory(day.day)
+      return
+    }
+    this.calendarOpen.set(false)
     if (day.bonusState === 'recorded') {
       await this.selectDay(day.day, true)
       return
@@ -1221,10 +1291,10 @@ export class AdventTest {
   }
 
   async openCalendarDay(day: CalendarDay): Promise<boolean | void> {
+    if (day.state === 'locked' || this.loading()) return
     this.selectedBonus.set(false); this.bonusOffer.set(false)
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
-    if (day.state === 'locked' || this.loading()) return
     if (day.state === 'christmas') {
       this.christmasError.set(false); this.loading.set(true)
       try {
@@ -1236,21 +1306,28 @@ export class AdventTest {
       finally { if (this.contextCurrent(epoch, identity)) this.loading.set(false) }
       return
     }
+    if (day.state === 'played' && this.hasRevealedOutcome(day)) return this.openCalendarHistory(day.day)
     if (day.state === 'today' || (day.state === 'played' && (this.clockDate() === `2026-12-${String(day.day).padStart(2, '0')}` || (this.testControls() && (this.clockDate() ?? '') < `2026-12-${String(day.day).padStart(2, '0')}`)))) {
       this.lateDiscovery.set(false)
       this.calendarOpen.set(false); this.history.set(null); this.unavailable.set(false); await this.selectDay(day.day, day.state === 'played' && day.outcome === 'pending'); return
     }
     if (day.state === 'missing') { this.history.set(null); this.calendarOpen.set(false); this.unavailable.set(true); this.selectedDay.set(day.day); return }
+    return this.openCalendarHistory(day.day)
+  }
+
+  private async openCalendarHistory(day: number): Promise<boolean | void> {
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
     this.loading.set(true); this.error.set(false)
     try {
-      const history = await this.requestJson<History & { priorityResult: AdventResult | null }>(`/v1/advent-test/doors/${day.day}/history`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
+      const history = await this.requestJson<History & { priorityResult: AdventResult | null }>(`/v1/advent-test/doors/${day}/history`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
       if (history.priorityResult) { this.calendarOpen.set(false); await this.showResult(history.priorityResult); return true }
       if (!history.quiz) throw new Error('History unavailable')
+      if (history.result) { await this.showResult(history.result, true, undefined, true, true); return }
       this.calendarOpen.set(false)
-      if (history.result) { await this.showResult(history.result, true); return }
       this.lateDiscovery.set(true)
       this.loading.set(false)
-      await this.selectDay(day.day)
+      await this.selectDay(day)
     } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
       this.error.set(true) }
@@ -1322,6 +1399,7 @@ export class AdventTest {
   closeRanking(restoreFocus = false): void {
     this.activeRace.set(null)
     this.rankingOpen.set(false)
+    this.expandedRankingEntry.set(null)
     this.ranking.set(null)
     this.fictionalRanking.set(null)
     this.lastFictionalRanking = null

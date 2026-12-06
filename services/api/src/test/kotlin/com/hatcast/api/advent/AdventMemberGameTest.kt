@@ -27,7 +27,7 @@ import java.util.concurrent.TimeoutException
 @ActiveProfiles("test")
 class AdventMemberGameTest {
     @Test fun `pending bonus elf is private until reveal and grants five points without a quiz and avoids a duplicate supplement`() {
-        val day = 12
+        val day = 20
         val portrait = "pending-fixture.png"
         val realClock = org.mockito.Mockito.mock(AdventRealClock::class.java)
         fun advanceTo(instant: String) {
@@ -39,12 +39,12 @@ class AdventMemberGameTest {
         jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (?, 'Fictif', 'A', 'B', 'C', 0)", day)
         jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, portrait_ref) VALUES (?, 'pending-fixture', 'Fictif bonus', ?)", day, portrait)
         try {
-            advanceTo("2026-12-12T23:00:00Z")
+            advanceTo("2026-12-20T23:00:00Z")
             val unplayed = ownerGame.calendar(member).days!![day - 1]
             assertEquals("past-unplayed", unplayed.state)
             assertTrue(unplayed.bonusElfDownload)
 
-            advanceTo("2026-12-12T12:00:00Z")
+            advanceTo("2026-12-20T12:00:00Z")
             assertFalse(ownerGame.calendar(member, preview = true).days!![day - 1].bonusElfDownload)
             val generation = ownerGame.reconcile(member, day).generation!!
             val attempt = UUID.randomUUID()
@@ -60,14 +60,19 @@ class AdventMemberGameTest {
             assertNull(ownerGame.bonusElfDownload(member, day))
             assertNull(ownerGame.racePortrait(troupe, member, excluded))
 
-            advanceTo("2026-12-12T23:00:00Z")
+            advanceTo("2026-12-20T23:00:00Z")
             val result = ownerGame.result(member, day)!!
             assertFalse(result.bonusAvailable)
             assertEquals(gift, result.bonusGift)
             assertEquals(16, result.totalPoints)
             ownerGame.acknowledge(member, day, UUID.fromString(result.answerId))
             assertTrue(ownerGame.calendar(member).days!![day - 1].bonusElfDownload)
-            assertEquals(16, ownerGame.ranking(member, troupe, excluded).ranking!!.score)
+            val ranking = ownerGame.ranking(member, troupe, excluded).ranking!!
+            assertEquals(16, ranking.score)
+            val timelineStep = ranking.entries.single { it.mine }.pointTimeline!!.single()
+            assertEquals(5, timelineStep.giftPoints)
+            assertEquals(16, timelineStep.quizPoints)
+            assertEquals(ranking.score, timelineStep.cumulativePoints)
             assertFalse(ownerGame.calendar(other).days!![day - 1].bonusElfDownload)
             assertEquals(portrait, ownerGame.bonusElfDownload(member, day))
             assertNull(ownerGame.bonusElfDownload(other, day))
@@ -94,12 +99,12 @@ class AdventMemberGameTest {
             assertEquals(portrait, ownerGame.bonusElfDownload(member, day))
             assertEquals(16, ownerGame.result(member, day)!!.totalPoints)
 
-            advanceTo("2026-12-12T12:00:00Z")
+            advanceTo("2026-12-20T12:00:00Z")
             val bonusGeneration = ownerGame.reconcile(member, day, bonus = true).generation!!
             val bonusAttempt = UUID.randomUUID()
             ownerGame.reserve(member, day, bonusAttempt, bonusGeneration, bonus = true)
             ownerGame.confirm(member, day, 1, bonusAttempt, bonus = true)
-            advanceTo("2026-12-12T23:00:00Z")
+            advanceTo("2026-12-20T23:00:00Z")
             val bonusResult = ownerGame.result(member, day, bonus = true)!!
             assertNull(bonusResult.bonusGift)
             assertEquals(1, bonusResult.participationPoints)
@@ -140,8 +145,17 @@ class AdventMemberGameTest {
         assertEquals("unavailable", game.state(other, 1, bonus = true).status)
         assertNull(game.result(other, 1, bonus = true))
         assertNull(game.result(member, 1, bonus = true))
-        assertEquals(0, game.ranking(member, troupe, excluded).ranking!!.score)
+        at("2026-12-01T22:59:59Z")
+        val pending = game.ranking(other, troupe, excluded).ranking!!.entries.single { !it.mine }
+        assertEquals(0, pending.score)
+        assertEquals(emptyList<AdventRankingStep>(), pending.pointTimeline)
         at("2026-12-01T23:00:00Z")
+        val revealed = game.ranking(other, troupe, excluded).ranking!!.entries.single { !it.mine }
+        assertEquals(27, revealed.score)
+        assertEquals(listOf(
+            AdventRankingStep(1, false, true, 10, 1, 0, 11, 11),
+            AdventRankingStep(1, true, true, 10, 6, 0, 16, 27),
+        ), revealed.pointTimeline)
         val daily = game.latestUnseen(member)!!
         assertFalse(daily.bonus)
         game.acknowledge(member, 1, UUID.fromString(daily.answerId))
@@ -169,7 +183,9 @@ class AdventMemberGameTest {
         game.confirm(member, 4, 0, lateAttempt, bonus = true)
         val result=game.result(member, 4, bonus = true)!!
         assertTrue(result.late);assertEquals(0, result.responsePoints + result.participationPoints + result.bonusPoints);assertEquals(11, result.totalPoints)
-        assertEquals(11, game.ranking(member, troupe, excluded).ranking!!.score)
+        val ranking = game.ranking(member, troupe, excluded).ranking!!
+        assertEquals(11, ranking.score)
+        assertEquals(listOf(AdventRankingStep(4, false, true, 10, 1, 0, 11, 11)), ranking.entries.single { it.mine }.pointTimeline)
     }
     @Test fun `replaying the daily answer clears the bonus answer too`() {
         jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = 5")
@@ -539,6 +555,35 @@ class AdventMemberGameTest {
         assertThrows(ResponseStatusException::class.java) { game.entry(member) }
         at("2027-01-15T23:00:00Z")
         assertThrows(ResponseStatusException::class.java) { game.entry(member) }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    fun `vote totals use the Paris day and keep daily and bonus answers separate`() {
+        val day = 21
+        jdbc.update("INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (21, 'Daily', 'A', 'B', 'C', 0)")
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (21, 'bonus-vote-totals', 'Bonus', 'A', 'B', 'C', 0)")
+        val reveal = Timestamp.from(Instant.parse("2026-12-21T23:00:00Z"))
+        fun answer(user: UUID, choice: Int, at: String, late: Boolean = false, bonus: Boolean = false) {
+            val table = if (bonus) "advent_bonus_answers" else "advent_member_answers"
+            jdbc.update("INSERT INTO $table (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, late) VALUES (?, ?, ?, ?, 0, ?, ?, ?)",
+                user, day, UUID.randomUUID(), choice, Timestamp.from(Instant.parse(at)), reveal, late)
+        }
+
+        answer(member, 0, "2026-12-20T23:00:00Z")
+        answer(other, 1, "2026-12-21T22:59:59Z")
+        answer(excluded.first(), 2, "2026-12-20T22:59:59Z")
+        answer(excluded.last(), 2, "2026-12-21T23:00:00Z")
+        answer(member, 2, "2026-12-21T22:59:59Z", bonus = true)
+        answer(other, 1, "2026-12-21T12:00:00Z", late = true, bonus = true)
+
+        at("2026-12-21T22:59:59Z")
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, day) }.statusCode.value())
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, day, preview = true) }.statusCode.value())
+        at("2026-12-21T23:00:00Z")
+        assertEquals(AdventVoteTotals(2, listOf(1, 1, 0)), game.voteTotals(member, day))
+        assertEquals(AdventVoteTotals(1, listOf(0, 0, 1)), game.voteTotals(member, day, bonus = true))
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, 25) }.statusCode.value())
     }
 
     @Test fun `calendar and history respect Paris dates personal answers and priority revelation`() {

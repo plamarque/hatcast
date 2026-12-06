@@ -1,0 +1,54 @@
+:host { display: block; min-width: 0; }
+
+.advent-point-week + .advent-point-week {
+  margin-top: .5rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--advent-choice-border);
+}
+.advent-point-track { display: flex; flex-wrap: wrap; row-gap: .35rem; }
+.advent-point-node { position: relative; }
+.advent-point-node::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  inset-inline: 0;
+  border-top: 2px solid var(--advent-choice-border);
+}
+.advent-point-node:first-child::before { inset-inline-start: 50%; }
+.advent-point-node:last-child::before { inset-inline-end: 50%; }
+.advent-point-button {
+  display: inline-flex;
+  min-width: 48px;
+  min-height: 58px;
+  height: auto;
+  padding: .2rem .25rem;
+  color: var(--hatcast-avent-green);
+  font: inherit;
+}
+.advent-point-button:focus-visible { outline: 3px solid var(--advent-focus); outline-offset: -3px; }
+.advent-point-button[aria-pressed='true'] { background: var(--hatcast-avent-mint); }
+.advent-point-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto .15rem;
+  border: 1px solid var(--advent-choice-border);
+  border-radius: 50%;
+  background: var(--advent-surface);
+  color: inherit;
+}
+.advent-point-mark mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.advent-point-mark img { width: 23px; height: 23px; object-fit: contain; }
+.advent-point-button[data-tone='red'] { color: var(--hatcast-avent-red); }
+.advent-point-button[data-tone='gold'] .advent-point-mark {
+  color: var(--advent-gold-ink);
+  background: color-mix(in srgb, var(--hatcast-avent-gold) 18%, var(--advent-surface));
+}
+.advent-point-button strong { display: block; font-variant-numeric: tabular-nums; }
+.advent-point-detail p {
+  margin: .5rem 0 0;
+  padding: .5rem .25rem 0;
+  border-top: 1px solid var(--advent-choice-border);
+  color: var(--hatcast-avent-ink);
+}

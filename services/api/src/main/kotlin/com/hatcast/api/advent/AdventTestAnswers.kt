@@ -331,8 +331,17 @@ data class RankingMember(
 )
 data class RankingAnswer(val user: UUID, val day: Int, val correct: Boolean, val revealAt: Instant, val answeredAt: Instant = Instant.MIN, val bonus: Boolean = false, val giftPoints: Int = 0)
 enum class AdventTieReason { CORRECT, ANSWERS, STREAK, ATTAINMENT, NAME, ID }
+data class AdventRankingStep(
+    val day: Int, val bonus: Boolean, val correct: Boolean,
+    val responsePoints: Int, val participationPoints: Int, val streakPoints: Int,
+    val quizPoints: Int, val cumulativePoints: Int,
+    @get:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    val giftPoints: Int = 0,
+)
 data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, val mine: Boolean, val tieReason: AdventTieReason? = null,
     val avatarUrl: String? = null, val pointsByDay: Map<Int, Int> = emptyMap(), val elfPortraitUrl: String? = null,
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    val pointTimeline: List<AdventRankingStep>? = null,
 )
 data class AdventRanking(val score: Int, val rank: Int?, val entries: List<AdventRankingEntry>)
 
@@ -341,8 +350,8 @@ internal fun adventParticipationPoints(isBonus: Boolean, earnsParticipationSuppl
 
 /** Ranking metrics are derived only from the same eligible answers as the score. */
 object AdventRankingCalculator {
-    private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant, val pointsByDay: Map<Int, Int>)
-    private val empty = Metrics(0, 0, 0, 0, Instant.MAX, emptyMap())
+    private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant, val pointsByDay: Map<Int, Int>, val pointTimeline: List<AdventRankingStep>)
+    private val empty = Metrics(0, 0, 0, 0, Instant.MAX, emptyMap(), emptyList())
 
     fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false): AdventRanking {
         val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
@@ -351,16 +360,27 @@ object AdventRankingCalculator {
                 val daysWithParticipationSupplement = rows.filter { !it.bonus && it.giftPoints == 0 }.map { it.day }.toSet()
                 var streak = 0
                 var longest = 0
+                var score = 0
                 val pointsByDay = mutableMapOf<Int, Int>()
+                val pointTimeline = mutableListOf<AdventRankingStep>()
                 rows.sortedWith(compareBy<RankingAnswer> { it.day }.thenBy { it.bonus }).forEach { answer ->
                     streak = if (answer.correct) streak + 1 else 0
                     longest = maxOf(longest, streak)
-                    val points = adventParticipationPoints(answer.bonus, answer.day in daysWithParticipationSupplement) + (if (answer.correct) 10 else 0) + (if (streak > 0 && streak % 3 == 0) 2 else 0) + answer.giftPoints
-                    pointsByDay.merge(answer.day, points, Int::plus)
+                    val responsePoints = if (answer.correct) 10 else 0
+                    val participationPoints = adventParticipationPoints(answer.bonus, answer.day in daysWithParticipationSupplement)
+                    val streakPoints = if (streak > 0 && streak % 3 == 0) 2 else 0
+                    val quizPoints = responsePoints + participationPoints + streakPoints + answer.giftPoints
+                    score += quizPoints
+                    pointsByDay.merge(answer.day, quizPoints, Int::plus)
+                    // The all-answer operator ranking may contain unrevealed answers.
+                    if (cutoff != null) {
+                        pointTimeline.add(AdventRankingStep(answer.day, answer.bonus, answer.correct,
+                            responsePoints, participationPoints, streakPoints, quizPoints, score, answer.giftPoints))
+                    }
                 }
                 // A simulated replay may insert earlier days later. The full final total
                 // cannot have been reached before the last contributing response.
-                Metrics(pointsByDay.values.sum(), rows.count { it.correct }, rows.size, longest, rows.maxOf { it.answeredAt }, pointsByDay)
+                Metrics(score, rows.count { it.correct }, rows.size, longest, rows.maxOf { it.answeredAt }, pointsByDay, pointTimeline)
             }
         val french = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY; decomposition = Collator.CANONICAL_DECOMPOSITION }
         fun metrics(member: RankingMember) = totals[member.id] ?: empty
@@ -383,9 +403,11 @@ object AdventRankingCalculator {
             .thenComparator { a, b -> if (final) french.compare(a.name, b.name) else a.name.lowercase().compareTo(b.name.lowercase()) }.thenBy { it.id }
         val sorted = members.filter { it.id !in excludedIds }.sortedWith(comparator)
         val entries = sorted.mapIndexed { index, member ->
-            val score = metrics(member).score
+            val memberMetrics = metrics(member)
+            val score = memberMetrics.score
             val opponent = if (final && score > 0) listOfNotNull(sorted.getOrNull(index + 1), sorted.getOrNull(index - 1)).firstOrNull { metrics(it).score == score } else null
-            AdventRankingEntry(member.name, score, if (final) index + 1 else sorted.indexOfLast { metrics(it).score == score } + 1, member.id == user, opponent?.let { reason(member, it) }, member.avatarUrl, metrics(member).pointsByDay, member.elfPortraitUrl)
+            AdventRankingEntry(member.name, score, if (final) index + 1 else sorted.indexOfLast { metrics(it).score == score } + 1, member.id == user, opponent?.let { reason(member, it) }, member.avatarUrl, memberMetrics.pointsByDay, member.elfPortraitUrl,
+                pointTimeline = memberMetrics.pointTimeline.takeIf { cutoff != null })
         }
         return AdventRanking(metrics(own).score, entries.firstOrNull { it.mine }?.rank, entries)
     }

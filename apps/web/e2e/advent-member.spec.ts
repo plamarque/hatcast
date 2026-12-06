@@ -43,7 +43,16 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
     if (path.endsWith('/answer/reconcile')) return route.fulfill({ json: { status: 'available', generation: 'generation' } })
     if (path.endsWith('/answer/reserve')) return route.fulfill({ json: { status: 'available' } })
     if (path.endsWith('/answer')) return route.fulfill({ json: { status: route.request().method() === 'POST' ? 'recorded' : 'available' } })
-    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 2, entries: [{ name: 'Fictif', score: 0, rank: 2, mine: true }, { name: 'Camille', score: 0, rank: 2, mine: false }] } } })
+    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 3, entries: [
+      { name: 'Camille', score: 41, rank: 1, mine: false, pointTimeline: [
+        { day: 1, bonus: false, correct: true, responsePoints: 10, participationPoints: 1, streakPoints: 0, quizPoints: 11, cumulativePoints: 11 },
+        { day: 1, bonus: true, correct: true, responsePoints: 10, participationPoints: 6, streakPoints: 0, quizPoints: 16, cumulativePoints: 27 },
+        { day: 2, bonus: false, correct: true, responsePoints: 10, participationPoints: 1, streakPoints: 2, quizPoints: 13, cumulativePoints: 40 },
+        { day: 8, bonus: false, correct: false, responsePoints: 0, participationPoints: 1, streakPoints: 0, quizPoints: 1, cumulativePoints: 41 },
+      ] },
+      { name: 'Fictif', score: 0, rank: 3, mine: true, pointTimeline: [] },
+      { name: 'Lou', score: 0, rank: 3, mine: false, pointTimeline: [] },
+    ] } } })
     return route.fulfill({ json: {} })
   })
   await page.goto('/avent')
@@ -145,11 +154,56 @@ test('member confirmation and ranking remain neutral and accessible', async ({ p
   await expect(page.getByRole('heading', { name: 'Classement', exact: true })).toBeFocused()
   await expect(page.locator('.advent__ranking')).toContainText('Ton score actuel : 0 points')
   await expect(page.locator('.advent__ranking')).not.toContainText('Mode test')
+  await page.setViewportSize({ width: 320, height: 700 })
+  const camille = page.getByRole('button', { name: 'Détail des points — Camille, rang 1, 41 points' })
+  const self = page.getByRole('button', { name: 'Détail des points — Fictif (toi), rang 3 ex æquo, 0 points' })
+  expect((await camille.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  await expect(camille).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Tab')
+  await expect(camille).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(camille).toBeFocused()
+  await expect(camille).toHaveAttribute('aria-expanded', 'true')
+  const timeline = page.getByRole('group', { name: 'Chronologie des points' })
+  const weeks = timeline.getByRole('group', { name: /Semaine du/ })
+  await expect(weeks).toHaveCount(2)
+  await expect(weeks.nth(0).locator('button strong')).toHaveText(['+10', '+1', '+10', '+1', '+5', '+10', '+1', '+2'])
+  const firstGain = timeline.getByRole('button', { name: '1 décembre · Quiz quotidien · Bonne réponse · +10', exact: true })
+  const streak = timeline.getByRole('button', { name: /2 décembre.*Série de trois bonnes réponses/ })
+  const bonus = timeline.getByRole('button', { name: /1 décembre.*Bonus pour les deux quiz/ })
+  const incorrect = timeline.getByRole('button', { name: /8 décembre.*mauvaise réponse/ })
+  const detail = timeline.locator('[aria-live="polite"]')
+  await expect(detail).toBeEmpty()
+  await page.keyboard.press('Tab')
+  await expect(firstGain).toBeFocused()
+  expect((await firstGain.boundingBox())?.width).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press('Enter')
+  await expect(detail).toContainText('Bonne réponse +10')
+  await bonus.click()
+  await expect(firstGain).toHaveAttribute('aria-pressed', 'false')
+  await expect(detail).toContainText('Bonus pour les deux quiz +5')
+  await streak.click()
+  await expect(detail).toHaveText('2 décembre · Quiz quotidien · Série de trois bonnes réponses +2 · 40 au total')
+  await expect(timeline).toHaveCSS('animation-name', 'none')
+  await page.locator('.advent__ranking-timeline:visible').screenshot({ path: testInfo.outputPath('ranking-timeline-320.png'), animations: 'disabled' })
+  await incorrect.click()
+  await expect(detail).toContainText('Participation malgré une mauvaise réponse +1 · 41 au total')
+  await incorrect.click()
+  await expect(detail).toBeEmpty()
   for (const width of [320, 375, 430, 768, 1280]) {
     await page.setViewportSize({ width, height: 700 })
     const overflow = await page.locator('main.advent').evaluate(root => ({ client: root.clientWidth, scroll: root.scrollWidth, offenders: [...root.querySelectorAll('*')].filter(el => el.getBoundingClientRect().right > root.getBoundingClientRect().right + 1).map(el => ({ tag: el.tagName, className: String(el.className), right: Math.round(el.getBoundingClientRect().right) })).slice(0, 20) }))
     expect(overflow.scroll, JSON.stringify({ viewport: width, ...overflow })).toBeLessThanOrEqual(overflow.client)
   }
+  await page.keyboard.press('Tab')
+  await expect(self).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(camille).toHaveAttribute('aria-expanded', 'false')
+  await expect(self).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText('Aucun point gagné pour le moment.')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(self).toBeFocused()
+  await expect(self).toHaveAttribute('aria-expanded', 'false')
   expect(requests.every(path => !path.startsWith('/v1/advent-test/'))).toBe(true)
 })
 
@@ -333,9 +387,24 @@ test('calendar remains legible at 320px and past unplayed content can be answere
   await page.setViewportSize({ width: 320, height: 700 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   let lateRecorded = false
-  const lateResult = { answerId: 'late', day: 1, selectedChoice: 0, falseChoice: 1, correct: false, responsePoints: 0, participationPoints: 0, bonusPoints: 0, totalPoints: 0, seen: true, late: true }
+  const longTitle = 'Une anecdote fictive au titre suffisamment long pour se répartir sur plusieurs lignes'
+  const conclusion = 'Voici la conclusion complète du résultat.'
+  const story = 'Première partie du récit.\n\nDernière partie du récit.'
+  let votesUnavailable = false
+  let bonusRecorded = false
+  let bonusHistoryUnavailable = false
+  let invalidVotes = false
+  let total = 12
+  const bonusStatements = ['Premier choix du bonus', 'Deuxième choix du bonus', 'Troisième choix du bonus']
+  const lateResult = { answerId: 'late', day: 1, selectedChoice: 0, falseChoice: 1, correct: false, responsePoints: 0, participationPoints: 0, bonusPoints: 0, totalPoints: 0, seen: true, late: true, explanation: conclusion, stories: [story, null, 'Autre récit.'] }
   await page.route('**/v1/**', async route => {
-    const path = new URL(route.request().url()).pathname
+    const url = new URL(route.request().url())
+    const { pathname: path } = url
+    const bonus = url.searchParams.get('bonus') === 'true'
+    const result = bonus
+      ? { ...lateResult, answerId: 'late-bonus', bonus: true, selectedChoice: 1, correct: true, explanation: null, stories: [null, 'Récit propre au bonus.', null] }
+      : { ...lateResult, bonus: false }
+    const quiz = { day: 1, name: bonus ? 'Bonus fictif' : 'Fiction', portrait: '/advent/elf-encouragement-v1.webp', statements: bonus ? bonusStatements : [longTitle, 'Deuxième anecdote', 'Troisième anecdote'] }
     if (path === '/v1/auth/me') return route.fulfill({ json: { user: { id: 'fiction', slug: 'fiction', displayName: 'Fiction', email: 'fiction@example.test' }, platformAdmin: false } })
     if (path === '/v1/troupes') return route.fulfill({ json: [] })
     if (path === '/v1/me/preferences') return route.fulfill({ json: { memberDisplayName: 'Fiction', preferredRoleKeys: [] } })
@@ -344,10 +413,17 @@ test('calendar remains legible at 320px and past unplayed content can be answere
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: 1, entries: [] } } })
-    if (path === '/v1/advent/calendar') return route.fulfill({ json: { priorityResult: null, days: Array.from({ length: 25 }, (_, i) => ({ day: i + 1, state: i === 0 ? 'past-unplayed' : i === 1 ? 'today' : i >= 3 && i <= 5 ? 'played' : i === 6 ? 'missing' : i === 24 ? 'christmas' : 'locked', outcome: i === 3 ? 'pending' : i === 4 ? 'correct' : i === 5 ? 'incorrect' : null })) } })
-    if (path === '/v1/advent/doors/1/history') return route.fulfill({ json: { priorityResult: null, quiz: { day: 1, name: 'Fiction', portrait: '/advent/elf-encouragement-v1.webp', statements: ['A', 'B', 'C'] }, falseChoice: null, result: lateRecorded ? lateResult : null } })
-    if (path === '/v1/advent/doors/1/result') return route.fulfill({ json: lateResult })
-    if (path === '/v1/advent/doors/1') return route.fulfill({ json: { day: 1, name: 'Fiction', portrait: '/advent/elf-encouragement-v1.webp', statements: ['A', 'B', 'C'] } })
+    if (path === '/v1/advent/calendar') return route.fulfill({ json: { priorityResult: null, days: Array.from({ length: 25 }, (_, i) => ({ day: i + 1, state: i === 0 ? (lateRecorded ? 'played' : 'past-unplayed') : i === 1 ? 'today' : i >= 3 && i <= 5 ? 'played' : i === 6 ? 'missing' : i === 24 ? 'christmas' : 'locked', outcome: i === 3 ? 'pending' : i === 4 ? 'correct' : (i === 0 && lateRecorded) || i === 5 ? 'incorrect' : null, bonusState: i === 0 && bonusRecorded ? 'recorded' : null })) } })
+    if (path === '/v1/advent/doors/1/history') return bonus && bonusHistoryUnavailable
+      ? route.fulfill({ status: 503 })
+      : route.fulfill({ json: { priorityResult: null, quiz, falseChoice: null, result: lateRecorded ? result : null } })
+    if (path === '/v1/advent/doors/1/result/votes') {
+      if (votesUnavailable) return route.fulfill({ status: 503 })
+      if (invalidVotes) return route.fulfill({ json: { total: 0, counts: [7, 3, 2] } })
+      return route.fulfill({ json: bonus ? { total: 1, counts: [0, 1, 0] } : { total, counts: total ? [7, 3, 2] : [0, 0, 0] } })
+    }
+    if (path === '/v1/advent/doors/1/result') return bonus && !bonusRecorded ? route.fulfill({ status: 404 }) : route.fulfill({ json: result })
+    if (path === '/v1/advent/doors/1') return route.fulfill({ json: quiz })
     if (path === '/v1/advent/doors/1/answer' && route.request().method() === 'POST') { lateRecorded = true; return route.fulfill({ json: { status: 'recorded', late: true } }) }
     if (path === '/v1/advent/doors/1/answer' && lateRecorded) return route.fulfill({ json: { status: 'recorded', late: true } })
     if (path === '/v1/advent/doors/2') return route.fulfill({ json: { day: 2, name: 'Fiction', portrait: '', statements: ['A', 'B', 'C'] } })
@@ -465,6 +541,80 @@ test('calendar remains legible at 320px and past unplayed content can be answere
   }
   await page.setViewportSize({ width: 320, height: 700 })
   await expect(page.locator('.advent__confetti')).toHaveCount(0)
+
+  const reopenGift = async () => {
+    await page.getByRole('button', { name: 'Voir le calendrier', exact: true }).click()
+    await page.locator('.advent__calendar-door[data-day="1"]').click()
+    await expect(page.getByRole('heading', { name: 'Les résultats complets' })).toBeVisible()
+    await expect(page.getByText(conclusion)).toBeVisible()
+  }
+  await reopenGift()
+  await expect(page.getByText('12 votes', { exact: true })).toBeVisible()
+  const panels = page.locator('.advent__story mat-expansion-panel-header')
+  await expect(panels).toHaveCount(3)
+  await expect(panels.nth(0)).toHaveAccessibleName(/Ton choix.*7 votes, 58 %/)
+  await expect(panels.nth(1)).toHaveAccessibleName(/Anecdote fausse.*3 votes, 25 %/)
+  await expect(panels.nth(2)).toHaveAccessibleName(/2 votes, 17 %/)
+  await expect(panels.nth(0)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByText(longTitle, { exact: true })).toHaveCount(1)
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  expect((await panels.nth(0).boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await panels.nth(0).focus()
+  await page.keyboard.press('Enter')
+  await expect(panels.nth(0)).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByText(/Dernière partie du récit/)).toBeVisible()
+  await panels.nth(1).click()
+  await expect(page.getByText('Aucun récit pour cette anecdote.')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('historical-votes-320-large-text.png'), fullPage: true })
+
+  votesUnavailable = true
+  await reopenGift()
+  await expect(page.getByText('Statistiques indisponibles')).toBeVisible()
+  await panels.nth(0).click()
+  await expect(page.getByText(/Dernière partie du récit/)).toBeVisible()
+
+  votesUnavailable = false
+  invalidVotes = true
+  await reopenGift()
+  await expect(page.getByText('Statistiques indisponibles')).toBeVisible()
+  await expect(page.getByText('Aucun vote', { exact: true })).toHaveCount(0)
+
+  invalidVotes = false
+  total = 0
+  await reopenGift()
+  await expect(page.getByText('Aucun vote', { exact: true })).toBeVisible()
+  await expect(panels.nth(1)).toHaveAccessibleName(/0 votes, 0 %/)
+
+  bonusRecorded = true
+  bonusHistoryUnavailable = true
+  await page.getByRole('button', { name: 'Voir le calendrier', exact: true }).click()
+  const bonusGift = page.getByRole('button', { name: 'Quiz bonus du 1 décembre' })
+  await bonusGift.click()
+  await expect(page.getByRole('alert')).toHaveText('Impossible d’ouvrir ce cadeau. Réessaie.')
+  await expect(bonusGift).toBeVisible()
+  bonusHistoryUnavailable = false
+  await bonusGift.click()
+
+  const dailyTab = page.locator('#advent-result-tab-daily')
+  const bonusTab = page.locator('#advent-result-tab-bonus')
+  await expect(bonusTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { name: 'Bravo, tu as trouvé !' })).toBeVisible()
+  await expect(page.getByText('1 vote', { exact: true })).toBeVisible()
+  await expect(panels.nth(1)).toHaveAccessibleName(/Deuxième choix du bonus.*Anecdote fausse.*1 vote, 100 %/)
+  await expect(page.getByText('Ton choix', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(conclusion)).toHaveCount(0)
+  await panels.nth(1).click()
+  await expect(page.getByText('Récit propre au bonus.')).toBeVisible()
+
+  await dailyTab.click()
+  await expect(dailyTab).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByText('Aucun vote', { exact: true })).toBeVisible()
+  await expect(page.getByText(conclusion)).toBeVisible()
+  await expect(panels.nth(0)).toHaveAccessibleName(/Ton choix.*0 votes, 0 %/)
+  await bonusTab.click()
+  await expect(page.getByText('1 vote', { exact: true })).toBeVisible()
+  await expect(page.getByText(conclusion)).toHaveCount(0)
 })
 
 test('operator can opt in from outside the member window and return without reset', async ({ page }) => {
@@ -771,6 +921,7 @@ test('isolated tester can project and restore a fictional ranking', async ({ pag
   await expect(generate).toBeVisible()
   await generate.click()
   await expect(page.getByRole('status').filter({ hasText: 'Classement fictif' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Détail des points/ })).toHaveCount(0)
   await expect(page.locator('.advent__ranking-summary')).toContainText('hors classement')
   for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 700 })

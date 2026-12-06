@@ -25,7 +25,7 @@ export interface AdventElfAvatarChoice {
           <h2 mat-dialog-title>Emporte ton lutin !</h2>
           <span class="advent-elf-picker__star advent-elf-picker__star--left" aria-hidden="true">✦</span>
           <span class="advent-elf-picker__star advent-elf-picker__star--right" aria-hidden="true">✧</span>
-          <img class="advent-elf-picker__elf" [src]="images.giftIllustration || images.portrait" alt="Ton lutin">
+          <img class="advent-elf-picker__elf ph-no-replay ph-no-capture" [src]="images.giftIllustration || images.portrait" alt="Ton lutin">
         </div>
       </mat-dialog-content>
       <mat-dialog-actions>
@@ -35,7 +35,7 @@ export interface AdventElfAvatarChoice {
           <button mat-button type="button" (click)="confirming.set(false)">Annuler</button>
         } @else {
           <button mat-flat-button type="button" (click)="confirming.set(true)">Utiliser comme portrait sur HatCast</button>
-          <a mat-stroked-button [href]="images.giftIllustration || images.portrait" download="mon-lutin">Télécharger mon lutin</a>
+          <a mat-stroked-button class="ph-no-replay ph-no-capture" [href]="images.giftIllustration || images.portrait" download="mon-lutin">Télécharger mon lutin</a>
         }
       </mat-dialog-actions>
     </div>

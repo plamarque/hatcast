@@ -148,34 +148,16 @@ class UserAgendaService(
   }
 
   private fun participationContext(userId: UUID): ParticipationContext {
-    val hasParticipation =
-      userAgendaRepository.existsParticipatingSeasonFromSeason(userId) ||
-        userAgendaRepository.existsParticipatingSeasonFromEventOnly(userId)
-    if (!hasParticipation) {
-      return ParticipationContext(
-        troupeIds = emptySet(),
-        seasonIds = emptySet(),
-        filterBarVisible = false,
-        noParticipation = true,
-      )
-    }
-
-    val troupeIds =
-      (
-        userAgendaRepository.findParticipatingTroupeIdsFromSeason(userId) +
-          userAgendaRepository.findParticipatingTroupeIdsFromEventOnly(userId)
-      ).toSet()
-    val seasonIds =
-      (
-        userAgendaRepository.findParticipatingSeasonIdsFromSeason(userId) +
-          userAgendaRepository.findParticipatingSeasonIdsFromEventOnly(userId)
-      ).toSet()
+    val scopes = userAgendaRepository.findParticipationScopesFromSeason(userId) +
+      userAgendaRepository.findParticipationScopesFromEventOnly(userId)
+    val troupeIds = scopes.map { it.troupeId }.toSet()
+    val seasonIds = scopes.map { it.seasonId }.toSet()
     val filterBarVisible = troupeIds.size > 1 || seasonIds.size > 1
     return ParticipationContext(
       troupeIds = if (filterBarVisible) troupeIds else emptySet(),
       seasonIds = if (filterBarVisible) seasonIds else emptySet(),
       filterBarVisible = filterBarVisible,
-      noParticipation = false,
+      noParticipation = scopes.isEmpty(),
     )
   }
 

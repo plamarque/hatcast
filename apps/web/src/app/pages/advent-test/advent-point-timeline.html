@@ -1,0 +1,27 @@
+@for (week of weeks(); track week.firstDay) {
+  <div class="advent-point-week" role="group" [attr.aria-label]="'Semaine du ' + week.firstDay + ' décembre'">
+    <div class="advent-point-track">
+      @for (event of week.events; track $index) {
+        <div class="advent-point-node">
+          <button mat-button type="button" class="advent-point-button" [attr.data-tone]="event.tone"
+            [attr.aria-label]="event.day + ' décembre · ' + event.quiz + ' · ' + event.label + ' · +' + event.points"
+            [attr.aria-pressed]="selected() === event" (click)="select(event)">
+            <span class="advent-point-mark">
+              @if (event.icon === 'redeem') {
+                <img src="/advent/gifts/gift-closed-v1.png" alt="">
+              } @else {
+                <mat-icon aria-hidden="true">{{ event.icon }}</mat-icon>
+              }
+            </span>
+            <strong>+{{ event.points }}</strong>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}
+<div class="advent-point-detail" aria-live="polite">
+  @if (selected(); as event) {
+    <p><strong>{{ event.day }} décembre</strong> · {{ event.quiz }} · {{ event.label }} <strong>+{{ event.points }}</strong> · {{ event.cumulativePoints }} au total</p>
+  }
+</div>

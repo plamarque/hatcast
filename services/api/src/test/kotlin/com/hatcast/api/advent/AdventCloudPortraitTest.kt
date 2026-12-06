@@ -9,8 +9,11 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.mock.env.MockEnvironment
 import org.springframework.mock.web.MockHttpServletRequest
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.UUID
+import javax.imageio.ImageIO
 
 class AdventCloudPortraitTest {
     @Test fun `bonus elf download uses assigned gift and checks authorization before storage`() {
@@ -37,6 +40,35 @@ class AdventCloudPortraitTest {
         org.mockito.Mockito.verify(memberships, org.mockito.Mockito.times(2)).requireActiveMemberMembership(principal.userId, troupe)
         assertArrayEquals(bytes, result.body)
         assertEquals("mon-lutin.png", result.headers.contentDisposition.filename)
+    }
+
+    @Test fun `race returns a smaller transparent PNG for an authorized rider`() {
+        val troupe = UUID.randomUUID()
+        val rider = UUID.randomUUID()
+        val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
+        val principal = TestAuthSupport.testPrincipal()
+        val memberships = mock<TroupeMembershipService>()
+        val game = mock<AdventMemberGame>()
+        val storage = mock<AdventMemberPortraitStorage>()
+        val source = BufferedImage(1200, 800, BufferedImage.TYPE_INT_ARGB)
+        val original = ByteArrayOutputStream()
+        ImageIO.write(source, "png", original)
+        whenever(game.racePortrait(troupe, rider, excluded)).thenReturn("example.png")
+        whenever(storage.read("private-bucket", "portraits/example.png")).thenReturn(original.toByteArray())
+        val env = MockEnvironment()
+            .withProperty("hatcast.advent.troupe-id", troupe.toString())
+            .withProperty("hatcast.advent.excluded-user-ids", excluded.joinToString(","))
+            .withProperty("hatcast.advent.private-portrait-bucket", "private-bucket")
+        val controller = AdventMemberController(env, memberships, game, mock(), mock(), mock(), storage, mock(), mock())
+
+        val bytes = controller.racePortrait(rider, principal)
+        val thumbnail = ImageIO.read(bytes.inputStream())
+
+        verify(memberships).requireActiveMemberMembership(principal.userId, troupe)
+        assertEquals(192, thumbnail.width)
+        assertEquals(128, thumbnail.height)
+        assertTrue(bytes.size < original.size())
+        assertEquals(0, thumbnail.getRGB(0, 0) ushr 24)
     }
 
     @Test fun `authorized door reads prefixed cloud object and returns its bytes`() {

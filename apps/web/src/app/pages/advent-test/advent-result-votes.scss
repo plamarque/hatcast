@@ -1,0 +1,27 @@
+.advent__vote-heading, .advent__vote-title { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
+.advent__vote-heading { justify-content: space-between; margin-block-end: .75rem; }
+.advent__vote-heading h2 { margin: 0; }
+.advent__vote-title > :first-child { flex: 1 1 8rem; min-width: 0; }
+.advent__vote-marker { display: block; color: var(--hatcast-avent-green); font-size: .85em; font-weight: 700; }
+.advent__vote-marker--false { color: var(--advent-error); }
+.advent__story--false { border: 2px solid var(--advent-error); }
+.advent__vote-count {
+  padding: .2em .55em;
+  border-radius: 1em;
+  background: var(--hatcast-avent-mint);
+  color: var(--hatcast-avent-green);
+  font: 700 .88rem/1.35 var(--advent-body-font);
+  overflow-wrap: anywhere;
+}
+
+.advent__stories .mat-expansion-panel-header:focus-visible {
+  outline: 3px solid var(--advent-focus);
+  outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .advent__stories .advent__story,
+  :host ::ng-deep .advent__stories .advent__story :is(.mat-expansion-panel-content-wrapper, .mat-expansion-panel-content, .mat-expansion-panel-header, .mat-expansion-indicator) {
+    transition-duration: 0s;
+  }
+}

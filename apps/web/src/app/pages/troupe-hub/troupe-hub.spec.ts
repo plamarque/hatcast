@@ -800,7 +800,7 @@ describe('TroupeHub', () => {
     })
   })
 
-  it('shows other-troupes link near the troupe title when user has at least two troupes', async () => {
+  it('shows a back arrow in the top actions when user has at least two troupes', async () => {
     const { fixture } = await setup('MEMBER', false, {
       activeTroupes: [
         ...defaultTroupes('MEMBER'),
@@ -821,14 +821,16 @@ describe('TroupeHub', () => {
         },
       ],
     })
-    const footerLink = fixture.nativeElement.querySelector('.troupe-hub__hero-main a') as HTMLAnchorElement
-    expect(footerLink?.textContent).toContain('Voir les autres troupes')
-    expect(footerLink.getAttribute('href')).toBe('/troupes')
+    const backLink = fixture.nativeElement.querySelector('.troupe-hub__top-actions a') as HTMLAnchorElement
+    expect(backLink?.getAttribute('aria-label')).toBe('Retour à la liste des troupes')
+    expect(backLink.textContent).toContain('arrow_back')
+    expect(backLink.getAttribute('href')).toBe('/troupes')
+    expect(fixture.nativeElement.querySelector('.troupe-hub__hero a[href="/troupes"]')).toBeNull()
   })
 
-  it('hides relocated other-troupes link for mono-troupe member', async () => {
+  it('hides the back arrow for mono-troupe member', async () => {
     const { fixture } = await setup('MEMBER')
-    expect(fixture.nativeElement.querySelector('.troupe-hub__hero-main a[href="/troupes"]')).toBeNull()
+    expect(fixture.nativeElement.querySelector('.troupe-hub__top-actions a[href="/troupes"]')).toBeNull()
   })
 
   it('chooses a later-page season and remembers the same pair as its navigation links', async () => {
