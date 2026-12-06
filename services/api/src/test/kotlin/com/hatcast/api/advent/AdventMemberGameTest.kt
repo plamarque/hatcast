@@ -26,7 +26,7 @@ import java.util.concurrent.TimeoutException
 @SpringBootTest
 @ActiveProfiles("test")
 class AdventMemberGameTest {
-    @Test fun `pending bonus elf is private until reveal and awards points only once playable`() {
+    @Test fun `pending bonus elf is private until reveal and grants five points without a quiz and avoids a duplicate supplement`() {
         val day = 12
         val portrait = "pending-fixture.png"
         val realClock = org.mockito.Mockito.mock(AdventRealClock::class.java)
@@ -49,7 +49,11 @@ class AdventMemberGameTest {
             val generation = ownerGame.reconcile(member, day).generation!!
             val attempt = UUID.randomUUID()
             ownerGame.reserve(member, day, attempt, generation)
-            ownerGame.confirm(member, day, 0, attempt)
+            val gift = AdventBonusGift("Fictif bonus", 5)
+            assertEquals(gift, ownerGame.confirm(member, day, 0, attempt).bonusGift)
+            assertEquals(gift, ownerGame.confirm(member, day, 0, attempt).bonusGift)
+            assertNull(ownerGame.result(member, day))
+            assertEquals(0, ownerGame.ranking(member, troupe, excluded).ranking!!.score)
             assertNull(ownerGame.quiz(day, bonus = true, user = member))
             assertEquals("unavailable", ownerGame.reconcile(member, day, bonus = true).status)
             assertNull(ownerGame.calendar(member).days!![day - 1].bonusState)
@@ -59,9 +63,11 @@ class AdventMemberGameTest {
             advanceTo("2026-12-12T23:00:00Z")
             val result = ownerGame.result(member, day)!!
             assertFalse(result.bonusAvailable)
-            assertEquals(11, result.totalPoints)
+            assertEquals(gift, result.bonusGift)
+            assertEquals(16, result.totalPoints)
             ownerGame.acknowledge(member, day, UUID.fromString(result.answerId))
             assertTrue(ownerGame.calendar(member).days!![day - 1].bonusElfDownload)
+            assertEquals(16, ownerGame.ranking(member, troupe, excluded).ranking!!.score)
             assertFalse(ownerGame.calendar(other).days!![day - 1].bonusElfDownload)
             assertEquals(portrait, ownerGame.bonusElfDownload(member, day))
             assertNull(ownerGame.bonusElfDownload(other, day))
@@ -74,13 +80,43 @@ class AdventMemberGameTest {
             assertNull(ownerGame.racePortrait(troupe, member, excluded))
             jdbc.update("UPDATE advent_quizzes SET portrait_ref = NULL WHERE quiz_day = ?", day)
 
+            val lateGeneration = ownerGame.reconcile(other, day, lateAccess = true).generation!!
+            val lateAttempt = UUID.randomUUID()
+            ownerGame.reserve(other, day, lateAttempt, lateGeneration)
+            val lateGift = AdventBonusGift("Fictif bonus", 0)
+            assertEquals(lateGift, ownerGame.confirm(other, day, 0, lateAttempt).bonusGift)
+            assertEquals(lateGift, ownerGame.result(other, day)!!.bonusGift)
+            assertEquals(0, ownerGame.ranking(other, troupe, excluded).ranking!!.score)
+
             jdbc.update("UPDATE advent_bonus_quizzes SET statement_0 = 'D', statement_1 = 'E', statement_2 = 'F', false_choice = 1 WHERE quiz_day = ?", day)
             assertEquals("available", ownerGame.calendar(member).days!![day - 1].bonusState)
             assertEquals(listOf("D", "E", "F"), ownerGame.quiz(day, bonus = true, user = member)!!.statements)
             assertEquals(portrait, ownerGame.bonusElfDownload(member, day))
-            assertEquals(11, ownerGame.result(member, day)!!.totalPoints)
+            assertEquals(16, ownerGame.result(member, day)!!.totalPoints)
+
+            advanceTo("2026-12-12T12:00:00Z")
+            val bonusGeneration = ownerGame.reconcile(member, day, bonus = true).generation!!
+            val bonusAttempt = UUID.randomUUID()
+            ownerGame.reserve(member, day, bonusAttempt, bonusGeneration, bonus = true)
+            ownerGame.confirm(member, day, 1, bonusAttempt, bonus = true)
+            advanceTo("2026-12-12T23:00:00Z")
+            val bonusResult = ownerGame.result(member, day, bonus = true)!!
+            assertNull(bonusResult.bonusGift)
+            assertEquals(1, bonusResult.participationPoints)
+            assertEquals(27, bonusResult.totalPoints)
+            ownerGame.acknowledge(member, day, UUID.fromString(bonusResult.answerId), bonus = true)
+            assertEquals(27, ownerGame.ranking(member, troupe, excluded).ranking!!.score)
+
+            val dailyToken = ownerGame.state(member, day, operator = true).replayToken!!
+            assertEquals("available", ownerGame.replay(member, day, dailyToken, ownerGame.session()).status)
+            assertNull(ownerGame.result(member, day))
+            assertEquals(0, ownerGame.ranking(member, troupe, excluded).ranking!!.score)
         } finally {
-            jdbc.update("DELETE FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", member, day)
+            jdbc.update("DELETE FROM advent_bonus_attempts WHERE user_id = ? AND quiz_day = ?", member, day)
+            jdbc.update("DELETE FROM advent_bonus_generations WHERE user_id = ? AND quiz_day = ?", member, day)
+            jdbc.update("DELETE FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", member, day)
+            for (table in listOf("advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers"))
+                jdbc.update("DELETE FROM $table WHERE user_id IN (?, ?) AND quiz_day = ?", member, other, day)
             jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = ?", day)
             jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = ?", day)
         }

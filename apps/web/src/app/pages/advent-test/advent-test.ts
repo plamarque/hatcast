@@ -23,7 +23,17 @@ class TransientReadError extends Error {}
 class StaleRequestError extends Error {}
 class ReplayBlockedError extends Error {}
 
-interface AdventResult { answerId: string; day: number; selectedChoice: number; falseChoice: number; correct: boolean; responsePoints: number; participationPoints: number; bonusPoints: number; totalPoints: number; seen: boolean; explanation?: string | null; late?: boolean; stories?: (string | null)[] | null; bonus?: boolean; bonusAvailable?: boolean; bonusUnseen?: boolean }
+interface BonusGift { name: string; points: number }
+interface AdventAnswerState {
+  status: 'available' | 'recorded' | 'closed' | 'unavailable'
+  generation?: string
+  replayToken?: string
+  late?: boolean
+  bonusAvailable?: boolean
+  bonusGift?: BonusGift | null
+}
+
+interface AdventResult { answerId: string; day: number; selectedChoice: number; falseChoice: number; correct: boolean; responsePoints: number; participationPoints: number; bonusPoints: number; totalPoints: number; seen: boolean; explanation?: string | null; late?: boolean; stories?: (string | null)[] | null; bonus?: boolean; bonusAvailable?: boolean; bonusUnseen?: boolean; bonusGift?: BonusGift | null }
 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
 
@@ -371,6 +381,8 @@ export class AdventTest {
       this.loading.set(false); this.submitting.set(false); this.closingDay.set(null)
       this.error.set(false); this.rankingError.set(false); this.christmasError.set(false); this.calendarActionMessage.set('')
       this.generation = null; this.replayToken = null; this.sessionId = null; this.recordedLate = false
+      this.selectedBonus.set(false); this.bonusOffer.set(false); this.bonusGift.set(null)
+      this.recordedBonusAvailable = false; this.recordedBonusGift = null
       clearTimeout(this.editorRefreshTimer); this.editorListEpoch++; this.editorRetryDelay = 1000; this.editDraft.set(null); this.editDirty.set(false); this.editMessage.set(''); this.editableDays.set([]); this.quizEditing.set(false); this.editBusy.set(false); this.editConflict.set(false); this.choice.set(null); this.answerState.set('checking'); this.testControls.set(false); this.testMode.set(false); this.productionPreview.set(false); this.sessionChanged.set(false)
       if (identity) void this.start()
     })
@@ -583,6 +595,7 @@ export class AdventTest {
   readonly selectedDay = signal(1)
   readonly selectedBonus = signal(false)
   readonly bonusOffer = signal(false)
+  readonly bonusGift = signal<BonusGift | null>(null)
   readonly preview = signal<FictionalQuiz | null>(null)
   readonly loading = signal(false)
   readonly error = signal(false)
@@ -713,6 +726,7 @@ export class AdventTest {
   private replayToken: string | null = null
   private recordedLate = false
   private recordedBonusAvailable = false
+  private recordedBonusGift: BonusGift | null = null
   readonly lateDiscovery = signal(false)
   private visibilityListener: (() => void) | null = null
   @ViewChild('entryHeading', { read: ElementRef }) private entryHeading?: ElementRef<HTMLElement>
@@ -748,6 +762,8 @@ export class AdventTest {
     this.replayReloading.set(false)
     this.stopWaiting()
     this.projectionEpoch++
+    this.bonusOffer.set(false); this.bonusGift.set(null)
+    this.recordedBonusAvailable = false; this.recordedBonusGift = null
     this.welcome.set(false); this.welcomePreview.set(false); this.confirmationPreview.set(false); this.discoveryError.set(false)
     this.calendarOpen.set(false); this.calendarDays.set([]); this.history.set(null); this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false); this.lateDiscovery.set(false)
     this.closeRanking()
@@ -1158,9 +1174,32 @@ export class AdventTest {
     } finally { if (this.contextCurrent(epoch, identity)) this.closingDay.set(null) }
   }
 
-  private showBonusOffer(): void {
+  private showBonusOffer(gift: BonusGift | null = null): void {
+    this.bonusGift.set(gift)
     this.bonusOffer.set(true)
-    setTimeout(() => document.getElementById('bonus-title')?.focus())
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    setTimeout(() => {
+      if (this.contextCurrent(epoch, identity) && this.bonusOffer()) document.getElementById('bonus-title')?.focus()
+    })
+  }
+
+  async continueAfterBonusGift(): Promise<void> {
+    if (!this.bonusGift()) return
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    this.bonusOffer.set(false)
+    this.bonusGift.set(null)
+    try {
+      if (this.productionPreview()) await this.showPreviewResult()
+      else if (this.recordedLate) await this.showLateResult()
+      else if (this.recordedBonusAvailable) this.showBonusOffer()
+      else setTimeout(() => {
+        if (this.contextCurrent(epoch, identity)) this.recordedStatus?.nativeElement.focus()
+      })
+    } catch (error) {
+      if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) this.answerState.set('uncertain')
+    }
   }
 
   async playBonus(): Promise<void> {
@@ -1397,7 +1436,7 @@ export class AdventTest {
     try {
       const [content, state] = await Promise.all([
         this.requestJson<FictionalQuiz | null>(`/v1/advent-test/doors/${day}`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }, true),
-        this.requestJson<{ status: 'available' | 'recorded' | 'closed' | 'unavailable'; replayToken?: string; late?: boolean; bonusAvailable?: boolean }>(`/v1/advent-test/doors/${day}/answer`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }),
+        this.requestJson<AdventAnswerState>(`/v1/advent-test/doors/${day}/answer`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }),
       ])
       if (!content) { this.showUnavailable(); return }
       if (state.status === 'unavailable') { this.showUnavailable(); return }
@@ -1413,6 +1452,9 @@ export class AdventTest {
         this.replayToken = state.replayToken ?? null
         this.answerState.set('recorded')
         this.quiz.set(content)
+        this.recordedLate = state.late === true
+        this.recordedBonusAvailable = state.bonusAvailable === true
+        if (!this.selectedBonus() && state.bonusGift) { this.showBonusOffer(state.bonusGift); return }
         if (!this.selectedBonus() && state.bonusAvailable) { this.showBonusOffer(); return }
         if (calendarRevisit && !state.late) {
           await this.beginWaiting()
@@ -1472,7 +1514,7 @@ export class AdventTest {
   async reconcile(): Promise<void> {
     this.answerState.set('checking')
     try {
-      const data = await this.requestJson<{ status: 'available' | 'recorded' | 'closed' | 'unavailable'; generation?: string; replayToken?: string; late?: boolean; bonusAvailable?: boolean }>(`/v1/advent-test/doors/${this.selectedDay()}/answer/reconcile`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { ...this.csrfHeaders(), ...this.sessionHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ late: this.lateDiscovery() }) })
+      const data = await this.requestJson<AdventAnswerState>(`/v1/advent-test/doors/${this.selectedDay()}/answer/reconcile`, { method: 'POST', credentials: 'include', cache: 'no-store', headers: { ...this.csrfHeaders(), ...this.sessionHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ late: this.lateDiscovery() }) })
       if (data.status === 'unavailable') { this.showUnavailable(); return }
       if (!['available', 'recorded', 'closed'].includes(data.status)) throw new Error('Invalid state')
       if (data.status === 'available' && !data.generation) throw new Error('Invalid state')
@@ -1483,8 +1525,10 @@ export class AdventTest {
       this.answerState.set(data.status)
       this.recordedLate = data.late === true
       this.recordedBonusAvailable = data.bonusAvailable === true
+      this.recordedBonusGift = data.bonusGift ?? null
       if (data.status === 'recorded' && !this.submitting()) {
-        if (this.productionPreview()) await this.showPreviewResult()
+        if (!this.selectedBonus() && this.recordedBonusGift) this.showBonusOffer(this.recordedBonusGift)
+        else if (this.productionPreview()) await this.showPreviewResult()
         else if (this.recordedLate) await this.showLateResult()
         else if (!this.selectedBonus() && this.recordedBonusAvailable) this.showBonusOffer()
       }
@@ -1564,14 +1608,22 @@ export class AdventTest {
       const attemptId = crypto.randomUUID()
       const url = `/v1/advent-test/doors/${this.selectedDay()}/answer`
       const headers = { ...this.csrfHeaders(), ...this.sessionHeaders(), 'Content-Type': 'application/json' }
-      const reserved = await this.requestJson<{ status: 'available' | 'recorded' | 'closed' | 'unavailable'; replayToken?: string; late?: boolean; bonusAvailable?: boolean }>(`${url}/reserve`, {
+      const reserved = await this.requestJson<AdventAnswerState>(`${url}/reserve`, {
         method: 'POST', credentials: 'include', cache: 'no-store', headers, body: JSON.stringify({ attemptId, generation: this.generation }),
       })
       if (reserved.status === 'unavailable') { this.showUnavailable(); return }
-      if (reserved.status === 'recorded') { if (!this.memberMode && !reserved.replayToken) throw new Error('Invalid state'); this.replayToken = reserved.replayToken ?? null; this.recordedLate = reserved.late === true; this.recordedBonusAvailable = reserved.bonusAvailable === true; this.answerState.set('recorded'); return }
+      if (reserved.status === 'recorded') {
+        if (!this.memberMode && !reserved.replayToken) throw new Error('Invalid state')
+        this.replayToken = reserved.replayToken ?? null
+        this.recordedLate = reserved.late === true
+        this.recordedBonusAvailable = reserved.bonusAvailable === true
+        this.recordedBonusGift = reserved.bonusGift ?? null
+        this.answerState.set('recorded')
+        return
+      }
       if (reserved.status === 'closed') { this.answerState.set('closed'); return }
       if (reserved.status !== 'available') throw new Error('Uncertain')
-      const data = await this.requestJson<{ status: 'recorded' | 'closed' | 'unavailable'; replayToken?: string; late?: boolean; bonusAvailable?: boolean }>(url, {
+      const data = await this.requestJson<AdventAnswerState>(url, {
         method: 'POST', credentials: 'include', cache: 'no-store', headers, body: JSON.stringify({ choice, attemptId }),
       })
       if (data.status === 'unavailable') { this.showUnavailable(); return }
@@ -1580,6 +1632,7 @@ export class AdventTest {
       this.replayToken = data.replayToken ?? null
       this.recordedLate = data.late === true
       this.recordedBonusAvailable = data.bonusAvailable === true
+      this.recordedBonusGift = data.bonusGift ?? null
       this.answerState.set(data.status)
     } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
@@ -1589,6 +1642,10 @@ export class AdventTest {
     finally {
       if (!this.contextCurrent(epoch, identity)) return
       this.submitting.set(false)
+      if (this.answerState() === 'recorded' && !this.selectedBonus() && this.recordedBonusGift) {
+        this.showBonusOffer(this.recordedBonusGift)
+        return
+      }
       if (this.answerState() === 'recorded' && this.productionPreview()) {
         try { await this.showPreviewResult(); return } catch (error) {
           if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return

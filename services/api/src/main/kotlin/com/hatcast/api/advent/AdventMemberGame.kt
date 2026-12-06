@@ -178,8 +178,13 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     private fun stateFor(user: UUID, day: Int, time: Instant, operator: Boolean, preview: Boolean = false, bonus: Boolean = false): AnswerState {
         val state = stateAt(user, day, time, preview, bonus)
         if (state.status != "recorded") return state
-        return jdbc.query("SELECT answer_id, late FROM ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} WHERE user_id = ? AND quiz_day = ?", { rs, _ ->
-            AnswerState("recorded", replayToken = if (operator || preview) UUID.fromString(rs.getString(1)) else null, late = rs.getBoolean(2), bonusAvailable = !bonus && bonusAvailable(user, day))
+        val table = if (bonus) "advent_bonus_answers" else "advent_member_answers"
+        val giftColumn = if (bonus) "NULL" else "bonus_gift_name"
+        return jdbc.query("SELECT answer_id, late, $giftColumn FROM $table WHERE user_id = ? AND quiz_day = ?", { rs, _ ->
+            val late = rs.getBoolean(2)
+            AnswerState("recorded", replayToken = if (operator || preview) UUID.fromString(rs.getString(1)) else null,
+                late = late, bonusAvailable = !bonus && bonusAvailable(user, day),
+                bonusGift = rs.getString(3)?.let { adventBonusGift(it, late) })
         }, user, day).single()
     }
 
@@ -250,8 +255,23 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         jdbc.update("UPDATE ${if (bonus) "advent_bonus_attempts" else "advent_member_attempts"} SET cancelled = TRUE WHERE id = ?", attempt)
         val quiz = memberQuiz(day, bonus) ?: return AnswerState("unavailable")
         val reveal = LocalDate.of(2026, 12, day).plusDays(1).atStartOfDay(paris).toInstant()
-        jdbc.update("INSERT INTO ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, seen_at, late) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            user, day, UUID.randomUUID(), choice, quiz.falseChoice, Timestamp.from(clock.instant()), Timestamp.from(reveal), if (late && !time.isBefore(reveal)) Timestamp.from(clock.instant()) else null, late)
+        val answerId = UUID.randomUUID()
+        val answeredAt = Timestamp.from(clock.instant())
+        val seenAt = if (late && !time.isBefore(reveal)) answeredAt else null
+        if (bonus) {
+            jdbc.update("""INSERT INTO advent_bonus_answers
+                (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, seen_at, late)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                user, day, answerId, choice, quiz.falseChoice, answeredAt, Timestamp.from(reveal), seenAt, late)
+        } else {
+            // Capture the gift at confirmation under the member lock also used by bonus sync.
+            val giftName = jdbc.query("SELECT display_name FROM advent_bonus_quizzes WHERE quiz_day = ? AND false_choice IS NULL",
+                { rs, _ -> rs.getString(1) }, day).singleOrNull()
+            jdbc.update("""INSERT INTO advent_member_answers
+                (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, seen_at, late, bonus_gift_name)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                user, day, answerId, choice, quiz.falseChoice, answeredAt, Timestamp.from(reveal), seenAt, late, giftName)
+        }
         jdbc.update("DELETE FROM ${if (bonus) "advent_bonus_replays" else "advent_member_replays"} WHERE user_id = ? AND quiz_day = ?", user, day)
         if (!operator && simulated == null && !access) analyticsEvents?.publishEvent(AdventMetricsChanged())
         return stateFor(user, day, time, operator, access, bonus)
@@ -283,32 +303,33 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     private fun resultAt(user: UUID, day: Int, time: Instant, preview: Boolean = false, bonus: Boolean = false): AdventResult? {
         val quiz = memberQuiz(day, bonus) ?: return null
         val conflictFilter = if ("offline" in environment.activeProfiles) " AND quiz_day NOT IN (SELECT quiz_day FROM advent_offline_content_conflicts)" else ""
-        val rows = jdbc.query("""SELECT quiz_day, answer_id, choice, correct_choice, seen_at, late, is_bonus FROM (
-            SELECT quiz_day, answer_id, choice, correct_choice, seen_at, late, reveal_at, user_id, FALSE AS is_bonus FROM advent_member_answers
+        val rows = jdbc.query("""SELECT quiz_day, answer_id, choice, correct_choice, seen_at, late, is_bonus, bonus_gift_name FROM (
+            SELECT quiz_day, answer_id, choice, correct_choice, seen_at, late, reveal_at, user_id, FALSE AS is_bonus, bonus_gift_name FROM advent_member_answers
             UNION ALL
-            SELECT quiz_day, answer_id, choice, correct_choice, seen_at, late, reveal_at, user_id, TRUE AS is_bonus FROM advent_bonus_answers
+            SELECT quiz_day, answer_id, choice, correct_choice, seen_at, late, reveal_at, user_id, TRUE AS is_bonus, NULL FROM advent_bonus_answers
         ) combined WHERE user_id = ? AND (reveal_at <= ? OR ? = TRUE)$conflictFilter ORDER BY quiz_day, is_bonus""", { rs, _ ->
-            MemberResultRow(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getInt(4), rs.getTimestamp(5) != null, rs.getBoolean(6), rs.getBoolean(7))
+            MemberResultRow(rs.getInt(1), rs.getString(2), rs.getInt(3), rs.getInt(4), rs.getTimestamp(5) != null, rs.getBoolean(6), rs.getBoolean(7),
+                rs.getString(8)?.let { adventBonusGift(it, rs.getBoolean(6)) })
         }, user, Timestamp.from(time), preview)
         val row = rows.firstOrNull { it.day == day && it.bonus == bonus } ?: return null
         var streak = 0
         var streakBonus = 0
         var participationPoints = 0
-        val dailyDays = rows.filter { !it.bonus && !it.late }.map { it.day }.toSet()
+        val daysWithParticipationSupplement = rows.filter { !it.bonus && !it.late && it.bonusGift == null }.map { it.day }.toSet()
         var total = 0
         for (r in rows) {
             if (r.late) continue
             streak = if (r.choice == r.correctChoice) streak + 1 else 0
             val currentBonus = if (streak > 0 && streak % 3 == 0) 2 else 0
-            val participation = adventParticipationPoints(r.bonus, r.day in dailyDays)
-            total += participation + (if (r.choice == r.correctChoice) 10 else 0) + currentBonus
+            val participation = adventParticipationPoints(r.bonus, r.day in daysWithParticipationSupplement)
+            total += participation + (if (r.choice == r.correctChoice) 10 else 0) + currentBonus + (r.bonusGift?.points ?: 0)
             if (r.day == day && r.bonus == bonus) {
                 streakBonus = currentBonus
                 participationPoints = participation
             }
         }
         return AdventResult(row.answerId, day, row.choice, row.correctChoice, row.choice == row.correctChoice,
-            if (!row.late && row.choice == row.correctChoice) 10 else 0, participationPoints, streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen })
+            if (!row.late && row.choice == row.correctChoice) 10 else 0, participationPoints, streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen }, row.bonusGift)
     }
 
     @Transactional
@@ -338,7 +359,15 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             } else null
             RankingMember(id, rs.getString(2), AvatarService.publicAvatarUrl(id, rs.getTimestamp(3)?.toInstant()), elfPortraitUrl)
         }, troupe)
-        val answers = jdbc.query("SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, FALSE AS is_bonus FROM advent_member_answers WHERE late = FALSE UNION ALL SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, TRUE AS is_bonus FROM advent_bonus_answers WHERE late = FALSE", { rs, _ -> RankingAnswer(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getInt(3) == rs.getInt(4), rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(7)) })
+        val answers = jdbc.query("""SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, FALSE AS is_bonus, bonus_gift_name
+            FROM advent_member_answers WHERE late = FALSE
+            UNION ALL
+            SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, TRUE AS is_bonus, NULL
+            FROM advent_bonus_answers WHERE late = FALSE""", { rs, _ ->
+            RankingAnswer(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getInt(3) == rs.getInt(4),
+                rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(7),
+                rs.getString(8)?.let { adventBonusGift(it, late = false).points } ?: 0)
+        })
         return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers, if (operator) null else time, excludedIds, AdventParisTime.isFinal(time)))
     }
 
@@ -491,7 +520,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
 }
 
-private data class MemberResultRow(val day: Int, val answerId: String, val choice: Int, val correctChoice: Int, val seen: Boolean, val late: Boolean, val bonus: Boolean)
+private data class MemberResultRow(val day: Int, val answerId: String, val choice: Int, val correctChoice: Int, val seen: Boolean, val late: Boolean, val bonus: Boolean, val bonusGift: AdventBonusGift?)
 
 
 data class AdventCalendarDay(

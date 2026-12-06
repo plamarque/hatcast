@@ -68,6 +68,53 @@ describe('AdventTest', () => {
     expect(fixture.nativeElement.querySelector('[aria-label="Quiz bonus du 12 décembre"]')).toBeNull()
   })
 
+  it.each([5, 0])('shows a gift worth %i points after the daily confirmation', async points => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    component.choice.set(1)
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ status: 'available' })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        status: 'recorded', replayToken: 'token', bonusGift: { name: 'Vivi', points },
+      })))
+    await component.confirm()
+    fixture.detectChanges()
+
+    const offer = fixture.nativeElement.querySelector('.advent__bonus-offer')
+    expect(offer.querySelector('h1')?.textContent).toBe('Cadeau surprise !')
+    expect(offer.textContent).toContain('Le lutin de Vivi')
+    expect(offer.textContent).toContain('bisou')
+    expect(offer.textContent).toContain(points ? '5 points' : 'le cadeau ne rapporte plus de points')
+    expect(offer.querySelector('.advent__bonus-gift')).toBeNull()
+
+    offer.querySelector('button').click()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.advent__bonus-offer')).toBeNull()
+    expect(component.answerState()).toBe('recorded')
+  })
+
+  it('recovers the gift after an interrupted confirmation and includes it once in the result total', async () => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    component.choice.set(1)
+    const gift = { name: 'Vivi', points: 5 }
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ status: 'available' })))
+      .mockRejectedValueOnce(new Error('lost confirmation'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'recorded', replayToken: 'token', bonusGift: gift })))
+    await component.confirm()
+    expect(component.bonusGift()).toEqual(gift)
+    await component.continueAfterBonusGift()
+
+    component.resultContent.set(component.quiz())
+    component.historicalResult.set(true)
+    component.result.set({ answerId: 'gift', day: 1, selectedChoice: 1, falseChoice: 1, correct: true, responsePoints: 10, participationPoints: 1, bonusPoints: 0, totalPoints: 16, seen: true, bonusGift: gift })
+    fixture.detectChanges()
+
+    const title = fixture.nativeElement.querySelector('.advent__result-title-band')
+    expect(title.querySelector('.advent__result-points')?.textContent).toContain('+16 points gagnés')
+    expect(title.textContent).toContain('dont 5 points du cadeau surprise')
+  })
+
   it('does not count the recorded waiting scene as a quiz view', () => {
     const c = fixture.componentInstance
     const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventScreen')

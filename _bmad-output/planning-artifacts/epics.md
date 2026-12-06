@@ -4051,7 +4051,7 @@ En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou t�
 
 ### Story 25.32: Attribuer des lutins bonus
 
-**Critères.** Les joueurs bonus peuvent avoir une date et un portrait privés même si leur quiz est en préparation. Leur lutin est associé à leur compte pour la course de traîneaux et le téléchargement après révélation. Un quiz finalisé peut rejoindre la même affectation en préservant les résultats existants.
+**Critères.** Les joueurs bonus peuvent avoir une date et un portrait privés même si leur quiz est en préparation. À cette date, leur lutin offre cinq points après une réponse à temps au quiz quotidien, sous forme de cadeau surprise. Leur lutin est associé à leur compte pour la course de traîneaux et le téléchargement après révélation. Un quiz finalisé peut rejoindre la même affectation en préservant les résultats existants.
 
 ## Final validation
 

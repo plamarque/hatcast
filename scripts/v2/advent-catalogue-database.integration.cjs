@@ -18,7 +18,7 @@ const os = require('node:os');
   await a.query('CREATE SCHEMA fixture'); await a.query('SET search_path TO fixture'); await b.query('SET search_path TO fixture');
   await a.query('CREATE TABLE users (id UUID PRIMARY KEY)');
   const migrations=path.resolve(__dirname,'../../services/api/src/main/resources/db/migration');
-  for (const filename of fs.readdirSync(migrations).filter(f=>/^V(?:7[0-9]|8[0-5]|87|97)__.*\.sql$/.test(f)).sort()) await a.query(fs.readFileSync(path.join(migrations,filename),'utf8'));
+  for (const filename of fs.readdirSync(migrations).filter(f=>/^V(?:7[0-9]|8[0-5]|87|97|98)__.*\.sql$/.test(f)).sort()) await a.query(fs.readFileSync(path.join(migrations,filename),'utf8'));
   await a.query("INSERT INTO users VALUES ('00000000-0000-0000-0000-000000000001')");
   const gameTables=['advent_test_clock','advent_test_clock_advances','advent_test_member_state','advent_test_answers','advent_test_attempts','advent_test_generations','advent_test_replays','advent_member_lock','advent_member_answers','advent_member_attempts','advent_member_generations','advent_member_replays','advent_member_demo_quizzes','advent_content_transition','advent_offline_content_conflicts'];
   async function snapshot() { const state={}; for(const table of gameTables) state[table]=(await a.query(`SELECT COALESCE(json_agg(t ORDER BY row_to_json(t)::text), '[]'::json) AS rows FROM ${table} t`)).rows[0].rows; return state; }

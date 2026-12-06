@@ -11,6 +11,8 @@
   text-align: center;
   h1 { margin: 1rem 0 .4rem; animation: advent-bonus-bounce 500ms ease-out both; }
   .advent__bonus-invitation { margin: 0; font-size: 1.15rem; }
+  .advent__bonus-present { width: min(45vw, 200px); height: auto; }
+  .advent__bonus-continue { min-height: 44px; }
   .advent__bonus-hint { margin: .5rem 0 0; font-weight: 700; }
   .advent__bonus-gift {
     position: relative; display: block; width: min(78vw, 19rem); min-width: 44px; min-height: 44px;

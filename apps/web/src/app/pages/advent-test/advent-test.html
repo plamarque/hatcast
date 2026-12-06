@@ -106,14 +106,26 @@
       </section>
     } @else if (bonusOffer()) {
       <section class="advent__recorded advent__bonus-offer" aria-labelledby="bonus-title">
-        <h1 id="bonus-title" tabindex="-1">Surprise !</h1>
-        <p class="advent__bonus-invitation">Un quiz bonus t’attend !</p>
-        <button class="advent__bonus-gift" type="button" (click)="playBonus()" [disabled]="loading() || submitting()" aria-label="Ouvrir le cadeau et jouer au quiz bonus">
-          <span class="advent__bonus-sparkle advent__bonus-sparkle--one" aria-hidden="true">✦</span>
-          <img src="/advent/gifts/gift-closed-v1.png" alt="">
-          <span class="advent__bonus-sparkle advent__bonus-sparkle--two" aria-hidden="true">✦</span>
-        </button>
-        <p class="advent__bonus-hint">{{ selectedDayIsPast() ? 'À jouer pour le plaisir, sans points' : 'Touche le cadeau !' }}</p>
+        @if (bonusGift(); as gift) {
+          <h1 id="bonus-title" tabindex="-1">Cadeau surprise !</h1>
+          <img class="advent__bonus-present" src="/advent/gifts/gift-open-v2.png" alt="">
+          <p class="advent__bonus-invitation">
+            @if (gift.points > 0) { Le lutin {{ owner(gift.name) }} vient de t’offrir <strong>{{ gift.points }} points</strong>. }
+            @else { Le lutin {{ owner(gift.name) }} t’a réservé une surprise. }
+          </p>
+          @if (gift.points === 0) { <p class="advent__bonus-hint">Après le jour du quiz, le cadeau ne rapporte plus de points.</p> }
+          <p class="advent__bonus-hint">N’oublie pas de lui envoyer un bisou !</p>
+          <button mat-flat-button type="button" class="advent__bonus-continue" (click)="continueAfterBonusGift()">Continuer</button>
+        } @else {
+          <h1 id="bonus-title" tabindex="-1">Surprise !</h1>
+          <p class="advent__bonus-invitation">Un quiz bonus t’attend !</p>
+          <button class="advent__bonus-gift" type="button" (click)="playBonus()" [disabled]="loading() || submitting()" aria-label="Ouvrir le cadeau et jouer au quiz bonus">
+            <span class="advent__bonus-sparkle advent__bonus-sparkle--one" aria-hidden="true">✦</span>
+            <img src="/advent/gifts/gift-closed-v1.png" alt="">
+            <span class="advent__bonus-sparkle advent__bonus-sparkle--two" aria-hidden="true">✦</span>
+          </button>
+          <p class="advent__bonus-hint">{{ selectedDayIsPast() ? 'À jouer pour le plaisir, sans points' : 'Touche le cadeau !' }}</p>
+        }
       </section>
     } @else if (history(); as past) {
       <section class="advent__quiz" aria-labelledby="history-title">
@@ -125,7 +137,7 @@
             <li>{{ statement }} @if ($index === past.falseChoice) { <strong> — anecdote fausse</strong> } @if (past.result && $index === past.result.selectedChoice) { <strong> — ton choix</strong> }</li>
           }
         </ul>
-        @if (past.result; as result) { <p>Tu as gagné {{ result.responsePoints + result.participationPoints + result.bonusPoints }} points pour ce jour.</p> }
+        @if (past.result; as result) { <p>Tu as gagné {{ result.responsePoints + result.participationPoints + result.bonusPoints + (result.bonusGift?.points ?? 0) }} points pour ce jour.</p> }
         @if (past.result) { <ng-container [ngTemplateOutlet]="reminderControl" /> }
       </section>
     } @else if (calendarOpen()) {
@@ -267,7 +279,11 @@
                   </svg>
                 } @else { Bien tenté ! }
               </h1>
-              <p class="advent__result-points"><strong>+{{ reveal.responsePoints + reveal.participationPoints + reveal.bonusPoints }}</strong> {{ reveal.responsePoints + reveal.participationPoints + reveal.bonusPoints === 1 ? 'point gagné' : 'points gagnés' }}</p>
+              @let earnedPoints = reveal.responsePoints + reveal.participationPoints + reveal.bonusPoints + (reveal.bonusGift?.points ?? 0);
+              <p class="advent__result-points"><strong>+{{ earnedPoints }}</strong> {{ earnedPoints === 1 ? 'point gagné' : 'points gagnés' }}</p>
+              @if (reveal.bonusGift; as gift) {
+                @if (gift.points > 0) { <p>dont {{ gift.points }} points du cadeau surprise</p> }
+              }
               </div>
               <span class="advent__banner-star" aria-hidden="true">✦</span>
             </div>

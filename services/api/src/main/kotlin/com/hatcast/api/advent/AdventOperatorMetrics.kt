@@ -24,9 +24,15 @@ class AdventOperatorMetrics(private val jdbc: JdbcTemplate, private val clock: A
         if (excluded.size != 2 || excluded.any { jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id = ?", Int::class.java, it) != 1 })
             throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val members = jdbc.query("SELECT m.user_id, m.display_name FROM troupe_memberships m JOIN users u ON u.id = m.user_id WHERE m.troupe_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'", { rs, _ -> RankingMember(UUID.fromString(rs.getString(1)), rs.getString(2)) }, troupe)
-        val answers = jdbc.query("""SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, late, FALSE AS is_bonus FROM advent_member_answers
-            UNION ALL SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, late, TRUE AS is_bonus FROM advent_bonus_answers""".trimIndent(), { rs, _ ->
-            MetricAnswer(RankingAnswer(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getInt(3) == rs.getInt(4), rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(8)), rs.getBoolean(7))
+        val answers = jdbc.query("""SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, late, FALSE AS is_bonus, bonus_gift_name
+            FROM advent_member_answers
+            UNION ALL
+            SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, late, TRUE AS is_bonus, NULL
+            FROM advent_bonus_answers""", { rs, _ ->
+            val late = rs.getBoolean(7)
+            MetricAnswer(RankingAnswer(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getInt(3) == rs.getInt(4),
+                rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(8),
+                rs.getString(9)?.let { adventBonusGift(it, late).points } ?: 0), late)
         })
         val publishedDays = jdbc.query("SELECT quiz_day FROM advent_quizzes", { rs, _ -> rs.getInt(1) }).toSet()
         val subscribers = jdbc.queryForObject("""SELECT COUNT(DISTINCT p.user_id) FROM advent_reminder_preferences p JOIN troupe_memberships m ON m.user_id = p.user_id

@@ -1,5 +1,6 @@
 package com.hatcast.api.advent
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.hatcast.api.avatar.AvatarService
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
@@ -299,9 +300,14 @@ class AdventTestAnswers(
     private fun validateDay(day: Int) { if (day !in 1..24) throw ResponseStatusException(HttpStatus.NOT_FOUND) }
 }
 
-data class AdventResult(val answerId: String, val day: Int, val selectedChoice: Int, val falseChoice: Int, val correct: Boolean, val responsePoints: Int, val participationPoints: Int, val bonusPoints: Int, val totalPoints: Int, val seen: Boolean, val explanation: String? = null, val late: Boolean = false, val stories: List<String?>? = null, val bonus: Boolean = false, val bonusAvailable: Boolean = false, val bonusUnseen: Boolean = false)
+data class AdventResult(val answerId: String, val day: Int, val selectedChoice: Int, val falseChoice: Int, val correct: Boolean, val responsePoints: Int, val participationPoints: Int, val bonusPoints: Int, val totalPoints: Int, val seen: Boolean, val explanation: String? = null, val late: Boolean = false, val stories: List<String?>? = null, val bonus: Boolean = false, val bonusAvailable: Boolean = false, val bonusUnseen: Boolean = false, @get:JsonInclude(JsonInclude.Include.NON_NULL) val bonusGift: AdventBonusGift? = null)
 
-data class AnswerState(val status: String, val generation: UUID? = null, val replayToken: UUID? = null, val late: Boolean = false, val priorityResult: AdventResult? = null, val bonusAvailable: Boolean = false)
+data class AnswerState(val status: String, val generation: UUID? = null, val replayToken: UUID? = null, val late: Boolean = false, val priorityResult: AdventResult? = null, val bonusAvailable: Boolean = false, @get:JsonInclude(JsonInclude.Include.NON_NULL) val bonusGift: AdventBonusGift? = null)
+
+data class AdventBonusGift(val name: String, val points: Int)
+
+internal fun adventBonusGift(name: String, late: Boolean) = AdventBonusGift(name, if (late) 0 else 5)
+
 data class ReplayAnswer(val replayToken: UUID?, val close: Boolean = false)
 data class ConfirmAnswer(val choice: Int?, val attemptId: UUID?)
 data class AnswerAttempt(val attemptId: UUID?, val generation: UUID?)
@@ -323,15 +329,15 @@ data class AdventQuiz(val name: String, val portraitRef: String?, val statements
 data class RankingMember(
     val id: UUID, val name: String, val avatarUrl: String? = null, val elfPortraitUrl: String? = null,
 )
-data class RankingAnswer(val user: UUID, val day: Int, val correct: Boolean, val revealAt: Instant, val answeredAt: Instant = Instant.MIN, val bonus: Boolean = false)
+data class RankingAnswer(val user: UUID, val day: Int, val correct: Boolean, val revealAt: Instant, val answeredAt: Instant = Instant.MIN, val bonus: Boolean = false, val giftPoints: Int = 0)
 enum class AdventTieReason { CORRECT, ANSWERS, STREAK, ATTAINMENT, NAME, ID }
 data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, val mine: Boolean, val tieReason: AdventTieReason? = null,
     val avatarUrl: String? = null, val pointsByDay: Map<Int, Int> = emptyMap(), val elfPortraitUrl: String? = null,
 )
 data class AdventRanking(val score: Int, val rank: Int?, val entries: List<AdventRankingEntry>)
 
-internal fun adventParticipationPoints(isBonus: Boolean, hasTimelyDailyAnswer: Boolean): Int =
-    if (isBonus && hasTimelyDailyAnswer) 6 else 1
+internal fun adventParticipationPoints(isBonus: Boolean, earnsParticipationSupplement: Boolean): Int =
+    if (isBonus && earnsParticipationSupplement) 6 else 1
 
 /** Ranking metrics are derived only from the same eligible answers as the score. */
 object AdventRankingCalculator {
@@ -342,14 +348,14 @@ object AdventRankingCalculator {
         val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
         val totals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
             .groupBy { it.user }.mapValues { (_, rows) ->
-                val dailyDays = rows.filterNot { it.bonus }.map { it.day }.toSet()
+                val daysWithParticipationSupplement = rows.filter { !it.bonus && it.giftPoints == 0 }.map { it.day }.toSet()
                 var streak = 0
                 var longest = 0
                 val pointsByDay = mutableMapOf<Int, Int>()
                 rows.sortedWith(compareBy<RankingAnswer> { it.day }.thenBy { it.bonus }).forEach { answer ->
                     streak = if (answer.correct) streak + 1 else 0
                     longest = maxOf(longest, streak)
-                    val points = adventParticipationPoints(answer.bonus, answer.day in dailyDays) + (if (answer.correct) 10 else 0) + (if (streak > 0 && streak % 3 == 0) 2 else 0)
+                    val points = adventParticipationPoints(answer.bonus, answer.day in daysWithParticipationSupplement) + (if (answer.correct) 10 else 0) + (if (streak > 0 && streak % 3 == 0) 2 else 0) + answer.giftPoints
                     pointsByDay.merge(answer.day, points, Int::plus)
                 }
                 // A simulated replay may insert earlier days later. The full final total
