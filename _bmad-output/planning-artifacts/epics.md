@@ -4049,6 +4049,10 @@ En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou t�
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.32: Attribuer des lutins bonus
+
+**Critères.** Les joueurs bonus peuvent avoir une date et un portrait privés même si leur quiz est en préparation. Leur lutin est associé à leur compte pour la course de traîneaux et le téléchargement après révélation. Un quiz finalisé peut rejoindre la même affectation en préservant les résultats existants.
+
 ## Final validation
 
 
