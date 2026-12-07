@@ -1711,6 +1711,12 @@ not active work; items listed in the two sections above remain actionable.
 
 ## Fixed
 
+### BUG-176 — Vignette Apérocks illisible en petit format
+
+- **Statut** — Corrigé localement.
+- **Constat** — La photo de scène contient trop de détails pour identifier rapidement Apérocks dans le sélecteur de vignettes.
+- **Correction** — Reprendre la vignette Cabaret d’impro et agrandir le logo de l’Apérock en le superposant à droite sur une partie des personnages. Le titre et le logo restent distincts dans un aperçu de 96 px.
+
 ### BUG-151 — Advent gift overlaps mobile event settings
 
 - **Status:** Fixed locally and accepted on December 4, 2026. **Severity:** Medium. **Affected area:** Mobile event, season, and troupe headers.
