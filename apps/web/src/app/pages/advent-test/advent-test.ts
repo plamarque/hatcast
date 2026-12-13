@@ -59,7 +59,7 @@ type ChristmasMatchingRead = ChristmasMatchingView & {
   refreshAfterMs?: number
 }
 
-interface AdventRanking { score: number; rank: number | null; entries: AdventRankingEntry[] }
+interface AdventRanking { score: number | null; rank: number | null; entries: AdventRankingEntry[] }
 
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
@@ -407,7 +407,7 @@ export class AdventTest {
       this.generation = null; this.replayToken = null; this.sessionId = null; this.recordedLate = false
       this.selectedBonus.set(false); this.bonusOffer.set(false); this.bonusGift.set(null)
       this.recordedBonusAvailable = false; this.recordedBonusGift = null
-      clearTimeout(this.editorRefreshTimer); this.editorListEpoch++; this.editorRetryDelay = 1000; this.editDraft.set(null); this.editDirty.set(false); this.editMessage.set(''); this.editableDays.set([]); this.quizEditing.set(false); this.editBusy.set(false); this.editConflict.set(false); this.choice.set(null); this.answerState.set('checking'); this.testControls.set(false); this.testMode.set(false); this.productionPreview.set(false); this.sessionChanged.set(false)
+      clearTimeout(this.editorRefreshTimer); this.editorListEpoch++; this.editorRetryDelay = 1000; this.editDraft.set(null); this.editDirty.set(false); this.editMessage.set(''); this.editableDays.set([]); this.quizEditing.set(false); this.guestPlay.set(false); this.editBusy.set(false); this.editConflict.set(false); this.choice.set(null); this.answerState.set('checking'); this.testControls.set(false); this.testMode.set(false); this.productionPreview.set(false); this.sessionChanged.set(false)
       if (identity) void this.start()
     })
   }
@@ -506,6 +506,7 @@ export class AdventTest {
     finally { if (identity === this.identityEpoch) this.editBusy.set(false) }
   }
 
+  readonly guestPlay = signal(false)
   readonly testControls = signal(false)
   readonly testMode = signal(false)
   readonly productionPreview = signal(false)
@@ -834,8 +835,9 @@ export class AdventTest {
     this.generation = null; this.replayToken = null; this.choice.set(null)
     this.clockDate.set(null)
     try {
-      const session = await this.requestJson<{ testControls: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
+      const session = await this.requestJson<{ testControls: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
       if (!session.sessionId) throw new Error('Invalid session')
+      this.guestPlay.set(session.participationMode === 'guest')
       const params = this.router.parseUrl(this.router.url).queryParams
       if (!this.notificationParametersConsumed) {
         this.notificationParametersConsumed = true
@@ -1190,7 +1192,7 @@ export class AdventTest {
     const highest = Math.max(0, ...board.entries.map(entry => entry.score))
     const winner = mine && highest > 0 && mine.score === highest && mine.score === board.score
     this.christmasVictory.set(winner ? (board.entries.filter(entry => entry.score === highest).length > 1 ? 'shared' : 'sole') : null)
-    this.christmasPlace.set(board.score > 0 && !winner && board.rank !== null ? { rank: board.rank, tied: this.isTied(board, board.rank) } : null)
+    this.christmasPlace.set((board.score ?? 0) > 0 && !winner && board.rank !== null ? { rank: board.rank, tied: this.isTied(board, board.rank) } : null)
     this.christmasScore.set(board.score)
     setTimeout(() => {
       if (!this.rankingOpen() && this.matching()?.status !== 'result') this.christmasHeading?.nativeElement.focus()

@@ -79,6 +79,7 @@ export class AdventChristmasMatching {
   private readonly phaseHeading = viewChild<ElementRef<HTMLElement>>('phaseHeading')
 
   readonly view = input.required<ChristmasMatchingView>()
+  readonly guestPlay = input(false)
   readonly busy = input(false)
   readonly error = input(false)
   readonly loadPortrait = input<PortraitLoader>()

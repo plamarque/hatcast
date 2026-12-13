@@ -3,8 +3,8 @@
     @case ('play') {
       <header class="matching__hero">
         <p>Quiz du 25 décembre</p>
-        <h1 #phaseHeading tabindex="-1">Découvre qui se cache derrière cette anecdote</h1>
-        @if (view().pointsByCorrectCount; as scale) {
+        <h1 #phaseHeading tabindex="-1" [attr.aria-describedby]="guestPlay() ? 'advent-guest-notice' : null">Découvre qui se cache derrière cette anecdote</h1>
+        @if (!guestPlay() && view().pointsByCorrectCount; as scale) {
           <p>Jusqu’à {{ scale.at(-1) }} points !</p>
           <button mat-stroked-button type="button" class="matching__scoring-button"
             aria-controls="matching-scoring" [attr.aria-expanded]="scoringOpen()"
@@ -64,7 +64,7 @@
       @if (view().result; as result) {
         <div class="matching__panel">
           <h1 #phaseHeading tabindex="-1">Les sept lutins de Noël</h1>
-          <p><strong>{{ result.correctCount }} sur 7</strong> · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }}</p>
+          <p><strong>{{ result.correctCount }} sur 7</strong> @if (!guestPlay()) { · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }} }</p>
         </div>
         <ol class="matching__cards">
           @for (row of resultRows(); track row.title) {

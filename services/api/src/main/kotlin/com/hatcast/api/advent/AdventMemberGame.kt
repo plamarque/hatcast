@@ -303,7 +303,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     }
 
     @Transactional
-    fun voteTotals(user: UUID, day: Int, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, bonus: Boolean = false): AdventVoteTotals {
+    fun voteTotals(user: UUID, troupe: UUID, day: Int, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, bonus: Boolean = false): AdventVoteTotals {
         checkDay(day)
         val time = now(expected, simulated, preview)
         val quizDate = LocalDate.of(2026, 12, day)
@@ -319,11 +319,13 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         if (answered == 0) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val counts = IntArray(3)
         jdbc.query(
-            """SELECT choice, COUNT(*) FROM $table
-               WHERE quiz_day = ? AND late = FALSE AND answered_at >= ? AND answered_at < ?
-               GROUP BY choice""",
+            """SELECT a.choice, COUNT(*) FROM $table a
+               WHERE a.quiz_day = ? AND a.late = FALSE AND a.answered_at >= ? AND a.answered_at < ?
+               AND NOT EXISTS (SELECT 1 FROM troupe_memberships m
+                   WHERE m.user_id = a.user_id AND m.troupe_id = ? AND m.baseline_role = 'EXTERNE')
+               GROUP BY a.choice""",
             { rs, _ -> rs.getInt(1) to rs.getInt(2) },
-            day, Timestamp.from(start), Timestamp.from(end),
+            day, Timestamp.from(start), Timestamp.from(end), troupe,
         ).forEach { (choice, count) -> counts[choice] = count }
         return AdventVoteTotals(counts.sum(), counts.toList())
     }
@@ -478,7 +480,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     }
 
     @Transactional
-    fun ranking(user: UUID, troupe: UUID, excludedIds: Set<UUID>, operator: Boolean = false, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false): AdventRankingResponse {
+    fun ranking(user: UUID, troupe: UUID, excludedIds: Set<UUID>, operator: Boolean = false, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, guest: Boolean = false): AdventRankingResponse {
         val time = now(expected, simulated, preview)
         if ("offline" in environment.activeProfiles && jdbc.queryForObject("SELECT COUNT(*) FROM advent_offline_content_conflicts", Int::class.java) != 0)
             throw ResponseStatusException(HttpStatus.LOCKED, "Offline content requires reconciliation")
@@ -495,6 +497,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             } else null
             RankingMember(id, rs.getString(2), AvatarService.publicAvatarUrl(id, rs.getTimestamp(3)?.toInstant()), elfPortraitUrl)
         }, troupe)
+        val memberIds = members.mapTo(mutableSetOf()) { it.id }
         val answers = jdbc.query("""SELECT user_id, quiz_day, choice, correct_choice, reveal_at, answered_at, FALSE AS is_bonus, bonus_gift_name
             FROM advent_member_answers WHERE late = FALSE
             UNION ALL
@@ -503,7 +506,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             RankingAnswer(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getInt(3) == rs.getInt(4),
                 rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(7),
                 rs.getString(8)?.let { adventBonusGift(it, late = false).points } ?: 0)
-        })
+        }).filter { it.user in memberIds }
         val portraitAwards = jdbc.query("SELECT user_id, quiz_day, awarded_at FROM advent_portrait_awards", { rs, _ ->
             RankingPortraitAward(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getTimestamp(3).toInstant())
         })
@@ -516,7 +519,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         } else emptyMap()
         // Isolated ranking can include unrevealed daily points. Its timeline requires all shown scores to be revealed.
         val cutoff = if (operator && (!final || answers.any { it.revealAt.isAfter(time) })) null else time
-        return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers,
+        return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user.takeUnless { guest }, members, answers,
             cutoff, excludedIds, christmasMatches = matchingScores, portraitAwards = portraitAwards),
             final = final)
     }

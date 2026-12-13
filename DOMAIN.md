@@ -357,6 +357,8 @@ Une seule partie Avent est partagée par les membres dans chaque environnement. 
 
 Le calendrier Avent distingue les jours joués, non joués, disponibles, sans contenu et futurs verrouillés. Un cadeau joué reste neutre jusqu’à la révélation autorisée ; ensuite il indique la justesse personnelle, même si le résultat n’a pas encore été vu. Une réponse non enregistrée laisse le cadeau fermé et neutre. Après la fin du jour à Paris, une contribution publiée non jouée peut recevoir une réponse tardive unique, immédiatement révélée et sans point ni effet sur les séries ; le résultat personnel reste propre au membre. Le 25 décembre, le quiz final accepte une grille de sept associations pendant le jour civil à Paris. Une grille définitive est enregistrée par membre et par partie. Le barème progressif attribue respectivement 0, 2, 4, 7, 10, 14, 19 et 25 points pour zéro à sept bonnes paires. Ces points s’ajoutent au score et deviennent révélables le 26 décembre à minuit à Paris. Les compteurs et séries des quiz quotidiens restent calculés sur les jours 1 à 24.
 
+Une participation Externe exige une appartenance active enregistrée dans la troupe Avent et un accès invité accepté et toujours actif dans cette troupe. Les réponses et résultats personnels, y compris les associations de Noël, suivent les mêmes règles temporelles et restent privés. Les réponses des Externes ne contribuent ni aux scores, rangs et départages, ni aux chronologies, au podium, à la course ou aux totaux de votes affichés. L’adoption du portrait avec récompense est réservée aux membres actifs classables ou aux membres exclus par configuration.
+
 ### Fermeture quotidienne Avent
 
 La fermeture explicite du parcours est propre à un membre et à une date civile de Paris. Elle est partagée entre ses appareils et empêche l’ouverture automatique pour cette journée ; elle ne supprime ni réponse ni résultat. Une visite sans quiz disponible ne constitue pas une fermeture. Une réponse enregistrée empêche également l’ouverture automatique du jour.
@@ -370,7 +372,7 @@ The shared private Advent bucket stores the private preparation catalogue under 
 
 ### Préférence et tentative de rappel Avent
 
-La préférence de rappel Avent appartient au membre et est commune à ses appareils. L’autorisation de notification et l’abonnement push sont propres à chaque appareil. Une tentative d’invitation est unique par membre et par jour de quiz ; elle ne prouve pas la livraison. Elle ne constitue pas un événement de spectacle ni une réponse au quiz.
+La préférence de rappel Avent appartient au joueur et est commune à ses appareils. L’autorisation de notification et l’abonnement push sont propres à chaque appareil. Une tentative d’invitation est unique par joueur et par jour de quiz ; elle ne prouve pas la livraison. Elle reste soumise à l’accès Avent actif, à la préférence activée et à l’absence de réponse. Elle ne constitue pas un événement de spectacle ni une réponse au quiz.
 
 La projection fictive du classement en mode test conserve la liste et les exclusions calculées ; ses scores et rangs affichés sont temporaires et ne représentent aucune réponse. Les égalités utilisent le dernier rang du groupe et un compte exclu reste sans rang.
 

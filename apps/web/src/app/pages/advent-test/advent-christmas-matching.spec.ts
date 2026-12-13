@@ -48,6 +48,17 @@ describe('AdventChristmasMatching', () => {
       .toEqual(['0 pt', '2 pts', '4 pts', '7 pts', '10 pts', '14 pts', '19 pts', '25 pts'])
   })
 
+  it('shows the guest matching result without advertising its positive points', () => {
+    const solution = view.anecdotes!.map((story, index) => ({ anecdoteId: story.id, portraitId: view.portraits![index].id }))
+    fixture.componentRef.setInput('guestPlay', true)
+    fixture.componentRef.setInput('view', { ...view, status: 'result',
+      result: { choices: solution, solution, correctCount: 7, points: 25 } })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('7 sur 7')
+    expect(fixture.nativeElement.textContent).toContain('Bien associé')
+    expect(fixture.nativeElement.textContent).not.toContain('25 points')
+  })
+
   it('moves an already assigned portrait and swaps two assigned portraits', async () => {
     await choose(0, 0)
     await choose(1, 0)

@@ -3394,6 +3394,21 @@ describe('AdventTest', () => {
     expect(fixture.nativeElement.querySelectorAll('.advent__result-answer')).toHaveLength(1)
   })
 
+  it('shows the guest outcome without advertising positive daily or bonus gift points', () => {
+    const component = fixture.componentInstance
+    component.guestPlay.set(true)
+    component.resultContent.set({ day: 1, name: 'Lutin', portrait: '', statements: ['un', 'deux', 'trois'], genericElf: true })
+    component.result.set({ answerId: 'guest-answer', day: 1, selectedChoice: 0, falseChoice: 0, correct: true,
+      responsePoints: 10, participationPoints: 1, bonusPoints: 2, totalPoints: 18, seen: true,
+      explanation: 'Explication fictive', bonusGift: { name: 'Lutin bonus', points: 5 } })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('#advent-result-title').getAttribute('aria-label')).toBe('Bravo, tu as trouvé !')
+    expect(fixture.nativeElement.textContent).toContain('Tu joues hors classement.')
+    expect(fixture.nativeElement.textContent).toContain('Explication fictive')
+    expect(fixture.nativeElement.querySelector('.advent__result-points')).toBeNull()
+    expect(fixture.nativeElement.textContent).not.toContain('5 points du cadeau surprise')
+  })
+
   it('distinguishes the simulated day from the quiz date and continues without advancing', async () => {
     const component = fixture.componentInstance
     component.clockDate.set('2026-12-09')
