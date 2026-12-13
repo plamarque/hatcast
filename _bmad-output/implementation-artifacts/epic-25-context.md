@@ -4,7 +4,7 @@
 
 ## Goal
 
-Help La Malice members discover each other through 24 daily Advent quizzes, optional surprise bonus quizzes, delayed personal reveals and a friendly ranking. Authorized organizers prepare and verify the experience privately while preserving the surprise and isolating testing from production.
+Help La Malice discover the people and stories around the troupe through 24 daily Advent quizzes, occasional surprise bonuses and a Christmas matching finale. Players can revisit revealed content and follow a friendly ranking. Active guests can share the quiz experience with their Externe role and play outside the ranking.
 
 ## Stories
 
@@ -38,34 +38,38 @@ Help La Malice members discover each other through 24 daily Advent quizzes, opti
 - Story 25.25: Lire les anecdotes complètes avant de choisir
 - Story 25.26: Modifier un quiz Avent avant son jour
 - Story 25.27: Capturer les contributions Avent supplémentaires
+- Story 25.28: Quiz bonus Avent
+- Story 25.30: Rejouer la course des traîneaux
+- Story 25.31: Utiliser son lutin comme avatar
+- Story 25.32: Attribuer des lutins bonus
+- Story 25.33: Voir les votes par cadeau
+- Story 25.34: Chronologie des points
+- Story 25.35: Associer les sept lutins de Noël
+- Story 25.36: Bonus portrait lutin
+- Story 25.37: Jouer à l'Avent hors classement comme Externe
+- Story 25.38: Révéler le palmarès final de l’Avent
 
 ## Requirements & Constraints
 
-- Eligible active members see a daily quiz with three ordered choices and can confirm one answer. Some days additionally offer one bonus quiz, following the normal answer and a surprise acknowledgment. An interrupted bonus is resumable across devices. Reveal correctness, the false choice and points only at the next midnight in Paris. Optional full stories can be read with their choices before answering; the explanation and answer remain protected until reveal.
-- A correct answer earns 10 points, each timely quiz answer earns one participation point, and each non-overlapping group of three consecutive correct answers earns two bonus points. The daily quiz precedes its bonus in the sequence. Incorrect answers reset a streak; missed days do not. A late answer earns no points and does not affect the streak or ranking.
-- Ordinary future content is inaccessible before its day. The calendar distinguishes available, played, pending, missing and locked cases accessibly; December 25 is a celebration and final ranking, not another quiz. One gift represents each day and its color follows the normal quiz; both results are accessible within it. Unseen eligible results take priority on return, with the normal result before the bonus result.
-- A bonus is playable late once for pleasure, after the normal quiz, without points or streak effect. If the normal quiz was answered on time but the bonus skipped, reveal the normal result before offering the late bonus; the late result is immediate.
-- Patrice and Antoine have a separately authorized private preview; their personal test answers are excluded from ranking. Test controls and shared resets require verified isolation and must never become production controls.
-- Production and development data remain separate. Future content, unrevealed answers and other members’ private responses must not leak through API responses, errors, caches, assets or derived scores. Never put actual private contributions, answers or portraits in the public repository or logs.
-- New editing permits the two authorized content managers to adjust text and false-choice designation for an existing quiz only before its day starts in Paris; the database is the reference for served content after deployment. Prior catalogue-as-canonical wording and acceptance of exceptional edits during play describe earlier decisions and must be reconciled with this newer story during implementation.
+- Each published daily quiz has three choices and accepts one confirmed answer. Optional complete anecdotes can accompany choices. The false choice, explanations and points remain private until the next midnight in Paris. Late answers reveal immediately and earn no points.
+- The daily score reflects correctness, timely participation and streaks. Missed days leave streaks intact. Bonus quizzes follow their normal quiz and use independent answers and seen states. A late bonus is available once the normal quiz has been played and its eligible result shown.
+- On December 25, players match seven anecdotes to seven new elves for up to 25 points. On December 26 at midnight in Paris, reveal the matching results and final ranking. Final score ties share a rank.
+- Active Externe guests can play and see their own results under ordinary publication and reveal rules. Their participation does not count toward the ranking. Editing, private preview and isolated test permissions are independently authorized.
+- Future content, unrevealed answers and other players’ private responses remain protected through API responses, errors, caches, assets and derived scores. Participation measurement and reminders contain no quiz content or answers.
 
 ## Technical Decisions
 
-- Enforce membership, identity, dates and disclosure at the server, using Paris time and independent checks of real versus simulated time. Persist independent quiz answers and seen states, enforce normal-before-bonus and preserve existing records. Preserve transaction safety around answers, reveals, reset and concurrent changes.
-- Quiz content is separated from game state. Synchronization and operator actions verify their explicit target and identity, protect private data and preserve answers and game state. Existing content conflicts require safe resolution rather than silent overwrite.
-- Private portraits are served through authorized paths. No public bundle or direct link should bypass the timing and identity rules. Each environment has its own database.
-- Reminder attempts use the existing scheduling and notification mechanisms; they must not reveal content or imply delivery guarantees.
+- Enforce troupe access, identity, date and reveal permissions on the server. Keep real Paris time separate from authorized simulated time. Isolate environment data and shared reset controls, and limit previews to the explicitly authorized organizers.
+- Separate game state and quiz content. Preserve recorded answers, seen states, and concurrency guarantees for confirmation and cross-device recovery. Keep portraits and the preparation catalogue private. Served content comes from the environment database and synchronization must detect conflicts with authorized local edits.
+- Keep scheduled reminder attempts separate from device subscriptions. A reminder link follows the same access, date and reveal rules as any other direct link.
 
 ## UX & Interaction Patterns
 
-- Use the isolated Advent visual identity and tokens without changing HatCast’s global design system. Apply Material controls and the project’s mobile-first accessibility requirements, including keyboard focus, understandable labels, touch targets, enlarged text, reduced motion and non-color state cues.
-- Quiz choices and optional narratives remain legible without truncation. Confirmation is neutral until reveal; recover interrupted journeys and preserve the priority of eligible results. Calendar and ranking remain navigable when allowed.
-- The surprise screen is a designed variant of the confirmation with a « Jouer » action. Apply the isolated Advent art direction and validate its real rendering with Patrice; reveal each played quiz separately without exposing pending correctness or points.
-- Test and preview affordances are visible only to their authorized users and must not misrepresent the active mode or affect other members. Verify actual Advent states and style isolation on small screens and desktop.
+- Use the isolated Advent visual identity with Material controls and the mobile-first accessibility floor. Check keyboard focus, readable labels, text enlargement, touch targets, reduced motion and non-color state cues.
+- Keep confirmation neutral until reveal. Prioritize eligible unseen results when a player returns and show the normal result before any bonus. Calendar states distinguish locked, missing, available, pending and revealed content.
+- Direct links resume the normal journey and preserve first discovery and eligible result priority. Clearly show test and preview modes to the authorized user. Tell guests before they answer that they are playing outside the ranking.
 
 ## Cross-Story Dependencies
 
-- Quiz preparation and synchronization support the member journey; test reset preserves content and applies only to isolated game state.
-- Selected bonus contributions come from the private reserve; assignments and target-specific synchronization require explicit authorization. Preserve normal quiz content, previous answers and game state. The approved bonus change affects the existing quiz, ranking, calendar, test and catalogue journeys together.
-- Preview, direct links, test modes, reminders and calendar projections all depend on the same access and reveal boundaries. Story 25.26 must preserve these while adapting catalogue operations to prevent overwriting edits made in an environment’s database.
-- Later story 25.25 supersedes the original restriction that full narratives appear only after reveal; historical completed stories remain historical evidence rather than current behavior.
+- Private content preparation supports the member journey. Preview, direct links, reminders and calendar projections depend on the same access and disclosure boundaries.
+- Bonus assignment and matching affect result and ranking projections alongside daily answers. Check guest exclusion on the ranking, race and final podium while preserving personal reveal behavior.
