@@ -4069,6 +4069,12 @@ En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.35: Associer les sept lutins de Noël
+
+Le 25 décembre, les joueurs associent sept anecdotes à sept nouveaux lutins de l’entourage de La Malice. Le barème progressif rapporte jusqu’à 25 points pour sept bonnes associations. Les réponses et le podium final sont révélés le 26 décembre à 00 h, heure de Paris. Les égalités de score donnent un rang partagé.
+
+**Cadrage et critères.** [Story 25.35](../implementation-artifacts/25-35-associer-les-sept-lutins-de-noel.md).
+
 ## Final validation
 
 

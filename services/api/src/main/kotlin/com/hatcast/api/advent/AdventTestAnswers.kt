@@ -337,6 +337,8 @@ data class AdventRankingStep(
     val quizPoints: Int, val cumulativePoints: Int,
     @get:JsonInclude(JsonInclude.Include.NON_DEFAULT)
     val giftPoints: Int = 0,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val christmasMatches: Int? = null,
 )
 data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, val mine: Boolean, val tieReason: AdventTieReason? = null,
     val avatarUrl: String? = null, val pointsByDay: Map<Int, Int> = emptyMap(), val elfPortraitUrl: String? = null,
@@ -353,9 +355,10 @@ object AdventRankingCalculator {
     private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant, val pointsByDay: Map<Int, Int>, val pointTimeline: List<AdventRankingStep>)
     private val empty = Metrics(0, 0, 0, 0, Instant.MAX, emptyMap(), emptyList())
 
-    fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false): AdventRanking {
+    fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false,
+                  christmasMatches: Map<UUID, Int> = emptyMap()): AdventRanking {
         val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        val totals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
+        val dailyTotals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
             .groupBy { it.user }.mapValues { (_, rows) ->
                 val daysWithParticipationSupplement = rows.filter { !it.bonus && it.giftPoints == 0 }.map { it.day }.toSet()
                 var streak = 0
@@ -382,6 +385,14 @@ object AdventRankingCalculator {
                 // cannot have been reached before the last contributing response.
                 Metrics(score, rows.count { it.correct }, rows.size, longest, rows.maxOf { it.answeredAt }, pointsByDay, pointTimeline)
             }
+        val totals = dailyTotals + christmasMatches.mapValues { (id, correctCount) ->
+            val daily = dailyTotals[id] ?: empty
+            val points = christmasMatchingPoints(correctCount)
+            val score = daily.score + points
+            daily.copy(score = score, pointsByDay = daily.pointsByDay + (25 to points),
+                pointTimeline = daily.pointTimeline + AdventRankingStep(25, false, false, points, 0, 0, points, score,
+                    christmasMatches = correctCount))
+        }
         val french = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY; decomposition = Collator.CANONICAL_DECOMPOSITION }
         fun metrics(member: RankingMember) = totals[member.id] ?: empty
         fun reason(a: RankingMember, b: RankingMember): AdventTieReason {

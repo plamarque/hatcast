@@ -6,10 +6,12 @@ import org.springframework.core.env.Environment
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.sql.Timestamp
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -367,6 +369,114 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
+    private val christmasEntryMapper = RowMapper { rs, _ ->
+        ChristmasEntry(UUID.fromString(rs.getString(1)), UUID.fromString(rs.getString(2)),
+            rs.getString(3), rs.getString(4), rs.getString(5))
+    }
+
+    private fun christmasEntries(): List<ChristmasEntry> =
+        jdbc.query("""SELECT anecdote_id, portrait_id, title, portrait_name, portrait_ref
+            FROM advent_christmas_matching_entries ORDER BY anecdote_id""", christmasEntryMapper)
+            .takeIf { entries ->
+                entries.size == christmasMatchingSize && entries.all { entry ->
+                    entry.portraitRef.matches(Regex("[A-Za-z0-9_-]{1,251}[.]png"))
+                }
+            }.orEmpty()
+
+    private fun submittedChristmasEntries(user: UUID, session: UUID): List<ChristmasEntry> =
+        jdbc.query("""SELECT anecdote_id, portrait_id, title, portrait_name, portrait_ref
+            FROM advent_christmas_matching_submission_entries WHERE user_id = ? AND session_id = ? ORDER BY anecdote_id""",
+            christmasEntryMapper, user, session)
+
+    private fun christmasSubmission(user: UUID, session: UUID): ChristmasSubmission? =
+        jdbc.query("""SELECT pairs, correct_count FROM advent_christmas_matching_submissions
+            WHERE session_id = ? AND user_id = ?""", { rs, _ ->
+            val pairs = rs.getString(1).split(',').map {
+                val (anecdote, portrait) = it.split(':')
+                ChristmasPair(UUID.fromString(anecdote), UUID.fromString(portrait))
+            }
+            ChristmasSubmission(pairs, rs.getInt(2))
+        }, session, user).singleOrNull()
+
+    private fun christmasView(user: UUID, time: Instant, expected: UUID, preview: Boolean): ChristmasMatchingView {
+        val today = date(time)
+        if (today.isBefore(christmasMatchingDay)) {
+            if (preview || clock.isolatedControlsAllowed()) return ChristmasMatchingView("summary")
+            throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        }
+        latestUnseenAt(user, time, false)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
+        if (preview) return ChristmasMatchingView("summary")
+        val submission = christmasSubmission(user, expected)
+        val revealed = today >= christmasMatchingReveal
+        if (!revealed && submission != null) return ChristmasMatchingView("waiting")
+        if (revealed && submission == null) return ChristmasMatchingView("summary")
+        val entries = if (revealed) submittedChristmasEntries(user, expected) else christmasEntries()
+        if (entries.size != christmasMatchingSize) return ChristmasMatchingView("summary")
+        val offline = "offline" in environment.activeProfiles && clock.isOfflineDatabase()
+        val anecdotes = entries.map { ChristmasAnecdote(it.anecdoteId, it.title) }
+        // Use an order independent of the database row order, including for fictional content.
+        val portraits = entries.sortedBy { it.portraitId }.map {
+            val fixture = fictionalChristmasPortraits[it.portraitRef].takeIf { offline }
+            ChristmasPortrait(it.portraitId, it.portraitName,
+                url = fixture ?: "/v1/advent/christmas-matching/portraits/${it.portraitId}",
+                privateRef = it.portraitRef.takeIf { fixture == null })
+        }
+        if (!revealed) return ChristmasMatchingView("play", anecdotes = anecdotes, portraits = portraits,
+            pointsByCorrectCount = christmasPointsByCorrectCount)
+        checkNotNull(submission)
+        val solution = entries.map { ChristmasPair(it.anecdoteId, it.portraitId) }
+        return ChristmasMatchingView("result", anecdotes = anecdotes, portraits = portraits,
+            result = ChristmasMatchResult(submission.pairs, solution, submission.correctCount,
+                christmasMatchingPoints(submission.correctCount)))
+    }
+
+    private fun ChristmasMatchingView.withChristmasClock(time: Instant) = copy(
+        date = date(time),
+        refreshAfterMs = if (date(time) == christmasMatchingDay && status != "priority") {
+            Duration.between(time, christmasMatchingReveal.atStartOfDay(paris).toInstant()).toMillis()
+        } else null,
+    )
+
+    @Transactional
+    fun christmasMatching(user: UUID, expected: UUID, simulated: LocalDate?, preview: Boolean): ChristmasMatchingView {
+        val time = now(expected, simulated, preview)
+        return christmasView(user, time, expected, preview).withChristmasClock(time)
+    }
+
+    @Transactional
+    fun christmasMatchingPortrait(user: UUID, expected: UUID, simulated: LocalDate?, portrait: UUID): String? {
+        val time = now(expected, simulated)
+        return christmasView(user, time, expected, false).portraits
+            ?.singleOrNull { it.id == portrait }?.privateRef
+    }
+
+    @Transactional
+    fun confirmChristmasMatching(user: UUID, expected: UUID, simulated: LocalDate?, pairs: List<ChristmasPair?>?): ChristmasMatchingView {
+        val time = now(expected, simulated)
+        val today = date(time)
+        if (today.isBefore(christmasMatchingDay)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        latestUnseenAt(user, time, false)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
+        // The shared lifecycle lock above serializes validation and insertion with reset and ranking.
+        if (christmasSubmission(user, expected) != null) return christmasView(user, time, expected, false).withChristmasClock(time)
+        if (today != christmasMatchingDay) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val entries = christmasEntries()
+        if (entries.isEmpty()) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val solution = entries.associate { it.anecdoteId to it.portraitId }
+        val candidates = pairs?.takeIf { it.size == christmasMatchingSize }?.filterNotNull().orEmpty()
+        if (candidates.map { it.anecdoteId }.toSet() != solution.keys ||
+            candidates.map { it.portraitId }.toSet() != solution.values.toSet()) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        val correctCount = candidates.count { solution[it.anecdoteId] == it.portraitId }
+        val serialized = candidates.joinToString(",") { "${it.anecdoteId}:${it.portraitId}" }
+        jdbc.update("""INSERT INTO advent_christmas_matching_submissions (user_id, session_id, pairs, correct_count)
+            VALUES (?, ?, ?, ?)""", user, expected, serialized, correctCount)
+        jdbc.batchUpdate("""INSERT INTO advent_christmas_matching_submission_entries
+            (user_id, session_id, anecdote_id, portrait_id, title, portrait_name, portrait_ref)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""", entries.map {
+                arrayOf<Any>(user, expected, it.anecdoteId, it.portraitId, it.title, it.portraitName, it.portraitRef)
+            })
+        return ChristmasMatchingView("waiting").withChristmasClock(time)
+    }
+
     @Transactional
     fun ranking(user: UUID, troupe: UUID, excludedIds: Set<UUID>, operator: Boolean = false, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false): AdventRankingResponse {
         val time = now(expected, simulated, preview)
@@ -394,7 +504,18 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
                 rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(7),
                 rs.getString(8)?.let { adventBonusGift(it, late = false).points } ?: 0)
         })
-        return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers, if (operator) null else time, excludedIds, AdventParisTime.isFinal(time)))
+        val final = date(time) >= christmasMatchingReveal
+        val matchingScores = if (final) {
+            jdbc.query("""SELECT user_id, correct_count FROM advent_christmas_matching_submissions
+                WHERE session_id = (SELECT test_session_id FROM advent_member_lock WHERE id = 1)""") { rs, _ ->
+                UUID.fromString(rs.getString(1)) to rs.getInt(2)
+            }.toMap()
+        } else emptyMap()
+        // Isolated ranking can include unrevealed daily points. Its timeline requires all shown scores to be revealed.
+        val cutoff = if (operator && (!final || answers.any { it.revealAt.isAfter(time) })) null else time
+        return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers,
+            cutoff, excludedIds, christmasMatches = matchingScores),
+            final = final)
     }
 
     private val racePortraitBindings: Map<UUID, String> by lazy {
@@ -518,7 +639,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun reset(expected: UUID) {
         requireSession(expected)
-        listOf("advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers", "advent_member_discovery_attempts", "advent_member_discoveries", "advent_member_dismissals", "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers", "advent_offline_content_conflicts").forEach { jdbc.update("DELETE FROM $it") }
+        listOf("advent_christmas_matching_submissions", "advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers", "advent_member_discovery_attempts", "advent_member_discoveries", "advent_member_dismissals", "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers", "advent_offline_content_conflicts").forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("UPDATE advent_member_lock SET test_session_id = ? WHERE id = 1", UUID.randomUUID())
     }
 

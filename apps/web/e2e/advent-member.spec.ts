@@ -903,6 +903,7 @@ test('isolated tester can project and restore a fictional ranking', async ({ pag
     if (path === '/v1/advent/clock') return route.fulfill({ json: { date: '2026-12-26' } })
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
+    if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: { status: 'summary' } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: null, entries: [{ name: 'Alex', score: 0, rank: 2, mine: false }, { name: 'Camille', score: 0, rank: 2, mine: false }] } } })
     return route.fulfill({ json: {} })
   })
@@ -1054,8 +1055,8 @@ test('Christmas podium remains usable at narrow width and opens the final rankin
   const board = { score: 10, rank: 3, entries: [
     { name: 'Camille', score: 30, rank: 1, mine: false },
     { name: 'Alexandrine au très très long nom', score: 20, rank: 2, mine: false },
-    { name: 'Fiction', score: 10, rank: 3, mine: true, tieReason: 'NAME' },
-    { name: 'Zoé', score: 10, rank: 4, mine: false },
+    { name: 'Fiction', score: 10, rank: 3, mine: true },
+    { name: 'Zoé', score: 9, rank: 4, mine: false },
   ] }
   await page.route('**/v1/**', async route => {
     const path = new URL(route.request().url()).pathname
@@ -1063,12 +1064,19 @@ test('Christmas podium remains usable at narrow width and opens the final rankin
     if (path === '/v1/troupes') return route.fulfill({ json: [] })
     if (path === '/v1/me/preferences') return route.fulfill({ json: { memberDisplayName: 'Fiction', preferredRoleKeys: [] } })
     if (path === '/v1/advent/session') return route.fulfill({ json: { testControls: false, sessionId: 'fiction' } })
-    if (path === '/v1/advent/clock') return route.fulfill({ json: { date: '2026-12-25' } })
+    if (path === '/v1/advent/clock') return route.fulfill({ json: { date: '2026-12-26' } })
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
-    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: board } })
+    if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: { status: 'summary' } })
+    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, final: true, ranking: board } })
+    if (path === '/v1/advent/calendar') return route.fulfill({ json: { days: [{ day: 25, state: 'christmas' }] } })
     return route.fulfill({ json: {} })
   })
+  const openChristmas = async () => {
+    await page.goto('/avent')
+    await page.locator('.advent__header').getByRole('button', { name: 'Voir le calendrier' }).click()
+    await page.locator('[data-day="25"]').click()
+  }
   const probe = async () => page.evaluate(() => {
     const element = document.createElement('button')
     element.textContent = 'HatCast'
@@ -1080,7 +1088,7 @@ test('Christmas podium remains usable at narrow width and opens the final rankin
   })
   await page.goto('/')
   const hatcastStyles = await probe()
-  await page.goto('/avent')
+  await openChristmas()
   expect(await probe()).toEqual(hatcastStyles)
   const confetti = page.locator('.advent__christmas-confetti')
   await expect(confetti.locator('i')).toHaveCount(24)
@@ -1106,7 +1114,7 @@ test('Christmas podium remains usable at narrow width and opens the final rankin
   await page.addStyleTag({ content: 'html { font-size: 200% !important; }' })
   await expect(page.locator('.advent__podium-place')).toHaveCount(3)
   await expect(page.locator('.advent__podium')).toContainText('Alexandrine au très très long nom')
-  await expect(page.locator('.advent__podium-reason')).toContainText('ordre alphabétique')
+  await expect(page.locator('.advent__podium-reason')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.locator('main.advent').screenshot({ path: testInfo.outputPath('christmas-podium-320-zoom.png'), animations: 'disabled' })
   const cta = page.getByRole('button', { name: 'Voir le classement final' })
@@ -1119,17 +1127,23 @@ test('Christmas podium remains usable at narrow width and opens the final rankin
   for (const count of [0, 1, 2]) {
     board.entries.splice(0, board.entries.length, ...entries.slice(0, count))
     await page.setViewportSize({ width: 390, height: 700 })
-    await page.goto('/avent')
+    await openChristmas()
     await expect(page.locator('.advent__podium-place')).toHaveCount(count)
     await page.locator('main.advent').screenshot({ path: testInfo.outputPath(`christmas-podium-${count}-390.png`), animations: 'disabled' })
     await page.setViewportSize({ width: 320, height: 700 })
-    await page.goto('/avent')
+    await openChristmas()
     await page.addStyleTag({ content: 'html { font-size: 200% !important; }' })
     await expect(page.locator('.advent__podium-place')).toHaveCount(count)
     await expect(page.getByRole('heading', { name: 'Joyeux Noël !' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Voir le classement final' })).toBeVisible()
     await page.locator('main.advent').screenshot({ path: testInfo.outputPath(`christmas-podium-${count}-320-zoom.png`), animations: 'disabled' })
   }
+  board.entries.splice(0, board.entries.length, ...entries.map((entry, index) => (
+    index >= 2 ? { ...entry, score: 10, rank: 4 } : entry
+  )))
+  await openChristmas()
+  await expect(page.locator('.advent__podium-place')).toHaveCount(4)
+  await expect(page.locator('.advent__podium-reason')).toContainText('4ᵉ place ex æquo')
 })
 
 
@@ -1143,6 +1157,7 @@ test('Christmas preview keeps its fictional ranking and calendar works', async (
     if (path === '/v1/advent/clock') return route.fulfill({ json: { date: '2026-12-25' } })
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
+    if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: { status: 'summary' } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, ranking: { score: 0, rank: null, entries: [{ name: 'Réel', score: 0, rank: 1, mine: false }] } } })
     if (path === '/v1/advent/calendar') return route.fulfill({ json: { priorityResult: null, days: Array.from({ length: 25 }, (_, i) => ({ day: i + 1, state: i === 24 ? 'christmas' : 'past-unplayed' })) } })
     return route.fulfill({ json: {} })
