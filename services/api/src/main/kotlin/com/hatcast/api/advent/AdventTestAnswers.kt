@@ -330,6 +330,8 @@ data class RankingMember(
     val id: UUID, val name: String, val avatarUrl: String? = null, val elfPortraitUrl: String? = null,
 )
 data class RankingAnswer(val user: UUID, val day: Int, val correct: Boolean, val revealAt: Instant, val answeredAt: Instant = Instant.MIN, val bonus: Boolean = false, val giftPoints: Int = 0)
+internal const val ADVENT_PORTRAIT_POINTS = 10
+data class RankingPortraitAward(val user: UUID, val day: Int, val awardedAt: Instant)
 enum class AdventTieReason { CORRECT, ANSWERS, STREAK, ATTAINMENT, NAME, ID }
 data class AdventRankingStep(
     val day: Int, val bonus: Boolean, val correct: Boolean,
@@ -337,6 +339,8 @@ data class AdventRankingStep(
     val quizPoints: Int, val cumulativePoints: Int,
     @get:JsonInclude(JsonInclude.Include.NON_DEFAULT)
     val giftPoints: Int = 0,
+    @get:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    val portraitPoints: Int = 0,
 )
 data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, val mine: Boolean, val tieReason: AdventTieReason? = null,
     val avatarUrl: String? = null, val pointsByDay: Map<Int, Int> = emptyMap(), val elfPortraitUrl: String? = null,
@@ -353,7 +357,7 @@ object AdventRankingCalculator {
     private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant, val pointsByDay: Map<Int, Int>, val pointTimeline: List<AdventRankingStep>)
     private val empty = Metrics(0, 0, 0, 0, Instant.MAX, emptyMap(), emptyList())
 
-    fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false): AdventRanking {
+    fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false, portraitAwards: List<RankingPortraitAward> = emptyList()): AdventRanking {
         val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
         val totals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
             .groupBy { it.user }.mapValues { (_, rows) ->
@@ -382,8 +386,28 @@ object AdventRankingCalculator {
                 // cannot have been reached before the last contributing response.
                 Metrics(score, rows.count { it.correct }, rows.size, longest, rows.maxOf { it.answeredAt }, pointsByDay, pointTimeline)
             }
+        val visibleAwards = portraitAwards.filter { cutoff == null || !it.awardedAt.isAfter(cutoff) }.associateBy { it.user }
         val french = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY; decomposition = Collator.CANONICAL_DECOMPOSITION }
-        fun metrics(member: RankingMember) = totals[member.id] ?: empty
+        fun metricsWithPortrait(member: RankingMember): Metrics {
+            val current = totals[member.id] ?: empty
+            val award = visibleAwards[member.id] ?: return current
+            val score = current.score + ADVENT_PORTRAIT_POINTS
+            val steps = if (cutoff == null) emptyList() else {
+                val reward = AdventRankingStep(award.day, false, false, 0, 0, 0, ADVENT_PORTRAIT_POINTS, 0,
+                    portraitPoints = ADVENT_PORTRAIT_POINTS)
+                var running = 0
+                (current.pointTimeline + reward).sortedBy { it.day }.map {
+                    running += it.quizPoints
+                    it.copy(cumulativePoints = running)
+                }
+            }
+            return current.copy(score = score,
+                attained = if (current.answers == 0) award.awardedAt else maxOf(current.attained, award.awardedAt),
+                pointsByDay = current.pointsByDay + (award.day to (current.pointsByDay.getOrDefault(award.day, 0) + ADVENT_PORTRAIT_POINTS)),
+                pointTimeline = steps)
+        }
+        val memberMetricsById = members.associate { it.id to metricsWithPortrait(it) }
+        fun metrics(member: RankingMember): Metrics = memberMetricsById.getValue(member.id)
         fun reason(a: RankingMember, b: RankingMember): AdventTieReason {
             val x = metrics(a); val y = metrics(b)
             return when {

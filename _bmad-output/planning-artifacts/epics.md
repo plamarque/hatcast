@@ -4069,6 +4069,10 @@ En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.36: Bonus portrait lutin
+
+En tant que membre de l’Avent, je veux gagner 10 points en choisissant mon propre lutin comme portrait du cast, afin de voir ce choix récompensé dans mon score. Le gain est affiché après confirmation et enregistrement du portrait.
+
 ## Final validation
 
 

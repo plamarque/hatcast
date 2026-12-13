@@ -130,7 +130,14 @@
     } @else if (history(); as past) {
       <section class="advent__quiz ph-no-replay" aria-labelledby="history-title">
         <p class="advent__date">{{ past.quiz.day }} décembre</p>
-        <div class="advent__portrait-scene ph-no-replay"><div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div></div>
+        <div class="advent__portrait-scene ph-no-replay">
+          @if (past.quiz.ownElf) {
+            <button mat-icon-button type="button" class="advent__portrait advent__own-portrait"
+                aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(past.quiz)"><img [src]="past.quiz.portrait" alt=""></button>
+          } @else {
+            <div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div>
+          }
+        </div>
         <h1 #historyHeading id="history-title" tabindex="-1">Les anecdotes {{ owner(past.quiz.name).slice(0, -past.quiz.name.length) }}<span class="advent__name">{{ owner(past.quiz.name).slice(-past.quiz.name.length) }}</span></h1>
         <ul class="advent__history-list">
           @for (statement of past.quiz.statements; track $index) {
@@ -230,7 +237,7 @@
               }
             </ol>
             <div class="advent__ranking-legend"><h2>Comment gagner des points ?</h2>
-            <ul><li>Pour chaque quiz auquel tu réponds à temps, tu gagnes 1 point de participation, même si ta réponse est fausse.</li><li>Les jours de surprise, réponds aux deux quiz avant minuit pour gagner 5 points supplémentaires, même si tes réponses sont fausses.</li><li>Une bonne réponse rapporte 10 points supplémentaires.</li><li>Chaque série de trois bonnes réponses consécutives rapporte 2 points. Une mauvaise réponse interrompt la série ; un jour sans réponse ne l’interrompt pas.</li><li>En cas d’égalité, tout le monde partage le dernier rang du groupe : par exemple, deux personnes à égalité aux places 2 et 3 sont toutes les deux au rang 3.</li></ul></div>
+            <ul><li>Pour chaque quiz auquel tu réponds à temps, tu gagnes 1 point de participation, même si ta réponse est fausse.</li><li>Les jours de surprise, réponds aux deux quiz avant minuit pour gagner 5 points supplémentaires, même si tes réponses sont fausses.</li><li>Une bonne réponse rapporte 10 points supplémentaires.</li><li>Adopter ton lutin comme portrait dans le cast rapporte 10 points, une seule fois.</li><li>Chaque série de trois bonnes réponses consécutives rapporte 2 points. Une mauvaise réponse interrompt la série ; un jour sans réponse ne l’interrompt pas.</li><li>En cas d’égalité, tout le monde partage le dernier rang du groupe : par exemple, deux personnes à égalité aux places 2 et 3 sont toutes les deux au rang 3.</li></ul></div>
             <div class="advent__ranking-action"><button mat-flat-button type="button" (click)="openCalendar()" [disabled]="loading()">Voir le calendrier <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button></div>
           }
         </section>
@@ -387,15 +394,6 @@
             }
           }
           </div>
-          @if (otherResult()?.forAnswer === reveal.answerId) {
-            @let companion = otherResult()!.content;
-            @let personalElf = content.ownElf ? content : companion.ownElf ? companion : null;
-            @if (personalElf) {
-              @if (elfFeedback()) { <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p> }
-            }
-          } @else if (content.ownElf && elfFeedback()) {
-            <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p>
-          }
           <ng-container [ngTemplateOutlet]="reminderControl" />
           @if (historicalResult() && (reveal.bonusAvailable || reveal.bonusUnseen)) { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
           @if (historicalResult()) { <button mat-flat-button type="button" (click)="navigateRanking()" [disabled]="loading()">Voir le classement <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
@@ -520,7 +518,6 @@
           } @else { <div class="advent__portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin '+ owner(content.name)"></div> }<span class="advent__portrait-spark advent__portrait-spark--right" aria-hidden="true">✧</span></div>
         }
         @if (content.ownElf && answerState() !== 'recorded') { <p class="ph-no-replay">C’est ton lutin !</p> }
-        @if (content.ownElf && elfFeedback()) { <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p> }
         <h2 class="ph-no-replay" #quizHeading id="quiz-title" tabindex="-1" [hidden]="answerState() === 'recorded'">Une anecdote sur <span class="advent__name">{{ content.name }}</span></h2>
         @if (answerState() === 'available') {
           <p class="advent__question" [hidden]="answerState() === 'recorded'">Quelle affirmation est fausse ?</p>

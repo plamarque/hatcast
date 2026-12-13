@@ -1,5 +1,5 @@
 import { MatDialog } from '@angular/material/dialog'
-import { AdventElfPicker, type AdventElfImages, type AdventElfAvatarChoice } from './advent-elf-picker'
+import { AdventElfPicker, type AdventElfImages, type AdventPortraitReward } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
 import { Component, ElementRef, ViewChild, HostListener, signal, computed, inject, effect, afterNextRender, Injector } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
@@ -54,29 +54,7 @@ interface QuizEditView { day: number; name: string; version: string; content: Qu
 interface CalendarDay { day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
 interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
 
-interface FictionalQuiz { ownElf?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
-
-async function prepareElfAvatar(portrait: Blob): Promise<File> {
-  const bitmap = await createImageBitmap(portrait)
-  try {
-    // Advent illustrations place the face above the center, with the gift below.
-    const cropSize = Math.max(1, Math.round(Math.min(bitmap.width, bitmap.height) * 0.7))
-    const cropX = Math.round((bitmap.width - cropSize) / 2)
-    const cropY = Math.round((bitmap.height - cropSize) * 0.15)
-    const avatarSize = Math.min(384, cropSize)
-    const canvas = document.createElement('canvas')
-    canvas.width = avatarSize
-    canvas.height = avatarSize
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Avatar canvas unavailable')
-    context.drawImage(bitmap, cropX, cropY, cropSize, cropSize, 0, 0, avatarSize, avatarSize)
-    const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
-    if (!image) throw new Error('Avatar encoding failed')
-    return new File([image], 'lutin.png', { type: image.type })
-  } finally {
-    bitmap.close()
-  }
-}
+interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
 @Component({
   selector: 'app-advent-test',
@@ -89,30 +67,32 @@ export class AdventTest {
   private readonly auth = inject(AuthApiService)
   private readonly router = inject(Router)
   private readonly dialog = inject(MatDialog)
-  readonly elfFeedback = signal('')
+  private readonly portraitAwarded = signal(false)
   readonly otherResult = signal<{ result: AdventResult; content: FictionalQuiz; forAnswer: string } | null>(null)
 
   openElfPicker(content: FictionalQuiz): void {
     if (!content.ownElf) return
-    const identity = this.auth.sessionUser()?.id
+    const identity = this.auth.sessionUser()?.id ?? null
     const epoch = this.projectionEpoch
-    this.elfFeedback.set('')
-    this.dialog.open<AdventElfPicker, AdventElfImages, AdventElfAvatarChoice>(AdventElfPicker, {
-      data: { portrait: content.portrait, giftIllustration: content.giftIllustration },
-      width: 'min(410px, calc(100vw - 24px))', maxWidth: 'none', ariaLabel: 'Emporte ton lutin !',
-    }).afterClosed().subscribe(async choice => {
-      if (choice?.action !== 'avatar' || !this.contextCurrent(epoch, identity ?? null)) return
-      try {
-        const portrait = await fetch(content.portrait, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-        if (!portrait.ok) throw new Error('Portrait unavailable')
-        const image = await prepareElfAvatar(await portrait.blob())
-        if (!this.contextCurrent(epoch, identity ?? null)) return
-        const avatar = await this.auth.uploadAvatar(image)
-        if (!avatar.ok) throw new Error('Avatar upload failed')
-        if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Ton avatar a été mis à jour.')
-      } catch {
-        if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Impossible de mettre à jour ton avatar. Tu peux réessayer.')
-      }
+    this.dialog.open<AdventElfPicker, AdventElfImages>(AdventElfPicker, {
+      data: {
+        portrait: content.portrait,
+        giftIllustration: content.giftIllustration,
+        portraitAvailable: !content.genericElf,
+        bonusAvailable: !content.portraitAwarded && !this.portraitAwarded(),
+        savePortrait: async () => {
+          if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
+          const reward = await this.requestJson<AdventPortraitReward>(
+            `/v1/advent/doors/${content.day}/portrait?bonus=${!!content.bonus}`,
+            { method: 'POST', credentials: 'include', cache: 'no-store', headers: { ...this.csrfHeaders(), ...this.sessionHeaders() } },
+          )
+          if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
+          if (!reward.simulated) void this.auth.getMe()
+          this.portraitAwarded.set(true)
+          return reward
+        },
+      },
+      width: 'min(410px, calc(100vw - 24px))', maxWidth: 'none',
     })
   }
 
@@ -141,7 +121,7 @@ export class AdventTest {
     if (this.loading() || !other || other.forAnswer !== current.answerId) return
     this.loading.set(true)
     this.error.set(false)
-    this.elfFeedback.set('')
+    this.portraitAwarded.set(false)
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
     try {

@@ -202,6 +202,7 @@ class AdventMemberPostgresTest {
             val ds = DriverManagerDataSource(url + (if (url.contains('?')) "&" else "?") + "currentSchema=$schema", username, password)
             val jdbc = JdbcTemplate(ds)
             listOf(
+                "CREATE TABLE advent_portrait_awards (user_id UUID PRIMARY KEY, quiz_day INTEGER, awarded_at TIMESTAMPTZ)",
                 "CREATE TABLE advent_member_lock (id INTEGER PRIMARY KEY, test_offset_seconds BIGINT NOT NULL DEFAULT 0, test_session_id UUID)", "INSERT INTO advent_member_lock (id) VALUES (1)",
                 "CREATE TABLE users (id UUID PRIMARY KEY, avatar_updated_at TIMESTAMP)",
                 "CREATE TABLE troupe_memberships (troupe_id UUID, user_id UUID, display_name VARCHAR(255), status VARCHAR(32), baseline_role VARCHAR(32))",

@@ -55,6 +55,41 @@ describe('AdventTest', () => {
     window.history.replaceState({}, '', '/')
   })
 
+  it('shows the portrait bonus only after the server confirms the adoption', async () => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    const quiz = { ...component.quiz()!, ownElf: true, genericElf: false, bonus: true }
+    component.quiz.set(quiz)
+    fixture.detectChanges()
+
+    const offer = fixture.nativeElement.querySelector('button.advent__own-portrait') as HTMLButtonElement
+    offer.click()
+    fixture.detectChanges()
+    const dialog = document.querySelector('app-advent-elf-picker')!
+    const click = (label: string) => {
+      const button = Array.from(dialog.querySelectorAll('button')).find(item => item.textContent?.trim().includes(label))!
+      button.click()
+      fixture.detectChanges()
+    }
+    click('Utiliser comme portrait')
+    click('Annuler')
+    expect(dialog.querySelector('.advent-elf-picker__reward')).toBeNull()
+
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ points: 10, simulated: true })))
+    click('Utiliser comme portrait')
+    click('Confirmer')
+    await vi.waitFor(() => {
+      TestBed.tick()
+      expect(dialog.querySelector('.advent-elf-picker__reward')).not.toBeNull()
+    })
+
+    expect(window.fetch).toHaveBeenLastCalledWith('/v1/advent/doors/1/portrait?bonus=true', expect.objectContaining({ method: 'POST' }))
+    const reward = dialog.querySelector('.advent-elf-picker__reward')!
+    expect(reward.textContent).toContain('+10 points')
+    expect(reward.textContent).toContain('Bonus Avent simulé')
+    click('Continuer')
+  })
+
   it('shows the personal download on a released day without a bonus quiz affordance', () => {
     const component = fixture.componentInstance
     component.welcome.set(false)

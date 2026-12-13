@@ -394,8 +394,31 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
                 rs.getTimestamp(5).toInstant(), rs.getTimestamp(6).toInstant(), rs.getBoolean(7),
                 rs.getString(8)?.let { adventBonusGift(it, late = false).points } ?: 0)
         })
-        return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers, if (operator) null else time, excludedIds, AdventParisTime.isFinal(time)))
+        val portraitAwards = jdbc.query("SELECT user_id, quiz_day, awarded_at FROM advent_portrait_awards", { rs, _ ->
+            RankingPortraitAward(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getTimestamp(3).toInstant())
+        })
+        return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user, members, answers,
+            if (operator) null else time, excludedIds, AdventParisTime.isFinal(time), portraitAwards))
     }
+
+    @Transactional
+    fun adoptPortrait(user: UUID, day: Int, expected: UUID, bonus: Boolean, save: (String) -> Unit): Int {
+        val content = quiz(day, expected, bonus = bonus, user = user)
+        val ref = content?.portraitRef?.takeIf { ownsElfPortrait(user, it) }
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val awarded = portraitAwarded(user)
+        save(ref)
+        if (!awarded) {
+            val awardedAt = clock.instant()
+            jdbc.update("INSERT INTO advent_portrait_awards (user_id, quiz_day, awarded_at) VALUES (?, ?, ?)",
+                user, day, Timestamp.from(awardedAt))
+            analyticsEvents?.publishEvent(AdventPortraitAdopted(user, awardedAt))
+        }
+        return if (awarded) 0 else ADVENT_PORTRAIT_POINTS
+    }
+
+    fun portraitAwarded(user: UUID): Boolean =
+        jdbc.queryForObject("SELECT COUNT(*) FROM advent_portrait_awards WHERE user_id = ?", Int::class.java, user) != 0
 
     private val racePortraitBindings: Map<UUID, String> by lazy {
         environment.getProperty("hatcast.advent.race-portraits", "").split(',')

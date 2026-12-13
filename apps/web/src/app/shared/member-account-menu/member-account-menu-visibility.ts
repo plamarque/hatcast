@@ -4,10 +4,10 @@ import {
   shouldShowMemberNav,
 } from '../../layout/member-shell/member-shell-nav-visibility'
 
-/** Member shell routes where account menu chrome is shown (not on `/compte` or child tabs). */
-export function shouldShowAccountChrome(url: string): boolean {
+/** Mobile keeps the shared menu on the account page. Desktop uses the page action there. */
+export function shouldShowAccountChrome(url: string, mobile = false): boolean {
   const path = pathFromUrl(url)
-  return shouldShowMemberNav(url) && !isAccountPath(path)
+  return shouldShowMemberNav(url) && (mobile || !isAccountPath(path))
 }
 
 /** Paths that hide logout in the account menu (admin / event detail). */

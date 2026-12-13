@@ -597,4 +597,7 @@ Une affectation bonus peut réserver une date à un lutin pendant la préparatio
 
 Sur son quiz ou son résultat, le membre associé à la contribution peut ouvrir une fenêtre illustrée. Après confirmation, l’avatar HatCast du compte utilise un cadrage serré sur le visage du lutin. Le téléchargement utilise le fichier original de l’illustration du lutin avec le cadeau lorsqu’elle existe, puis le fichier original du portrait à défaut. Un portrait absent ou introuvable est remplacé par le lutin générique. L’association est privée et les règles d’accès à la contribution restent applicables.
 
+Après confirmation et enregistrement de son lutin comme portrait, le membre reçoit 10 points dans l’Avent. Le bonus est acquis une fois par compte pour l’édition, reste acquis si le portrait change et figure dans le score et sa chronologie. La fenêtre du lutin affiche le gain après l’enregistrement, puis le membre peut vérifier son portrait dans Mon compte ou revenir au quiz ou au résultat. Le même choix est accessible depuis le résultat passé de son lutin. En simulation, le retour visuel ne modifie ni le portrait ni le score réel.
+
+
 Lorsque les deux résultats de la journée sont accessibles au membre, les deux portraits côte à côte permettent de basculer entre le résultat quotidien et celui du bonus.

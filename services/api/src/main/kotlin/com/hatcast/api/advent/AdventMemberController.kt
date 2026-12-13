@@ -1,6 +1,12 @@
 package com.hatcast.api.advent
 
 import com.hatcast.api.auth.SessionUserPrincipal
+import com.hatcast.api.avatar.AvatarService
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
+import kotlin.math.roundToInt
 import com.hatcast.api.troupe.TroupeMembershipService
 import com.hatcast.api.notification.UserPushSubscriptionService
 import com.hatcast.api.notification.WebPushNotificationSender
@@ -36,6 +42,7 @@ class AdventMemberController(
     private val portraitStorage: AdventMemberPortraitStorage,
     private val pushSubscriptions: UserPushSubscriptionService,
     private val pushSender: WebPushNotificationSender,
+    private val avatarService: AvatarService? = null,
 ) {
     private fun authorize(principal: SessionUserPrincipal): UUID {
         val troupe = try { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }
@@ -347,6 +354,53 @@ class AdventMemberController(
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=mon-lutin.png").body(bytes)
     }
 
+    @PostMapping("/doors/{day}/portrait")
+    fun adoptPortrait(
+        @PathVariable day: Int,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        request: HttpServletRequest,
+        @RequestParam(defaultValue = "false") bonus: Boolean = false,
+    ): AdventPortraitReward {
+        authorize(principal)
+        val session = sessionFor(principal, request)
+        val preview = preview(principal, request)
+        if (activeMode(principal, request) || preview) {
+            val quiz = game.quiz(day, session, simulated(principal, request), preview, canControl(principal, request), bonus, principal.userId)
+                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            val content = quizContent(day, quiz, principal, bonus)
+            if (!content.ownElf || content.genericElf) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            return AdventPortraitReward(ADVENT_PORTRAIT_POINTS, simulated = true)
+        }
+
+        val avatars = avatarService ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        val points = game.adoptPortrait(principal.userId, day, session, bonus) { ref ->
+            val bytes = portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            avatars.uploadAvatar(principal.userId, cropPortrait(bytes), MediaType.IMAGE_PNG_VALUE)
+        }
+        return AdventPortraitReward(points)
+    }
+
+    private fun cropPortrait(bytes: ByteArray): ByteArray {
+        val image = bytes.inputStream().use(ImageIO::read)
+            ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY)
+        val side = (minOf(image.width, image.height) * 0.7).roundToInt().coerceAtLeast(1)
+        val x = ((image.width - side) / 2.0).roundToInt()
+        val y = ((image.height - side) * 0.15).roundToInt()
+        val size = minOf(side, 384)
+        val avatar = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+        val graphics = avatar.createGraphics()
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            graphics.drawImage(image, 0, 0, size, size, x, y, x + side, y + side, null)
+        } finally {
+            graphics.dispose()
+        }
+        return ByteArrayOutputStream().use {
+            ImageIO.write(avatar, "png", it)
+            it.toByteArray()
+        }
+    }
+
     private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean): FictionalQuiz {
         val (portrait, generic) = image(quiz.portraitRef)
         val offline = "offline" in environment.activeProfiles
@@ -355,7 +409,7 @@ class AdventMemberController(
             val own = !bonus && principal.email == "patrice@seed.improbots.test"
             val demoPortrait = if (bonus) "/advent/elf-celebration-v1.webp" else "/advent/welcome-elf-v1.webp"
             return FictionalQuiz(day, quiz.name, demoPortrait, quiz.statements, false, quiz.stories,
-                ownElf = own, giftIllustration = demoPortrait.takeIf { own })
+                ownElf = own, giftIllustration = demoPortrait.takeIf { own }, bonus = bonus)
         }
 
         // Gift illustrations can be supplied separately. Ownership uses the mapping
@@ -363,7 +417,7 @@ class AdventMemberController(
         val own = game.ownsElfPortrait(principal.userId, quiz.portraitRef)
         val gift = quiz.portraitRef?.takeIf { own }?.let(::giftIllustrationBytes)
             ?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
-        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift)
+        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift, bonus, own && game.portraitAwarded(principal.userId))
     }
 
     private fun giftIllustrationBytes(portraitRef: String): ByteArray? {
@@ -424,3 +478,5 @@ class AdventMemberPortraitStorage {
 }
 
 data class OpeningReplayRequest(val date: LocalDate? = null)
+
+data class AdventPortraitReward(val points: Int, val simulated: Boolean = false)

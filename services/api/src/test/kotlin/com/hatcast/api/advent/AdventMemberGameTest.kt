@@ -26,6 +26,40 @@ import java.util.concurrent.TimeoutException
 @SpringBootTest
 @ActiveProfiles("test")
 class AdventMemberGameTest {
+    @Test fun `portrait adoption credits once after saving and rejects other owners and future quizzes`() {
+        val day = 19
+        val portrait = "test-adoption.png"
+        val ownerGame = AdventMemberGame(jdbc, clock, testGame,
+            MockEnvironment().withProperty("hatcast.advent.race-portraits", "$member=$portrait"))
+        jdbc.update("""INSERT INTO advent_quizzes
+            (quiz_day, display_name, portrait_ref, statement_0, statement_1, statement_2, false_choice)
+            VALUES (?, 'Fictif', ?, 'A', 'B', 'C', 0)""", day, portrait)
+        try {
+            val session = ownerGame.session()
+            at("2026-12-18T12:00:00Z")
+            assertThrows(ResponseStatusException::class.java) {
+                ownerGame.adoptPortrait(member, day, session, false) { fail<Unit>("future portrait") }
+            }
+            at("2026-12-19T12:00:00Z")
+            assertThrows(ResponseStatusException::class.java) {
+                ownerGame.adoptPortrait(other, day, session, false) { fail<Unit>("foreign portrait") }
+            }
+            assertThrows(IllegalStateException::class.java) {
+                ownerGame.adoptPortrait(member, day, session, false) { error("storage failed") }
+            }
+            assertFalse(ownerGame.portraitAwarded(member))
+
+            assertEquals(10, ownerGame.adoptPortrait(member, day, session, false) { assertEquals(portrait, it) })
+            assertEquals(0, ownerGame.adoptPortrait(member, day, session, false) { assertEquals(portrait, it) })
+            val ranking = ownerGame.ranking(member, troupe, excluded).ranking!!
+            assertEquals(10, ranking.score)
+            assertEquals(10, ranking.entries.single { it.mine }.pointTimeline!!.single().portraitPoints)
+        } finally {
+            jdbc.update("DELETE FROM advent_portrait_awards WHERE user_id = ?", member)
+            jdbc.update("DELETE FROM advent_quizzes WHERE quiz_day = ?", day)
+        }
+    }
+
     @Test fun `pending bonus elf is private until reveal and grants five points without a quiz and avoids a duplicate supplement`() {
         val day = 20
         val portrait = "pending-fixture.png"

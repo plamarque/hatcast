@@ -10,6 +10,18 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-178 — Le cadeau de l’Avent chevauche la déconnexion sur Mon compte
+
+- **Status:** Corrigé localement. **Severity:** Faible. **Affected area:** En-tête mobile de Mon compte pendant l’Avent.
+- **Observed behavior:** Le raccourci fixe du cadeau empiète sur le bouton de déconnexion.
+- **Expected behavior:** Le cadeau et l’avatar du menu utilisateur restent distincts. La déconnexion mobile est accessible depuis ce menu.
+
+### BUG-179 — Deux tests de redirection après session invalide échouent sur Mon compte
+
+- **Status:** Reproduit sur le commit de départ `aa82c730`. **Severity:** Faible dans la suite locale. **Affected area:** Tests Angular de Mon compte.
+- **Observed behavior:** Lors des deux tests de session invalide, `getPendingPostLoginRedirect()` renvoie `null`.
+- **Expected behavior:** Les tests attendent respectivement `/compte` et `/compte/notifications`. Le comportement équivalent en navigateur reste à vérifier.
+
 ### BUG-171 — Mobile availability help hit target misses 48 px on first attempt
 
 - **Status:** Corrected locally; light and dark passed three times each without retries. Staging CI verification pending. **Severity:** Medium (T1 evidence). **Affected area:** Mobile availability dialog help control in Chromium.

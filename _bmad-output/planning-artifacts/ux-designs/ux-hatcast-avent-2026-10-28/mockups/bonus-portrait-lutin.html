@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ton lutin dans le cast · Avent HatCast</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#062b25}
+.avent{--cream:#fff6e4;--red:#a01f33;--green:#075441;--gold:#ffdf89;--ink:#203d30;min-height:100svh;color:var(--cream);font:1rem/1.5 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse at 50% 20%,#176a53,transparent 58%);padding:24px 12px;text-align:center}
+.shell{max-width:440px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 6px 20px;font-weight:800}
+.score{border:1px solid #ffffff50;border-radius:24px;padding:5px 13px}
+.scene{position:relative;overflow:hidden;border:1px solid #ffffff45;border-radius:30px;background:linear-gradient(#0b453965,#062b25ec),url('../../../../../apps/web/public/advent/winter-village-v1.webp') center/cover;padding:24px 12px 26px}
+.scene h1,dialog h2{font:700 clamp(1.7rem,8vw,2.4rem)/1.1 Georgia,serif;margin:12px 0}
+.scene p{margin:0}
+.portrait{width:128px;height:128px;border-radius:50%;border:4px solid var(--gold);object-fit:cover;background:#d7e8d6;box-shadow:0 8px 26px #00251990}
+.panel{color:var(--ink);background:var(--cream);margin:-12px 0 0;position:relative;border-radius:28px;padding:22px 18px;box-shadow:0 14px 36px #001c1866}
+button{font:inherit;font-weight:800;min-height:48px;padding:10px 16px;border:1px solid transparent;border-radius:26px;cursor:pointer}
+button:focus-visible{outline:3px solid #2369c1;outline-offset:3px}
+.primary{color:white;background:var(--red)}
+.secondary{background:transparent;color:var(--red)}
+.offer{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+.offer b{background:var(--gold);color:#542d08;border-radius:20px;padding:2px 8px}
+.reward{display:flex;align-items:center;gap:12px;text-align:left;background:#e7f2e5;border-radius:18px;padding:12px}
+.reward img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#cbe1cd}
+.reward span{display:block;font-size:.88rem}
+.reward strong{margin-left:auto;color:var(--green);white-space:nowrap}
+.reward.pop strong{animation:points-in .55s ease-out}
+@keyframes points-in{0%{transform:translateY(5px) scale(.88)}60%{transform:scale(1.09)}}
+@media(prefers-reduced-motion:reduce){.reward.pop strong{animation:none}}
+dialog{background:var(--cream);color:var(--ink);border:0;border-radius:26px;width:min(378px,calc(100% - 24px));padding:24px;text-align:center}
+dialog::backdrop{background:#031d19c7}
+.actions{display:flex;flex-direction:column;gap:5px}
+.replay{color:var(--cream);background:transparent;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+<main class="avent">
+<div class="shell">
+<header><span>✦ Avent La Malice</span><span class="score" id="score">42 points</span></header>
+<section class="scene">
+<p>Jour 13</p>
+<h1>C’est ton lutin !</h1>
+<img class="portrait" src="../../../../../apps/web/public/advent/elf-celebration-v1.webp" alt="Portrait de lutin fictif">
+</section>
+<section class="panel">
+<button class="primary offer" id="choose">Utiliser comme portrait <b>+10 points</b></button>
+<div role="status" id="announcement"></div>
+<template id="reward">
+<div class="reward">
+<img src="../../../../../apps/web/public/advent/elf-celebration-v1.webp" alt="">
+<div><b>Portrait mis à jour</b><span>Bonus Avent</span></div>
+<strong>+10 points</strong>
+</div>
+</template>
+</section>
+<button class="replay" id="replay" hidden>↻ Rejouer la maquette</button>
+<dialog id="confirmation" aria-labelledby="modal-title">
+<h2 id="modal-title">Adopter ton lutin ?</h2>
+<p>Il remplacera ton portrait dans le cast et tu gagneras 10 points dans l’Avent.</p>
+<form method="dialog" class="actions">
+<button class="primary" value="adopt">Confirmer mon portrait</button>
+<button class="secondary" value="cancel" autofocus>Garder ma photo</button>
+</form>
+</dialog>
+</div>
+</main>
+<script>
+const choose = document.querySelector('#choose')
+const modal = document.querySelector('#confirmation')
+const score = document.querySelector('#score')
+const announcement = document.querySelector('#announcement')
+const reward = document.querySelector('#reward')
+const replay = document.querySelector('#replay')
+
+choose.onclick = () => {
+  modal.returnValue = ''
+  modal.showModal()
+}
+modal.addEventListener('close', () => {
+  if (modal.returnValue !== 'adopt') return
+  choose.hidden = true
+  score.textContent = '52 points'
+  announcement.replaceChildren(reward.content.cloneNode(true))
+  announcement.firstElementChild.classList.add('pop')
+  replay.hidden = false
+  replay.focus()
+})
+replay.onclick = () => {
+  announcement.replaceChildren()
+  score.textContent = '42 points'
+  replay.hidden = true
+  choose.hidden = false
+  choose.focus()
+}
+</script>

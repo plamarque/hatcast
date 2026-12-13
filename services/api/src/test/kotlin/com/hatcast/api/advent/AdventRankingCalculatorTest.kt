@@ -19,6 +19,25 @@ class AdventRankingCalculatorTest {
     private fun answer(user: UUID, day: Int, correct: Boolean) =
         RankingAnswer(user, day, correct, Instant.parse("2026-12-%02dT23:00:00Z".format(day)))
 
+    @Test fun `portrait reward contributes without a quiz attempt and preserves answer points`() {
+        val answered = answer(two, 1, true)
+        val award = RankingPortraitAward(one, 1, answered.revealAt.plusSeconds(5))
+        val before = AdventRankingCalculator.calculate(one, members, listOf(answered), award.awardedAt.minusNanos(1),
+            setOf(excluded), portraitAwards = listOf(award))
+        assertEquals(0, before.score)
+
+        val after = AdventRankingCalculator.calculate(one, members, listOf(answered), award.awardedAt,
+            setOf(excluded), portraitAwards = listOf(award))
+        assertEquals(10, after.score)
+        assertEquals(11, after.entries.first().score)
+        val entry = after.entries.single { it.mine }
+        assertEquals(mapOf(1 to 10), entry.pointsByDay)
+        val step = entry.pointTimeline!!.single()
+        assertEquals(10, step.portraitPoints)
+        assertEquals(0, step.participationPoints)
+        assertEquals(10, step.cumulativePoints)
+    }
+
     @Test fun `ties get the last position and zero members remain visible`() {
         val rows = listOf(answer(one, 1, true), answer(two, 1, false), answer(three, 1, false))
         val result = AdventRankingCalculator.calculate(two, members, rows, null, setOf(excluded))
