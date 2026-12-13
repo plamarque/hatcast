@@ -47,6 +47,7 @@ Help La Malice members discover each other through 24 daily Advent quizzes, opti
 - Story 25.35: Associer les sept lutins de Noël
 - Story 25.36: Bonus portrait lutin
 - Story 25.38: Révéler le palmarès final de l’Avent
+- Story 25.39: Admirer le lutin d’un résultat passé
 
 ## Requirements & Constraints
 
