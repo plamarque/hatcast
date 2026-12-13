@@ -40,7 +40,7 @@ export class AdventRankingReplay implements AfterViewInit {
   protected readonly selected = signal<Sleigh | null>(null)
   private readonly failedPortraits = signal<ReadonlySet<string>>(new Set())
   protected readonly lastDay = computed(() => Math.max(0, ...this.entries().flatMap(
-    entry => Object.keys(entry.pointsByDay ?? {}).map(Number),
+    entry => Object.entries(entry.pointsByDay ?? {}).filter(([, points]) => points > 0).map(([day]) => Number(day)),
   )))
   protected readonly finishScore = computed(() => Math.max(1, ...this.entries().map(entry => entry.score)))
 

@@ -11,6 +11,7 @@ export interface AdventRankingStep {
   streakPoints: number
   giftPoints?: number
   portraitPoints?: number
+  christmasMatches?: number
   quizPoints: number
   cumulativePoints: number
 }
@@ -41,6 +42,12 @@ export class AdventPointTimeline {
       const events = weeks.get(firstDay) ?? []
       if (step.portraitPoints) {
         events.push({ day: step.day, quiz: 'Bonus Avent', label: 'Portrait de lutin adopté', points: step.portraitPoints, icon: 'portrait', tone: 'gold' })
+        weeks.set(firstDay, events)
+        continue
+      }
+      if (step.christmasMatches !== undefined) {
+        const count = step.christmasMatches
+        events.push({ day: step.day, quiz: 'Quiz de Noël', label: count + (count === 1 ? ' bonne association' : ' bonnes associations'), points: step.responsePoints, icon: 'redeem', tone: 'gold' })
         weeks.set(firstDay, events)
         continue
       }

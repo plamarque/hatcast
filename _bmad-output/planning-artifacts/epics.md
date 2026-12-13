@@ -4069,6 +4069,18 @@ En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.35: Associer les sept lutins de Noël
+
+Le 25 décembre, les joueurs associent sept anecdotes à sept nouveaux lutins de l’entourage de La Malice. Le barème progressif rapporte jusqu’à 25 points pour sept bonnes associations. Les réponses et le podium final sont révélés le 26 décembre à 00 h, heure de Paris. Les égalités de score donnent un rang partagé.
+
+**Cadrage et critères.** [Story 25.35](../implementation-artifacts/25-35-associer-les-sept-lutins-de-noel.md).
+
+### Story 25.38: Révéler le palmarès final de l’Avent
+
+Le 25 décembre, Foletto remercie le joueur après la confirmation du dernier quiz et lui donne rendez-vous le lendemain. Dès le 26 décembre à 00 h, heure de Paris, une cinématique dévoile les palmarès, puis le podium du classement général. Les distinctions restent consultables sous le podium.
+
+**Cadrage et critères.** [Story 25.38](../implementation-artifacts/25-38-reveler-le-palmares-final-de-l-avent.md).
+
 ### Story 25.36: Bonus portrait lutin
 
 En tant que membre de l’Avent, je veux gagner 10 points en choisissant mon propre lutin comme portrait du cast, afin de voir ce choix récompensé dans mon score. Le gain est affiché après confirmation et enregistrement du portrait.

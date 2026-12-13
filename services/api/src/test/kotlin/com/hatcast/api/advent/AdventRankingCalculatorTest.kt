@@ -38,6 +38,17 @@ class AdventRankingCalculatorTest {
         assertEquals(10, step.cumulativePoints)
     }
 
+    @Test fun `portrait and Christmas points share the same cumulative timeline`() {
+        val award = RankingPortraitAward(one, 10, Instant.parse("2026-12-10T12:00:00Z"))
+        val ranking = AdventRankingCalculator.calculate(one, members, emptyList(),
+            Instant.parse("2026-12-26T12:00:00Z"), setOf(excluded),
+            christmasMatches = mapOf(one to 7), portraitAwards = listOf(award))
+        val entry = ranking.entries.single { it.mine }
+        assertEquals(35, ranking.score)
+        assertEquals(mapOf(10 to 10, 25 to 25), entry.pointsByDay)
+        assertEquals(listOf(10, 35), entry.pointTimeline!!.map { it.cumulativePoints })
+    }
+
     @Test fun `ties get the last position and zero members remain visible`() {
         val rows = listOf(answer(one, 1, true), answer(two, 1, false), answer(three, 1, false))
         val result = AdventRankingCalculator.calculate(two, members, rows, null, setOf(excluded))

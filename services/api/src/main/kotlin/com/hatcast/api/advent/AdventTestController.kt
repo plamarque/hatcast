@@ -275,4 +275,4 @@ class AdventOfflineRoot {
 
 data class AcknowledgeResult(val answerId: UUID?)
 
-data class AdventRankingResponse(val ranking: AdventRanking? = null, val priorityResult: AdventResult? = null)
+data class AdventRankingResponse(val ranking: AdventRanking? = null, val priorityResult: AdventResult? = null, val final: Boolean? = null)

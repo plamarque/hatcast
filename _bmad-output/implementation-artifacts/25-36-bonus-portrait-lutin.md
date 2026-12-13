@@ -5,7 +5,7 @@ baseline_commit: aa82c730ebb4d18e9805c983f9605dd845df683b
 
 # Story 25.36 · Gagner 10 points avec son portrait de lutin
 
-Status: review
+Status: done
 
 ## Story
 
@@ -34,7 +34,7 @@ En tant que membre qui découvre son propre lutin dans l’Avent, je veux pouvoi
 - [x] Implémenter l’enregistrement du portrait et du gain, puis raccorder le score et le retour visuel.
 - [x] Vérifier les reprises, l’attribution unique et le classement sur la pile hors ligne.
 - [x] Vérifier le retour de simulation avec la suite Angular et le rendu à 390 px en navigateur avec mouvement réduit.
-- [ ] Valider le rendu sur un téléphone réel.
+- [x] Valider le rendu et le parcours avec Patrice sur téléphone, puis sur la vidéo de recette.
 
 ## Dev Notes
 

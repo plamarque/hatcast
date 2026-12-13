@@ -65,6 +65,31 @@ function validateCatalogueInternal(root, selectedDays, documentOnly = false) {
     bonusCharacters.add(assignment.character_id);
     assignedPortraits.add(entry.portrait.object);
   }
+  const christmas = root.christmas_contributions;
+  if (christmas !== undefined && (!Array.isArray(christmas) || christmas.length > 7)) fail();
+  const christmasIds = new Set();
+  const matchingIds = new Set();
+  const christmasNames = new Set();
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+  const christmasPortraits = new Set();
+  const christmasTitles = new Set();
+  for (const entry of christmas ?? []) {
+    if (!entry || !nonempty(entry.character_id) || !/^[A-Za-z0-9_:/.-]{1,255}$/.test(entry.character_id) ||
+        christmasIds.has(entry.character_id) || !nonempty(entry.name) || christmasNames.has(entry.name.trim()) ||
+        ![entry.anecdote_id, entry.portrait_id].every(id => typeof id === 'string' && uuid.test(id) && !matchingIds.has(id)) ||
+        entry.anecdote_id === entry.portrait_id ||
+        !entry.portrait || entry.portrait.type !== 'bucket-object' || typeof entry.portrait.object !== 'string' ||
+        !portraitPattern.test(entry.portrait.object) || entry.portrait.object.slice('portraits/'.length).length > 255 ||
+        christmasPortraits.has(entry.portrait.object) ||
+        !(entry.title === null || (nonempty(entry.title) && !christmasTitles.has(entry.title.trim()))) ||
+        !(entry.story === undefined || entry.story === null || (nonempty(entry.title) && nonempty(entry.story)))) fail();
+    christmasIds.add(entry.character_id);
+    christmasNames.add(entry.name.trim());
+    matchingIds.add(entry.anecdote_id);
+    matchingIds.add(entry.portrait_id);
+    christmasPortraits.add(entry.portrait.object);
+    if (entry.title !== null) christmasTitles.add(entry.title.trim());
+  }
   return selectedDays.map(day => {
     const q = root.quizzes.find(item => item.day === day);
     if (!q || q.kind !== 'contribution' || q.portrait.type !== 'bucket-object') fail();
@@ -92,4 +117,17 @@ export function validateBonusSelection(root, selectedDays) {
       statement_1: q.statements?.[1] ?? null, statement_2: q.statements?.[2] ?? null,
       false_choice: q.false_statement_index, explanation: q.reveal, story_0: q.stories?.[0] ?? null, story_1: q.stories?.[1] ?? null, story_2: q.stories?.[2] ?? null };
   });
+}
+
+export function validateChristmasSelection(root) {
+  validateCatalogueDocument(root);
+  const entries = root.christmas_contributions ?? [];
+  if (entries.length !== 7 || entries.some(entry => entry.title === null)) throw new CatalogueValidationError();
+  return entries.map(entry => ({
+    anecdote_id: entry.anecdote_id,
+    portrait_id: entry.portrait_id,
+    portrait_name: entry.name.trim(),
+    portrait_ref: entry.portrait.object.slice('portraits/'.length),
+    title: entry.title.trim(),
+  }));
 }

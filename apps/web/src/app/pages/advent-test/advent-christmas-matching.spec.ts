@@ -1,0 +1,97 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { OverlayContainer } from '@angular/cdk/overlay'
+import { MatDialog, MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AdventChristmasMatching, ChristmasMatchingView } from './advent-christmas-matching'
+
+describe('AdventChristmasMatching', () => {
+  let fixture: ComponentFixture<AdventChristmasMatching>
+  let overlay: HTMLElement
+  const view: ChristmasMatchingView = {
+    status: 'play',
+    pointsByCorrectCount: [0, 2, 4, 7, 10, 14, 19, 25],
+    anecdotes: Array.from({ length: 7 }, (_, index) => ({ id: `story-${index}`, title: `Anecdote ${index}` })),
+    portraits: Array.from({ length: 7 }, (_, index) => ({ id: `elf-${index}`, name: `Lutin ${index}`, url: '/advent/elf-encouragement-v1.webp' })),
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [AdventChristmasMatching],
+      providers: [{ provide: MAT_DIALOG_DEFAULT_OPTIONS, useValue: { enterAnimationDuration: 0, exitAnimationDuration: 0 } }],
+    })
+    fixture = TestBed.createComponent(AdventChristmasMatching)
+    overlay = TestBed.inject(OverlayContainer).getContainerElement()
+    fixture.componentRef.setInput('view', view)
+    fixture.detectChanges()
+  })
+
+  async function choose(index: number, portrait: number) {
+    const card: HTMLButtonElement = fixture.nativeElement.querySelectorAll('.matching__card')[index]
+    card.click()
+    fixture.componentInstance.index.set(portrait)
+    fixture.detectChanges()
+    const select = overlay.querySelector<HTMLButtonElement>('mat-dialog-actions button')!
+    select.click()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    await vi.waitFor(() => expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(0))
+  }
+
+  it('displays the progressive points scale supplied by the server', () => {
+    expect(fixture.nativeElement.textContent).toContain('Jusqu’à 25 points')
+    const table: HTMLDListElement = fixture.nativeElement.querySelector('#matching-scoring')
+    expect(table.hidden).toBe(true)
+    fixture.nativeElement.querySelector('.matching__scoring-button').click()
+    fixture.detectChanges()
+    expect(table.hidden).toBe(false)
+    expect([...table.querySelectorAll('dd')].map(entry => entry.textContent?.trim()))
+      .toEqual(['0 pt', '2 pts', '4 pts', '7 pts', '10 pts', '14 pts', '19 pts', '25 pts'])
+  })
+
+  it('moves an already assigned portrait and swaps two assigned portraits', async () => {
+    await choose(0, 0)
+    await choose(1, 0)
+    expect([...fixture.componentInstance.matches()]).toEqual([['story-1', 'elf-0']])
+    await choose(0, 1)
+    await choose(1, 1)
+    expect(fixture.componentInstance.matches().get('story-0')).toBe('elf-0')
+    expect(fixture.componentInstance.matches().get('story-1')).toBe('elf-1')
+  })
+
+  it('preloads private portraits once and aborts the batch when leaving the quiz', async () => {
+    const prefix = '/v1/advent/christmas-matching/portraits/'
+    const load = vi.fn((_url: string, _signal?: AbortSignal) => new Promise<Blob>(() => undefined))
+    const portraits = view.portraits!.map(portrait => ({ ...portrait, url: prefix + portrait.id }))
+    fixture.componentRef.setInput('view', { ...view, portraits })
+    fixture.componentRef.setInput('loadPortrait', load)
+    fixture.detectChanges()
+    expect(load.mock.calls.map(([url]) => url)).toEqual(portraits.map(portrait => portrait.url))
+
+    fixture.nativeElement.querySelector('.matching__card').click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    overlay.querySelector<HTMLButtonElement>('[aria-label="Portrait suivant"]')!.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    overlay.querySelector<HTMLButtonElement>('[aria-label="Portrait précédent"]')!.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    expect(load).toHaveBeenCalledTimes(7)
+    expect(load.mock.calls.every(([, signal]) => !signal?.aborted)).toBe(true)
+
+    fixture.destroy()
+    expect(load.mock.calls.every(([, signal]) => signal?.aborted)).toBe(true)
+  })
+
+  it('only emits a complete seven-pair grid', async () => {
+    const confirm = vi.fn()
+    fixture.componentInstance.confirmPairs.subscribe(confirm)
+    fixture.componentInstance.submit()
+    expect(confirm).not.toHaveBeenCalled()
+    for (let index = 0; index < 7; index++) await choose(index, index)
+    fixture.componentInstance.submit()
+    expect(confirm).toHaveBeenCalledWith(
+      Array.from({ length: 7 }, (_, index) => ({ anecdoteId: `story-${index}`, portraitId: `elf-${index}` })),
+    )
+  })
+})

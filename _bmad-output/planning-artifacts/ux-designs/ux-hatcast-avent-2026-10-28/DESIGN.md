@@ -106,7 +106,7 @@ En développement isolé, le testeur autorisé par le serveur peut, sans activer
 
 ### Bilan de Noël — podium
 
-La scène conserve le Père Noël et le cadeau La Malice. Le podium affiche jusqu’à trois membres classables ayant un score positif, leurs noms, rangs et scores ; une phrase courte indique le seul critère décisif d’une égalité affectant le podium. Un remerciement de participation apparaît seulement si le score personnel est positif ; à zéro, il ne paraît pas. Sans joueur classé positif, aucun podium ne paraît. Les actions Material donnent accès au classement final, au calendrier et au retour à HatCast ; les aperçus anticipés sont signalés comme provisoires. L’identité Avent reste isolée.
+La scène conserve le Père Noël et le cadeau La Malice. Le podium affiche les trois premiers membres classables ayant un score positif et les membres à égalité avec le troisième. Chacun est présenté avec son nom, son rang et son score. Une mention indique les places partagées. Un remerciement de participation apparaît seulement si le score personnel est positif ; à zéro, il ne paraît pas. Sans joueur classé positif, aucun podium ne paraît. Les actions Material donnent accès au classement final, au calendrier et au retour à HatCast ; les aperçus anticipés sont signalés comme provisoires. L’identité Avent reste isolée.
 
 ### Récits complets
 
@@ -122,3 +122,8 @@ La surprise bonus présente « Surprise ! », une courte invitation et un grand 
 ### Bonus surprise — 18 November 2026
 
 The bonus offer uses a large sparkling, directly actionable gift with a short invitation. The gift is a labelled button with visible keyboard focus; motion stops when reduced motion is requested. Late play remains visibly identified as earning no points. This Advent-only treatment does not alter the global HatCast theme.
+
+
+### Quiz d’association du 25 décembre
+
+Sept cartes empilées présentent chacune un titre et, à sa gauche, une tête de lutin avec un point d’interrogation. Toute la carte ouvre un sélecteur présentant un portrait et son prénom à la fois. Après sélection le portrait occupe le médaillon de la carte. Le titre du formulaire est « Découvre qui se cache derrière cette anecdote » et l’instruction « Jusqu’à 25 points ! » accompagne une commande pour afficher le barème de zéro à sept bonnes réponses. Le formulaire affiche la progression et le bouton de confirmation. Les styles de la liste et du sélecteur restent isolés dans l’Avent.
