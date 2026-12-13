@@ -12,10 +12,13 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 class AdventMetricsChanged
+
+data class AdventPortraitAdopted(val userId: UUID, val awardedAt: Instant)
 
 /** Best-effort publication after commit. No queue, replay, or application retry. */
 @Component
@@ -24,13 +27,25 @@ class AdventPosthogPublisher(private val environment: Environment, private val m
     private val log = LoggerFactory.getLogger(javaClass)
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun afterCommit(event: AdventMetricsChanged) { launch() }
+    fun afterCommit(event: AdventMetricsChanged) { launch(::publishOnce) }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    fun afterPortraitCommit(event: AdventPortraitAdopted) = launch {
+        transport.send(mapOf(
+            "api_key" to environment.getProperty("hatcast.advent.posthog-project-token", ""),
+            "batch" to listOf(mapOf(
+                "event" to "advent_elf_portrait_adopted",
+                "timestamp" to event.awardedAt.toString(),
+                "properties" to mapOf("distinct_id" to event.userId.toString()),
+            )),
+        ))
+    }
 
     /** Refresh after the Paris reveal boundary, independently of event delivery. */
     @Scheduled(cron = "0 1 0 * * *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
     fun dailyRefresh() {
         val date = clock.instant().atZone(java.time.ZoneId.of("Europe/Paris")).toLocalDate()
-        if (date >= java.time.LocalDate.of(2026, 12, 1) && date <= java.time.LocalDate.of(2027, 1, 16)) launch()
+        if (date >= java.time.LocalDate.of(2026, 12, 1) && date <= java.time.LocalDate.of(2027, 1, 16)) launch(::publishOnce)
     }
 
     internal fun enabled(): Boolean {
@@ -40,15 +55,15 @@ class AdventPosthogPublisher(private val environment: Environment, private val m
         return environment.getProperty("hatcast.advent.posthog-project-token", "").isNotBlank()
     }
 
-    private fun launch() {
+    private fun launch(publish: () -> Unit) {
         try {
             if (!enabled()) return
             CompletableFuture.runAsync {
-                try { publishOnce() } catch (_: Exception) { log.warn("Advent analytics snapshot not published") }
+                try { publish() } catch (_: Exception) { log.warn("Advent analytics publication failed") }
             }
         } catch (_: Exception) {
             // Even executor/configuration failures must not change the committed game response.
-            log.warn("Advent analytics snapshot not scheduled")
+            log.warn("Advent analytics publication not scheduled")
         }
     }
 

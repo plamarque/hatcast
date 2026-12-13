@@ -4,7 +4,9 @@ import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.troupe.TroupeMembershipService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.mock.env.MockEnvironment
@@ -16,6 +18,38 @@ import java.util.UUID
 import javax.imageio.ImageIO
 
 class AdventCloudPortraitTest {
+    @Test fun `historical portrait and door grant personal options only to the mapped member`() {
+        val owner = TestAuthSupport.testPrincipal()
+        val otherMember = TestAuthSupport.testPrincipal()
+        val session = UUID.randomUUID()
+        val env = MockEnvironment()
+            .withProperty("hatcast.advent.troupe-id", UUID.randomUUID().toString())
+            .withProperty("hatcast.advent.race-portraits", "${owner.userId}=elf.png")
+            .withProperty("hatcast.advent.gift-illustrations", "elf.png=gift.png")
+        val quiz = AdventQuiz("Fictional", "elf.png", listOf("A", "B", "C"), 0, null)
+        val history = AdventHistoryRead(AdventHistory(quiz, null, 0))
+        val game = spy(AdventMemberGame(mock(), mock(), mock(), env))
+        doReturn(quiz).whenever(game).quiz(1, session)
+        doReturn(history).whenever(game).history(owner.userId, 1, session)
+        doReturn(history).whenever(game).history(otherMember.userId, 1, session)
+        val storage = mock<AdventMemberPortraitStorage>()
+        whenever(storage.read("impro-selector-avent-content-private", "portraits/elf.png")).thenReturn(byteArrayOf(1))
+        whenever(storage.read("impro-selector-avent-content-private", "portraits/gift.png")).thenReturn(byteArrayOf(2))
+        val controller = AdventMemberController(env, mock(), game, mock(), mock(), mock(), storage, mock(), mock())
+        val request = MockHttpServletRequest().apply { addHeader("X-Advent-Test-Session", session.toString()) }
+
+        val ownerQuiz = requireNotNull(controller.history(1, owner, request).quiz)
+        val otherQuiz = requireNotNull(controller.history(1, otherMember, request).quiz)
+        assertTrue(ownerQuiz.ownElf)
+        assertNotNull(ownerQuiz.giftIllustration)
+        assertFalse(otherQuiz.ownElf)
+        assertNull(otherQuiz.giftIllustration)
+        assertFalse(otherQuiz.genericElf)
+        assertEquals(ownerQuiz.portrait, otherQuiz.portrait)
+        assertEquals(ownerQuiz, controller.door(1, owner, request))
+        assertEquals(otherQuiz, controller.door(1, otherMember, request))
+    }
+
     @Test fun `bonus elf download uses assigned gift and checks authorization before storage`() {
         val troupe = UUID.randomUUID()
         val principal = TestAuthSupport.testPrincipal()

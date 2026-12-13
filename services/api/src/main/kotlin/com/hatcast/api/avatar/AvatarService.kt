@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException
 import java.net.URI
 import java.time.Instant
@@ -75,9 +77,19 @@ class AvatarService(
             ALLOWED_CONTENT_TYPES[contentType?.lowercase()]
                 ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Format non pris en charge.")
         val user = loadUser(userId)
-        deleteStoredAvatar(user)
+        val previousKey = user.avatarUrl
         val key = "avatars/$userId/${UUID.randomUUID()}.$ext"
         avatarStorage.store(key, bytes)
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun afterCompletion(status: Int) {
+                    val obsoleteKey = if (status == TransactionSynchronization.STATUS_COMMITTED) previousKey else key
+                    obsoleteKey?.let { runCatching { avatarStorage.delete(it) } }
+                }
+            })
+        } else {
+            previousKey?.let(avatarStorage::delete)
+        }
         user.avatarUrl = key
         user.avatarUpdatedAt = Instant.now()
         user.updatedAt = Instant.now()

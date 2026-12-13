@@ -1,0 +1,127 @@
+<section class="matching ph-no-replay ph-no-capture">
+  @switch (view().status) {
+    @case ('play') {
+      <header class="matching__hero">
+        <p>Quiz du 25 décembre</p>
+        <h1 #phaseHeading tabindex="-1">Découvre qui se cache derrière cette anecdote</h1>
+        @if (view().pointsByCorrectCount; as scale) {
+          <p>Jusqu’à {{ scale.at(-1) }} points !</p>
+          <button mat-stroked-button type="button" class="matching__scoring-button"
+            aria-controls="matching-scoring" [attr.aria-expanded]="scoringOpen()"
+            (click)="scoringOpen.set(!scoringOpen())">
+            {{ scoringOpen() ? 'Masquer le barème' : 'Voir le barème' }}
+          </button>
+          <dl id="matching-scoring" class="matching__scoring" [hidden]="!scoringOpen()" aria-label="Points par nombre de bonnes réponses">
+            @for (points of scale; track $index) {
+              <div><dt>{{ $index }} {{ $index > 1 ? 'bonnes' : 'bonne' }}</dt><dd>{{ points }} {{ points > 1 ? 'pts' : 'pt' }}</dd></div>
+            }
+          </dl>
+        }
+      </header>
+      <ol class="matching__cards">
+        @for (anecdote of view().anecdotes; track anecdote.id) {
+          @let person = assigned(anecdote.id);
+          <li>
+            <button mat-stroked-button type="button" class="matching__card" [disabled]="busy()" (click)="pick(picker, anecdote.id)"
+              [attr.aria-label]="anecdote.title + ' — ' + (person ? person.name + ', modifier le choix' : 'choisir un lutin')">
+              <span class="matching__card-content">
+                <span class="matching__thumb">
+                  <img [class.matching__thumb-face]="person" [adventMatchingPortrait]="person?.url" [loader]="loadGamePortrait" alt="">
+                  @if (!person) { <b aria-hidden="true">?</b> }
+                </span>
+                <span class="matching__title">
+                  {{ anecdote.title }}
+                  @if (person) { <small>{{ person.name }}</small> }
+                </span>
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </span>
+            </button>
+          </li>
+        }
+      </ol>
+      <footer class="matching__footer">
+        <p>{{ matches().size }} sur 7 associés</p>
+        <span class="cdk-visually-hidden" aria-live="polite">{{ announcement() }}</span>
+        @if (error()) {
+          <p role="alert">Impossible de vérifier l’état du quiz.</p>
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Recharger le quiz</button>
+        }
+        <button mat-flat-button type="button" [disabled]="matches().size !== 7 || busy()" (click)="submit()">
+          {{ busy() ? 'Validation en cours…' : 'Valider mes associations' }}
+        </button>
+      </footer>
+    }
+    @case ('waiting') {
+      <div class="matching__panel">
+        <h1 #phaseHeading tabindex="-1">Tes associations sont enregistrées !</h1>
+        <p>Reviens le 26 décembre pour découvrir ton résultat et le podium.</p>
+        @if (error()) { <p role="alert">Impossible de vérifier ton résultat. Réessaie.</p> }
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Vérifier mon résultat</button>
+        <ng-container [ngTemplateOutlet]="navigation" />
+      </div>
+    }
+    @case ('result') {
+      @if (view().result; as result) {
+        <div class="matching__panel">
+          <h1 #phaseHeading tabindex="-1">Les sept lutins de Noël</h1>
+          <p><strong>{{ result.correctCount }} sur 7</strong> · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }}</p>
+        </div>
+        <ol class="matching__cards">
+          @for (row of resultRows(); track row.title) {
+            <li class="matching__result">
+              <span class="matching__thumb"><img [class.matching__thumb-face]="row.answer" [adventMatchingPortrait]="row.answer?.url" [loader]="loadPortrait()" alt=""></span>
+              <span class="matching__title">{{ row.title }}
+                <small>{{ row.answer?.name }} · {{ row.correct ? 'Bien associé' : 'Ton choix : ' + (row.chosen?.name ?? 'aucun') }}</small>
+              </span>
+              <mat-icon aria-hidden="true">{{ row.correct ? 'check' : 'close' }}</mat-icon>
+            </li>
+          }
+        </ol>
+        <div class="matching__panel"><ng-container [ngTemplateOutlet]="navigation" /></div>
+      }
+    }
+  }
+</section>
+
+<ng-template #navigation>
+  <div class="matching__navigation">
+    <button mat-flat-button type="button" (click)="openRanking.emit()">Voir le classement</button>
+    <button mat-stroked-button type="button" (click)="openCalendar.emit()">Voir le calendrier</button>
+  </div>
+</ng-template>
+
+<ng-template #picker let-data>
+  <div class="matching-picker ph-no-replay ph-no-capture" [class.matching-picker--full]="data.fullScreen" (keydown.arrowleft)="step(-1)" (keydown.arrowright)="step(1)">
+    <div class="matching-picker__heading">
+      <h2 mat-dialog-title>Choisir un lutin</h2>
+      <button mat-icon-button mat-dialog-close type="button" aria-label="Fermer"><mat-icon aria-hidden="true">close</mat-icon></button>
+    </div>
+    <mat-dialog-content>
+      <p class="matching-picker__title">{{ pickerTitle() }}</p>
+      <div class="matching-picker__carousel" (pointerdown)="startSwipe($event)" (pointerup)="endSwipe($event)" (pointercancel)="cancelSwipe($event)" (lostpointercapture)="cancelSwipe($event)">
+        <button mat-icon-button type="button" (click)="step(-1)" aria-label="Portrait précédent"><mat-icon aria-hidden="true">chevron_left</mat-icon></button>
+        @if (portrait(); as person) {
+          <span class="matching-picker__frame">
+            <img class="matching-picker__portrait" #display="matchingPortrait" draggable="false"
+              [adventMatchingPortrait]="person.url" [loader]="loadGamePortrait" [class.matching-picker__portrait--pending]="display.state() !== 'ready'" alt="">
+            @if (display.state() === 'loading') {
+              <span class="matching-picker__portrait-state" role="status">Chargement du portrait…</span>
+            } @else if (display.state() === 'unavailable') {
+              <span class="matching-picker__portrait-state" role="status">Portrait indisponible</span>
+            }
+          </span>
+        }
+        <button mat-icon-button type="button" (click)="step(1)" aria-label="Portrait suivant"><mat-icon aria-hidden="true">chevron_right</mat-icon></button>
+      </div>
+      <p class="matching-picker__name" aria-live="polite">{{ portrait()?.name }}</p>
+      <p class="matching-picker__hint">Balaye le portrait pour faire défiler les lutins.</p>
+      <p class="matching-picker__count">{{ index() + 1 }} sur {{ view().portraits?.length }} @if (selectedElsewhere()) { · déjà associé }</p>
+    </mat-dialog-content>
+    <mat-dialog-actions>
+      <button mat-flat-button type="button" (click)="select()">
+        {{ selectedElsewhere() ? (matches().has(active() ?? '') ? 'Échanger les deux lutins' : 'Déplacer ce lutin ici') : 'Choisir ce lutin' }}
+      </button>
+      @if (matches().has(active() ?? '')) { <button mat-button type="button" (click)="remove()">Retirer ce lutin</button> }
+    </mat-dialog-actions>
+  </div>
+</ng-template>

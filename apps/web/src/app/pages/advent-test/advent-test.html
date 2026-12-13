@@ -58,7 +58,7 @@
     </div>
     @if (christmasFixture(); as fixture) { <p class="advent__state" role="status">Aperçu Noël : {{ fixture === 'sole' ? 'victoire' : fixture === 'shared' ? 'ex æquo' : fixture === 'participant' ? 'participation' : fixture === 'participant-tied' ? 'place ex æquo' : 'zéro point' }}</p> }
     }
-  @if ((productionPreview() || (!testMode() && selectedFutureTestDay())) && !calendarOpen() && !rankingOpen() && answerState() === 'recorded') {
+  @if ((productionPreview() || (!testMode() && selectedFutureTestDay())) && !matching() && !calendarOpen() && !rankingOpen() && answerState() === 'recorded') {
     <div class="advent__replay-action">
       <button #previewReplayButton mat-button type="button" (click)="requestPersonalReset('replay')" [disabled]="submitting()"><mat-icon aria-hidden="true">delete_outline</mat-icon>Effacer ma réponse et rejouer</button>
     </div>
@@ -130,7 +130,14 @@
     } @else if (history(); as past) {
       <section class="advent__quiz ph-no-replay" aria-labelledby="history-title">
         <p class="advent__date">{{ past.quiz.day }} décembre</p>
-        <div class="advent__portrait-scene ph-no-replay"><div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div></div>
+        <div class="advent__portrait-scene ph-no-replay">
+          @if (past.quiz.ownElf) {
+            <button mat-icon-button type="button" class="advent__portrait advent__own-portrait"
+                aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(past.quiz)"><img [src]="past.quiz.portrait" alt=""></button>
+          } @else {
+            <div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div>
+          }
+        </div>
         <h1 #historyHeading id="history-title" tabindex="-1">Les anecdotes {{ owner(past.quiz.name).slice(0, -past.quiz.name.length) }}<span class="advent__name">{{ owner(past.quiz.name).slice(-past.quiz.name.length) }}</span></h1>
         <ul class="advent__history-list">
           @for (statement of past.quiz.statements; track $index) {
@@ -190,6 +197,7 @@
                 @if (fictionalRanking()) { <button mat-stroked-button type="button" (click)="restoreCalculatedRanking()">Revenir au classement calculé</button> }
               </div>
             }
+            @if (rankingIsFinal() === false && (clockDate() ?? '') >= '2026-12-25') { <p role="status">Classement provisoire jusqu’au 26 décembre à minuit.</p> }
             <p class="advent__ranking-summary ph-no-replay">Ton score actuel : <strong>{{ board.score }} {{ board.score === 1 ? 'point' : 'points' }}</strong>@if (board.rank !== null) { · {{ board.rank }}@if (isTied(board, board.rank)) { ex æquo } } @else { · hors classement }</p>
             <ol class="advent__ranking-list ph-no-replay">
               @for (entry of board.entries; track $index) {
@@ -230,7 +238,7 @@
               }
             </ol>
             <div class="advent__ranking-legend"><h2>Comment gagner des points ?</h2>
-            <ul><li>Pour chaque quiz auquel tu réponds à temps, tu gagnes 1 point de participation, même si ta réponse est fausse.</li><li>Les jours de surprise, réponds aux deux quiz avant minuit pour gagner 5 points supplémentaires, même si tes réponses sont fausses.</li><li>Une bonne réponse rapporte 10 points supplémentaires.</li><li>Chaque série de trois bonnes réponses consécutives rapporte 2 points. Une mauvaise réponse interrompt la série ; un jour sans réponse ne l’interrompt pas.</li><li>En cas d’égalité, tout le monde partage le dernier rang du groupe : par exemple, deux personnes à égalité aux places 2 et 3 sont toutes les deux au rang 3.</li></ul></div>
+            <ul><li>Pour chaque quiz auquel tu réponds à temps, tu gagnes 1 point de participation, même si ta réponse est fausse.</li><li>Les jours de surprise, réponds aux deux quiz avant minuit pour gagner 5 points supplémentaires, même si tes réponses sont fausses.</li><li>Dans les quiz du 1ᵉʳ au 24, une bonne réponse rapporte 10 points supplémentaires.</li>@if (hasChristmasPoints(board)) { <li>Le quiz de Noël rapporte jusqu’à 25 points selon le nombre de bonnes associations.</li> }<li>Adopter ton lutin comme portrait dans le cast rapporte 10 points, une seule fois.</li><li>Chaque série de trois bonnes réponses consécutives rapporte 2 points. Une mauvaise réponse interrompt la série ; un jour sans réponse ne l’interrompt pas.</li><li>En cas d’égalité, tout le monde partage le dernier rang du groupe : par exemple, deux personnes à égalité aux places 2 et 3 sont toutes les deux au rang 3.</li></ul></div>
             <div class="advent__ranking-action"><button mat-flat-button type="button" (click)="openCalendar()" [disabled]="loading()">Voir le calendrier <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button></div>
           }
         </section>
@@ -387,15 +395,6 @@
             }
           }
           </div>
-          @if (otherResult()?.forAnswer === reveal.answerId) {
-            @let companion = otherResult()!.content;
-            @let personalElf = content.ownElf ? content : companion.ownElf ? companion : null;
-            @if (personalElf) {
-              @if (elfFeedback()) { <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p> }
-            }
-          } @else if (content.ownElf && elfFeedback()) {
-            <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p>
-          }
           <ng-container [ngTemplateOutlet]="reminderControl" />
           @if (historicalResult() && (reveal.bonusAvailable || reveal.bonusUnseen)) { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
           @if (historicalResult()) { <button mat-flat-button type="button" (click)="navigateRanking()" [disabled]="loading()">Voir le classement <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
@@ -406,7 +405,16 @@
       <div class="advent__state-art" aria-hidden="true"><img src="/advent/elf-encouragement-v1.webp" alt=""></div>
       <p class="advent__feedback" role="alert">{{ sessionChanged() ? 'La partie de test a été réinitialisée. Recharge l’aperçu pour reprendre.' : 'Le lutin est indisponible. Réessaie.' }}</p>
       <button mat-stroked-button type="button" (click)="retryEntry()">{{ sessionChanged() ? 'Recharger l’aperçu' : 'Réessayer' }}</button>
+    } @else if (matching() && matching()?.status !== 'result') {
+      <app-advent-christmas-matching [view]="matching()!" [busy]="submitting()" [error]="matchingError()" [loadPortrait]="loadChristmasPortrait"
+        (confirmPairs)="refreshChristmasMatching($event)" (refresh)="refreshChristmasMatching()"
+        (openRanking)="openRanking()" (openCalendar)="openCalendar()" />
     } @else if (((clockDate() ?? '') >= '2026-12-25' || christmasPreviewOpen()) && !preview() && !quiz()) {
+      @if (matching(); as finale) {
+        <app-advent-christmas-matching [view]="finale" [busy]="submitting()" [error]="matchingError()" [loadPortrait]="loadChristmasPortrait"
+          (confirmPairs)="refreshChristmasMatching($event)" (refresh)="refreshChristmasMatching()"
+          (openRanking)="openRanking()" (openCalendar)="openCalendar()" />
+      }
       <section class="advent__christmas" aria-labelledby="christmas-title">
         <div class="advent__christmas-confetti" aria-hidden="true">
           @for (piece of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]; track piece) { <i></i> }
@@ -419,6 +427,7 @@
           <h1 #christmasHeading id="christmas-title" tabindex="-1">Joyeux <span>Noël !</span></h1>
           @if (christmasScore() !== null) {
             @if (christmasPreviewOpen() || christmasFixture()) { <p class="advent__christmas-message ph-no-replay">Aperçu provisoire du classement</p> }
+            @else if (rankingIsFinal() === false) { <p class="advent__christmas-message ph-no-replay">Classement provisoire jusqu’au 26 décembre à minuit.</p> }
             <section class="advent__christmas-personal ph-no-replay" aria-label="Ton bilan personnel">
               <p>Ton score</p>
               <strong>{{ christmasScore() }} {{ christmasScore() === 1 ? 'point' : 'points' }}</strong>
@@ -427,14 +436,14 @@
             </section>
             @if (podiumEntries().length) {
               <h2 class="advent__christmas-message ph-no-replay">Le podium du Quiz de l’Avent</h2>
-              <ol class="advent__podium ph-no-replay" aria-label="Podium du Quiz de l’Avent">
+              <ol class="advent__podium ph-no-replay" [class.advent__podium--shared]="podiumHasSharedPlace()" aria-label="Podium du Quiz de l’Avent">
                 @for (entry of podiumEntries(); track $index) {
                   <li class="advent__podium-place">
                     @if (entry.rank === 1) { <span class="advent__podium-crown" aria-hidden="true">♛</span> }
                     <span class="advent__podium-avatar" aria-hidden="true">{{ entry.name.trim().charAt(0).toLocaleUpperCase('fr') }}</span>
                     <strong class="advent__podium-name">{{ entry.name }}</strong>
                     <span class="advent__podium-score">{{ entry.score }} {{ entry.score === 1 ? 'point' : 'points' }}</span>
-                    <span class="advent__podium-rank" [attr.aria-label]="'Place ' + entry.rank">{{ entry.rank }}</span>
+                    <span class="advent__podium-rank" [attr.aria-label]="'Place ' + entry.rank + (isTied(christmasBoard()!, entry.rank) ? ' ex æquo' : '')">{{ entry.rank }}</span>
                   </li>
                 }
               </ol>
@@ -442,9 +451,9 @@
             }
             @if (christmasScore()! > 0) { <p class="advent__christmas-message ph-no-replay">Merci pour ta participation !</p> }
             <p class="advent__christmas-message ph-no-replay">Belles fêtes et à la rentrée !</p>
-            @if (!loading()) {
+            @if (!loading() && matching()?.status !== 'result') {
               <div class="advent__entry-actions advent__christmas-actions">
-                @if (finalRankingAvailable()) { <button #rankingButton mat-flat-button type="button" (click)="openRanking()" [disabled]="submitting()">Voir le classement final <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
+                @if (finalRankingAvailable() || !christmasPreviewOpen()) { <button #rankingButton mat-flat-button type="button" (click)="openRanking()" [disabled]="submitting()">Voir le classement{{ finalRankingAvailable() ? ' final' : '' }} <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
                 <button mat-stroked-button type="button" (click)="openCalendar()" [disabled]="loading()">Voir le calendrier</button>
                 <button mat-stroked-button class="advent__return-button" type="button" (click)="closeExperience()" [disabled]="closingExperience()"><mat-icon aria-hidden="true">arrow_back</mat-icon>Revenir à HatCast</button>
               </div>
@@ -520,7 +529,6 @@
           } @else { <div class="advent__portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin '+ owner(content.name)"></div> }<span class="advent__portrait-spark advent__portrait-spark--right" aria-hidden="true">✧</span></div>
         }
         @if (content.ownElf && answerState() !== 'recorded') { <p class="ph-no-replay">C’est ton lutin !</p> }
-        @if (content.ownElf && elfFeedback()) { <p class="ph-no-replay" role="status">{{ elfFeedback() }}</p> }
         <h2 class="ph-no-replay" #quizHeading id="quiz-title" tabindex="-1" [hidden]="answerState() === 'recorded'">Une anecdote sur <span class="advent__name">{{ content.name }}</span></h2>
         @if (answerState() === 'available') {
           <p class="advent__question" [hidden]="answerState() === 'recorded'">Quelle affirmation est fausse ?</p>

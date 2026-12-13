@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateCatalogue, validateCatalogueDocument, CatalogueValidationError } from './advent-catalogue-validation.mjs';
+import { randomUUID } from 'node:crypto';
+import { validateCatalogue, validateCatalogueDocument, validateChristmasSelection, CatalogueValidationError } from './advent-catalogue-validation.mjs';
 const fixture = () => ({schema_version:1, year:2026, index_base:0, quizzes:Array.from({length:24}, (_,i) => ({
   day:i+1, kind:'contribution', name:'Synthetic', portrait:{type:'bucket-object',object:`portraits/synthetic-${i}.png`},
   statements:['One','Two','Three'], false_statement_index:2, reveal:null
@@ -74,4 +75,55 @@ test('rejects malformed extras and duplicate identities without disclosing value
 
 test('rejects an extra identity already used by an application resource contribution', () => {
  const q=fixture();q.quizzes[0].portrait={type:'application-resource',path:'advent/lutin-generique-net.png'};q.quizzes[0].character_id='extra:one';q.extra_contributions=[extra()];assert.throws(()=>validateCatalogueDocument(q),CatalogueValidationError);
+});
+
+function christmasFixture() {
+  const catalogue = fixture();
+  catalogue.christmas_contributions = Array.from({length: 7}, (_, index) => ({
+    character_id: `elf-${index}`,
+    name: `Synthetic elf ${index}`,
+    anecdote_id: randomUUID(),
+    portrait_id: randomUUID(),
+    portrait: { type: 'bucket-object', object: `portraits/finale-${index}.png` },
+    title: `Synthetic title ${index}`,
+    story: 'Fictional story for the private catalogue only.',
+  }));
+  return catalogue;
+}
+
+test('projects seven Christmas contributions without publishing their full stories', () => {
+  const catalogue = christmasFixture();
+  const first = catalogue.christmas_contributions[0];
+  const rows = validateChristmasSelection(catalogue);
+  assert.equal(rows.length, 7);
+  assert.deepEqual(rows[0], {
+    anecdote_id: first.anecdote_id,
+    portrait_id: first.portrait_id,
+    portrait_name: first.name,
+    portrait_ref: 'finale-0.png',
+    title: first.title,
+  });
+  assert.equal(validateCatalogue(catalogue, [1]).length, 1);
+});
+
+test('accepts a work in progress without making it selectable', () => {
+  const catalogue = christmasFixture();
+  catalogue.christmas_contributions.pop();
+  catalogue.christmas_contributions[0].title = null;
+  catalogue.christmas_contributions[0].story = null;
+  validateCatalogueDocument(catalogue);
+  assert.throws(() => validateChristmasSelection(catalogue), CatalogueValidationError);
+});
+
+test('rejects ambiguous Christmas match keys, titles, and portrait references', () => {
+  for (const field of ['character_id', 'anecdote_id', 'portrait_id', 'portrait', 'title', 'name']) {
+    const catalogue = christmasFixture();
+    const [first, second] = catalogue.christmas_contributions;
+    second[field] = first[field];
+    assert.throws(() => validateCatalogueDocument(catalogue), CatalogueValidationError);
+  }
+  const catalogue = christmasFixture();
+  const [first, second] = catalogue.christmas_contributions;
+  second.portrait_id = first.anecdote_id;
+  assert.throws(() => validateCatalogueDocument(catalogue), CatalogueValidationError);
 });

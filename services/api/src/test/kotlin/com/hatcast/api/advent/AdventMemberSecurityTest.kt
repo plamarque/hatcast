@@ -36,11 +36,68 @@ class AdventMemberSecurityTest {
     @MockBean lateinit var google: GoogleIdTokenService
     @MockBean lateinit var idp: IdpIdTokenVerifier
     @MockBean lateinit var clock: AdventMemberClock
+    @MockBean lateinit var portraitStorage: AdventMemberPortraitStorage
     @MockBean lateinit var realClock: AdventRealClock
     @SpyBean lateinit var databaseClock: AdventDatabaseClock
     @Autowired lateinit var jdbc: JdbcTemplate
     @Autowired lateinit var json: ObjectMapper
     @Autowired lateinit var environment: ConfigurableEnvironment
+    @Test fun `Christmas matching uses the private member boundary for reads and submissions`() {
+        mvc.perform(get("/v1/advent/christmas-matching"))
+            .andExpect(status().isUnauthorized)
+            .andExpect(header().string("Cache-Control", "private, no-store"))
+        mvc.perform(get("/v1/advent/christmas-matching/portraits/${UUID.randomUUID()}"))
+            .andExpect(status().isUnauthorized)
+            .andExpect(header().string("Cache-Control", "private, no-store"))
+        mvc.perform(post("/v1/advent/christmas-matching").with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"pairs":[]}"""))
+            .andExpect(status().isUnauthorized)
+            .andExpect(header().string("Cache-Control", "private, no-store"))
+    }
+
+    @Test fun `authorized Christmas portrait returns private PNG bytes only during play`() {
+        val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
+        jdbc.update("""INSERT INTO troupes (id, name, slug, created_at)
+            SELECT ?, 'Fictif', 'advent-matching-portrait', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)""",
+            troupe, troupe)
+        val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "advent-matching-portrait")
+        val user = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = ?", UUID::class.java, "advent-matching-portrait")!!
+        jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
+            VALUES (?, ?, ?, 'ACTIVE', 'MEMBER', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", UUID.randomUUID(), troupe, user)
+        val portraits = List(7) { UUID.randomUUID() }
+        val bytes = checkNotNull(javaClass.getResourceAsStream("/advent/lutin-generique-net.png")).use { it.readBytes() }
+        `when`(portraitStorage.read("impro-selector-avent-content-private", "portraits/fixture-matching-0.png")).thenReturn(bytes)
+        `when`(clock.instant()).thenReturn(Instant.parse("2026-12-24T22:59:59Z"))
+        val session = json.readTree(mvc.perform(get("/v1/advent/session").cookie(cookie))
+            .andExpect(status().isOk).andReturn().response.contentAsString)["sessionId"].asText()
+        fun read(path: String) = mvc.perform(get("/v1/advent/christmas-matching$path")
+            .cookie(cookie).header("X-Advent-Test-Session", session))
+        try {
+            for ((i, portrait) in portraits.withIndex()) {
+                jdbc.update("""INSERT INTO advent_christmas_matching_entries
+                    (anecdote_id, portrait_id, title, portrait_name, portrait_ref) VALUES (?, ?, ?, ?, ?)""",
+                    UUID.randomUUID(), portrait, "Anecdote $i", "Fictif $i", "fixture-matching-$i.png")
+            }
+            read("/portraits/${portraits.first()}").andExpect(status().isNotFound)
+                .andExpect(header().string("Cache-Control", "private, no-store"))
+            org.mockito.Mockito.verifyNoInteractions(portraitStorage)
+            `when`(clock.instant()).thenReturn(Instant.parse("2026-12-24T23:00:00Z"))
+            read("").andExpect(status().isOk).andExpect(jsonPath("$.status").value("play"))
+                .andExpect(jsonPath("$.portraits.length()").value(7))
+                .andExpect(jsonPath("$.pointsByCorrectCount[0]").value(0))
+                .andExpect(jsonPath("$.pointsByCorrectCount[7]").value(25))
+                .andExpect(jsonPath("$.portraits[0].privateRef").doesNotExist())
+                .andExpect(jsonPath("$.result").doesNotExist())
+            read("/portraits/${portraits.first()}").andExpect(status().isOk)
+                .andExpect(header().string("Cache-Control", "private, no-store"))
+                .andExpect(content().contentType(MediaType.IMAGE_PNG)).andExpect(content().bytes(bytes))
+            `when`(clock.instant()).thenReturn(Instant.parse("2026-12-25T23:00:00Z"))
+            read("/portraits/${portraits.first()}").andExpect(status().isNotFound)
+        } finally {
+            jdbc.update("DELETE FROM advent_christmas_matching_entries")
+        }
+    }
+
     @Test fun `private operator snapshot requires configured verified active member and never caches`() {
         val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
         jdbc.update("INSERT INTO troupes (id, name, slug, created_at) SELECT ?, 'Fictif', 'operator-snapshot-http', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)", troupe, troupe)

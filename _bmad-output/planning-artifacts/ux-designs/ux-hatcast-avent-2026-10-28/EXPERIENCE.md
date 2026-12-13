@@ -24,10 +24,10 @@ Animation intégrée à HatCast, mobile-first et utilisable sur desktop ; Angula
 | Confirmation | Accusé sans résultat ni points, invitation à revenir demain et action vers le classement. |
 | Classement | Dans la story 25.4, l’accusé après réponse donne accès par « Voir le classement » au score personnel, à la position et à la liste, sous réserve de la révélation prioritaire. En production les scores sont révélés ; en test isolé ils incluent toutes les réponses notées enregistrées, y compris celles en attente. |
 | Calendrier | Grille ordonnée des 24 cadeaux et du 25, avec accès indépendant au bonus lorsqu’il existe ; accès aux contenus passés et au quiz du jour disponible. Cases futures bloquées en parcours ordinaire. |
-| 25 décembre | Après l’éventuelle révélation prioritaire du 24 : message de joyeux Noël, invitation à profiter des fêtes, félicitations, rappel du score personnel et rendez-vous à la rentrée ; accès au classement et au calendrier. Père Noël et boîte au-dessus du message, puis score bien visible. |
+| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de sept associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
 | Mode test | Développement isolé, indication visible ; rejeu personnel de sa propre réponse et remise à zéro ciblée. Date simulée propre à l’onglet opérateur, validée côté serveur : le numéro du jour simulé est visible et annoncé entre les flèches ; les flèches avancent ou reculent d’un jour sans effacer les réponses ni modifier la date des autres membres ; le résultat est révélé le lendemain simulé. Le classement affiche le score actuel de toutes les réponses notées enregistrées, indépendamment de la date simulée ; il peut donc donner un indice sur les points en attente. Le parcours et le CTA restent les mêmes. Un reset ciblé redémarre la partie. |
 
-L’icône cadeau près de Mon compte donne accès du 1er décembre au 15 janvier inclus. Une visite sans quiz disponible ne consomme pas l’ouverture automatique ; la fermeture de l’expérience ce jour-là empêche une ouverture automatique ultérieure. Si le quiz manque, l’icône affiche « Il n’y a rien ici. Reviens plus tard ! » et permet d’accéder au classement ; la révélation prioritaire précède cet état. Après réponse normale encore en attente, l’icône ouvre la scène de décompte, sous réserve de la révélation prioritaire. Après le 24, aucun quiz ne s’ouvre automatiquement ; classement final et calendrier restent accessibles à tous jusqu’au 15 janvier inclus.
+L’icône cadeau près de Mon compte donne accès du 1er décembre au 15 janvier inclus. Une visite sans quiz disponible ne consomme pas l’ouverture automatique ; la fermeture de l’expérience ce jour-là empêche une ouverture automatique ultérieure. Si le quiz manque, l’icône affiche « Il n’y a rien ici. Reviens plus tard ! » et permet d’accéder au classement ; la révélation prioritaire précède cet état. Après réponse normale encore en attente, l’icône ouvre la scène de décompte, sous réserve de la révélation prioritaire. Le quiz du 25 se joue depuis son cadeau. Le classement reste provisoire jusqu’au 26 décembre à minuit, heure de Paris. Le classement et le calendrier restent accessibles jusqu’au 15 janvier inclus.
 
 ## Voice and Tone
 
@@ -54,7 +54,7 @@ Français, tutoiement, ton festif et encourageant. Après confirmation : accusé
 | Case future | Case numérotée et verrouillée ; contenu inaccessible. Le 25 futur reste sombre et verrouillé malgré son caractère distinctif. |
 | Case sans contenu | Après ouverture, message d’absence ; une publication tardive pendant le jour rend le quiz jouable jusqu’à minuit. |
 | Confirmation reçue à partir de minuit Paris | Réponse refusée ; expliquer que le quiz est terminé et permettre l’accès au calendrier et au classement. |
-| 25 décembre | Pas de quiz ; révélation éventuelle du 24, puis message de Noël et bilan personnel. Classement final disponible dès minuit. |
+| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de sept associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
 | 26 décembre–15 janvier inclus | Classement final et calendrier accessibles ; une case passée non jouée reste jouable une fois sans point. |
 
 La représentation du 25 et le traitement des cases manquées restent à préciser ci-dessous. Les états sont compréhensibles sans la couleur seule.
@@ -83,7 +83,7 @@ Grille de quatre colonnes ordonnées, défilement accepté ; téléphone d’abo
 
 1. Dès minuit Paris, si un résultat révélable n’a pas été vu, Camille découvre le plus récent de ces résultats : son choix, la fausse anecdote, ses points et le complément éventuel.
 2. **Révélation :** elle découvre si elle a trouvé ; le calendrier n’est pas accessible sur cet écran prioritaire.
-3. Si le quiz du jour existe, « Découvrir la case du jour » y mène. S’il manque, continuer vers le message d’absence, avec accès au classement et au calendrier. Le 25, continuer vers le message et le bilan ; du 26 décembre au 15 janvier, vers le classement final et le calendrier. « Fermer » revient à HatCast. Les réponses antérieures révélées restent consultables dans le calendrier.
+3. Si le quiz du jour existe, « Découvrir la case du jour » y mène. S’il manque, continuer vers le message d’absence, avec accès au classement et au calendrier. Le 25, ouvrir le quiz d’association s’il est disponible, ou le bilan de Noël ; du 26 décembre au 15 janvier, vers le classement final et le calendrier. « Fermer » revient à HatCast. Les réponses antérieures révélées restent consultables dans le calendrier.
 
 ### UJ-3 — Camille consulte le calendrier
 
@@ -118,7 +118,7 @@ La [planche](imports/advent-quiz-design-system-reference.png) et la [confirmatio
 | Confirmation | Composition de la référence dédiée ; accusé neutre et aucun choix, résultat ou point en attente. Classement lorsque disponible. |
 | Résultat | Variantes bonne et mauvaise réponse et détails, exclusivement après révélation ; points et contenu selon le contrat. |
 | Calendrier et classement | Planche calendrier ; décliner le classement dans la même identité, même s'il n'y figure pas. |
-| 25 décembre | Bilan et Père Noël selon le parcours établi ; la vignette « 24 décembre » ne modifie pas la date ni le contenu. |
+| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de sept associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
 | Absence, fermeture, chargement, erreur | Déclinaisons cohérentes ; ne pas ajouter de compte à rebours ou d'action de partage sur la seule foi des maquettes. |
 | Commandes de test | Visibles uniquement en mode test autorisé ; leurs limites et disponibilités suivent les stories effectives. |
 
@@ -190,7 +190,7 @@ En mode test autorisé, une commande du calendrier permet également de prévisu
 
 ### Retour à la case jouée du jour
 
-Depuis le calendrier, revenir sur une réponse normale enregistrée et encore en attente affiche une scène distincte de la confirmation immédiate. Un décompte indique le temps avant le résultat, jusqu’au prochain minuit parisien. Une vérification serveur est nécessaire avant toute révélation ; une erreur reste récupérable. En mode test, la date simulée reste explicite et seul son changement déclenche la révélation correspondante. Le 25 décembre est un bilan, sans nouveau quiz.
+Depuis le calendrier, revenir sur une réponse normale enregistrée et encore en attente affiche une scène distincte de la confirmation immédiate. Un décompte indique le temps avant le résultat, jusqu’au prochain minuit parisien. Une vérification serveur est nécessaire avant toute révélation ; une erreur reste récupérable. En mode test, la date simulée reste explicite et seul son changement déclenche la révélation correspondante. Le 25, la grille confirmée affiche un accusé neutre jusqu’au minuit parisien du 26.
 
 
 ### Prévisualisation privée de production
@@ -210,7 +210,7 @@ En développement isolé, le testeur autorisé par le serveur peut, sans activer
 
 ### Bilan de Noël — podium
 
-Après la révélation prioritaire, le bilan présente jusqu’aux trois premiers membres classables ayant un score positif. Une phrase courte explique le critère décisif d’une égalité affectant le podium, y compris avec la quatrième place. En l’absence de score positif, afficher les vœux et la navigation sans podium ni présomption de participation. Le membre est remercié pour sa participation seulement si son score personnel est positif, y compris hors classement. Les aperçus anticipés autorisés sont explicitement provisoires. Le calendrier, le classement final et le retour à HatCast restent accessibles.
+Après la révélation prioritaire et à partir du 26 décembre, le bilan présente les trois premiers membres classables ayant un score positif et les membres à égalité avec le troisième. Le podium indique les rangs partagés. En l’absence de score positif, afficher les vœux et la navigation sans podium ni présomption de participation. Le membre est remercié pour sa participation seulement si son score personnel est positif, y compris hors classement. Les aperçus anticipés autorisés sont explicitement provisoires. Le calendrier, le classement final et le retour à HatCast restent accessibles.
 
 Dans tous les environnements, l’entrée dans le bilan de Noël déclenche une explosion de confettis décorative, supprimée si la réduction des animations est demandée. Le podium conserve les noms des membres. L’aperçu privé autorisé peut ouvrir le 25 avant la date réelle en préproduction et en production, sans condition de participation aux autres jours ; la révélation prioritaire reste applicable et le bilan est indiqué comme provisoire. Les membres ordinaires restent soumis à la date réelle.
 

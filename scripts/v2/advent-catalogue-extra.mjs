@@ -75,7 +75,7 @@ export async function prepareExtra(bucket, entry, portraitBytes, {updatePending 
   if (JSON.stringify(checked)!==JSON.stringify(before)) fail();
   const name=entry.portrait.object;
   const portraits=[];
-  for (const ref of new Set([...before.quizzes,...(before.extra_contributions??[])].filter(q=>q.portrait?.type==='bucket-object').map(q=>q.portrait.object))) {
+  for (const ref of new Set([...before.quizzes,...(before.extra_contributions??[]),...(before.christmas_contributions??[])].filter(q=>q.portrait?.type==='bucket-object').map(q=>q.portrait.object))) {
     const existing=await readObject(bucket,ref,IMAGE_LIMIT); validatePng(existing.bytes); portraits.push({name:ref,generation:existing.generation});
   }
   const portrait=bucket.file(name);

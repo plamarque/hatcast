@@ -97,6 +97,7 @@ class AdventMemberPostgresTest {
             ds.connection.use {
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql"))
             }
             val owner = UUID.randomUUID(); val other = UUID.randomUUID()
             jdbc.update("INSERT INTO advent_member_answers VALUES (?, 23, ?, 1, 1, ?, ?, ?, FALSE)", owner, UUID.randomUUID(), Timestamp.from(Instant.parse("2026-11-30T12:00:00Z")), Timestamp.from(Instant.parse("2026-12-23T23:00:00Z")), Timestamp.from(Instant.parse("2026-11-30T12:00:00Z")))
@@ -202,6 +203,7 @@ class AdventMemberPostgresTest {
             val ds = DriverManagerDataSource(url + (if (url.contains('?')) "&" else "?") + "currentSchema=$schema", username, password)
             val jdbc = JdbcTemplate(ds)
             listOf(
+                "CREATE TABLE advent_portrait_awards (user_id UUID PRIMARY KEY, quiz_day INTEGER, awarded_at TIMESTAMPTZ)",
                 "CREATE TABLE advent_member_lock (id INTEGER PRIMARY KEY, test_offset_seconds BIGINT NOT NULL DEFAULT 0, test_session_id UUID)", "INSERT INTO advent_member_lock (id) VALUES (1)",
                 "CREATE TABLE users (id UUID PRIMARY KEY, avatar_updated_at TIMESTAMP)",
                 "CREATE TABLE troupe_memberships (troupe_id UUID, user_id UUID, display_name VARCHAR(255), status VARCHAR(32), baseline_role VARCHAR(32))",
@@ -212,6 +214,7 @@ class AdventMemberPostgresTest {
             ds.connection.use {
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql"))
             }
             val member = UUID.randomUUID(); val troupe = UUID.randomUUID(); val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
             (excluded + member).forEach { jdbc.update("INSERT INTO users (id) VALUES (?)", it) }
