@@ -4081,7 +4081,7 @@ Le 25 décembre, Foletto remercie le joueur après la confirmation du dernier qu
 
 **Cadrage et critères.** [Story 25.38](../implementation-artifacts/25-38-reveler-le-palmares-final-de-l-avent.md).
 
-### Story 25.39: Admirer le lutin d’un résultat passé
+### Story 25.39: Admirer le lutin d'un résultat passé
 
 Depuis une case passée déjà jouée, le membre peut ouvrir le portrait en pied du lutin affiché. La consultation est gratuite et ne rapporte aucun point.
 
