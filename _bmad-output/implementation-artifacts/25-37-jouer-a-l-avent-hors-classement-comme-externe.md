@@ -1,6 +1,6 @@
 ---
-feature_branch:
-baseline_commit:
+feature_branch: feat/25-37-jouer-a-l-avent-hors-classement-comme-externe
+baseline_commit: 6fd05d5f0fa0a04fe34970eb1922fd79cb6d859f
 ---
 
 # Story 25.37 — Jouer à l’Avent hors classement avec le rôle Externe

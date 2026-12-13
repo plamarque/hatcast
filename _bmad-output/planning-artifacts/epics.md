@@ -4069,6 +4069,12 @@ En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7.
 
+### Story 25.37: Jouer à l'Avent hors classement comme Externe
+
+Les invités actifs de La Malice peuvent répondre aux quiz de l’Avent et consulter leurs résultats personnels selon les règles de révélation habituelles. Ils gardent leur rôle Externe et leurs réponses ne comptent pas au classement.
+
+Voir les [critères de la story](../implementation-artifacts/25-37-jouer-a-l-avent-hors-classement-comme-externe.md).
+
 ## Final validation
 
 
