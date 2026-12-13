@@ -217,6 +217,22 @@ class AdventMemberController(
         return mapOf("testControls" to capability, "productionPreview" to canPreview(principal, request), "quizEditing" to canEdit(principal, request), "sessionId" to game.session())
     }
 
+    @GetMapping("/awards-preview")
+    fun awardsPreview(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ResponseEntity<ByteArray> {
+        authorize(principal)
+        if (!preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (request.getHeader("X-Advent-User") != principal.userId.toString()) throw ResponseStatusException(HttpStatus.CONFLICT)
+        if (game.latestUnseen(principal.userId, sessionFor(principal, request), preview = true) != null)
+            throw ResponseStatusException(HttpStatus.PRECONDITION_FAILED)
+        val bytes = try { portraitStorage.readAwardsPreview(privateBucket()) }
+            catch (_: Exception) { null } ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        if (bytes.isEmpty()) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+            .header("X-Content-Type-Options", "nosniff")
+            .body(bytes)
+    }
+
     @GetMapping("/preview-capability")
     fun previewCapability(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): Map<String, Boolean> {
         authorize(principal)
@@ -451,6 +467,12 @@ class AdventMemberController(
         return giftRef?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,251}[.]png")) }?.let(::portraitBytes)
     }
 
+    private fun privateBucket(): String {
+        val bucket = environment.getProperty("hatcast.advent.private-portrait-bucket", "impro-selector-avent-content-private").trim()
+        if (!bucket.matches(Regex("[a-z0-9][a-z0-9._-]{1,221}[a-z0-9]"))) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        return bucket
+    }
+
     private fun portraitBytes(ref: String): ByteArray? {
         val objectName = adventPortraitObject(ref)
         val profiles = environment.activeProfiles.toSet()
@@ -461,8 +483,7 @@ class AdventMemberController(
             if (!Files.isSymbolicLink(local) && !Files.isSymbolicLink(directory) && !Files.isSymbolicLink(path) &&
                 Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && Files.size(path) <= 5_000_000) Files.readAllBytes(path) else null
         } else {
-            val bucket = environment.getProperty("hatcast.advent.private-portrait-bucket", "impro-selector-avent-content-private").trim()
-            if (!bucket.matches(Regex("[a-z0-9][a-z0-9._-]{1,221}[a-z0-9]"))) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+            val bucket = privateBucket()
             try {
                 portraitStorage.read(bucket, objectName)
             } catch (_: Exception) { null }
@@ -493,11 +514,18 @@ internal fun adventPortraitObject(ref: String): String {
     return "portraits/$ref"
 }
 
+internal const val AWARDS_PREVIEW_OBJECT = "previews/awards/2026-12-13T1937-paris-v1.html"
+
 @org.springframework.stereotype.Component
-class AdventMemberPortraitStorage {
+class AdventMemberPortraitStorage(private val environment: Environment) {
+    fun readAwardsPreview(bucket: String): ByteArray? {
+        if (environment.activeProfiles.toSet() != setOf("cloud")) return null
+        return read(bucket, AWARDS_PREVIEW_OBJECT)
+    }
+
     fun read(bucket: String, objectName: String): ByteArray? {
         val blob = com.google.cloud.storage.StorageOptions.getDefaultInstance().service.get(bucket, objectName)
-        return if (blob != null && blob.size <= 5_000_000) blob.getContent() else null
+        return if (blob != null && blob.size <= 5_000_000) blob.getContent(com.google.cloud.storage.Blob.BlobSourceOption.generationMatch()) else null
     }
 }
 

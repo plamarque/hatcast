@@ -1,5 +1,9 @@
 package com.hatcast.api.advent
 
+import com.google.cloud.storage.Blob
+import com.google.cloud.storage.Storage
+import com.google.cloud.storage.StorageOptions
+import org.mockito.Mockito.mockStatic
 import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.troupe.TroupeMembershipService
 import org.junit.jupiter.api.Assertions.*
@@ -18,6 +22,33 @@ import java.util.UUID
 import javax.imageio.ImageIO
 
 class AdventCloudPortraitTest {
+    @Test fun `cloud preview reads only the measured generation of the approved object`() {
+        val env = MockEnvironment().apply { setActiveProfiles("cloud") }
+        val storage = mock<Storage>()
+        val options = mock<StorageOptions>()
+        val blob = mock<Blob>()
+        val bytes = "fictional".toByteArray()
+        whenever(options.service).thenReturn(storage)
+        whenever(storage.get("private-bucket", "previews/awards/2026-12-13T1937-paris-v1.html")).thenReturn(blob)
+        whenever(blob.size).thenReturn(bytes.size.toLong(), bytes.size.toLong(), 5_000_001L)
+        whenever(blob.getContent(Blob.BlobSourceOption.generationMatch())).thenReturn(bytes)
+            .thenThrow(com.google.cloud.storage.StorageException(412, "Generation changed"))
+        mockStatic(StorageOptions::class.java).use { defaults ->
+            defaults.`when`<StorageOptions> { StorageOptions.getDefaultInstance() }.thenReturn(options)
+            val reader = AdventMemberPortraitStorage(env)
+            assertArrayEquals(bytes, reader.readAwardsPreview("private-bucket"))
+            assertThrows(com.google.cloud.storage.StorageException::class.java) { reader.readAwardsPreview("private-bucket") }
+            assertNull(reader.readAwardsPreview("private-bucket"))
+        }
+    }
+
+    @Test fun `local profiles cannot load private awards from cloud storage`() {
+        for (profile in listOf("offline", "e2e", "dev", "test")) {
+            val environment = MockEnvironment().apply { setActiveProfiles(profile) }
+            assertNull(AdventMemberPortraitStorage(environment).readAwardsPreview("private-bucket"))
+        }
+    }
+
     @Test fun `historical portrait and door grant personal options only to the mapped member`() {
         val owner = TestAuthSupport.testPrincipal()
         val otherMember = TestAuthSupport.testPrincipal()

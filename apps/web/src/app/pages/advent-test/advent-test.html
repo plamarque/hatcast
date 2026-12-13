@@ -151,6 +151,9 @@
       <section id="advent-calendar-panel" aria-labelledby="calendar-title">
         <h1 #calendarHeading id="calendar-title" class="advent__visually-hidden" tabindex="-1">Calendrier de l’Avent</h1>
         @if (error()) { <p class="advent__feedback" role="alert">Impossible d’ouvrir ce cadeau. Réessaie.</p> }
+        @if (productionPreview() && !testMode() && !loading() && !sessionChanged() && !result()) {
+          <app-advent-awards-preview-trigger [read]="readAwardsPreview" />
+        }
         @if (christmasError()) { <p class="advent__feedback" role="alert">Impossible de charger ton score de Noël.</p><button mat-stroked-button type="button" (click)="openCalendarDay({ day: 25, state: 'christmas' })" [disabled]="loading()">Réessayer</button> }
         <p [class.advent__visually-hidden]="!calendarActionMessage()" [class.advent__feedback]="calendarActionMessage()" role="status" aria-live="polite">{{ calendarActionMessage() }}</p>
         <div class="advent__calendar">

@@ -1,4 +1,5 @@
 import { AdventChristmasMatching, type ChristmasMatchingView, type ChristmasMatchPair } from './advent-christmas-matching'
+import { AdventAwardsPreviewTrigger } from './advent-awards-preview'
 import { MatDialog } from '@angular/material/dialog'
 import { AdventElfPicker, type AdventElfImages, type AdventPortraitReward } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -72,7 +73,7 @@ interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: b
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
+  imports: [AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
   templateUrl: './advent-test.html',
   styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
@@ -350,7 +351,8 @@ export class AdventTest {
   private dayQueryKey = this.dayKeyFromUrl()
   private navigationSubscription?: Subscription
   private dayKeyFromUrl(): string {
-    return JSON.stringify(this.router.parseUrl(this.router.url).queryParamMap.getAll('jour'))
+    const query = this.router.parseUrl(this.router.url).queryParamMap
+    return JSON.stringify([query.getAll('jour'), query.getAll('preview')])
   }
   private dayFromUrl(): number | null {
     const values = this.router.parseUrl(this.router.url).queryParamMap.getAll('jour')
@@ -817,7 +819,9 @@ export class AdventTest {
     this.replayReloadFailed.set(false)
     this.replayReloading.set(false)
     this.stopWaiting()
-    this.projectionEpoch++; this.clearChristmasMatching()
+    const epoch = ++this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    this.clearChristmasMatching()
     this.bonusOffer.set(false); this.bonusGift.set(null)
     this.recordedBonusAvailable = false; this.recordedBonusGift = null
     this.welcome.set(false); this.welcomePreview.set(false); this.confirmationPreview.set(false); this.discoveryError.set(false)
@@ -858,6 +862,7 @@ export class AdventTest {
       const previewRequested = params['preview'] === '1'
       this.quizEditing.set(session.quizEditing === true)
       await this.loadEditableDays()
+      if (!this.contextCurrent(epoch, identity)) return
       this.productionPreview.set(previewRequested && session.productionPreview === true)
       this.testControls.set(!this.productionPreview() && session.testControls === true)
       if (this.productionPreview()) { this.testMode.set(false); this.simulatedDate.set(null) }
@@ -1946,6 +1951,30 @@ export class AdventTest {
       if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
       throw error
     } finally { clearTimeout(timer) }
+  }
+
+  readonly readAwardsPreview = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {
+    const identity = this.auth.sessionUser()?.id ?? null
+    const epoch = this.projectionEpoch
+    const session = this.sessionId
+    const current = () => !signal.aborted && this.contextCurrent(epoch, identity) && this.sessionId === session &&
+      this.productionPreview() && this.calendarOpen() && !this.sessionChanged() && !this.loading() && !this.result()
+    if (!current()) throw new StaleRequestError()
+    const response = await fetch(`${this.api}/awards-preview`, {
+      credentials: 'include', cache: 'no-store', signal,
+      headers: { ...this.sessionHeaders(), 'X-Advent-User': identity ?? '' },
+    })
+    if (!current()) throw new StaleRequestError()
+    if (response.status === 412) {
+      await this.openCalendar()
+      return null
+    }
+    if (response.status === 409) this.sessionChanged.set(true)
+    if (!response.ok || response.headers.get('Content-Type') !== 'application/octet-stream') throw new Error('Unavailable')
+    const bytes = await response.arrayBuffer()
+    if (!current()) throw new StaleRequestError()
+    if (!bytes.byteLength || bytes.byteLength > 5_000_000) throw new Error('Invalid size')
+    return bytes
   }
 
   private sessionHeaders(): Record<string, string> {

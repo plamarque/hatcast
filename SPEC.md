@@ -534,6 +534,8 @@ Un lien `/avent?jour=N` désigne une case de 1 à 24 et peut conserver les autre
 
 ### Entrée dans le calendrier Avent
 
+Les membres autorisés à prévisualiser l’Avent peuvent ouvrir « Voir le palmarès provisoire » depuis leur calendrier après les révélations prioritaires. Cette cérémonie privée rejoue les cinq prix et le podium des douze jours clos au 13 décembre 2026 à 19 h 37, heure de Paris. Elle reste réservée à la prévisualisation après Noël. La fermer ramène au calendrier, et sa consultation ne modifie aucun résultat.
+
 Pendant la période autorisée, un cadeau près du compte permet aux membres éligibles de retrouver le parcours. Du 1er au 24 décembre, un quiz disponible et non répondu ouvre automatiquement le parcours lors de la visite, sauf fermeture explicite enregistrée pour ce membre et ce jour à Paris. L’absence de quiz ne consomme pas cette ouverture. Une réponse empêche également sa réouverture automatique. Après la première découverte, le résultat non vu le plus récent reste prioritaire ; une réponse normale du jour encore en attente conduit au décompte. Une fermeture qui ne peut être enregistrée est signalée et peut être réessayée.
 
 

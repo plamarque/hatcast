@@ -91,6 +91,176 @@ describe('AdventTest', () => {
     click('Continuer')
   })
 
+  function awardsButton(): HTMLButtonElement | null {
+    return fixture.nativeElement.querySelector('app-advent-awards-preview-trigger button')
+  }
+
+  function previewCalendar(): void {
+    const page = fixture.componentInstance
+    page.calendarOpen.set(true)
+    page.welcome.set(false)
+    page.testMode.set(false)
+    page.productionPreview.set(true)
+    fixture.detectChanges()
+  }
+
+  it('offers the awards only on the authorized calendar after priority reveals', () => {
+    previewCalendar()
+    expect(awardsButton()?.textContent).toContain('Voir le palmarès provisoire')
+    const page = fixture.componentInstance
+    page.productionPreview.set(false)
+    fixture.detectChanges()
+    expect(awardsButton()).toBeNull()
+    page.productionPreview.set(true)
+    page.result.set({ answerId: 'fixture', day: 1, totalPoints: 1 } as NonNullable<ReturnType<typeof page.result>>)
+    fixture.detectChanges()
+    expect(awardsButton()).toBeNull()
+  })
+
+  it('retries the private binary read, isolates its document and restores calendar focus on close', async () => {
+    previewCalendar()
+    const create = vi.fn((_blob: Blob) => 'blob:fixture-awards')
+    const revoke = vi.fn()
+    vi.stubGlobal('URL', class extends URL { static override createObjectURL = create; static override revokeObjectURL = revoke })
+    try {
+      const trigger = awardsButton()!
+      vi.mocked(window.fetch).mockResolvedValueOnce(new Response('', { status: 503 }))
+      trigger.focus()
+      trigger.click()
+      await vi.waitFor(() => {
+        TestBed.tick()
+        expect(document.querySelector('app-advent-awards-preview [role=alert]')).toBeTruthy()
+      })
+      expect(window.fetch).toHaveBeenLastCalledWith('/v1/advent/awards-preview', expect.objectContaining({
+        credentials: 'include', cache: 'no-store', headers: expect.objectContaining({ 'X-Advent-Preview': 'true' }),
+      }))
+      vi.mocked(window.fetch).mockResolvedValueOnce(new Response('<p>Prix fictif</p>', { headers: { 'Content-Type': 'application/octet-stream' } }))
+      const viewer = document.querySelector('app-advent-awards-preview')!
+      ;(viewer.querySelector('[role=alert] + button') as HTMLButtonElement).click()
+      await vi.waitFor(() => { TestBed.tick(); expect(viewer.querySelector('iframe')).toBeTruthy() })
+      expect(viewer.querySelector('iframe')!.getAttribute('sandbox')).toBe('allow-scripts')
+      expect(viewer.textContent).not.toContain('Prix fictif')
+      expect(create).toHaveBeenCalledOnce()
+      const doc = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsText(create.mock.calls[0][0])
+      })
+      expect(doc).toMatch(/^<!doctype html>.*http-equiv="Content-Security-Policy"/)
+      expect(doc).toContain("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'")
+      expect(doc).toMatch(/"><p>Prix fictif<\/p>$/)
+      ;(viewer.querySelector('header button') as HTMLButtonElement).click()
+      await vi.waitFor(() => { TestBed.tick(); expect(document.querySelector('app-advent-awards-preview')).toBeNull() })
+      expect(revoke).toHaveBeenCalledWith('blob:fixture-awards')
+      expect(document.activeElement).toBe(trigger)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('tears down an open ceremony when the preview parameter is removed on the same route', async () => {
+    const router = TestBed.inject(Router)
+    const url = vi.spyOn(router, 'url', 'get').mockReturnValue('/avent?preview=1')
+    const previousFetch = vi.mocked(window.fetch).getMockImplementation()!
+    vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/session')) return Response.json({ sessionId: 'fixture', productionPreview: true })
+      if (String(input).endsWith('/calendar')) return Response.json({ days: [], priorityResult: null })
+      if (String(input).endsWith('/awards-preview')) return new Response('<h1>Prix fictif</h1>', { headers: { 'Content-Type': 'application/octet-stream' } })
+      return previousFetch(input, init)
+    })
+    const revoke = vi.fn()
+    vi.stubGlobal('URL', class extends URL {
+      static override createObjectURL = () => 'blob:depart-apercu'
+      static override revokeObjectURL = revoke
+    })
+    try {
+      ;(router.events as Subject<unknown>).next(new NavigationEnd(1, router.url, router.url))
+      await vi.waitFor(() => { TestBed.tick(); expect(awardsButton()).toBeTruthy() })
+      awardsButton()!.click()
+      await vi.waitFor(() => { TestBed.tick(); expect(document.querySelector('app-advent-awards-preview iframe')).toBeTruthy() })
+      url.mockReturnValue('/avent')
+      ;(router.events as Subject<unknown>).next(new NavigationEnd(2, router.url, router.url))
+      await vi.waitFor(() => {
+        TestBed.tick()
+        expect(fixture.componentInstance.productionPreview()).toBe(false)
+        expect(document.querySelector('app-advent-awards-preview')).toBeNull()
+        expect(awardsButton()).toBeNull()
+      })
+      expect(revoke).toHaveBeenCalledWith('blob:depart-apercu')
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it.each(['route', 'account'])('discards a stale preview startup after a %s change during the editor read', async change => {
+    const page = fixture.componentInstance
+    const router = TestBed.inject(Router)
+    const url = vi.spyOn(router, 'url', 'get').mockReturnValue('/avent?preview=1')
+    const auth = TestBed.inject(AuthApiService) as unknown as { sessionUserSignal: WritableSignal<UserSummary | null> }
+    const originalFetch = vi.mocked(window.fetch).getMockImplementation()!
+    let rejectEditor!: (reason: Error) => void
+    let preview = true
+    vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/session')) return Response.json({
+        sessionId: preview ? 'old' : 'current', productionPreview: preview, quizEditing: preview, testControls: false,
+      })
+      if (String(input).endsWith('/editor/days')) return new Promise<Response>((_, reject) => { rejectEditor = reject })
+      return originalFetch(input, init)
+    })
+    const pending = page.start()
+    await vi.waitFor(() => expect(rejectEditor).toBeDefined())
+    preview = false
+    if (change === 'account') {
+      auth.sessionUserSignal.set({ id: 'ordinary', slug: 'ordinary', email: null, displayName: 'Membre' })
+      fixture.detectChanges()
+      await vi.waitFor(() => expect(page.loading()).toBe(false))
+    } else {
+      url.mockReturnValue('/avent')
+      await page.start()
+    }
+    const calls = vi.mocked(window.fetch).mock.calls.length
+    rejectEditor(new Error('Interrupted'))
+    await pending
+    expect(window.fetch).toHaveBeenCalledTimes(calls)
+    expect(page.productionPreview()).toBe(false)
+    expect(page.quizEditing()).toBe(false)
+    expect(awardsButton()).toBeNull()
+  })
+
+  it('returns to the calendar for a newly available priority result before displaying awards', async () => {
+    previewCalendar()
+    const result = { day: 1, answerId: 'priority', seen: false, correct: true, selectedChoice: 0, falseChoice: 0,
+      responsePoints: 10, participationPoints: 1, bonusPoints: 0, totalPoints: 11 }
+    const previousFetch = vi.mocked(window.fetch).getMockImplementation()!
+    vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/awards-preview')) return new Response(null, { status: 412 })
+      if (String(input).endsWith('/calendar')) return Response.json({ days: null, priorityResult: result })
+      if (String(input).endsWith('/result')) return Response.json(result)
+      if (String(input).endsWith('/answer')) return Response.json({ status: 'recorded' })
+      return previousFetch(input, init)
+    })
+    awardsButton()!.click()
+    await vi.waitFor(() => {
+      TestBed.tick()
+      expect(fixture.componentInstance.result()?.answerId).toBe('priority')
+      expect(document.querySelector('app-advent-awards-preview')).toBeNull()
+      expect(awardsButton()).toBeNull()
+    })
+  })
+
+  it('discards an interrupted preview read across calendar visits', async () => {
+    previewCalendar()
+    let finish!: (response: Response) => void
+    vi.mocked(window.fetch).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    awardsButton()!.click()
+    TestBed.tick()
+    const signal = vi.mocked(window.fetch).mock.lastCall?.[1]?.signal
+    fixture.componentInstance.calendarOpen.set(false)
+    fixture.detectChanges()
+    expect(signal?.aborted).toBe(true)
+    previewCalendar()
+    finish(new Response('<p>Ancien prix</p>', { headers: { 'Content-Type': 'application/octet-stream' } }))
+    await fixture.whenStable()
+    expect(document.querySelector('app-advent-awards-preview iframe')).toBeNull()
+  })
+
   it('shows the personal download on a released day without a bonus quiz affordance', () => {
     const component = fixture.componentInstance
     component.welcome.set(false)
