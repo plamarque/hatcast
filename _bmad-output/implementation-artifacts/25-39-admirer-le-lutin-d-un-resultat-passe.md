@@ -5,7 +5,7 @@ baseline_commit:
 
 # Story 25.39 : Admirer le lutin d’un résultat passé
 
-Status: review
+Status: done
 
 ## Story
 
