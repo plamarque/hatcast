@@ -2,6 +2,8 @@ package com.hatcast.api.notification
 
 import com.hatcast.api.advent.AdventTestAnswers
 import com.hatcast.api.advent.AdventRealClock
+import com.hatcast.api.troupe.TroupeBaselineRole
+import com.hatcast.api.troupe.TroupeMembershipService
 import org.slf4j.LoggerFactory
 import org.springframework.core.env.Environment
 import org.springframework.jdbc.core.JdbcTemplate
@@ -24,8 +26,11 @@ class AdventReminderJob(
     private val transactions: TransactionTemplate,
     private val sender: WebPushNotificationSender,
     private val realClock: AdventRealClock,
+    private val memberships: TroupeMembershipService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
+
+    internal data class ReservedRecipient(val user: UUID, val guest: Boolean)
 
     @Scheduled(cron = "0 0 10 * * *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
     fun run() {
@@ -37,26 +42,39 @@ class AdventReminderJob(
         var day: Int? = null
         val recipients = reserve(troupe) { realClock.instant().also { day = adventReminderDay(it) } }
         val payload = adventReminderPayload(day ?: return)
-        recipients.forEach { user ->
-            try { sender.sendAdventPush(user, payload) } catch (ex: Exception) { log.warn("advent_reminder_failed userId={}", user, ex) }
+        recipients.forEach { (user, guest) ->
+            try {
+                if (!guest || canDispatchGuestReminder(user, troupe)) sender.sendAdventPush(user, payload)
+            } catch (ex: Exception) {
+                log.warn("advent_reminder_failed userId={}", user, ex)
+            }
         }
     }
 
+    private fun canDispatchGuestReminder(user: UUID, troupe: UUID): Boolean {
+        val enabled = jdbc.queryForList(
+            "SELECT enabled FROM advent_reminder_preferences WHERE user_id = ?",
+            Boolean::class.java, user,
+        ).singleOrNull() == true
+        return enabled && memberships.adventParticipationRole(user, troupe) != null
+    }
+
     /** Does not send; the supplied time exists to exercise the reservation in isolated tests. */
-    internal fun reserve(troupe: UUID, realTime: () -> Instant): List<UUID> = transactions.execute {
+    internal fun reserve(troupe: UUID, realTime: () -> Instant): List<ReservedRecipient> = transactions.execute {
             jdbc.queryForObject("SELECT id FROM advent_member_lock WHERE id = 1 FOR UPDATE", Int::class.java)
             val now = realTime()
-            val day = adventReminderDay(now) ?: return@execute emptyList<UUID>()
-            if (quizzes.quiz(day) == null) return@execute emptyList<UUID>()
+            val day = adventReminderDay(now) ?: return@execute emptyList<ReservedRecipient>()
+            if (quizzes.quiz(day) == null) return@execute emptyList<ReservedRecipient>()
             val eligible = jdbc.query("""
-                SELECT p.user_id FROM advent_reminder_preferences p
+                SELECT p.user_id, m.baseline_role FROM advent_reminder_preferences p
                 JOIN troupe_memberships m ON m.user_id = p.user_id AND m.troupe_id = ?
-                WHERE p.enabled = TRUE AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
+                WHERE p.enabled = TRUE AND m.status = 'ACTIVE'
                 AND EXISTS (SELECT 1 FROM advent_reminder_devices s WHERE s.user_id = p.user_id)
                 AND NOT EXISTS (SELECT 1 FROM advent_member_answers a WHERE a.user_id = p.user_id AND a.quiz_day = ?)
                 AND NOT EXISTS (SELECT 1 FROM advent_reminder_attempts r WHERE r.user_id = p.user_id AND r.quiz_day = ?)
-            """.trimIndent(), { rs, _ -> UUID.fromString(rs.getString(1)) }, troupe, day, day)
-            eligible.forEach { user -> jdbc.update("INSERT INTO advent_reminder_attempts (quiz_day, user_id, attempted_at) VALUES (?, ?, ?)", day, user, Timestamp.from(now)) }
+            """.trimIndent(), { rs, _ -> ReservedRecipient(UUID.fromString(rs.getString(1)), rs.getString(2) == TroupeBaselineRole.EXTERNE.name) }, troupe, day, day)
+                .filter { (user, guest) -> !guest || memberships.adventParticipationRole(user, troupe) != null }
+            eligible.forEach { (user, _) -> jdbc.update("INSERT INTO advent_reminder_attempts (quiz_day, user_id, attempted_at) VALUES (?, ?, ?)", day, user, Timestamp.from(now)) }
             eligible
         } ?: emptyList()
 }

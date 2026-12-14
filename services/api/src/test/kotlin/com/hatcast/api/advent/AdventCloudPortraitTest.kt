@@ -1,9 +1,11 @@
 package com.hatcast.api.advent
 
 import com.hatcast.api.support.TestAuthSupport
+import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
@@ -18,6 +20,10 @@ import java.util.UUID
 import javax.imageio.ImageIO
 
 class AdventCloudPortraitTest {
+    private fun memberService() = mock<TroupeMembershipService> {
+        on { adventParticipationRole(any(), any()) } doReturn TroupeBaselineRole.MEMBER
+    }
+
     @Test fun `historical portrait and door grant personal options only to the mapped member`() {
         val owner = TestAuthSupport.testPrincipal()
         val otherMember = TestAuthSupport.testPrincipal()
@@ -35,7 +41,7 @@ class AdventCloudPortraitTest {
         val storage = mock<AdventMemberPortraitStorage>()
         whenever(storage.read("impro-selector-avent-content-private", "portraits/elf.png")).thenReturn(byteArrayOf(1))
         whenever(storage.read("impro-selector-avent-content-private", "portraits/gift.png")).thenReturn(byteArrayOf(2))
-        val controller = AdventMemberController(env, mock(), game, mock(), mock(), mock(), storage, mock(), mock())
+        val controller = AdventMemberController(env, memberService(), game, mock(), mock(), mock(), storage, mock(), mock())
         val request = MockHttpServletRequest().apply { addHeader("X-Advent-Test-Session", session.toString()) }
 
         val ownerQuiz = requireNotNull(controller.history(1, owner, request).quiz)
@@ -53,7 +59,7 @@ class AdventCloudPortraitTest {
     @Test fun `bonus elf download uses assigned gift and checks authorization before storage`() {
         val troupe = UUID.randomUUID()
         val principal = TestAuthSupport.testPrincipal()
-        val memberships = mock<TroupeMembershipService>()
+        val memberships = memberService()
         val game = mock<AdventMemberGame>()
         val storage = mock<AdventMemberPortraitStorage>()
         val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
@@ -71,7 +77,7 @@ class AdventCloudPortraitTest {
         whenever(storage.read("impro-selector-avent-content-private", "portraits/elf-with-gift.png")).thenReturn(bytes)
         val result = controller.downloadBonusElf(12, principal)
 
-        org.mockito.Mockito.verify(memberships, org.mockito.Mockito.times(2)).requireActiveMemberMembership(principal.userId, troupe)
+        org.mockito.Mockito.verify(memberships, org.mockito.Mockito.times(2)).adventParticipationRole(principal.userId, troupe)
         assertArrayEquals(bytes, result.body)
         assertEquals("mon-lutin.png", result.headers.contentDisposition.filename)
     }
@@ -81,7 +87,7 @@ class AdventCloudPortraitTest {
         val rider = UUID.randomUUID()
         val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
         val principal = TestAuthSupport.testPrincipal()
-        val memberships = mock<TroupeMembershipService>()
+        val memberships = memberService()
         val game = mock<AdventMemberGame>()
         val storage = mock<AdventMemberPortraitStorage>()
         val source = BufferedImage(1200, 800, BufferedImage.TYPE_INT_ARGB)
@@ -98,7 +104,7 @@ class AdventCloudPortraitTest {
         val bytes = controller.racePortrait(rider, principal)
         val thumbnail = ImageIO.read(bytes.inputStream())
 
-        verify(memberships).requireActiveMemberMembership(principal.userId, troupe)
+        verify(memberships).adventParticipationRole(principal.userId, troupe)
         assertEquals(192, thumbnail.width)
         assertEquals(128, thumbnail.height)
         assertTrue(bytes.size < original.size())
@@ -108,7 +114,7 @@ class AdventCloudPortraitTest {
     @Test fun `authorized door reads prefixed cloud object and returns its bytes`() {
         val troupe = UUID.randomUUID()
         val session = UUID.randomUUID()
-        val memberships = mock<TroupeMembershipService>()
+        val memberships = memberService()
         val game = mock<AdventMemberGame>()
         val storage = mock<AdventMemberPortraitStorage>()
         val bytes = byteArrayOf(1, 2, 3)
@@ -119,7 +125,7 @@ class AdventCloudPortraitTest {
         val principal = TestAuthSupport.testPrincipal()
         val request = MockHttpServletRequest().apply { addHeader("X-Advent-Test-Session", session.toString()) }
         val result = controller.door(1, principal, request)
-        verify(memberships).requireActiveMemberMembership(principal.userId, troupe)
+        verify(memberships).adventParticipationRole(principal.userId, troupe)
         verify(storage).read("private-bucket", "portraits/example.png")
         assertFalse(result.genericElf)
         assertArrayEquals(bytes, Base64.getDecoder().decode(result.portrait.substringAfter(',')))
@@ -132,7 +138,7 @@ class AdventCloudPortraitTest {
         whenever(storage.read("impro-selector-avent-content-private", "portraits/example.png")).thenReturn(byteArrayOf(1))
         whenever(game.quiz(1, session)).thenReturn(AdventQuiz("Fictional", "example.png", listOf("A", "B", "C"), 0, null))
         val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
-        val controller = AdventMemberController(env, mock(), game, mock(), mock(), mock(), storage, mock(), mock())
+        val controller = AdventMemberController(env, memberService(), game, mock(), mock(), mock(), storage, mock(), mock())
         val request = MockHttpServletRequest().apply { addHeader("X-Advent-Test-Session", session.toString()) }
         assertFalse(controller.door(1, TestAuthSupport.testPrincipal(), request).genericElf)
         verify(storage).read("impro-selector-avent-content-private", "portraits/example.png")
@@ -146,7 +152,7 @@ class AdventCloudPortraitTest {
         whenever(game.quiz(1, session)).thenReturn(AdventQuiz("Fictional", "missing.png", listOf("A", "B", "C"), 0, null))
         whenever(game.ownsElfPortrait(principal.userId, "missing.png")).thenReturn(true)
         val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
-        val controller = AdventMemberController(env, mock(), game, mock(), mock(), mock(), mock(), mock(), mock())
+        val controller = AdventMemberController(env, memberService(), game, mock(), mock(), mock(), mock(), mock(), mock())
         val request = MockHttpServletRequest().apply { addHeader("X-Advent-Test-Session", session.toString()) }
 
         val result = controller.door(1, principal, request)

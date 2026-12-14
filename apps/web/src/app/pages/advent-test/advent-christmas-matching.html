@@ -2,9 +2,9 @@
   @switch (view().status) {
     @case ('play') {
       <header class="matching__hero">
-        <p>Quiz du 25 décembre</p>
-        <h1 #phaseHeading tabindex="-1">Découvre qui se cache derrière cette anecdote</h1>
-        @if (view().pointsByCorrectCount; as scale) {
+        <p>{{ trial() ? 'Avent Première · Quiz du 25 décembre' : 'Quiz du 25 décembre' }}</p>
+        <h1 #phaseHeading tabindex="-1" [attr.aria-describedby]="guestPlay() ? 'advent-guest-notice' : null">Découvre qui se cache derrière cette anecdote</h1>
+        @if (!guestPlay() && view().pointsByCorrectCount; as scale) {
           <p>Jusqu’à {{ scale.at(-1) }} points !</p>
           <button mat-stroked-button type="button" class="matching__scoring-button"
             aria-controls="matching-scoring" [attr.aria-expanded]="scoringOpen()"
@@ -40,13 +40,13 @@
         }
       </ol>
       <footer class="matching__footer">
-        <p>{{ matches().size }} sur 7 associés</p>
+        <p>{{ matches().size }} sur {{ pairCount() }} associés</p>
         <span class="cdk-visually-hidden" aria-live="polite">{{ announcement() }}</span>
         @if (error()) {
           <p role="alert">Impossible de vérifier l’état du quiz.</p>
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Recharger le quiz</button>
         }
-        <button mat-flat-button type="button" [disabled]="matches().size !== 7 || busy()" (click)="submit()">
+        <button mat-flat-button type="button" [disabled]="pairCount() === 0 || matches().size !== pairCount() || busy()" (click)="submit()">
           {{ busy() ? 'Validation en cours…' : 'Valider mes associations' }}
         </button>
       </footer>
@@ -63,8 +63,13 @@
     @case ('result') {
       @if (view().result; as result) {
         <div class="matching__panel">
-          <h1 #phaseHeading tabindex="-1">Les sept lutins de Noël</h1>
-          <p><strong>{{ result.correctCount }} sur 7</strong> · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }}</p>
+          <h1 #phaseHeading tabindex="-1">Les lutins de Noël</h1>
+          @if (trial()) {
+            <p>Résultat d’essai, hors classement.</p>
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Rejouer le quiz</button>
+            @if (error()) { <p role="alert">Impossible de rouvrir le quiz. Réessaie.</p> }
+          }
+          <p><strong>{{ result.correctCount }} sur {{ pairCount() }}</strong> @if (!guestPlay()) { · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }} }</p>
         </div>
         <ol class="matching__cards">
           @for (row of resultRows(); track row.title) {

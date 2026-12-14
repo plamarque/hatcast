@@ -4,7 +4,7 @@
 
 ## Goal
 
-Help La Malice members discover each other through 24 daily Advent quizzes, optional surprise bonus quizzes, delayed personal reveals and a friendly ranking. Authorized organizers prepare and verify the experience privately while preserving the surprise and isolating testing from production.
+Help La Malice discover the people and stories around the troupe through 24 daily Advent quizzes, occasional surprise bonuses and a Christmas matching finale. Players can revisit revealed content and follow a friendly ranking. Active guests can share the quiz experience with their Externe role and play outside the ranking.
 
 ## Stories
 
@@ -46,6 +46,7 @@ Help La Malice members discover each other through 24 daily Advent quizzes, opti
 - Story 25.34: Chronologie des points
 - Story 25.35: Associer les sept lutins de Noël
 - Story 25.36: Bonus portrait lutin
+- Story 25.37: Jouer à l'Avent hors classement comme Externe
 - Story 25.38: Révéler le palmarès final de l’Avent
 - Story 25.39: Admirer le lutin d’un résultat passé
 
@@ -56,6 +57,8 @@ Help La Malice members discover each other through 24 daily Advent quizzes, opti
 - Scores combine correct answers, participation, streaks and applicable gifts. A late answer earns no points and does not change streaks. Keep the ranking, timeline, replay and podium consistent for the same evaluation time.
 - The December 25 matching game closes at midnight in Paris. Its results and points become available December 26. The awards ceremony ends on the final podium, preserves shared ranks and leaves the awards available for consultation.
 - Only the separately authorized preview audience may inspect future content. Preview players are excluded from the public ranking. Shared simulation and reset require an isolated development environment.
+
+- Eligible Externe guests can play outside the ranking, read personal results and opt into reminders. The ordinary publication and reveal rules apply.
 
 ## Technical Decisions
 
@@ -68,6 +71,8 @@ Help La Malice members discover each other through 24 daily Advent quizzes, opti
 - Use the Advent visual identity within its own styling boundary, including overlays. Provide accessible Material controls, French labels, visible focus, generous touch targets and a reduced-motion presentation. Validate text enlargement, narrow screens and isolation from other HatCast pages.
 - Make the waiting state neutral. Calendar, notifications, direct links and previews respect pending result priority. Give each optional story sufficient space to be read and provide recovery when content is missing.
 - After confirming the Christmas game, Foletto invites players back the next day. The awards sequence reveals a distinction, its recipients and their performance before the podium. Maintain access to results after the animation and clearly identify a provisional preview.
+
+- Show guests their hors classement status before they answer.
 
 ## Cross-Story Dependencies
 

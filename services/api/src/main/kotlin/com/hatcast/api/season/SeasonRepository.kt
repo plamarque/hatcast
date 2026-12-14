@@ -61,13 +61,17 @@ interface SeasonRepository : JpaRepository<SeasonEntity, UUID> {
               WHERE sp.season.id = s.id
                 AND sp.status = com.hatcast.api.participant.ParticipantStatus.ACTIVE
                 AND (
-                  sp.participationMode IN (
-                    com.hatcast.api.participant.SeasonParticipationMode.GUEST_SEASON,
-                    com.hatcast.api.participant.SeasonParticipationMode.GUEST_EVENT
+                  sp.participationMode = com.hatcast.api.participant.SeasonParticipationMode.GUEST_SEASON
+                  OR (
+                    :requireActiveEvent = false
+                    AND sp.participationMode = com.hatcast.api.participant.SeasonParticipationMode.GUEST_EVENT
                   )
                   OR (
                     sp.participationMode IS NULL
-                    AND sp.invitationScope IS NOT NULL
+                    AND (
+                      sp.invitationScope = com.hatcast.api.participant.InvitationScope.SEASON
+                      OR (:requireActiveEvent = false AND sp.invitationScope IS NOT NULL)
+                    )
                   )
                 )
                 AND (
@@ -88,11 +92,16 @@ interface SeasonRepository : JpaRepository<SeasonEntity, UUID> {
                 AND ep.event.archived = false
                 AND (
                   ep.user.id = :userId
-                  OR esp.user.id = :userId
                   OR (
-                    etm IS NOT NULL
-                    AND etm.user.id = :userId
-                    AND etm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+                    (:requireActiveEvent = false OR esp.status = com.hatcast.api.participant.ParticipantStatus.ACTIVE)
+                    AND (
+                      esp.user.id = :userId
+                      OR (
+                        etm IS NOT NULL
+                        AND etm.user.id = :userId
+                        AND etm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+                      )
+                    )
                   )
                 )
             )
@@ -103,6 +112,7 @@ interface SeasonRepository : JpaRepository<SeasonEntity, UUID> {
     fun findInvitedForUserInTroupe(
         @Param("troupeId") troupeId: UUID,
         @Param("userId") userId: UUID,
+        @Param("requireActiveEvent") requireActiveEvent: Boolean = false,
     ): List<SeasonEntity>
 
     @Query(

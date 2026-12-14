@@ -7,11 +7,18 @@ import java.util.UUID
 
 internal val christmasMatchingDay: LocalDate = LocalDate.of(2026, 12, 25)
 internal val christmasMatchingReveal: LocalDate = christmasMatchingDay.plusDays(1)
-internal const val christmasMatchingSize = 7
-// Cumulative points indexed by the number of correct associations.
-internal val christmasPointsByCorrectCount = listOf(0, 2, 4, 7, 10, 14, 19, 25)
+internal const val christmasMatchingSize = 8
 
-internal fun christmasMatchingPoints(correctCount: Int): Int = christmasPointsByCorrectCount[correctCount]
+// Keep the scale of a completed seven-pair grid when reading an older submission.
+internal fun christmasPointsScale(pairCount: Int): List<Int> = when (pairCount) {
+    7 -> listOf(0, 2, 4, 7, 10, 14, 19, 25)
+    christmasMatchingSize -> listOf(0, 2, 4, 6, 9, 12, 16, 20, 25)
+    else -> emptyList()
+}
+
+internal data class ChristmasScore(val correctCount: Int, val pairCount: Int) {
+    val points: Int get() = christmasPointsScale(pairCount)[correctCount]
+}
 
 internal data class ChristmasEntry(
     val anecdoteId: UUID,
@@ -59,4 +66,5 @@ internal val fictionalChristmasPortraits = mapOf(
     "offline-christmas-iris.png" to "/advent/elf-confirmation-v1.webp",
     "offline-christmas-louison.png" to "/advent/elf-disappointed-v1.png",
     "offline-christmas-noe.png" to "/advent/confirmation-scene-v2.png",
+    "offline-christmas-sacha.png" to "/advent/elf-disappointed-v1.png",
 )

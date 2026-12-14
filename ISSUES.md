@@ -10,6 +10,26 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-183 — Le test des données fictives Noël attendait sept lutins
+
+- **Status:** Corrigé pendant la synchronisation de la story 25.37 avec V2. **Severity:** Faible. **Affected area:** Test API `AdventOfflineFixturesTest`.
+- **Observed behavior:** Le test attendait sept entrées après initialisation, alors que le jeu de recette V2 en fournit huit.
+- **Expected behavior:** Vérifier huit entrées après deux initialisations successives, conformément au quiz de Noël V2.
+
+### BUG-182 — Signalement de disponibilité Externe clarifié
+
+- **Status:** Clos, aucun défaut de disponibilité signalé après clarification le 14 décembre 2026. **Severity:** Sans objet. **Affected area:** Disponibilités HatCast, hors Avent.
+- **Observed behavior:** Le retour de recette portait sur la règle souhaitée. Un Externe ne doit pas obtenir le droit de renseigner ses disponibilités du seul fait de son rattachement à la troupe. Le compte fictif de la recette 25.37 disposait déjà d’une invitation active à la saison.
+- **Expected behavior:** Selon la story 3.25, une invitation à la saison autorise la saisie sur les spectacles publiés et ouverts de cette saison, dans la limite des exclusions. Une invitation au spectacle limite la saisie à ce spectacle.
+- **Notes/context:** Ce retour confirme la règle existante. Il ne valide pas les indicateurs du hub.
+
+### BUG-181 — Échec du test du bouton de compte du shell sur Mon compte
+
+- **Status:** Ouvert. **Severity:** Faible (suite Angular). **Affected area:** `member-shell.spec.ts`.
+- **Observed behavior:** Le test « shows shell account trigger on agenda but not on compte » trouve un bouton portant la classe du déclencheur du shell sur `/compte`.
+- **Expected behavior:** Vérifier le contrat d’affichage de Mon compte avant de réconcilier le comportement et l’assertion.
+- **Notes/context:** Reproduit sous Node 22 sur V2 pendant la vérification de la story 25.37, avec les 23 autres tests du shell réussis.
+
 ### BUG-178 — Le cadeau de l’Avent chevauche la déconnexion sur Mon compte
 
 - **Status:** Corrigé localement. **Severity:** Faible. **Affected area:** En-tête mobile de Mon compte pendant l’Avent.
