@@ -1132,7 +1132,7 @@ class AdventMemberGameTest {
             SELECT 24, 'Fictif', 'A', 'B', 'C', 0 WHERE NOT EXISTS (SELECT 1 FROM advent_quizzes WHERE quiz_day = 24)""")
         jdbc.update("""INSERT INTO advent_member_answers (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at)
             VALUES (?, 24, ?, 0, 0, ?, ?)""", member, dailyAnswer, onTime, open)
-        val pairs = List(7) { ChristmasPair(UUID.randomUUID(), UUID.randomUUID()) }
+        val pairs = List(8) { ChristmasPair(UUID.randomUUID(), UUID.randomUUID()) }
         fun insert(index: Int) {
             val pair = pairs[index]
             jdbc.update("""INSERT INTO advent_christmas_matching_entries
@@ -1140,14 +1140,14 @@ class AdventMemberGameTest {
                 pair.anecdoteId, pair.portraitId, "Anecdote $index", "Portrait $index", "portrait-$index.png")
         }
         try {
-            repeat(6, ::insert)
+            repeat(7, ::insert)
             at("2026-12-24T22:59:59Z")
             assertEquals(404, assertThrows(ResponseStatusException::class.java) {
                 game.christmasMatching(member, session, null, false)
             }.statusCode.value())
             at("2026-12-24T23:00:00Z")
             assertEquals("summary", game.christmasMatching(other, session, null, false).status)
-            insert(6)
+            insert(7)
             at("2026-12-24T22:59:59Z")
             val early = game.christmasMatching(other, session, null, true)
             assertEquals("play", early.status)
@@ -1169,18 +1169,22 @@ class AdventMemberGameTest {
             assertEquals(pairs.map { it.anecdoteId }.toSet(), quiz.anecdotes!!.map { it.id }.toSet())
             assertEquals(pairs.map { it.portraitId }.toSet(), quiz.portraits!!.map { it.id }.toSet())
             assertNull(quiz.result)
-            assertEquals(listOf(0, 2, 4, 7, 10, 14, 19, 25), quiz.pointsByCorrectCount)
+            assertEquals(listOf(0, 2, 4, 6, 9, 12, 16, 20, 25), quiz.pointsByCorrectCount)
             assertEquals("portrait-0.png", game.christmasMatchingPortrait(member, session, null, pairs.first().portraitId))
             assertNull(game.christmasMatchingPortrait(member, session, null, UUID.randomUUID()))
             val duplicate = pairs.dropLast(1) + pairs.first()
             val unknown = pairs.dropLast(1) + pairs.last().copy(portraitId = UUID.randomUUID())
-            for (invalid in listOf(pairs.take(6), duplicate, unknown, pairs.dropLast(1) + null)) {
+            for (invalid in listOf(pairs.take(7), duplicate, unknown, pairs.dropLast(1) + null)) {
                 assertEquals(400, assertThrows(ResponseStatusException::class.java) {
                     game.confirmChristmasMatching(member, session, null, invalid)
                 }.statusCode.value())
             }
             fun rotated(fixed: Int): List<ChristmasPair> =
-                pairs.mapIndexed { i, pair -> if (i < fixed) pair else pair.copy(portraitId = pairs[fixed + (i - fixed + 1) % (7 - fixed)].portraitId) }
+                pairs.mapIndexed { i, pair -> if (i < fixed) pair else pair.copy(portraitId = pairs[fixed + (i - fixed + 1) % (pairs.size - fixed)].portraitId) }
+
+            val trial = game.confirmChristmasMatching(other, session, null, rotated(6), preview = true)
+            assertEquals(6, trial.result!!.correctCount)
+            assertEquals(16, trial.result.points)
 
             val executor = Executors.newFixedThreadPool(2)
             try {
@@ -1207,7 +1211,7 @@ class AdventMemberGameTest {
             assertEquals(11, provisional.ranking!!.score)
             assertFalse(provisional.ranking.entries.any { 25 in it.pointsByDay })
             at("2026-12-25T23:00:00Z")
-            val results = listOf(Triple(member, 7, 25), Triple(other, 1, 2), Triple(zero, 0, 0), Triple(excluded.first(), 7, 25))
+            val results = listOf(Triple(member, 8, 25), Triple(other, 1, 2), Triple(zero, 0, 0), Triple(excluded.first(), 8, 25))
             for ((player, matches, points) in results) {
                 val view = game.christmasMatching(player, session, null, false)
                 assertEquals("result", view.status)
@@ -1245,7 +1249,7 @@ class AdventMemberGameTest {
         val daily = RankingAnswer(member, 1, false, now)
         val otherDays = (1..3).map { RankingAnswer(other, it, false, now) }
         val board = AdventRankingCalculator.calculate(member, listOf(first, second), listOf(daily) + otherDays,
-            now, emptySet(), christmasMatches = mapOf(member to 1, other to 0))
+            now, emptySet(), christmasMatches = mapOf(member to ChristmasScore(1, 7), other to ChristmasScore(0, 7)))
         assertEquals(listOf(3, 3), board.entries.map { it.score })
         assertEquals(listOf(2, 2), board.entries.map { it.rank })
         assertTrue(board.entries.all { it.tieReason == null })

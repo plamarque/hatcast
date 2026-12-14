@@ -64,7 +64,7 @@ class AdventMemberSecurityTest {
         val user = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = ?", UUID::class.java, "advent-matching-portrait")!!
         jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
             VALUES (?, ?, ?, 'ACTIVE', 'MEMBER', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", UUID.randomUUID(), troupe, user)
-        val portraits = List(7) { UUID.randomUUID() }
+        val portraits = List(8) { UUID.randomUUID() }
         val bytes = checkNotNull(javaClass.getResourceAsStream("/advent/lutin-generique-net.png")).use { it.readBytes() }
         `when`(portraitStorage.read("impro-selector-avent-content-private", "portraits/fixture-matching-0.png")).thenReturn(bytes)
         `when`(clock.instant()).thenReturn(Instant.parse("2026-12-24T22:59:59Z"))
@@ -83,9 +83,9 @@ class AdventMemberSecurityTest {
             org.mockito.Mockito.verifyNoInteractions(portraitStorage)
             `when`(clock.instant()).thenReturn(Instant.parse("2026-12-24T23:00:00Z"))
             read("").andExpect(status().isOk).andExpect(jsonPath("$.status").value("play"))
-                .andExpect(jsonPath("$.portraits.length()").value(7))
+                .andExpect(jsonPath("$.portraits.length()").value(8))
                 .andExpect(jsonPath("$.pointsByCorrectCount[0]").value(0))
-                .andExpect(jsonPath("$.pointsByCorrectCount[7]").value(25))
+                .andExpect(jsonPath("$.pointsByCorrectCount[8]").value(25))
                 .andExpect(jsonPath("$.portraits[0].privateRef").doesNotExist())
                 .andExpect(jsonPath("$.result").doesNotExist())
             read("/portraits/${portraits.first()}").andExpect(status().isOk)

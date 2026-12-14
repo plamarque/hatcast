@@ -2295,7 +2295,7 @@ describe('AdventTest', () => {
     expect(component.matching()?.status).toBe('play')
     await component.refreshChristmasMatching([{ anecdoteId: 'anecdote', portraitId: 'portrait' }])
     fixture.detectChanges()
-    expect(fixture.nativeElement.textContent).toContain('Les sept lutins de Noël')
+    expect(fixture.nativeElement.textContent).toContain('Les lutins de Noël')
     expect(fetch.mock.calls.map(([url, options]) => [url, options?.method ?? 'GET'])).toEqual([
       ['/v1/advent/christmas-matching', 'GET'], ['/v1/advent/christmas-matching', 'POST'],
     ])

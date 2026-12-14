@@ -9,9 +9,9 @@ describe('AdventChristmasMatching', () => {
   let overlay: HTMLElement
   const view: ChristmasMatchingView = {
     status: 'play',
-    pointsByCorrectCount: [0, 2, 4, 7, 10, 14, 19, 25],
-    anecdotes: Array.from({ length: 7 }, (_, index) => ({ id: `story-${index}`, title: `Anecdote ${index}` })),
-    portraits: Array.from({ length: 7 }, (_, index) => ({ id: `elf-${index}`, name: `Lutin ${index}`, url: '/advent/elf-encouragement-v1.webp' })),
+    pointsByCorrectCount: [0, 2, 4, 6, 9, 12, 16, 20, 25],
+    anecdotes: Array.from({ length: 8 }, (_, index) => ({ id: `story-${index}`, title: `Anecdote ${index}` })),
+    portraits: Array.from({ length: 8 }, (_, index) => ({ id: `elf-${index}`, name: `Lutin ${index}`, url: '/advent/elf-encouragement-v1.webp' })),
   }
 
   beforeEach(() => {
@@ -45,7 +45,7 @@ describe('AdventChristmasMatching', () => {
     fixture.detectChanges()
     expect(table.hidden).toBe(false)
     expect([...table.querySelectorAll('dd')].map(entry => entry.textContent?.trim()))
-      .toEqual(['0 pt', '2 pts', '4 pts', '7 pts', '10 pts', '14 pts', '19 pts', '25 pts'])
+      .toEqual(['0 pt', '2 pts', '4 pts', '6 pts', '9 pts', '12 pts', '16 pts', '20 pts', '25 pts'])
   })
 
   it('moves an already assigned portrait and swaps two assigned portraits', async () => {
@@ -76,22 +76,22 @@ describe('AdventChristmasMatching', () => {
     overlay.querySelector<HTMLButtonElement>('[aria-label="Portrait précédent"]')!.click()
     fixture.detectChanges()
     await fixture.whenStable()
-    expect(load).toHaveBeenCalledTimes(7)
+    expect(load).toHaveBeenCalledTimes(8)
     expect(load.mock.calls.every(([, signal]) => !signal?.aborted)).toBe(true)
 
     fixture.destroy()
     expect(load.mock.calls.every(([, signal]) => signal?.aborted)).toBe(true)
   })
 
-  it('only emits a complete seven-pair grid', async () => {
+  it('only emits a complete eight-pair grid', async () => {
     const confirm = vi.fn()
     fixture.componentInstance.confirmPairs.subscribe(confirm)
     fixture.componentInstance.submit()
     expect(confirm).not.toHaveBeenCalled()
-    for (let index = 0; index < 7; index++) await choose(index, index)
+    for (let index = 0; index < 8; index++) await choose(index, index)
     fixture.componentInstance.submit()
     expect(confirm).toHaveBeenCalledWith(
-      Array.from({ length: 7 }, (_, index) => ({ anecdoteId: `story-${index}`, portraitId: `elf-${index}` })),
+      Array.from({ length: 8 }, (_, index) => ({ anecdoteId: `story-${index}`, portraitId: `elf-${index}` })),
     )
   })
 })

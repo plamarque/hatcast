@@ -359,8 +359,8 @@ object AdventRankingCalculator {
     private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant, val pointsByDay: Map<Int, Int>, val pointTimeline: List<AdventRankingStep>)
     private val empty = Metrics(0, 0, 0, 0, Instant.MAX, emptyMap(), emptyList())
 
-    fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false,
-                  christmasMatches: Map<UUID, Int> = emptyMap(),
+    internal fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false,
+                  christmasMatches: Map<UUID, ChristmasScore> = emptyMap(),
                   portraitAwards: List<RankingPortraitAward> = emptyList()): AdventRanking {
         val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
         val dailyTotals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
@@ -391,13 +391,13 @@ object AdventRankingCalculator {
                 Metrics(score, rows.count { it.correct }, rows.size, longest, rows.maxOf { it.answeredAt }, pointsByDay, pointTimeline)
             }
         val visibleAwards = portraitAwards.filter { cutoff == null || !it.awardedAt.isAfter(cutoff) }.associateBy { it.user }
-        val totals = dailyTotals + christmasMatches.mapValues { (id, correctCount) ->
+        val totals = dailyTotals + christmasMatches.mapValues { (id, matching) ->
             val daily = dailyTotals[id] ?: empty
-            val points = christmasMatchingPoints(correctCount)
+            val points = matching.points
             val score = daily.score + points
             daily.copy(score = score, pointsByDay = daily.pointsByDay + (25 to points),
                 pointTimeline = daily.pointTimeline + AdventRankingStep(25, false, false, points, 0, 0, points, score,
-                    christmasMatches = correctCount))
+                    christmasMatches = matching.correctCount))
         }
         val french = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY; decomposition = Collator.CANONICAL_DECOMPOSITION }
         fun metricsWithPortrait(member: RankingMember): Metrics {

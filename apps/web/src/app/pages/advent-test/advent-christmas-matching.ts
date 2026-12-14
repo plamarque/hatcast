@@ -79,6 +79,7 @@ export class AdventChristmasMatching {
   private readonly phaseHeading = viewChild<ElementRef<HTMLElement>>('phaseHeading')
 
   readonly view = input.required<ChristmasMatchingView>()
+  readonly pairCount = computed(() => this.view().anecdotes?.length ?? 0)
   readonly busy = input(false)
   readonly error = input(false)
   readonly trial = input(false)
@@ -224,7 +225,7 @@ export class AdventChristmasMatching {
     matches.set(anecdoteId, portraitId)
     this.matches.set(matches)
     const verb = previousAnecdote ? 'Association modifiée.' : 'Lutin associé.'
-    this.announcement.set(`${this.portrait()?.name ?? ''}. ${verb} ${matches.size} sur 7 associés.`)
+    this.announcement.set(`${this.portrait()?.name ?? ''}. ${verb} ${matches.size} sur ${this.pairCount()} associés.`)
     this.dialogRef?.close()
   }
 
@@ -234,13 +235,13 @@ export class AdventChristmasMatching {
       const matches = new Map(this.matches())
       matches.delete(anecdoteId)
       this.matches.set(matches)
-      this.announcement.set(`Lutin retiré. ${matches.size} sur 7 associés.`)
+      this.announcement.set(`Lutin retiré. ${matches.size} sur ${this.pairCount()} associés.`)
     }
     this.dialogRef?.close()
   }
 
   submit(): void {
-    if (this.busy() || this.matches().size !== 7) return
+    if (this.busy() || this.pairCount() === 0 || this.matches().size !== this.pairCount()) return
     this.confirmPairs.emit([...this.matches()].map(([anecdoteId, portraitId]) => ({ anecdoteId, portraitId })))
   }
 }

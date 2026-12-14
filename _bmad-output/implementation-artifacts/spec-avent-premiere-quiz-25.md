@@ -19,5 +19,5 @@ Authorized Advent Première accounts can open the complete December 25 matching 
 Reuse the existing authenticated preview gate and the same catalogue rows, validation and scoring as the live quiz.
 
 - Review: label trial points and offer a direct replay. Exercise the preview header on all three endpoints with a signed-in non-operator. Keep the existing Advent Première priority-result routing.
-- Publication is blocked while the private December 25 batch contains fewer than seven validated titles.
+- Publication is blocked while the private December 25 batch contains fewer than eight validated titles.
 - Verification: the two Advent Angular suites and the Advent member game and security API suites passed.

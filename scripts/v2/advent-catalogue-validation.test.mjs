@@ -77,9 +77,9 @@ test('rejects an extra identity already used by an application resource contribu
  const q=fixture();q.quizzes[0].portrait={type:'application-resource',path:'advent/lutin-generique-net.png'};q.quizzes[0].character_id='extra:one';q.extra_contributions=[extra()];assert.throws(()=>validateCatalogueDocument(q),CatalogueValidationError);
 });
 
-function christmasFixture() {
+function christmasFixture(count = 8) {
   const catalogue = fixture();
-  catalogue.christmas_contributions = Array.from({length: 7}, (_, index) => ({
+  catalogue.christmas_contributions = Array.from({length: count}, (_, index) => ({
     character_id: `elf-${index}`,
     name: `Synthetic elf ${index}`,
     anecdote_id: randomUUID(),
@@ -91,11 +91,11 @@ function christmasFixture() {
   return catalogue;
 }
 
-test('projects seven Christmas contributions without publishing their full stories', () => {
+test('projects eight Christmas contributions without publishing their full stories', () => {
   const catalogue = christmasFixture();
   const first = catalogue.christmas_contributions[0];
   const rows = validateChristmasSelection(catalogue);
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, 8);
   assert.deepEqual(rows[0], {
     anecdote_id: first.anecdote_id,
     portrait_id: first.portrait_id,
@@ -104,6 +104,10 @@ test('projects seven Christmas contributions without publishing their full stori
     title: first.title,
   });
   assert.equal(validateCatalogue(catalogue, [1]).length, 1);
+});
+
+test('limits the Christmas catalogue to eight contributions', () => {
+  assert.throws(() => validateCatalogueDocument(christmasFixture(9)), CatalogueValidationError);
 });
 
 test('accepts a work in progress without making it selectable', () => {
