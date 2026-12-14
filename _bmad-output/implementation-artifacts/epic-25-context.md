@@ -51,25 +51,29 @@ Help La Malice discover the people and stories around the troupe through 24 dail
 
 ## Requirements & Constraints
 
-- Each published daily quiz has three choices and accepts one confirmed answer. Optional complete anecdotes can accompany choices. The false choice, explanations and points remain private until the next midnight in Paris. Late answers reveal immediately and earn no points.
-- The daily score reflects correctness, timely participation and streaks. Missed days leave streaks intact. Bonus quizzes follow their normal quiz and use independent answers and seen states. A late bonus is available once the normal quiz has been played and its eligible result shown.
-- On December 25, players match seven anecdotes to seven new elves for up to 25 points. On December 26 at midnight in Paris, reveal the matching results and final ranking. Final score ties share a rank.
-- Active Externe guests can play and see their own results under ordinary publication and reveal rules. Their participation does not count toward the ranking. Editing, private preview and isolated test permissions are independently authorized.
-- Future content, unrevealed answers and other players’ private responses remain protected through API responses, errors, caches, assets and derived scores. Participation measurement and reminders contain no quiz content or answers.
+- Active eligible members discover one daily quiz through December 24. A timely answer is final. A missed quiz can be played once later for an immediate personal result. An optional bonus follows the normal quiz and is independently resumable. One calendar gift represents both results.
+- Release pending results at the following midnight in Paris. On return, resolve the member’s unseen eligible results in priority order. Protect other members’ individual choices and submission times even after a reveal.
+- Scores combine correct answers, participation, streaks and applicable gifts. A late answer earns no points and does not change streaks. Keep the ranking, timeline, replay and podium consistent for the same evaluation time.
+- The December 25 matching game closes at midnight in Paris. Its results and points become available December 26. The awards ceremony ends on the final podium, preserves shared ranks and leaves the awards available for consultation.
+- Only the separately authorized preview audience may inspect future content. Preview players are excluded from the public ranking. Shared simulation and reset require an isolated development environment.
+
+- Eligible Externe guests can play outside the ranking, read personal results and opt into reminders. The ordinary publication and reveal rules apply.
 
 ## Technical Decisions
 
-- Enforce troupe access, identity, date and reveal permissions on the server. Keep real Paris time separate from authorized simulated time. Isolate environment data and shared reset controls, and limit previews to the explicitly authorized organizers.
-- Separate game state and quiz content. Preserve recorded answers, seen states, and concurrency guarantees for confirmation and cross-device recovery. Keep portraits and the preparation catalogue private. Served content comes from the environment database and synchronization must detect conflicts with authorized local edits.
-- Keep scheduled reminder attempts separate from device subscriptions. A reminder link follows the same access, date and reveal rules as any other direct link.
+- Enforce membership, preview identity, server time and content release on every protected read, including derived statistics and media requests. Keep private contributions, solutions and portraits out of public bundles, logs and caches.
+- Keep quiz content separate from participation and seen state. Operator work targets an explicitly identified environment and preserves existing answers, awards and game state. Content served from an environment reflects its own database, including authorized edits.
+- Preserve ordering and consistency on retries, concurrent submissions and cross-device resumption. Normal and bonus answers are distinct. Tie handling, bonuses, excluded accounts and final-game points must have the same meaning on every ranking surface.
 
 ## UX & Interaction Patterns
 
-- Use the isolated Advent visual identity with Material controls and the mobile-first accessibility floor. Check keyboard focus, readable labels, text enlargement, touch targets, reduced motion and non-color state cues.
-- Keep confirmation neutral until reveal. Prioritize eligible unseen results when a player returns and show the normal result before any bonus. Calendar states distinguish locked, missing, available, pending and revealed content.
-- Direct links resume the normal journey and preserve first discovery and eligible result priority. Clearly show test and preview modes to the authorized user. Tell guests before they answer that they are playing outside the ranking.
+- Use the Advent visual identity within its own styling boundary, including overlays. Provide accessible Material controls, French labels, visible focus, generous touch targets and a reduced-motion presentation. Validate text enlargement, narrow screens and isolation from other HatCast pages.
+- Make the waiting state neutral. Calendar, notifications, direct links and previews respect pending result priority. Give each optional story sufficient space to be read and provide recovery when content is missing.
+- After confirming the Christmas game, Foletto invites players back the next day. The awards sequence reveals a distinction, its recipients and their performance before the podium. Maintain access to results after the animation and clearly identify a provisional preview.
+
+- Show guests their hors classement status before they answer.
 
 ## Cross-Story Dependencies
 
-- Private content preparation supports the member journey. Preview, direct links, reminders and calendar projections depend on the same access and disclosure boundaries.
-- Bonus assignment and matching affect result and ranking projections alongside daily answers. Check guest exclusion on the ranking, race and final podium while preserving personal reveal behavior.
+- The private catalogue and portrait bindings support content editing, bonus gifts, avatar adoption, replay and the final ceremony. Ownership and release controls also apply to newly derived media.
+- The ceremony builds on the Christmas matching game, the member ranking and the existing private preview, including their time boundaries, access rules and shared ranks.

@@ -28,9 +28,9 @@ test('guest direct link keeps the play notice through daily and Christmas questi
     if (path.endsWith('/answer')) return route.fulfill({ json: { status: req.method() === 'POST' ? 'recorded' : 'available' } })
     if (path === '/v1/advent/reminder-preference') return route.fulfill({ json: { enabled: false } })
     if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: {
-      status: 'play', pointsByCorrectCount: [0, 2, 4, 7, 10, 14, 19, 25],
-      anecdotes: Array.from({ length: 7 }, (_, i) => ({ id: `story-${i}`, title: `Anecdote fictive ${i + 1}` })),
-      portraits: Array.from({ length: 7 }, (_, i) => ({ id: `portrait-${i}`, name: `Lutin fictif ${i + 1}`, url: '/advent/welcome-elf-v1.webp' })),
+      status: 'play', pointsByCorrectCount: [0, 2, 4, 6, 9, 12, 16, 20, 25],
+      anecdotes: Array.from({ length: 8 }, (_, i) => ({ id: `story-${i}`, title: `Anecdote fictive ${i + 1}` })),
+      portraits: Array.from({ length: 8 }, (_, i) => ({ id: `portrait-${i}`, name: `Lutin fictif ${i + 1}`, url: '/advent/welcome-elf-v1.webp' })),
     } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { ranking: { score: null, rank: null, entries: [{ name: 'Membre fictif', score: 11, rank: 1, mine: false }] } } })
     return route.fulfill({ json: {} })
@@ -71,7 +71,7 @@ test('guest direct link keeps the play notice through daily and Christmas questi
   await expect(matchingHeading).toBeFocused()
   await expect(matchingHeading).toHaveAccessibleDescription(/Tu joues hors classement/)
   await expect(page.getByRole('button', { name: 'Voir le barème' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /choisir un lutin/ })).toHaveCount(7)
+  await expect(page.getByRole('button', { name: /choisir un lutin/ })).toHaveCount(8)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 

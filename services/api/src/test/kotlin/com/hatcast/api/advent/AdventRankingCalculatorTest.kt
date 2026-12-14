@@ -42,7 +42,7 @@ class AdventRankingCalculatorTest {
         val award = RankingPortraitAward(one, 10, Instant.parse("2026-12-10T12:00:00Z"))
         val ranking = AdventRankingCalculator.calculate(one, members, emptyList(),
             Instant.parse("2026-12-26T12:00:00Z"), setOf(excluded),
-            christmasMatches = mapOf(one to 7), portraitAwards = listOf(award))
+            christmasMatches = mapOf(one to ChristmasScore(7, 7)), portraitAwards = listOf(award))
         val entry = ranking.entries.single { it.mine }
         assertEquals(35, ranking.score)
         assertEquals(mapOf(10 to 10, 25 to 25), entry.pointsByDay)

@@ -410,8 +410,8 @@
       <div class="advent__state-art" aria-hidden="true"><img src="/advent/elf-encouragement-v1.webp" alt=""></div>
       <p class="advent__feedback" role="alert">{{ sessionChanged() ? 'La partie de test a été réinitialisée. Recharge l’aperçu pour reprendre.' : 'Le lutin est indisponible. Réessaie.' }}</p>
       <button mat-stroked-button type="button" (click)="retryEntry()">{{ sessionChanged() ? 'Recharger l’aperçu' : 'Réessayer' }}</button>
-    } @else if (matching() && matching()?.status !== 'result') {
-      <app-advent-christmas-matching [view]="matching()!" [busy]="submitting()" [error]="matchingError()" [guestPlay]="guestPlay()" [loadPortrait]="loadChristmasPortrait"
+    } @else if (matching() && (matching()?.status !== 'result' || productionPreview())) {
+      <app-advent-christmas-matching [view]="matching()!" [trial]="productionPreview()" [busy]="submitting()" [error]="matchingError()" [guestPlay]="guestPlay()" [loadPortrait]="loadChristmasPortrait"
         (confirmPairs)="refreshChristmasMatching($event)" (refresh)="refreshChristmasMatching()"
         (openRanking)="openRanking()" (openCalendar)="openCalendar()" />
     } @else if (((clockDate() ?? '') >= '2026-12-25' || christmasPreviewOpen()) && !preview() && !quiz()) {
