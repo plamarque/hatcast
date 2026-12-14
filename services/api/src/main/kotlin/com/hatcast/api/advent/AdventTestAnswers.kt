@@ -348,6 +348,8 @@ data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, v
     val avatarUrl: String? = null, val pointsByDay: Map<Int, Int> = emptyMap(), val elfPortraitUrl: String? = null,
     @JsonInclude(JsonInclude.Include.NON_NULL)
     val pointTimeline: List<AdventRankingStep>? = null,
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    val memberId: UUID? = null,
 )
 data class AdventRanking(val score: Int?, val rank: Int?, val entries: List<AdventRankingEntry>)
 
@@ -445,7 +447,7 @@ object AdventRankingCalculator {
             val score = memberMetrics.score
             val opponent = if (final && score > 0) listOfNotNull(sorted.getOrNull(index + 1), sorted.getOrNull(index - 1)).firstOrNull { metrics(it).score == score } else null
             AdventRankingEntry(member.name, score, if (final) index + 1 else sorted.indexOfLast { metrics(it).score == score } + 1, member.id == user, opponent?.let { reason(member, it) }, member.avatarUrl, memberMetrics.pointsByDay, member.elfPortraitUrl,
-                pointTimeline = memberMetrics.pointTimeline.takeIf { cutoff != null })
+                pointTimeline = memberMetrics.pointTimeline.takeIf { cutoff != null }, memberId = member.id)
         }
         return AdventRanking(own?.let { metrics(it).score }, entries.firstOrNull { it.mine }?.rank, entries)
     }

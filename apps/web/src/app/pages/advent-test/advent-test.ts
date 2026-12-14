@@ -38,6 +38,16 @@ interface AdventAnswerState {
   bonusGift?: BonusGift | null
 }
 
+interface FinalCeremonyWinner { name: string; portraitUrl: string | null; anecdote?: string | null }
+interface FinalCeremonyAward {
+  key: string; title: string; performance: string; explanation: string; winners: FinalCeremonyWinner[]
+}
+interface FinalCeremonyResponse {
+  awards: FinalCeremonyAward[]
+  podium: { name: string; rank: number; score: number; elfPortraitUrl: string | null }[]
+  priorityResult?: AdventResult | null
+}
+
 interface AdventResult { answerId: string; day: number; selectedChoice: number; falseChoice: number; correct: boolean; responsePoints: number; participationPoints: number; bonusPoints: number; totalPoints: number; seen: boolean; explanation?: string | null; late?: boolean; stories?: (string | null)[] | null; bonus?: boolean; bonusAvailable?: boolean; bonusUnseen?: boolean; bonusGift?: BonusGift | null }
 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
@@ -616,6 +626,12 @@ export class AdventTest {
   readonly calendarActionMessage = signal('')
   readonly christmasError = signal(false)
   readonly matching = signal<ChristmasMatchingView | null>(null)
+  readonly christmasResultSeen = signal(false)
+  readonly christmasPreviewFarewell = signal(false)
+  readonly ceremonyIntroduction = computed(() =>
+    (!this.productionPreview() && (this.clockDate() ?? '') >= '2026-12-26') ||
+    (this.productionPreview() && this.christmasPreviewOpen() && this.christmasResultSeen())
+  )
   readonly matchingError = signal(false)
   readonly rankingIsFinal = signal<boolean | null>(null)
   private matchingRefreshTimer?: ReturnType<typeof setTimeout>
@@ -1085,6 +1101,8 @@ export class AdventTest {
   private clearChristmasMatching(): void {
     this.stopChristmasRefresh()
     this.matching.set(null)
+    this.christmasResultSeen.set(false)
+    this.christmasPreviewFarewell.set(false)
     this.matchingError.set(false)
     this.rankingIsFinal.set(null)
   }
@@ -1093,7 +1111,7 @@ export class AdventTest {
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
     try {
-      const openRanking = await this.loadChristmas(undefined, true)
+      const openRanking = await this.loadChristmas(undefined, false)
       if (openRanking && this.contextCurrent(epoch, identity)) {
         this.loading.set(false)
         await this.openRanking()
@@ -1121,7 +1139,7 @@ export class AdventTest {
     }
     if (view.date) this.clockDate.set(view.date)
     if (view.status === 'summary' && redirectPastSummary && (this.clockDate() ?? '') > '2026-12-25') return true
-    if (view.status === 'summary' || (view.status === 'result' && !this.productionPreview())) {
+    if (view.status === 'summary' || view.status === 'result') {
       await this.loadChristmasScore()
       if (this.result()) return false
     }
@@ -1160,13 +1178,34 @@ export class AdventTest {
     return portrait
   }
 
+  async skipChristmasPreviewGame(): Promise<void> {
+    if (!this.productionPreview() || this.loading() || this.submitting()) return
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    this.loading.set(true)
+    this.matchingError.set(false)
+    try {
+      await this.loadChristmasScore()
+      if (!this.contextCurrent(epoch, identity) || this.result()) return
+      this.matching.set(null)
+      this.christmasResultSeen.set(true)
+    } catch (error) {
+      if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) this.matchingError.set(true)
+    } finally {
+      if (this.contextCurrent(epoch, identity)) this.loading.set(false)
+    }
+  }
+
   async refreshChristmasMatching(pairs?: ChristmasMatchPair[]): Promise<void> {
     if (this.loading() || this.submitting()) return
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
     this.submitting.set(true)
     this.matchingError.set(false)
-    try { await this.loadChristmas(pairs) }
+    try {
+      await this.loadChristmas(pairs)
+      if (pairs && this.productionPreview() && this.matching()?.status === 'result') this.christmasPreviewFarewell.set(true)
+    }
     catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
       if (pairs && !this.sessionChanged()) {
@@ -1974,12 +2013,80 @@ export class AdventTest {
     } finally { clearTimeout(timer) }
   }
 
+  readonly readFinalCeremony = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {
+    const identity = this.auth.sessionUser()?.id ?? null
+    const epoch = this.projectionEpoch
+    const session = this.sessionId
+    const current = () => !signal.aborted && this.contextCurrent(epoch, identity) &&
+      this.sessionId === session && !this.productionPreview() && this.ceremonyIntroduction() &&
+      !this.calendarOpen() && !this.rankingOpen() && !this.result()
+    if (!current()) throw new StaleRequestError()
+    const response = await fetch('/v1/advent/final-awards', {
+      credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders(),
+    })
+    if (!current()) throw new StaleRequestError()
+    if (!response.ok) throw new Error('Ceremony unavailable')
+    const result = await response.json() as FinalCeremonyResponse
+    if (!current()) throw new StaleRequestError()
+    if (result.priorityResult) {
+      await this.showResult(result.priorityResult)
+      return null
+    }
+    const templateResponse = await fetch('/advent/palmares-recette.html', { cache: 'no-store', signal })
+    if (!templateResponse.ok) throw new Error('Ceremony unavailable')
+    const template = await templateResponse.text()
+    const urls = new Set<string>()
+    for (const award of result.awards) for (const winner of award.winners) {
+      if (winner.portraitUrl) urls.add(winner.portraitUrl)
+    }
+    for (const entry of result.podium) if (entry.elfPortraitUrl) urls.add(entry.elfPortraitUrl)
+    urls.add('/advent/elf-encouragement-v1.webp')
+    const portraits = new Map<string, string>()
+    await Promise.all([...urls].map(async url => {
+      if (!/^\/v1\/advent\/(?:ranking\/portrait\/[a-f0-9-]{36}|final-awards\/portrait\/(?:[1-9]|1[0-9]|2[0-4]))$/.test(url) &&
+          url !== '/advent/elf-encouragement-v1.webp') return
+      try {
+        const image = await fetch(url, { credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders() })
+        if (!image.ok) return
+        const blob = await image.blob()
+        if (blob.size > 5_000_000 || !blob.type.startsWith('image/')) return
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error('Portrait unavailable'))
+          reader.readAsDataURL(blob)
+        })
+        portraits.set(url, data)
+      } catch {
+        if (signal.aborted) throw new StaleRequestError()
+      }
+    }))
+    if (!current()) throw new StaleRequestError()
+    const fallback = portraits.get('/advent/elf-encouragement-v1.webp') ?? ''
+    const data = {
+      awards: result.awards.map(award => ({
+        ...award, winners: award.winners.map(winner => ({
+          name: winner.name, anecdote: winner.anecdote ?? null,
+          portrait: portraits.get(winner.portraitUrl ?? '') ?? fallback,
+        })),
+      })),
+      podium: result.podium.map(entry => ({
+        name: entry.name, rank: entry.rank, score: entry.score,
+        portrait: portraits.get(entry.elfPortraitUrl ?? '') ?? fallback,
+      })),
+    }
+    const json = JSON.stringify(data).replace(/</g, '\\u003c')
+    const document = template.replace('<script>', '<script>window.__ADVENT_FINAL__=' + json + ';<\/script><script>')
+    if (document === template) throw new Error('Invalid ceremony')
+    return new TextEncoder().encode(document).buffer
+  }
+
   readonly readAwardsPreview = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {
     const identity = this.auth.sessionUser()?.id ?? null
     const epoch = this.projectionEpoch
     const session = this.sessionId
     const current = () => !signal.aborted && this.contextCurrent(epoch, identity) && this.sessionId === session &&
-      this.productionPreview() && this.calendarOpen() && !this.sessionChanged() && !this.loading() && !this.result()
+      this.productionPreview() && (this.calendarOpen() || (this.christmasPreviewOpen() && this.christmasResultSeen())) && !this.sessionChanged() && !this.loading() && !this.result()
     if (!current()) throw new StaleRequestError()
     const response = await fetch(`${this.api}/awards-preview`, {
       credentials: 'include', cache: 'no-store', signal,

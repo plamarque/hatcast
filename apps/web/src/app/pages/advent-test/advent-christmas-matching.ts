@@ -10,7 +10,7 @@ export interface ChristmasMatchPair { anecdoteId: string; portraitId: string }
 export interface ChristmasMatchingView {
   status: 'summary' | 'priority' | 'play' | 'waiting' | 'result'
   pointsByCorrectCount?: number[]
-  anecdotes?: { id: string; title: string }[]
+  anecdotes?: { id: string; title: string; story?: string | null }[]
   portraits?: { id: string; name: string; url: string }[]
   result?: { choices: ChristmasMatchPair[]; solution: ChristmasMatchPair[]; correctCount: number; points: number }
 }
@@ -84,11 +84,32 @@ export class AdventChristmasMatching {
   readonly busy = input(false)
   readonly error = input(false)
   readonly trial = input(false)
+  readonly previewFarewell = input(false)
   readonly loadPortrait = input<PortraitLoader>()
   readonly confirmPairs = output<ChristmasMatchPair[]>()
   readonly refresh = output<void>()
+  readonly continueToSummary = output<void>()
+  readonly continuePreview = output<void>()
+  readonly skipPreviewGame = output<void>()
   readonly openRanking = output<void>()
   readonly openCalendar = output<void>()
+
+  readonly farewell = [
+    'Bravo, et merci d’avoir joué avec moi pendant tout l’Avent ! J’espère que ça t’a plu et que tu repars avec plein de nouvelles histoires dans ta tête de Malicieux.',
+    'Le Père Noël et moi, on va aller se reposer un peu. On te souhaite un joyeux Noël !',
+    'Ah, et une dernière chose… Reviens dès demain pour découvrir le palmarès du quiz de l’Avent !',
+  ]
+  readonly spokenLength = signal(0)
+  readonly spokenParts = computed(() => {
+    let remaining = this.spokenLength()
+    return this.farewell.map(part => {
+      const visible = part.slice(0, remaining)
+      remaining = Math.max(0, remaining - part.length)
+      return visible
+    })
+  })
+  readonly farewellLength = this.farewell.reduce((length, part) => length + part.length, 0)
+  finishSpeech(): void { this.spokenLength.set(this.farewellLength) }
 
   readonly matches = signal<ReadonlyMap<string, string>>(new Map())
   readonly announcement = signal('')
@@ -110,7 +131,7 @@ export class AdventChristmasMatching {
     return (anecdotes ?? []).map(anecdote => {
       const expected = solution.get(anecdote.id)
       const actual = choices.get(anecdote.id)
-      return { title: anecdote.title, correct: expected === actual, answer: names.get(expected ?? ''), chosen: names.get(actual ?? '') }
+      return { title: anecdote.title, story: anecdote.story, correct: expected === actual, answer: names.get(expected ?? ''), chosen: names.get(actual ?? '') }
     })
   })
 
@@ -150,6 +171,19 @@ export class AdventChristmasMatching {
         this.dialogRef?.close()
         this.matches.set(new Map())
       }
+    })
+    effect(onCleanup => {
+      if (this.view().status !== 'waiting' && !this.previewFarewell()) return
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        this.finishSpeech()
+        return
+      }
+      this.spokenLength.set(0)
+      const timer = setInterval(() => {
+        this.spokenLength.update(length => Math.min(length + 1, this.farewellLength))
+        if (this.spokenLength() >= this.farewellLength) clearInterval(timer)
+      }, 24)
+      onCleanup(() => clearInterval(timer))
     })
     afterRenderEffect(() => this.phaseHeading()?.nativeElement.focus())
   }

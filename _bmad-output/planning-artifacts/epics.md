@@ -4075,7 +4075,7 @@ Le 25 décembre, les joueurs associent sept anecdotes à sept nouveaux lutins de
 
 **Cadrage et critères.** [Story 25.35](../implementation-artifacts/25-35-associer-les-sept-lutins-de-noel.md).
 
-### Story 25.38: Révéler le palmarès final de l’Avent
+### Story 25.38: Révéler le palmarès final de l'Avent
 
 Le 25 décembre, Foletto remercie le joueur après la confirmation du dernier quiz et lui donne rendez-vous le lendemain. Dès le 26 décembre à 00 h, heure de Paris, une cinématique dévoile les palmarès, puis le podium du classement général. Les distinctions restent consultables sous le podium.
 

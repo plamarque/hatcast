@@ -91,7 +91,7 @@ function christmasFixture(count = 8) {
   return catalogue;
 }
 
-test('projects eight Christmas contributions without publishing their full stories', () => {
+test('projects eight Christmas contributions with their optional stories', () => {
   const catalogue = christmasFixture();
   const first = catalogue.christmas_contributions[0];
   const rows = validateChristmasSelection(catalogue);
@@ -102,6 +102,7 @@ test('projects eight Christmas contributions without publishing their full stori
     portrait_name: first.name,
     portrait_ref: 'finale-0.png',
     title: first.title,
+    story: first.story,
   });
   assert.equal(validateCatalogue(catalogue, [1]).length, 1);
 });
@@ -135,4 +136,26 @@ test('rejects ambiguous Christmas match keys, titles, and portrait references', 
   const [first, second] = catalogue.christmas_contributions;
   second.portrait_id = first.anecdote_id;
   assert.throws(() => validateCatalogueDocument(catalogue), CatalogueValidationError);
+});
+
+test('prepares available Christmas stories without assuming all eight are complete', async () => {
+  const { planChristmasStories } = await import('./advent-christmas-stories-plan.mjs');
+  const catalogue = christmasFixture();
+  catalogue.christmas_contributions[6].title = null;
+  catalogue.christmas_contributions[6].story = null;
+  catalogue.christmas_contributions[7].title = null;
+  catalogue.christmas_contributions[7].story = null;
+  const rows = catalogue.christmas_contributions.slice(0, 6).map(entry => ({
+    anecdote_id: entry.anecdote_id, portrait_id: entry.portrait_id, title: entry.title,
+    portrait_name: entry.name, portrait_ref: entry.portrait.object.slice('portraits/'.length), story: null,
+  }));
+  assert.equal(planChristmasStories(catalogue, rows).updates.length, 6);
+  assert.equal(planChristmasStories(catalogue, rows.slice(0, 5)).missing, 1);
+  rows[0].story = catalogue.christmas_contributions[0].story;
+  assert.equal(planChristmasStories(catalogue, rows).unchanged, 1);
+  rows[1].portrait_id = randomUUID();
+  assert.throws(() => planChristmasStories(catalogue, rows), /identity mismatch/);
+  rows[1].portrait_id = catalogue.christmas_contributions[1].portrait_id;
+  rows[1].story = 'Different story';
+  assert.throws(() => planChristmasStories(catalogue, rows), /story differs/);
 });

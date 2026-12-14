@@ -26,11 +26,12 @@ internal data class ChristmasEntry(
     val title: String,
     val portraitName: String,
     val portraitRef: String,
+    val story: String? = null,
 )
 
 data class ChristmasPair(val anecdoteId: UUID, val portraitId: UUID)
 data class ChristmasMatchingRequest(val pairs: List<ChristmasPair?>? = null)
-data class ChristmasAnecdote(val id: UUID, val title: String)
+data class ChristmasAnecdote(val id: UUID, val title: String, @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) val story: String? = null)
 data class ChristmasPortrait(
     val id: UUID,
     val name: String,

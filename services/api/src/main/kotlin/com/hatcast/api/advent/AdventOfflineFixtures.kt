@@ -68,7 +68,7 @@ class AdventOfflineFixtures(
     private fun prepareChristmasMatching() {
         val existing = jdbc.queryForList("SELECT portrait_ref FROM advent_christmas_matching_entries", String::class.java).toSet()
         val previousFixtures = fictionalChristmasPortraits.keys.take(christmasMatchingSize - 1).toSet()
-        if (existing.isNotEmpty() && existing != previousFixtures) return
+        if (existing.isNotEmpty() && existing != previousFixtures && existing != fictionalChristmasPortraits.keys) return
         val names = listOf("Ambre", "Basile", "Céleste", "Dorian", "Iris", "Louison", "Noé", "Sacha")
         val titles = listOf(
             "Un bonnet oublié dans le train",
@@ -87,6 +87,12 @@ class AdventOfflineFixtures(
             jdbc.update("""INSERT INTO advent_christmas_matching_entries
                 (anecdote_id, portrait_id, title, portrait_name, portrait_ref) VALUES (?, ?, ?, ?, ?)""",
                 anecdoteId, portraitId, titles[i], names[i], portrait)
+        }
+        for ((i, portrait) in fictionalChristmasPortraits.keys.withIndex()) {
+            val story = "Une histoire imaginaire pour la recette. " + titles[i] + " a offert un moment mémorable aux lutins du village."
+            jdbc.update("UPDATE advent_christmas_matching_entries SET story = ? WHERE portrait_ref = ? AND story IS NULL", story, portrait)
+            jdbc.update("""UPDATE advent_christmas_matching_submission_entries SET story = ?
+                WHERE portrait_ref = ? AND title = ? AND story IS NULL""", story, portrait, titles[i])
         }
     }
 

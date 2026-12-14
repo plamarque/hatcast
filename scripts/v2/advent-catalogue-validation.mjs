@@ -129,5 +129,6 @@ export function validateChristmasSelection(root) {
     portrait_name: entry.name.trim(),
     portrait_ref: entry.portrait.object.slice('portraits/'.length),
     title: entry.title.trim(),
+    story: entry.story?.trim() || null,
   }));
 }

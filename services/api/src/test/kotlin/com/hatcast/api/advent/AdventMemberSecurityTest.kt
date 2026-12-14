@@ -150,6 +150,12 @@ class AdventMemberSecurityTest {
     }
 
     @Test fun `Christmas matching uses the private member boundary for reads and submissions`() {
+        mvc.perform(get("/v1/advent/final-awards"))
+            .andExpect(status().isUnauthorized)
+            .andExpect(header().string("Cache-Control", "private, no-store"))
+        mvc.perform(get("/v1/advent/final-awards/portrait/1"))
+            .andExpect(status().isUnauthorized)
+            .andExpect(header().string("Cache-Control", "private, no-store"))
         mvc.perform(get("/v1/advent/christmas-matching"))
             .andExpect(status().isUnauthorized)
             .andExpect(header().string("Cache-Control", "private, no-store"))

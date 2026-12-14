@@ -85,3 +85,5 @@ The create-only private object has generation `1797201261732043`, size 1,510,916
 Run the relevant Gradle security tests, Angular component tests and web build. Verify the actual viewer with a synthetic standalone ceremony on a narrow phone viewport and in reduced motion. Check the ordinary member route separately. Follow the HatCast staging and production release workflow for deployment.
 
 Local verification passed on December 13 with 261 Angular tests, 19 targeted API tests and the production web build under Node 22. The fictional browser test verified the iframe CSP, script execution and focus restoration. Visible Chrome exercised the approved simulation on 320px and 390px viewports with a local fixture transport, including retry and the reduced-motion podium. Physical phone and deployed preview checks remain pending until release. Material consultation dialog, shared dismiss control, calendar trigger and focus return were verified. No changes were made to global HatCast styling.
+
+The revised snapshot is stored as version v2 with generation `1797287787812187`, size 1,511,442 bytes and MD5 `JXOQJauglMkP6qVejxO6dA==`, matching the approved local file.

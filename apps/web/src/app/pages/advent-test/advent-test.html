@@ -418,17 +418,12 @@
       <div class="advent__state-art" aria-hidden="true"><img src="/advent/elf-encouragement-v1.webp" alt=""></div>
       <p class="advent__feedback" role="alert">{{ sessionChanged() ? 'La partie de test a été réinitialisée. Recharge l’aperçu pour reprendre.' : 'Le lutin est indisponible. Réessaie.' }}</p>
       <button mat-stroked-button type="button" (click)="retryEntry()">{{ sessionChanged() ? 'Recharger l’aperçu' : 'Réessayer' }}</button>
-    } @else if (matching() && (matching()?.status !== 'result' || productionPreview())) {
-      <app-advent-christmas-matching [view]="matching()!" [trial]="productionPreview()" [busy]="submitting()" [error]="matchingError()" [guestPlay]="guestPlay()" [loadPortrait]="loadChristmasPortrait"
+    } @else if (matching() && (matching()?.status !== 'result' || !christmasResultSeen())) {
+      <app-advent-christmas-matching [view]="matching()!" [trial]="productionPreview()" [previewFarewell]="christmasPreviewFarewell()" [busy]="submitting()" [error]="matchingError()" [guestPlay]="guestPlay()" [loadPortrait]="loadChristmasPortrait"
         (confirmPairs)="refreshChristmasMatching($event)" (refresh)="refreshChristmasMatching()"
-        (openRanking)="openRanking()" (openCalendar)="openCalendar()" />
+        (openRanking)="openRanking()" (openCalendar)="openCalendar()" (continuePreview)="christmasPreviewFarewell.set(false)" (skipPreviewGame)="skipChristmasPreviewGame()" (continueToSummary)="christmasResultSeen.set(true)" />
     } @else if (((clockDate() ?? '') >= '2026-12-25' || christmasPreviewOpen()) && !preview() && !quiz()) {
-      @if (matching(); as finale) {
-        <app-advent-christmas-matching [view]="finale" [busy]="submitting()" [error]="matchingError()" [guestPlay]="guestPlay()" [loadPortrait]="loadChristmasPortrait"
-          (confirmPairs)="refreshChristmasMatching($event)" (refresh)="refreshChristmasMatching()"
-          (openRanking)="openRanking()" (openCalendar)="openCalendar()" />
-      }
-      <section class="advent__christmas" aria-labelledby="christmas-title">
+      <section class="advent__christmas" [class.advent__christmas--ceremony]="ceremonyIntroduction()" aria-labelledby="christmas-title">
         <div class="advent__christmas-confetti" aria-hidden="true">
           @for (piece of [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]; track piece) { <i></i> }
         </div>
@@ -444,10 +439,12 @@
             @if (!guestPlay()) { <section class="advent__christmas-personal ph-no-replay" aria-label="Ton bilan personnel">
               <p>Ton score</p>
               <strong>{{ christmasScore() }} {{ christmasScore() === 1 ? 'point' : 'points' }}</strong>
-              @if (christmasBoard()?.rank; as rank) { <p>Ta place : <strong>{{ rank }}{{ rank === 1 ? 'ʳᵉ' : 'ᵉ' }}</strong></p> }
-              @else { <p>Non classé</p> }
+              @if (!(ceremonyIntroduction())) {
+                @if (christmasBoard()?.rank; as rank) { <p>Ta place : <strong>{{ rank }}{{ rank === 1 ? 'ʳᵉ' : 'ᵉ' }}</strong></p> }
+                @else { <p>Non classé</p> }
+              }
             </section> }
-            @if (podiumEntries().length) {
+            @if (podiumEntries().length && !ceremonyIntroduction()) {
               <h2 class="advent__christmas-message ph-no-replay">Le podium du Quiz de l’Avent</h2>
               <ol class="advent__podium ph-no-replay" [class.advent__podium--shared]="podiumHasSharedPlace()" aria-label="Podium du Quiz de l’Avent">
                 @for (entry of podiumEntries(); track $index) {
@@ -464,11 +461,20 @@
             }
             @if ((christmasScore() ?? 0) > 0 || (guestPlay() && matching()?.status === 'result')) { <p class="advent__christmas-message ph-no-replay">Merci pour ta participation !</p> }
             <p class="advent__christmas-message ph-no-replay">Belles fêtes et à la rentrée !</p>
-            @if (!loading() && matching()?.status !== 'result') {
+            @if (!loading()) {
               <div class="advent__entry-actions advent__christmas-actions">
-                @if (finalRankingAvailable() || !christmasPreviewOpen()) { <button #rankingButton mat-flat-button type="button" (click)="openRanking()" [disabled]="submitting()">Voir le classement{{ finalRankingAvailable() ? ' final' : '' }} <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
-                <button mat-stroked-button type="button" (click)="openCalendar()" [disabled]="loading()">Voir le calendrier</button>
-                <button mat-stroked-button class="advent__return-button" type="button" (click)="closeExperience()" [disabled]="closingExperience()"><mat-icon aria-hidden="true">arrow_back</mat-icon>Revenir à HatCast</button>
+                @if (ceremonyIntroduction()) {
+                  @if (productionPreview()) {
+                    <app-advent-awards-preview-trigger [read]="readAwardsPreview" label="Découvrir le palmarès" />
+                  } @else {
+                    <app-advent-awards-preview-trigger [read]="readFinalCeremony" [localSample]="true" [finalCeremony]="true" label="Découvrir le palmarès" />
+                  }
+                }
+                @if ((finalRankingAvailable() || !christmasPreviewOpen()) && !(ceremonyIntroduction())) { <button #rankingButton mat-flat-button type="button" (click)="openRanking()" [disabled]="submitting()">Voir le classement{{ finalRankingAvailable() ? ' final' : '' }} <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
+                @if (!(ceremonyIntroduction())) {
+                  <button mat-stroked-button type="button" (click)="openCalendar()" [disabled]="loading()">Voir le calendrier</button>
+                  <button mat-stroked-button class="advent__return-button" type="button" (click)="closeExperience()" [disabled]="closingExperience()"><mat-icon aria-hidden="true">arrow_back</mat-icon>Revenir à HatCast</button>
+                }
               </div>
             }
           }

@@ -1,5 +1,5 @@
-<section class="matching ph-no-replay ph-no-capture">
-  @switch (view().status) {
+<section class="matching ph-no-replay ph-no-capture" [class.matching--result]="view().status === 'result'">
+  @switch (previewFarewell() ? 'waiting' : view().status) {
     @case ('play') {
       <header class="matching__hero">
         <p>{{ trial() ? 'Avent Première · Quiz du 25 décembre' : 'Quiz du 25 décembre' }}</p>
@@ -49,15 +49,33 @@
         <button mat-flat-button type="button" [disabled]="pairCount() === 0 || matches().size !== pairCount() || busy()" (click)="submit()">
           {{ busy() ? 'Validation en cours…' : 'Valider mes associations' }}
         </button>
+        @if (trial()) {
+          <button mat-button type="button" [disabled]="busy()" (click)="skipPreviewGame.emit()">Simuler sans jouer le 25</button>
+        }
       </footer>
     }
     @case ('waiting') {
-      <div class="matching__panel">
-        <h1 #phaseHeading tabindex="-1">Tes associations sont enregistrées !</h1>
-        <p>Reviens le 26 décembre pour découvrir ton résultat et le podium.</p>
-        @if (error()) { <p role="alert">Impossible de vérifier ton résultat. Réessaie.</p> }
-        <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Vérifier mon résultat</button>
-        <ng-container [ngTemplateOutlet]="navigation" />
+      <div class="matching__panel matching__farewell">
+        <header>
+          <p #phaseHeading tabindex="-1" class="matching__receipt">Tes réponses sont enregistrées !</p>
+          <img src="/advent/foletto-fatigue.png" alt="Foletto sourit et s’étire, fatigué" width="180" height="155">
+          <h1>Un dernier mot de Foletto</h1>
+        </header>
+        <div class="matching__speech" [attr.aria-label]="farewell.join(' ')">
+          @for (part of spokenParts(); track $index) {
+            @if (part) { <p aria-hidden="true">{{ part }}</p> }
+          }
+        </div>
+        @if (spokenLength() < farewellLength) {
+          <button mat-button type="button" (click)="finishSpeech()">Afficher tout le message</button>
+        }
+        @if (error()) { <p role="alert">Impossible de vérifier ton résultat. Réessaie.</p>
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Réessayer</button> }
+        @if (previewFarewell()) {
+          <button mat-flat-button type="button" (click)="continuePreview.emit()">Découvrir mon résultat du 26</button>
+        } @else {
+          <ng-container [ngTemplateOutlet]="navigation" />
+        }
       </div>
     }
     @case ('result') {
@@ -71,7 +89,7 @@
           }
           <p><strong>{{ result.correctCount }} sur {{ pairCount() }}</strong> @if (!guestPlay()) { · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }} }</p>
         </div>
-        <ol class="matching__cards">
+        <ol class="matching__cards matching__results">
           @for (row of resultRows(); track row.title) {
             <li class="matching__result">
               <span class="matching__thumb"><img [class.matching__thumb-face]="row.answer" [adventMatchingPortrait]="row.answer?.url" [loader]="loadPortrait()" alt=""></span>
@@ -79,10 +97,18 @@
                 <small>{{ row.answer?.name }} · {{ row.correct ? 'Bien associé' : 'Ton choix : ' + (row.chosen?.name ?? 'aucun') }}</small>
               </span>
               <mat-icon aria-hidden="true">{{ row.correct ? 'check' : 'close' }}</mat-icon>
+              @if (row.story) {
+                <details class="matching__story">
+                  <summary>Lire l’anecdote complète</summary>
+                  <p>{{ row.story }}</p>
+                </details>
+              }
             </li>
           }
         </ol>
-        <div class="matching__panel"><ng-container [ngTemplateOutlet]="navigation" /></div>
+        <div class="matching__panel">
+          <button mat-flat-button type="button" (click)="continueToSummary.emit()">Continuer</button>
+        </div>
       }
     }
   }

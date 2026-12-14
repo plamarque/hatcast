@@ -31,7 +31,7 @@ class AdventCloudPortraitTest {
         val blob = mock<Blob>()
         val bytes = "fictional".toByteArray()
         whenever(options.service).thenReturn(storage)
-        whenever(storage.get("private-bucket", "previews/awards/2026-12-13T1937-paris-v1.html")).thenReturn(blob)
+        whenever(storage.get("private-bucket", "previews/awards/2026-12-13T1937-paris-v2.html")).thenReturn(blob)
         whenever(blob.size).thenReturn(bytes.size.toLong(), bytes.size.toLong(), 5_000_001L)
         whenever(blob.getContent(Blob.BlobSourceOption.generationMatch())).thenReturn(bytes)
             .thenThrow(com.google.cloud.storage.StorageException(412, "Generation changed"))

@@ -1199,6 +1199,7 @@ class AdventMemberGameTest {
             at("2026-12-24T23:00:00Z")
             assertEquals("summary", game.christmasMatching(other, session, null, false).status)
             insert(7)
+            jdbc.update("UPDATE advent_christmas_matching_entries SET story = ? WHERE anecdote_id = ?", "Récit fictif", pairs.first().anecdoteId)
             at("2026-12-24T22:59:59Z")
             val early = game.christmasMatching(other, session, null, true)
             assertEquals("play", early.status)
@@ -1220,6 +1221,7 @@ class AdventMemberGameTest {
             assertEquals(pairs.map { it.anecdoteId }.toSet(), quiz.anecdotes!!.map { it.id }.toSet())
             assertEquals(pairs.map { it.portraitId }.toSet(), quiz.portraits!!.map { it.id }.toSet())
             assertNull(quiz.result)
+            assertTrue(quiz.anecdotes!!.all { it.story == null })
             assertEquals(listOf(0, 2, 4, 6, 9, 12, 16, 20, 25), quiz.pointsByCorrectCount)
             assertEquals("portrait-0.png", game.christmasMatchingPortrait(member, session, null, pairs.first().portraitId))
             assertNull(game.christmasMatchingPortrait(member, session, null, UUID.randomUUID()))
@@ -1254,6 +1256,9 @@ class AdventMemberGameTest {
             assertEquals("waiting", game.confirmChristmasMatching(excluded.first(), session, null, pairs).status)
             jdbc.update("UPDATE advent_christmas_matching_entries SET title = 'Version modifiée' WHERE anecdote_id = ?", pairs.first().anecdoteId)
             at("2026-12-25T22:59:59Z")
+            assertEquals(404, assertThrows(ResponseStatusException::class.java) {
+                game.finalAwards(member, troupe, excluded, session, null, false)
+            }.statusCode.value())
             val waiting = game.christmasMatching(member, session, null, false)
             assertNull(waiting.result)
             assertNull(waiting.pointsByCorrectCount)
@@ -1264,6 +1269,10 @@ class AdventMemberGameTest {
             assertFalse(provisional.ranking.entries.any { 25 in it.pointsByDay })
             at("2026-12-25T23:00:00Z")
             assertEquals(8, game.christmasMatching(guest, session, null, false).result!!.correctCount)
+            val awards = game.finalAwards(member, troupe, excluded, session, null, false)
+            val finalBoard = game.ranking(member, troupe, excluded).ranking!!
+            assertEquals(finalBoard.entries.filter { it.rank <= 3 && it.score > 0 }.map { it.name },
+                awards.podium.map { it.name })
             val guestBoard = game.ranking(guest, troupe, excluded, guest = true).ranking!!
             assertNull(guestBoard.score)
             assertNull(guestBoard.rank)
@@ -1277,6 +1286,7 @@ class AdventMemberGameTest {
                 assertEquals(matches, view.result.correctCount)
                 assertEquals(pairs.toSet(), view.result.solution.toSet())
                 assertEquals("Anecdote 0", view.anecdotes!!.single { it.id == pairs.first().anecdoteId }.title)
+                assertEquals("Récit fictif", view.anecdotes.single { it.id == pairs.first().anecdoteId }.story)
                 val final = game.ranking(player, troupe, excluded)
                 assertEquals(true, final.final)
                 assertEquals(points + if (player == member) 11 else 0, final.ranking!!.score)

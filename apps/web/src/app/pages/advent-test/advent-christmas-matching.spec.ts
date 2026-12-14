@@ -37,6 +37,20 @@ describe('AdventChristmasMatching', () => {
     await vi.waitFor(() => expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(0))
   }
 
+  it('shows Foletto’s farewell only once the grid is recorded and keeps results private', () => {
+    expect(fixture.nativeElement.textContent).not.toContain('Un dernier mot de Foletto')
+    fixture.componentRef.setInput('view', { status: 'waiting' })
+    fixture.detectChanges()
+    fixture.componentInstance.finishSpeech()
+    fixture.detectChanges()
+    const text = fixture.nativeElement.textContent
+    expect(text).toContain('Tes réponses sont enregistrées')
+    expect(text).toContain('Un dernier mot de Foletto')
+    expect(text).toContain('On te souhaite un joyeux Noël !')
+    expect(text).toContain('Reviens dès demain pour découvrir le palmarès du quiz de l’Avent !')
+    expect(text).not.toContain('points')
+  })
+
   it('displays the progressive points scale supplied by the server', () => {
     expect(fixture.nativeElement.textContent).toContain('Jusqu’à 25 points')
     const table: HTMLDListElement = fixture.nativeElement.querySelector('#matching-scoring')

@@ -65,3 +65,22 @@
 .advent__christmas-actions button .mdc-button__label { white-space: normal; overflow-wrap: anywhere; }
 .advent__christmas-actions button[mat-flat-button]:has(mat-icon[iconPositionEnd]) { padding: .5rem .75rem; }
 .advent__christmas-actions button mat-icon[iconPositionEnd] { position: static; margin-inline-start: .5rem; }
+
+/* The final-day introduction gives the ceremony a single prominent action. */
+.advent__christmas--ceremony {
+  .advent__christmas-card {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding-top: .5rem;
+  }
+  .advent__christmas-personal {
+    background: transparent;
+    border: 0;
+    padding: .25rem;
+    margin: .8rem auto 1.1rem;
+  }
+  .advent__christmas-message { margin: .45rem auto; }
+  .advent__christmas-actions { margin-top: 1.25rem; }
+  app-advent-awards-preview-trigger { display: block; width: 100%; }
+}

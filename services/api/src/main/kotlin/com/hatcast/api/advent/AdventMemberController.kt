@@ -385,6 +385,23 @@ class AdventMemberController(
             sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), guest = access.guest)
     }
 
+    @GetMapping("/final-awards")
+    fun finalAwards(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): FinalAwardsResponse {
+        val access = authorize(principal)
+        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return game.finalAwards(principal.userId, access.troupe, exclusions(), sessionFor(principal, request),
+            simulated(principal, request), access.guest)
+    }
+
+    @GetMapping("/final-awards/portrait/{day}", produces = ["image/png"])
+    fun finalAwardPortrait(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ByteArray {
+        authorize(principal)
+        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val ref = game.finalAwardPortrait(principal.userId, day, sessionFor(principal, request),
+            simulated(principal, request)) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
     @GetMapping("/ranking/portrait/{rider}", produces = ["image/png"])
     fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
         val troupe = authorize(principal).troupe
@@ -521,7 +538,7 @@ internal fun adventPortraitObject(ref: String): String {
     return "portraits/$ref"
 }
 
-internal const val AWARDS_PREVIEW_OBJECT = "previews/awards/2026-12-13T1937-paris-v1.html"
+internal const val AWARDS_PREVIEW_OBJECT = "previews/awards/2026-12-13T1937-paris-v2.html"
 
 @org.springframework.stereotype.Component
 class AdventMemberPortraitStorage(private val environment: Environment) {
