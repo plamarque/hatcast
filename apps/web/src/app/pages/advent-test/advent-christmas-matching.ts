@@ -81,6 +81,7 @@ export class AdventChristmasMatching {
   readonly view = input.required<ChristmasMatchingView>()
   readonly busy = input(false)
   readonly error = input(false)
+  readonly trial = input(false)
   readonly loadPortrait = input<PortraitLoader>()
   readonly confirmPairs = output<ChristmasMatchPair[]>()
   readonly refresh = output<void>()
@@ -143,7 +144,10 @@ export class AdventChristmasMatching {
       })
     })
     effect(() => {
-      if (this.view().status !== 'play') this.dialogRef?.close()
+      if (this.view().status !== 'play') {
+        this.dialogRef?.close()
+        this.matches.set(new Map())
+      }
     })
     afterRenderEffect(() => this.phaseHeading()?.nativeElement.focus())
   }

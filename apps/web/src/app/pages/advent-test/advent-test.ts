@@ -1077,7 +1077,7 @@ export class AdventTest {
 
   private async loadChristmas(pairs?: ChristmasMatchPair[], redirectPastSummary = false): Promise<boolean> {
     this.stopChristmasRefresh()
-    if (this.christmasFixture() || (this.clockDate() ?? '') < '2026-12-25') {
+    if (this.christmasFixture() || (!this.productionPreview() && (this.clockDate() ?? '') < '2026-12-25')) {
       this.matching.set(null)
       await this.loadChristmasScore()
       return false
@@ -1095,7 +1095,7 @@ export class AdventTest {
     }
     if (view.date) this.clockDate.set(view.date)
     if (view.status === 'summary' && redirectPastSummary && (this.clockDate() ?? '') > '2026-12-25') return true
-    if (view.status === 'summary' || view.status === 'result') {
+    if (view.status === 'summary' || (view.status === 'result' && !this.productionPreview())) {
       await this.loadChristmasScore()
       if (this.result()) return false
     }

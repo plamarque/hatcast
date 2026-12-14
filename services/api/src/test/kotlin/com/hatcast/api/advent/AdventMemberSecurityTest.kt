@@ -166,6 +166,14 @@ class AdventMemberSecurityTest {
                 .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
                 .andExpect(jsonPath("$.productionPreview").value(true)).andExpect(jsonPath("$.sessionId").doesNotExist())
             mvc.perform(get("/v1/advent/preview-capability").cookie(third)).andExpect(status().isOk).andExpect(jsonPath("$.productionPreview").value(false))
+            val finale = "/v1/advent/christmas-matching"
+            mvc.perform(get(finale).cookie(third).header("X-Advent-Preview", "true"))
+                .andExpect(status().isNotFound)
+            mvc.perform(get("$finale/portraits/${UUID.randomUUID()}").cookie(third).header("X-Advent-Preview", "true"))
+                .andExpect(status().isNotFound)
+            mvc.perform(post(finale).cookie(third).with(csrf()).header("X-Advent-Preview", "true")
+                .contentType(MediaType.APPLICATION_JSON).content("""{"pairs":[]}"""))
+                .andExpect(status().isNotFound)
             `when`(realClock.instant()).thenReturn(Instant.parse("2026-12-01T00:00:00Z"))
             doReturn("TIMESTAMP WITH TIME ZONE '2026-12-01 00:00:00+00'").`when`(databaseClock).expression
             mvc.perform(get("/v1/advent/editor/days").cookie(first)).andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))

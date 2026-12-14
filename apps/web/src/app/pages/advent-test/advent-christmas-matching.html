@@ -2,7 +2,7 @@
   @switch (view().status) {
     @case ('play') {
       <header class="matching__hero">
-        <p>Quiz du 25 décembre</p>
+        <p>{{ trial() ? 'Avent Première · Quiz du 25 décembre' : 'Quiz du 25 décembre' }}</p>
         <h1 #phaseHeading tabindex="-1">Découvre qui se cache derrière cette anecdote</h1>
         @if (view().pointsByCorrectCount; as scale) {
           <p>Jusqu’à {{ scale.at(-1) }} points !</p>
@@ -64,6 +64,11 @@
       @if (view().result; as result) {
         <div class="matching__panel">
           <h1 #phaseHeading tabindex="-1">Les sept lutins de Noël</h1>
+          @if (trial()) {
+            <p>Résultat d’essai, hors classement.</p>
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="refresh.emit()">Rejouer le quiz</button>
+            @if (error()) { <p role="alert">Impossible de rouvrir le quiz. Réessaie.</p> }
+          }
           <p><strong>{{ result.correctCount }} sur 7</strong> · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }}</p>
         </div>
         <ol class="matching__cards">

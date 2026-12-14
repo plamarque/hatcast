@@ -400,17 +400,20 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     private fun christmasView(user: UUID, time: Instant, expected: UUID, preview: Boolean): ChristmasMatchingView {
         val today = date(time)
-        if (today.isBefore(christmasMatchingDay)) {
-            if (preview || clock.isolatedControlsAllowed()) return ChristmasMatchingView("summary")
+        if (!preview && today.isBefore(christmasMatchingDay)) {
+            if (clock.isolatedControlsAllowed()) return ChristmasMatchingView("summary")
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         }
-        latestUnseenAt(user, time, false)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
-        if (preview) return ChristmasMatchingView("summary")
-        val submission = christmasSubmission(user, expected)
-        val revealed = today >= christmasMatchingReveal
+        latestUnseenAt(user, time, preview)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
+        val submission = if (preview) null else christmasSubmission(user, expected)
+        val revealed = !preview && today >= christmasMatchingReveal
         if (!revealed && submission != null) return ChristmasMatchingView("waiting")
         if (revealed && submission == null) return ChristmasMatchingView("summary")
         val entries = if (revealed) submittedChristmasEntries(user, expected) else christmasEntries()
+        return projectChristmas(entries, submission.takeIf { revealed })
+    }
+
+    private fun projectChristmas(entries: List<ChristmasEntry>, submission: ChristmasSubmission? = null): ChristmasMatchingView {
         if (entries.size != christmasMatchingSize) return ChristmasMatchingView("summary")
         val offline = "offline" in environment.activeProfiles && clock.isOfflineDatabase()
         val anecdotes = entries.map { ChristmasAnecdote(it.anecdoteId, it.title) }
@@ -421,9 +424,8 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
                 url = fixture ?: "/v1/advent/christmas-matching/portraits/${it.portraitId}",
                 privateRef = it.portraitRef.takeIf { fixture == null })
         }
-        if (!revealed) return ChristmasMatchingView("play", anecdotes = anecdotes, portraits = portraits,
+        if (submission == null) return ChristmasMatchingView("play", anecdotes = anecdotes, portraits = portraits,
             pointsByCorrectCount = christmasPointsByCorrectCount)
-        checkNotNull(submission)
         val solution = entries.map { ChristmasPair(it.anecdoteId, it.portraitId) }
         return ChristmasMatchingView("result", anecdotes = anecdotes, portraits = portraits,
             result = ChristmasMatchResult(submission.pairs, solution, submission.correctCount,
@@ -440,25 +442,26 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun christmasMatching(user: UUID, expected: UUID, simulated: LocalDate?, preview: Boolean): ChristmasMatchingView {
         val time = now(expected, simulated, preview)
-        return christmasView(user, time, expected, preview).withChristmasClock(time)
+        val view = christmasView(user, time, expected, preview)
+        return if (preview) view.copy(date = date(time)) else view.withChristmasClock(time)
     }
 
     @Transactional
-    fun christmasMatchingPortrait(user: UUID, expected: UUID, simulated: LocalDate?, portrait: UUID): String? {
-        val time = now(expected, simulated)
-        return christmasView(user, time, expected, false).portraits
+    fun christmasMatchingPortrait(user: UUID, expected: UUID, simulated: LocalDate?, portrait: UUID, preview: Boolean = false): String? {
+        val time = now(expected, simulated, preview)
+        return christmasView(user, time, expected, preview).portraits
             ?.singleOrNull { it.id == portrait }?.privateRef
     }
 
     @Transactional
-    fun confirmChristmasMatching(user: UUID, expected: UUID, simulated: LocalDate?, pairs: List<ChristmasPair?>?): ChristmasMatchingView {
-        val time = now(expected, simulated)
+    fun confirmChristmasMatching(user: UUID, expected: UUID, simulated: LocalDate?, pairs: List<ChristmasPair?>?, preview: Boolean = false): ChristmasMatchingView {
+        val time = now(expected, simulated, preview)
         val today = date(time)
-        if (today.isBefore(christmasMatchingDay)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        latestUnseenAt(user, time, false)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
+        if (!preview && today.isBefore(christmasMatchingDay)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        latestUnseenAt(user, time, preview)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
         // The shared lifecycle lock above serializes validation and insertion with reset and ranking.
-        if (christmasSubmission(user, expected) != null) return christmasView(user, time, expected, false).withChristmasClock(time)
-        if (today != christmasMatchingDay) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (!preview && christmasSubmission(user, expected) != null) return christmasView(user, time, expected, false).withChristmasClock(time)
+        if (!preview && today != christmasMatchingDay) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val entries = christmasEntries()
         if (entries.isEmpty()) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val solution = entries.associate { it.anecdoteId to it.portraitId }
@@ -466,6 +469,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         if (candidates.map { it.anecdoteId }.toSet() != solution.keys ||
             candidates.map { it.portraitId }.toSet() != solution.values.toSet()) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
         val correctCount = candidates.count { solution[it.anecdoteId] == it.portraitId }
+        if (preview) return projectChristmas(entries, ChristmasSubmission(candidates, correctCount)).copy(date = today)
         val serialized = candidates.joinToString(",") { "${it.anecdoteId}:${it.portraitId}" }
         jdbc.update("""INSERT INTO advent_christmas_matching_submissions (user_id, session_id, pairs, correct_count)
             VALUES (?, ?, ?, ?)""", user, expected, serialized, correctCount)

@@ -141,7 +141,7 @@ En développement isolé, le testeur autorisé par le serveur peut, sans activer
 
 ### Aperçu privé de Noël
 
-L’aperçu privé autorisé en préproduction et en production peut aussi projeter le 25 comme bilan avant sa date, indépendamment des autres cadeaux ; l’autorisation serveur et la priorité des révélations sont conservées, et le bilan anticipé reste provisoire. Cette exception ne déverrouille pas les cadeaux futurs pour les membres ordinaires.
+L’aperçu privé autorisé en préproduction et en production peut aussi projeter le 25 comme bilan avant sa date, indépendamment des autres cadeaux ; l’autorisation serveur et la priorité des révélations sont conservées, et le bilan anticipé reste provisoire. Cette exception ne déverrouille pas les cadeaux futurs pour les membres ordinaires. Si le lot du 25 est complet, le même contrôle d’accès permet de lire la grille et ses portraits en Avent Première. La soumission d’essai valide les associations et calcule le résultat en mémoire. Elle ne crée aucune ligne de jeu et ne modifie aucun point de classement.
 
 ### Classement final en test isolé
 

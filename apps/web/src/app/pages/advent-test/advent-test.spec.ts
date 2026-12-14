@@ -2272,11 +2272,34 @@ describe('AdventTest', () => {
     fixture.detectChanges()
     const button = fixture.nativeElement.querySelector('[data-day="25"]') as HTMLButtonElement
     expect(button.disabled).toBe(false)
-    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: null, entries: [] }, priorityResult: null })))
+    vi.mocked(window.fetch).mockResolvedValueOnce(Response.json({ status: 'summary' }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: null, entries: [] }, priorityResult: null })))
     button.click()
     await fixture.whenStable(); fixture.detectChanges()
     expect(fixture.nativeElement.textContent).toContain('Aperçu provisoire du classement')
     expect(fixture.nativeElement.querySelector('.advent__christmas-confetti')).not.toBeNull()
+  })
+
+  it('opens the matching quiz and shows the immediate result in private preview', async () => {
+    const component = fixture.componentInstance
+    component.productionPreview.set(true); component.clockDate.set('2026-12-01')
+    component.calendarOpen.set(true); component.welcome.set(false); component.loading.set(false)
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockClear()
+    fetch.mockResolvedValueOnce(Response.json({ status: 'play', date: '2026-12-01' }))
+      .mockResolvedValueOnce(Response.json({
+        status: 'result', date: '2026-12-01',
+        result: { choices: [], solution: [], correctCount: 0, points: 0 },
+      }))
+    await component.openCalendarDay({ day: 25, state: 'christmas' })
+    expect(component.matching()?.status).toBe('play')
+    await component.refreshChristmasMatching([{ anecdoteId: 'anecdote', portraitId: 'portrait' }])
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Les sept lutins de Noël')
+    expect(fetch.mock.calls.map(([url, options]) => [url, options?.method ?? 'GET'])).toEqual([
+      ['/v1/advent/christmas-matching', 'GET'], ['/v1/advent/christmas-matching', 'POST'],
+    ])
+    expect(fetch.mock.calls.every(([, options]) => (options?.headers as Record<string, string>)['X-Advent-Preview'] === 'true')).toBe(true)
   })
 
   it('describes missing cases with an accessible label', () => {
