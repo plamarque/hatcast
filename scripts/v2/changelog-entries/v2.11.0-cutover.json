@@ -1,0 +1,18 @@
+{
+  "version": "2.11.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🎁 Avent — les invités externes de La Malice peuvent jouer hors classement.",
+    "🎁 Avent — admire en entier les lutins des cadeaux déjà révélés.",
+    "🎁 Avent — adopter ton portrait de lutin peut te rapporter des points.",
+    "🐛 Agenda — la vignette du spectacle Aperock est plus lisible."
+  ],
+  "changes_en": [
+    "🎁 Advent — La Malice guests can play without appearing on the leaderboard.",
+    "🎁 Advent — view full elf portraits from gifts you have already revealed.",
+    "🎁 Advent — adopting your elf portrait can earn you points.",
+    "🐛 Schedule — the Aperock show thumbnail is easier to read."
+  ]
+}
