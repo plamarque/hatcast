@@ -5,7 +5,7 @@ baseline_commit: 6fd05d5f0fa0a04fe34970eb1922fd79cb6d859f
 
 # Story 25.37 — Jouer à l’Avent hors classement avec le rôle Externe
 
-Status: review
+Status: done
 
 ## Story
 
@@ -43,3 +43,5 @@ afin de découvrir les lutins et leurs anecdotes tout en gardant mon rôle Exter
 ### Change Log
 
 - 2026-12-13 — Story capturée au backlog.
+
+- 2026-12-14 — Recette locale validée par Patrice et vérifications relancées après intégration du quiz de Noël à huit associations.
