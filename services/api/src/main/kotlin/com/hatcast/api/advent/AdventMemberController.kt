@@ -263,24 +263,25 @@ class AdventMemberController(
     @GetMapping("/christmas-matching")
     fun christmasMatching(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ChristmasMatchingView {
         authorize(principal)
+        val isPreview = preview(principal, request)
         return game.christmasMatching(principal.userId, sessionFor(principal, request),
-            simulated(principal, request), preview(principal, request))
+            simulated(principal, request), isPreview)
     }
 
     @PostMapping("/christmas-matching")
     fun confirmChristmasMatching(@RequestBody body: ChristmasMatchingRequest, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ChristmasMatchingView {
         authorize(principal)
-        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val isPreview = preview(principal, request)
         return game.confirmChristmasMatching(principal.userId, sessionFor(principal, request),
-            simulated(principal, request), body.pairs)
+            simulated(principal, request), body.pairs, isPreview)
     }
 
     @GetMapping("/christmas-matching/portraits/{portrait}", produces = ["image/png"])
     fun christmasMatchingPortrait(@PathVariable portrait: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ByteArray {
         authorize(principal)
-        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val isPreview = preview(principal, request)
         val ref = game.christmasMatchingPortrait(principal.userId, sessionFor(principal, request),
-            simulated(principal, request), portrait) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            simulated(principal, request), portrait, isPreview) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 

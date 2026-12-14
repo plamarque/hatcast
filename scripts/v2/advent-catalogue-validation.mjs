@@ -122,7 +122,7 @@ export function validateBonusSelection(root, selectedDays) {
 export function validateChristmasSelection(root) {
   validateCatalogueDocument(root);
   const entries = root.christmas_contributions ?? [];
-  if (entries.length !== 7 || entries.some(entry => entry.title === null)) throw new CatalogueValidationError();
+  if (entries.length !== 8 || entries.some(entry => entry.title === null)) throw new CatalogueValidationError();
   return entries.map(entry => ({
     anecdote_id: entry.anecdote_id,
     portrait_id: entry.portrait_id,
