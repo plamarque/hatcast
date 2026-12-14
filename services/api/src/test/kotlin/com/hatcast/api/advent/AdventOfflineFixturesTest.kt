@@ -48,7 +48,7 @@ class AdventOfflineFixturesTest {
         jdbc.update("INSERT INTO advent_quizzes VALUES (1, 'Jour fictif', NULL, 'A', 'B', 'C', 0, NULL)")
         val seed = fixtures(arrayOf("dev", "offline"), ds, jdbc)
         seed.prepare(); seed.prepare()
-        assertEquals(7, jdbc.queryForObject("SELECT COUNT(*) FROM advent_christmas_matching_entries", Int::class.java))
+        assertEquals(8, jdbc.queryForObject("SELECT COUNT(*) FROM advent_christmas_matching_entries", Int::class.java))
         assertEquals(24, jdbc.queryForObject("SELECT COUNT(*) FROM advent_quizzes", Int::class.java))
         assertEquals(24, jdbc.queryForObject("SELECT COUNT(DISTINCT quiz_day) FROM advent_quizzes", Int::class.java))
         val portraits = jdbc.queryForList("SELECT quiz_day, display_name, portrait_ref FROM advent_quizzes WHERE quiz_day IN (2, 3, 9, 10) ORDER BY quiz_day")

@@ -4081,9 +4081,21 @@ Le 25 décembre, Foletto remercie le joueur après la confirmation du dernier qu
 
 **Cadrage et critères.** [Story 25.38](../implementation-artifacts/25-38-reveler-le-palmares-final-de-l-avent.md).
 
+### Story 25.39: Admirer le lutin d'un résultat passé
+
+Depuis une case passée déjà jouée, le membre peut ouvrir le portrait en pied du lutin affiché. La consultation est gratuite et ne rapporte aucun point.
+
+**Cadrage et critères.** [Story 25.39](../implementation-artifacts/25-39-admirer-le-lutin-d-un-resultat-passe.md).
+
 ### Story 25.36: Bonus portrait lutin
 
 En tant que membre de l’Avent, je veux gagner 10 points en choisissant mon propre lutin comme portrait du cast, afin de voir ce choix récompensé dans mon score. Le gain est affiché après confirmation et enregistrement du portrait.
+
+### Story 25.37: Jouer à l'Avent hors classement comme Externe
+
+Les invités actifs de La Malice peuvent répondre aux quiz de l’Avent et consulter leurs résultats personnels selon les règles de révélation habituelles. Ils gardent leur rôle Externe et leurs réponses ne comptent pas au classement.
+
+Voir les [critères de la story](../implementation-artifacts/25-37-jouer-a-l-avent-hors-classement-comme-externe.md).
 
 ## Final validation
 

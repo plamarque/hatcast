@@ -66,7 +66,7 @@ class AdventReminderPostgresTest {
             jdbc.update("INSERT INTO advent_reminder_preferences VALUES (?, TRUE)", user)
             jdbc.update("INSERT INTO advent_reminder_devices VALUES (?)", user)
             val tx = TransactionTemplate(DataSourceTransactionManager(ds))
-            val job = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment(), tx, mock(WebPushNotificationSender::class.java), AdventRealClock())
+            val job = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment(), tx, mock(WebPushNotificationSender::class.java), AdventRealClock(), mock(com.hatcast.api.troupe.TroupeMembershipService::class.java))
             val now = Instant.parse("2026-12-01T09:00:00Z")
             val pool = Executors.newFixedThreadPool(2)
             try {
@@ -100,7 +100,7 @@ class AdventReminderPostgresTest {
                 jdbc.update("UPDATE troupe_memberships SET status = 'INACTIVE'")
                 assertTrue(job.reserve(troupe) { now }.isEmpty())
                 jdbc.update("UPDATE troupe_memberships SET status = 'ACTIVE'")
-                assertEquals(listOf(user), job.reserve(troupe) { now.plusSeconds(3600) })
+                assertEquals(listOf(AdventReminderJob.ReservedRecipient(user, guest = false)), job.reserve(troupe) { now.plusSeconds(3600) })
             } finally { pool.shutdownNow() }
         } finally { root.execute("DROP SCHEMA $schema CASCADE") }
     }

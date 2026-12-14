@@ -42,6 +42,113 @@ class AdventMemberSecurityTest {
     @Autowired lateinit var jdbc: JdbcTemplate
     @Autowired lateinit var json: ObjectMapper
     @Autowired lateinit var environment: ConfigurableEnvironment
+    @Test fun `guest Advent access needs accepted invitation and persisted membership in the configured troupe`() {
+        val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
+        val foreignTroupe = UUID.randomUUID()
+        jdbc.update("INSERT INTO troupes (id, name, slug, created_at) SELECT ?, 'Fictif', 'advent-guest', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)", troupe, troupe)
+        jdbc.update("INSERT INTO troupes (id, name, slug, created_at) VALUES (?, 'Autre troupe', 'advent-guest-other', CURRENT_TIMESTAMP)", foreignTroupe)
+        val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "advent-guest", "guest@example.test", emailVerified = true)
+        val user = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = ?", UUID::class.java, "advent-guest")!!
+        val otherOperator = UUID.randomUUID()
+        val rankedMember = UUID.randomUUID()
+        for (actor in listOf(otherOperator, rankedMember)) {
+            jdbc.update("INSERT INTO users (id, google_sub, slug, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                actor, "guest-test-$actor", "guest-test-$actor")
+        }
+        jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
+            VALUES (?, ?, ?, 'ACTIVE', 'MEMBER', 'Concurrent fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
+            UUID.randomUUID(), troupe, rankedMember)
+        val season = UUID.randomUUID()
+        val participant = UUID.randomUUID()
+        jdbc.update("INSERT INTO seasons (id, troupe_id, slug, title, created_at, updated_at) VALUES (?, ?, 'guest', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", season, foreignTroupe)
+        jdbc.update("""INSERT INTO season_participants (id, season_id, display_name, normalized_email, status, participation_mode, created_at, updated_at)
+            VALUES (?, ?, 'Invité', 'guest@example.test', 'ACTIVE', 'GUEST_SEASON', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", participant, season)
+        jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
+            VALUES (?, ?, ?, 'ACTIVE', 'EXTERNE', 'Invité', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", UUID.randomUUID(), foreignTroupe, user)
+        `when`(clock.instant()).thenReturn(Instant.parse("2026-12-01T12:00:00Z"))
+        fun read(path: String) = mvc.perform(get("/v1/advent/$path").cookie(cookie))
+        jdbc.update("UPDATE season_participants SET user_id = ? WHERE id = ?", user, participant)
+        read("entry").andExpect(status().isForbidden)
+
+        jdbc.update("UPDATE seasons SET troupe_id = ? WHERE id = ?", troupe, season)
+        read("entry").andExpect(status().isForbidden) // Synthetic hub access is insufficient.
+        jdbc.update("UPDATE troupe_memberships SET troupe_id = ? WHERE user_id = ?", troupe, user)
+        jdbc.update("UPDATE season_participants SET user_id = NULL WHERE id = ?", participant)
+        read("entry").andExpect(status().isForbidden)
+        jdbc.update("UPDATE season_participants SET user_id = ? WHERE id = ?", user, participant)
+
+        `when`(clock.isolatedControlsAllowed()).thenReturn(true)
+        environment.propertySources.addFirst(MapPropertySource("advent-guest-operator", mapOf(
+            "hatcast.advent.excluded-user-ids" to "$user,$otherOperator",
+            "hatcast.advent-test.allowed-emails" to "guest@example.test,other@example.test",
+            "hatcast.advent.preview-allowed-emails" to "guest@example.test,other@example.test",
+        )))
+        try {
+            read("entry").andExpect(status().isOk)
+            val session = read("session").andExpect(status().isOk)
+                .andExpect(jsonPath("$.participationMode").value("guest"))
+                .andExpect(jsonPath("$.testControls").value(false))
+                .andExpect(jsonPath("$.productionPreview").value(false))
+                .andExpect(jsonPath("$.quizEditing").value(false)).andReturn()
+            val token = json.readTree(session.response.contentAsString)["sessionId"].asText()
+            fun write(path: String, body: String = "{}") = mvc.perform(post("/v1/advent/$path")
+                .cookie(cookie).with(csrf()).header("X-Advent-Test-Session", token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            fun guestRead(path: String) = mvc.perform(get("/v1/advent/$path").cookie(cookie)
+                .header("X-Advent-Test-Session", token))
+            val ranking = guestRead("ranking").andExpect(status().isOk)
+                .andExpect(jsonPath("$.ranking.score").doesNotExist())
+                .andExpect(jsonPath("$.ranking.rank").doesNotExist()).andReturn()
+            val entries = json.readTree(ranking.response.contentAsString)["ranking"]["entries"]
+            org.junit.jupiter.api.Assertions.assertTrue(entries.any { it["name"].asText() == "Concurrent fictif" })
+            org.junit.jupiter.api.Assertions.assertTrue(entries.none { it["mine"].asBoolean() })
+
+            mvc.perform(post("/v1/advent/session/reset").cookie(cookie).with(csrf())
+                .header("X-Advent-Test-Session", token).header("X-Advent-Test-Mode", "true"))
+                .andExpect(status().isNotFound)
+            mvc.perform(get("/v1/advent/calendar").cookie(cookie).header("X-Advent-Test-Session", token)
+                .header("X-Advent-Preview", "true")).andExpect(status().isNotFound)
+            read("editor/days").andExpect(status().isNotFound)
+            mvc.perform(post("/v1/advent/doors/1/portrait").cookie(cookie).with(csrf()))
+                .andExpect(status().isForbidden)
+            jdbc.update("""INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice)
+                SELECT 1, 'Fictif', 'A', 'B', 'C', 0 WHERE NOT EXISTS (SELECT 1 FROM advent_quizzes WHERE quiz_day = 1)""")
+            val reconciliation = write("doors/1/answer/reconcile").andExpect(status().isOk).andReturn()
+            val generation = json.readTree(reconciliation.response.contentAsString)["generation"].asText()
+            val attempt = UUID.randomUUID()
+            write("doors/1/answer/reserve", """{"attemptId":"$attempt","generation":"$generation"}""").andExpect(status().isOk)
+            val answer = """{"attemptId":"$attempt","choice":0}"""
+            write("doors/1/answer", answer).andExpect(status().isOk).andExpect(jsonPath("$.status").value("recorded"))
+            guestRead("doors/1/result").andExpect(status().isNotFound)
+
+            jdbc.update("UPDATE season_participants SET participation_mode = 'GUEST_EVENT' WHERE id = ?", participant)
+            read("entry").andExpect(status().isForbidden)
+            val event = UUID.randomUUID()
+            val eventParticipant = UUID.randomUUID()
+            jdbc.update("""INSERT INTO events (id, season_id, slug, title, starts_at, created_at, updated_at)
+                VALUES (?, ?, 'guest-advent-event', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", event, season)
+            jdbc.update("""INSERT INTO event_participants (id, event_id, season_participant_id, display_name, status, created_at, updated_at)
+                VALUES (?, ?, ?, 'Invité', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", eventParticipant, event, participant)
+            read("entry").andExpect(status().isOk)
+            jdbc.update("UPDATE events SET archived = TRUE WHERE id = ?", event)
+            read("entry").andExpect(status().isForbidden)
+            jdbc.update("UPDATE events SET archived = FALSE WHERE id = ?", event)
+            read("entry").andExpect(status().isOk)
+            jdbc.update("UPDATE event_participants SET status = 'REMOVED' WHERE id = ?", eventParticipant)
+            write("doors/1/answer", answer).andExpect(status().isForbidden)
+            jdbc.update("UPDATE event_participants SET status = 'ACTIVE' WHERE id = ?", eventParticipant)
+            jdbc.update("UPDATE season_participants SET status = 'REMOVED' WHERE id = ?", participant)
+            read("entry").andExpect(status().isForbidden)
+            read("session").andExpect(status().isForbidden)
+            read("christmas-matching").andExpect(status().isForbidden)
+        } finally {
+            environment.propertySources.remove("advent-guest-operator")
+            jdbc.update("DELETE FROM advent_member_answers WHERE user_id = ?", user)
+            jdbc.update("DELETE FROM seasons WHERE id = ?", season)
+            jdbc.update("DELETE FROM troupe_memberships WHERE user_id IN (?, ?)", user, rankedMember)
+        }
+    }
+
     @Test fun `Christmas matching uses the private member boundary for reads and submissions`() {
         mvc.perform(get("/v1/advent/christmas-matching"))
             .andExpect(status().isUnauthorized)
@@ -64,7 +171,7 @@ class AdventMemberSecurityTest {
         val user = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = ?", UUID::class.java, "advent-matching-portrait")!!
         jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
             VALUES (?, ?, ?, 'ACTIVE', 'MEMBER', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", UUID.randomUUID(), troupe, user)
-        val portraits = List(7) { UUID.randomUUID() }
+        val portraits = List(8) { UUID.randomUUID() }
         val bytes = checkNotNull(javaClass.getResourceAsStream("/advent/lutin-generique-net.png")).use { it.readBytes() }
         `when`(portraitStorage.read("impro-selector-avent-content-private", "portraits/fixture-matching-0.png")).thenReturn(bytes)
         `when`(clock.instant()).thenReturn(Instant.parse("2026-12-24T22:59:59Z"))
@@ -83,9 +190,9 @@ class AdventMemberSecurityTest {
             org.mockito.Mockito.verifyNoInteractions(portraitStorage)
             `when`(clock.instant()).thenReturn(Instant.parse("2026-12-24T23:00:00Z"))
             read("").andExpect(status().isOk).andExpect(jsonPath("$.status").value("play"))
-                .andExpect(jsonPath("$.portraits.length()").value(7))
+                .andExpect(jsonPath("$.portraits.length()").value(8))
                 .andExpect(jsonPath("$.pointsByCorrectCount[0]").value(0))
-                .andExpect(jsonPath("$.pointsByCorrectCount[7]").value(25))
+                .andExpect(jsonPath("$.pointsByCorrectCount[8]").value(25))
                 .andExpect(jsonPath("$.portraits[0].privateRef").doesNotExist())
                 .andExpect(jsonPath("$.result").doesNotExist())
             read("/portraits/${portraits.first()}").andExpect(status().isOk)
@@ -166,6 +273,14 @@ class AdventMemberSecurityTest {
                 .andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
                 .andExpect(jsonPath("$.productionPreview").value(true)).andExpect(jsonPath("$.sessionId").doesNotExist())
             mvc.perform(get("/v1/advent/preview-capability").cookie(third)).andExpect(status().isOk).andExpect(jsonPath("$.productionPreview").value(false))
+            val finale = "/v1/advent/christmas-matching"
+            mvc.perform(get(finale).cookie(third).header("X-Advent-Preview", "true"))
+                .andExpect(status().isNotFound)
+            mvc.perform(get("$finale/portraits/${UUID.randomUUID()}").cookie(third).header("X-Advent-Preview", "true"))
+                .andExpect(status().isNotFound)
+            mvc.perform(post(finale).cookie(third).with(csrf()).header("X-Advent-Preview", "true")
+                .contentType(MediaType.APPLICATION_JSON).content("""{"pairs":[]}"""))
+                .andExpect(status().isNotFound)
             `when`(realClock.instant()).thenReturn(Instant.parse("2026-12-01T00:00:00Z"))
             doReturn("TIMESTAMP WITH TIME ZONE '2026-12-01 00:00:00+00'").`when`(databaseClock).expression
             mvc.perform(get("/v1/advent/editor/days").cookie(first)).andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))

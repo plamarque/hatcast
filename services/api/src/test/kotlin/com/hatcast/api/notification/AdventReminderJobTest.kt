@@ -2,6 +2,8 @@ package com.hatcast.api.notification
 
 import com.hatcast.api.advent.AdventRealClock
 import com.hatcast.api.advent.AdventTestAnswers
+import com.hatcast.api.troupe.TroupeBaselineRole
+import com.hatcast.api.troupe.TroupeMembershipService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.*
 import org.springframework.jdbc.core.JdbcTemplate
@@ -20,7 +22,7 @@ class AdventReminderJobTest {
         listOf(
             "CREATE TABLE advent_member_lock (id INTEGER PRIMARY KEY)", "INSERT INTO advent_member_lock VALUES (1)",
             "CREATE TABLE advent_quizzes (quiz_day INTEGER PRIMARY KEY, display_name TEXT, portrait_ref TEXT, statement_0 TEXT, statement_1 TEXT, statement_2 TEXT, false_choice INTEGER, explanation TEXT)",
-            "INSERT INTO advent_quizzes VALUES (1, 'Fictif', NULL, 'A', 'B', 'C', 0, NULL)",
+            "INSERT INTO advent_quizzes VALUES (1, 'Fictif', NULL, 'A', 'B', 'C', 0, NULL), (2, 'Fictif', NULL, 'A', 'B', 'C', 0, NULL)",
             "CREATE TABLE troupe_memberships (troupe_id UUID, user_id UUID, status TEXT, baseline_role TEXT)",
             "CREATE TABLE advent_reminder_preferences (user_id UUID PRIMARY KEY, enabled BOOLEAN)",
             "CREATE TABLE advent_reminder_devices (user_id UUID)",
@@ -30,17 +32,34 @@ class AdventReminderJobTest {
         val troupe = UUID.randomUUID()
         val eligible = UUID.randomUUID()
         val answered = UUID.randomUUID()
-        for (user in listOf(eligible, answered)) {
-            jdbc.update("INSERT INTO troupe_memberships VALUES (?, ?, 'ACTIVE', 'MEMBRE')", troupe, user)
+        val guest = UUID.randomUUID()
+        val revoked = UUID.randomUUID()
+        val revokedAfterReservation = UUID.randomUUID()
+        val disabledAfterReservation = UUID.randomUUID()
+        val disabled = UUID.randomUUID()
+        val memberships = mock<TroupeMembershipService>()
+        whenever(memberships.adventParticipationRole(guest, troupe)).thenReturn(TroupeBaselineRole.EXTERNE)
+        whenever(memberships.adventParticipationRole(disabled, troupe)).thenReturn(TroupeBaselineRole.EXTERNE)
+        whenever(memberships.adventParticipationRole(revokedAfterReservation, troupe))
+            .thenReturn(TroupeBaselineRole.EXTERNE, null)
+        whenever(memberships.adventParticipationRole(disabledAfterReservation, troupe)).thenAnswer {
+            jdbc.update("UPDATE advent_reminder_preferences SET enabled = FALSE WHERE user_id = ?", disabledAfterReservation)
+            TroupeBaselineRole.EXTERNE
+        }
+        val guests = listOf(guest, revoked, disabled, revokedAfterReservation, disabledAfterReservation)
+        for (user in guests + listOf(eligible, answered)) {
+            jdbc.update("INSERT INTO troupe_memberships VALUES (?, ?, 'ACTIVE', ?)", troupe, user,
+                if (user in guests) "EXTERNE" else "MEMBER")
             jdbc.update("INSERT INTO advent_reminder_preferences VALUES (?, TRUE)", user)
             jdbc.update("INSERT INTO advent_reminder_devices VALUES (?)", user)
         }
+        jdbc.update("UPDATE advent_reminder_preferences SET enabled = FALSE WHERE user_id = ?", disabled)
         jdbc.update("INSERT INTO advent_member_answers VALUES (?, 1)", answered)
         val sender = mock<WebPushNotificationSender>()
         val clock = mock<AdventRealClock>()
         whenever(clock.instant()).thenReturn(Instant.parse("2026-12-01T09:00:00Z"))
         val tx = TransactionTemplate(DataSourceTransactionManager(ds))
-        fun job(profile: String) = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString()).apply { setActiveProfiles(profile) }, tx, sender, clock)
+        fun job(profile: String) = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString()).apply { setActiveProfiles(profile) }, tx, sender, clock, memberships)
 
         job("dev").run()
         job("test").run()
@@ -52,6 +71,18 @@ class AdventReminderJobTest {
         verify(sender, times(1)).sendAdventPush(eq(eligible), payload.capture())
         org.junit.jupiter.api.Assertions.assertEquals("/avent?jour=1&source=advent_reminder", payload.firstValue.url)
         org.junit.jupiter.api.Assertions.assertEquals("advent", payload.firstValue.kind)
-        verify(sender, never()).sendAdventPush(eq(answered), any())
+        verify(sender, times(1)).sendAdventPush(eq(guest), any())
+        for (user in listOf(revokedAfterReservation, disabledAfterReservation)) {
+            org.junit.jupiter.api.Assertions.assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM advent_reminder_attempts WHERE user_id = ? AND quiz_day = 1", Int::class.java, user,
+            ))
+        }
+        for (user in listOf(answered, revoked, disabled, revokedAfterReservation, disabledAfterReservation)) {
+            verify(sender, never()).sendAdventPush(eq(user), any())
+        }
+        whenever(memberships.adventParticipationRole(guest, troupe)).thenReturn(null)
+        whenever(clock.instant()).thenReturn(Instant.parse("2026-12-02T09:00:00Z"))
+        production.run()
+        verify(sender, times(1)).sendAdventPush(eq(guest), any())
     }
 }

@@ -4,6 +4,7 @@ import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.notification.*
 import com.hatcast.api.notification.dto.PushSubscriptionKeysDto
 import com.hatcast.api.notification.dto.RegisterPushSubscriptionRequest
+import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -22,7 +23,9 @@ class AdventTestReminderControllerTest {
     private val principal = SessionUserPrincipal(user, "subject", null, "operator@example.test")
     private val clock = mock<AdventMemberClock>()
     private val game = mock<AdventMemberGame>()
-    private val memberships = mock<TroupeMembershipService>()
+    private val memberships = mock<TroupeMembershipService> {
+        on { adventParticipationRole(any(), any()) } doReturn TroupeBaselineRole.MEMBER
+    }
     private val sender = mock<WebPushNotificationSender>()
     private val subscriptions = mock<UserPushSubscriptionService>()
     private val environment = MockEnvironment().withProperty("hatcast.advent.troupe-id", UUID.randomUUID().toString())
@@ -62,9 +65,9 @@ class AdventTestReminderControllerTest {
     }
     @Test fun `inactive membership and stale session never dispatch`() {
         whenever(clock.isolatedControlsAllowed()).thenReturn(true)
-        whenever(memberships.requireActiveMemberMembership(eq(user), any())).thenThrow(ResponseStatusException(HttpStatus.FORBIDDEN))
+        whenever(memberships.adventParticipationRole(eq(user), any())).thenReturn(null)
         assertEquals(HttpStatus.FORBIDDEN, assertThrows<ResponseStatusException> { controller.sendTestReminder(device, principal, request()) }.statusCode)
-        reset(memberships)
+        whenever(memberships.adventParticipationRole(eq(user), any())).thenReturn(TroupeBaselineRole.MEMBER)
         whenever(game.clockProjection(eq(session), any(), eq(false))).thenThrow(ResponseStatusException(HttpStatus.CONFLICT))
         assertEquals(HttpStatus.CONFLICT, assertThrows<ResponseStatusException> { controller.sendTestReminder(device, principal, request()) }.statusCode)
         verifyNoInteractions(sender)

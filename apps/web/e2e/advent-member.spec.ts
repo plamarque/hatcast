@@ -2,6 +2,79 @@ import { expect, test } from '@playwright/test'
 
 test.use({ serviceWorkers: 'block' })
 
+test('guest direct link keeps the play notice through daily and Christmas questions', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let date = '2026-12-01'
+  let granted = false
+  let signedIn = true
+  const fictitiousQuiz = { day: 1, name: 'Lutin fictif', portrait: '', genericElf: true, statements: ['Un', 'Deux', 'Trois'] }
+  const guest = { id: 'guest-advent', slug: 'guest-advent', displayName: 'Invité fictif', email: 'guest@example.test' }
+  await page.route('**/v1/**', async route => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    if (path === '/v1/auth/me') return signedIn ? route.fulfill({ json: { user: guest, platformAdmin: false } }) : route.fulfill({ status: 401 })
+    if (path === '/v1/troupes') return route.fulfill({ json: [] })
+    if (path === '/v1/me/preferences') return route.fulfill({ json: { preferredRoleKeys: [] } })
+    if (path === '/v1/advent/entry') return granted ? route.fulfill({ json: { autoOpen: false } }) : route.fulfill({ status: 403 })
+    if (path === '/v1/advent/session') return route.fulfill({ json: { participationMode: 'guest', testControls: false, sessionId: 'fixture' } })
+    if (path === '/v1/advent/clock') return route.fulfill({ json: { date } })
+    if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
+    if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
+    if (path === '/v1/advent/calendar') return route.fulfill({ json: { days: date.endsWith('25') ? [{ day: 25, state: 'christmas' }] : [{ day: 1, state: 'today' }] } })
+    if (path === '/v1/advent/doors/1') return route.fulfill({ json: fictitiousQuiz })
+    if (path.endsWith('/answer/reconcile')) return route.fulfill({ json: { status: 'available', generation: 'generation' } })
+    if (path.endsWith('/answer/reserve')) return route.fulfill({ json: { status: 'available' } })
+    if (path.endsWith('/answer')) return route.fulfill({ json: { status: req.method() === 'POST' ? 'recorded' : 'available' } })
+    if (path === '/v1/advent/reminder-preference') return route.fulfill({ json: { enabled: false } })
+    if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: {
+      status: 'play', pointsByCorrectCount: [0, 2, 4, 6, 9, 12, 16, 20, 25],
+      anecdotes: Array.from({ length: 8 }, (_, i) => ({ id: `story-${i}`, title: `Anecdote fictive ${i + 1}` })),
+      portraits: Array.from({ length: 8 }, (_, i) => ({ id: `portrait-${i}`, name: `Lutin fictif ${i + 1}`, url: '/advent/welcome-elf-v1.webp' })),
+    } })
+    if (path === '/v1/advent/ranking') return route.fulfill({ json: { ranking: { score: null, rank: null, entries: [{ name: 'Membre fictif', score: 11, rank: 1, mine: false }] } } })
+    return route.fulfill({ json: {} })
+  })
+  const entry = page.getByRole('button', { name: 'Ouvrir le quiz de l’Avent' })
+  await page.goto('/troupes')
+  await expect(entry).toHaveCount(0)
+  granted = true
+  await page.reload()
+  await expect(entry).toBeVisible()
+
+  signedIn = false
+  await page.goto('/avent?jour=1')
+  await expect(page).toHaveURL(/\/connexion$/)
+  expect(await page.evaluate(() => localStorage.getItem('hatcast.postLoginRedirect'))).toBe('/avent?jour=1')
+  signedIn = true
+  await page.reload()
+  await expect(page).toHaveURL(/\/avent\?jour=1$/)
+  const gift = page.getByRole('button', { name: 'Ouvrir le cadeau du jour 1' })
+  const notice = page.getByRole('status').filter({ hasText: 'Tu joues hors classement' })
+  await expect(notice).toBeVisible()
+  await gift.focus()
+  await page.keyboard.press('Enter')
+  const quizHeading = page.locator('#quiz-title')
+  await expect(quizHeading).toBeFocused()
+  await expect(quizHeading).toHaveAccessibleDescription(/Tu joues hors classement/)
+  await expect(page.getByRole('button', { name: 'Activer le mode test' })).toHaveCount(0)
+  await page.getByRole('radio').first().focus()
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'Confirmer ma réponse' }).click()
+  await page.getByRole('button', { name: 'Voir le classement' }).click()
+  await expect(page.locator('.advent__ranking-list')).toContainText('Membre fictif')
+  await expect(page.getByText('Ton score actuel', { exact: false })).toHaveCount(0)
+
+  date = '2026-12-25'
+  await page.goto('/avent?jour=25')
+  const matchingHeading = page.getByRole('heading', { name: 'Découvre qui se cache derrière cette anecdote' })
+  await expect(matchingHeading).toBeFocused()
+  await expect(matchingHeading).toHaveAccessibleDescription(/Tu joues hors classement/)
+  await expect(page.getByRole('button', { name: 'Voir le barème' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /choisir un lutin/ })).toHaveCount(8)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
 // Normalized bounds correspond to the face and raised fist in the current assets.
 // They are conservative visual landmarks, and must be revisited if artwork changes.
 async function assertResultPortraitLayout(page: import('@playwright/test').Page, correct: boolean) {

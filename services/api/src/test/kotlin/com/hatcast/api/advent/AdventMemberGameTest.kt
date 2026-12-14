@@ -612,12 +612,58 @@ class AdventMemberGameTest {
         answer(other, 1, "2026-12-21T12:00:00Z", late = true, bonus = true)
 
         at("2026-12-21T22:59:59Z")
-        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, day) }.statusCode.value())
-        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, day, preview = true) }.statusCode.value())
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, troupe, day) }.statusCode.value())
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, troupe, day, preview = true) }.statusCode.value())
         at("2026-12-21T23:00:00Z")
-        assertEquals(AdventVoteTotals(2, listOf(1, 1, 0)), game.voteTotals(member, day))
-        assertEquals(AdventVoteTotals(1, listOf(0, 0, 1)), game.voteTotals(member, day, bonus = true))
-        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, 25) }.statusCode.value())
+        assertEquals(AdventVoteTotals(2, listOf(1, 1, 0)), game.voteTotals(member, troupe, day))
+        assertEquals(AdventVoteTotals(1, listOf(0, 0, 1)), game.voteTotals(member, troupe, day, bonus = true))
+        jdbc.update("UPDATE troupe_memberships SET status = 'INACTIVE' WHERE user_id = ? AND troupe_id = ?", other, troupe)
+        assertEquals(AdventVoteTotals(2, listOf(1, 1, 0)), game.voteTotals(member, troupe, day))
+        jdbc.update("UPDATE troupe_memberships SET status = 'ACTIVE', baseline_role = 'EXTERNE' WHERE user_id = ? AND troupe_id = ?", other, troupe)
+        assertEquals(AdventVoteTotals(1, listOf(1, 0, 0)), game.voteTotals(other, troupe, day))
+        jdbc.update("UPDATE troupe_memberships SET baseline_role = 'EXTERNE' WHERE user_id = ? AND troupe_id = ?", member, troupe)
+        assertEquals(AdventVoteTotals(0, listOf(0, 0, 0)), game.voteTotals(member, troupe, day, bonus = true))
+        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.voteTotals(member, troupe, 25) }.statusCode.value())
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    fun `external answers stay personal while guest sees the member standings`() {
+        jdbc.update("UPDATE troupe_memberships SET baseline_role = 'EXTERNE' WHERE user_id = ? AND troupe_id = ?", other, troupe)
+        jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = 1")
+        jdbc.update("INSERT INTO advent_bonus_quizzes (quiz_day, character_key, display_name, statement_0, statement_1, statement_2, false_choice) VALUES (1, 'guest-bonus-test', 'Fictif', 'A', 'B', 'C', 0)")
+        assertEquals("unavailable", game.reconcile(other, 1, bonus = true).status)
+        val generation = game.reconcile(other, 1).generation!!
+        val attempt = UUID.randomUUID()
+        game.reserve(other, 1, attempt, generation)
+        assertTrue(game.confirm(other, 1, 0, attempt).bonusAvailable)
+        val bonusGeneration = game.reconcile(other, 1, bonus = true).generation!!
+        val bonusAttempt = UUID.randomUUID()
+        game.reserve(other, 1, bonusAttempt, bonusGeneration, bonus = true)
+        game.confirm(other, 1, 0, bonusAttempt, bonus = true)
+        game.confirm(member, 1, 1, reserve())
+        org.junit.jupiter.api.Assertions.assertNull(game.result(other, 1))
+
+        at("2026-12-01T23:00:00Z")
+        val priority = game.ranking(other, troupe, excluded, guest = true).priorityResult!!
+        assertTrue(priority.correct)
+        assertFalse(priority.bonus)
+        game.acknowledge(other, 1, UUID.fromString(priority.answerId))
+        val bonus = game.ranking(other, troupe, excluded, guest = true).priorityResult!!
+        assertTrue(bonus.bonus)
+        game.acknowledge(other, 1, UUID.fromString(bonus.answerId), bonus = true)
+        val personal = game.latestUnseen(member)!!
+        game.acknowledge(member, 1, UUID.fromString(personal.answerId))
+
+        for (now in listOf("2026-12-02T12:00:00Z", "2026-12-26T12:00:00Z")) {
+            at(now)
+            val standings = game.ranking(member, troupe, excluded).ranking!!
+            val asGuest = game.ranking(other, troupe, excluded, guest = true).ranking!!
+            org.junit.jupiter.api.Assertions.assertNull(asGuest.score)
+            org.junit.jupiter.api.Assertions.assertNull(asGuest.rank)
+            assertEquals(standings.entries.map { it.copy(mine = false) }, asGuest.entries)
+            assertEquals(listOf(1), asGuest.entries.map { it.score })
+        }
     }
 
     @Test fun `calendar and history respect Paris dates personal answers and priority revelation`() {
@@ -1123,6 +1169,11 @@ class AdventMemberGameTest {
         val open = Timestamp.from(Instant.parse("2026-12-24T23:00:00Z"))
         val dailyAnswer = UUID.randomUUID()
         val zero = UUID.randomUUID()
+        val guest = UUID.randomUUID()
+        jdbc.update("INSERT INTO users (id, google_sub, slug, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+            guest, "advent-$guest", "advent-$guest")
+        jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
+            VALUES (?, ?, ?, 'ACTIVE', 'EXTERNE', 'Invité fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", UUID.randomUUID(), troupe, guest)
         jdbc.update("INSERT INTO users (id, google_sub, slug, created_at, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
             zero, "advent-$zero", "advent-$zero")
         jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
@@ -1132,7 +1183,7 @@ class AdventMemberGameTest {
             SELECT 24, 'Fictif', 'A', 'B', 'C', 0 WHERE NOT EXISTS (SELECT 1 FROM advent_quizzes WHERE quiz_day = 24)""")
         jdbc.update("""INSERT INTO advent_member_answers (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at)
             VALUES (?, 24, ?, 0, 0, ?, ?)""", member, dailyAnswer, onTime, open)
-        val pairs = List(7) { ChristmasPair(UUID.randomUUID(), UUID.randomUUID()) }
+        val pairs = List(8) { ChristmasPair(UUID.randomUUID(), UUID.randomUUID()) }
         fun insert(index: Int) {
             val pair = pairs[index]
             jdbc.update("""INSERT INTO advent_christmas_matching_entries
@@ -1140,14 +1191,27 @@ class AdventMemberGameTest {
                 pair.anecdoteId, pair.portraitId, "Anecdote $index", "Portrait $index", "portrait-$index.png")
         }
         try {
-            repeat(6, ::insert)
+            repeat(7, ::insert)
             at("2026-12-24T22:59:59Z")
             assertEquals(404, assertThrows(ResponseStatusException::class.java) {
                 game.christmasMatching(member, session, null, false)
             }.statusCode.value())
             at("2026-12-24T23:00:00Z")
             assertEquals("summary", game.christmasMatching(other, session, null, false).status)
-            insert(6)
+            insert(7)
+            at("2026-12-24T22:59:59Z")
+            val early = game.christmasMatching(other, session, null, true)
+            assertEquals("play", early.status)
+            assertNull(early.result)
+            assertEquals("portrait-0.png", game.christmasMatchingPortrait(other, session, null, pairs.first().portraitId, preview = true))
+            repeat(2) {
+                val trial = game.confirmChristmasMatching(other, session, null, pairs, preview = true)
+                assertEquals("result", trial.status)
+                assertEquals(25, trial.result!!.points)
+            }
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM advent_christmas_matching_submissions WHERE user_id = ?", Int::class.java, other))
+            assertEquals("play", game.christmasMatching(other, session, null, true).status)
+            at("2026-12-24T23:00:00Z")
             val priority = game.confirmChristmasMatching(member, session, null, pairs)
             assertEquals(dailyAnswer.toString(), priority.priorityResult?.answerId)
             game.acknowledge(member, 24, dailyAnswer, session)
@@ -1156,18 +1220,22 @@ class AdventMemberGameTest {
             assertEquals(pairs.map { it.anecdoteId }.toSet(), quiz.anecdotes!!.map { it.id }.toSet())
             assertEquals(pairs.map { it.portraitId }.toSet(), quiz.portraits!!.map { it.id }.toSet())
             assertNull(quiz.result)
-            assertEquals(listOf(0, 2, 4, 7, 10, 14, 19, 25), quiz.pointsByCorrectCount)
+            assertEquals(listOf(0, 2, 4, 6, 9, 12, 16, 20, 25), quiz.pointsByCorrectCount)
             assertEquals("portrait-0.png", game.christmasMatchingPortrait(member, session, null, pairs.first().portraitId))
             assertNull(game.christmasMatchingPortrait(member, session, null, UUID.randomUUID()))
             val duplicate = pairs.dropLast(1) + pairs.first()
             val unknown = pairs.dropLast(1) + pairs.last().copy(portraitId = UUID.randomUUID())
-            for (invalid in listOf(pairs.take(6), duplicate, unknown, pairs.dropLast(1) + null)) {
+            for (invalid in listOf(pairs.take(7), duplicate, unknown, pairs.dropLast(1) + null)) {
                 assertEquals(400, assertThrows(ResponseStatusException::class.java) {
                     game.confirmChristmasMatching(member, session, null, invalid)
                 }.statusCode.value())
             }
             fun rotated(fixed: Int): List<ChristmasPair> =
-                pairs.mapIndexed { i, pair -> if (i < fixed) pair else pair.copy(portraitId = pairs[fixed + (i - fixed + 1) % (7 - fixed)].portraitId) }
+                pairs.mapIndexed { i, pair -> if (i < fixed) pair else pair.copy(portraitId = pairs[fixed + (i - fixed + 1) % (pairs.size - fixed)].portraitId) }
+
+            val trial = game.confirmChristmasMatching(other, session, null, rotated(6), preview = true)
+            assertEquals(6, trial.result!!.correctCount)
+            assertEquals(16, trial.result.points)
 
             val executor = Executors.newFixedThreadPool(2)
             try {
@@ -1182,6 +1250,7 @@ class AdventMemberGameTest {
             assertEquals("waiting", game.confirmChristmasMatching(member, session, null, rotated(0)).status)
             assertEquals("waiting", game.confirmChristmasMatching(other, session, null, rotated(1)).status)
             assertEquals("waiting", game.confirmChristmasMatching(zero, session, null, rotated(0)).status)
+            assertEquals("waiting", game.confirmChristmasMatching(guest, session, null, pairs).status)
             assertEquals("waiting", game.confirmChristmasMatching(excluded.first(), session, null, pairs).status)
             jdbc.update("UPDATE advent_christmas_matching_entries SET title = 'Version modifiée' WHERE anecdote_id = ?", pairs.first().anecdoteId)
             at("2026-12-25T22:59:59Z")
@@ -1194,7 +1263,13 @@ class AdventMemberGameTest {
             assertEquals(11, provisional.ranking!!.score)
             assertFalse(provisional.ranking.entries.any { 25 in it.pointsByDay })
             at("2026-12-25T23:00:00Z")
-            val results = listOf(Triple(member, 7, 25), Triple(other, 1, 2), Triple(zero, 0, 0), Triple(excluded.first(), 7, 25))
+            assertEquals(8, game.christmasMatching(guest, session, null, false).result!!.correctCount)
+            val guestBoard = game.ranking(guest, troupe, excluded, guest = true).ranking!!
+            assertNull(guestBoard.score)
+            assertNull(guestBoard.rank)
+            assertEquals(listOf(36, 2, 0), guestBoard.entries.map { it.score })
+            assertNull(game.racePortrait(troupe, guest, excluded))
+            val results = listOf(Triple(member, 8, 25), Triple(other, 1, 2), Triple(zero, 0, 0), Triple(excluded.first(), 8, 25))
             for ((player, matches, points) in results) {
                 val view = game.christmasMatching(player, session, null, false)
                 assertEquals("result", view.status)
@@ -1232,7 +1307,7 @@ class AdventMemberGameTest {
         val daily = RankingAnswer(member, 1, false, now)
         val otherDays = (1..3).map { RankingAnswer(other, it, false, now) }
         val board = AdventRankingCalculator.calculate(member, listOf(first, second), listOf(daily) + otherDays,
-            now, emptySet(), christmasMatches = mapOf(member to 1, other to 0))
+            now, emptySet(), christmasMatches = mapOf(member to ChristmasScore(1, 7), other to ChristmasScore(0, 7)))
         assertEquals(listOf(3, 3), board.entries.map { it.score })
         assertEquals(listOf(2, 2), board.entries.map { it.rank })
         assertTrue(board.entries.all { it.tieReason == null })
