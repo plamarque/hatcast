@@ -66,7 +66,7 @@ function validateCatalogueInternal(root, selectedDays, documentOnly = false) {
     assignedPortraits.add(entry.portrait.object);
   }
   const christmas = root.christmas_contributions;
-  if (christmas !== undefined && (!Array.isArray(christmas) || christmas.length > 7)) fail();
+  if (christmas !== undefined && (!Array.isArray(christmas) || christmas.length > 8)) fail();
   const christmasIds = new Set();
   const matchingIds = new Set();
   const christmasNames = new Set();

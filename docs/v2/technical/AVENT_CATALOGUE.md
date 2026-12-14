@@ -5,7 +5,7 @@ La source canonique est le bucket privé `impro-selector-avent-content-private` 
 
 ## Contributions au quiz du 25 décembre
 
-Le tableau racine facultatif `christmas_contributions` contient jusqu’à sept contributions privées. Chaque entrée porte `character_id`, les UUID indépendants et stables `anecdote_id` et `portrait_id`, `name`, un `portrait` privé au format habituel, un `title` et éventuellement un `story` complet. Le lien entre le portrait et le titre dans une entrée est la solution. Pour enregistrer une contribution en préparation, utiliser `title: null` et garder le récit absent ou à `null`. Les identifiants, portraits et titres renseignés sont uniques dans ce lot.
+Le tableau racine facultatif `christmas_contributions` contient jusqu’à huit contributions privées. Chaque entrée porte `character_id`, les UUID indépendants et stables `anecdote_id` et `portrait_id`, `name`, un `portrait` privé au format habituel, un `title` et éventuellement un `story` complet. Le lien entre le portrait et le titre dans une entrée est la solution. Pour enregistrer une contribution en préparation, utiliser `title: null` et garder le récit absent ou à `null`. Les identifiants, portraits et titres renseignés sont uniques dans ce lot.
 
 `validateCatalogueDocument` accepte un lot en préparation. `validateChristmasSelection` exige exactement sept titres non vides et projette seulement les champs utiles au jeu. Les sélections de quiz quotidiens et de bonus continuent de porter sur les jours 1 à 24. Les récits complets restent dans le catalogue privé.
 
