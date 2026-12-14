@@ -270,10 +270,10 @@
                   <button mat-icon-button type="button" role="tab" class="advent__portrait advent__reveal-portrait advent__elf-result"
                       [class.advent__own-portrait]="elf.ownElf"
                       [id]="bonus ? 'advent-result-tab-bonus' : 'advent-result-tab-daily'"
-                      [attr.aria-label]="(bonus ? 'Quiz bonus' : 'Quiz du jour') + ' · ' + elf.name"
+                      [attr.aria-label]="(bonus ? 'Quiz bonus' : 'Quiz du jour') + ' · ' + elf.name + (active && elf.ownElf ? ' · Voir les options' : active && canAdmire(elf) ? ' · Admirer le lutin' : '')"
                       [attr.title]="bonus ? 'Quiz bonus' : 'Quiz du jour'"
                       aria-controls="advent-result-panel" [attr.aria-selected]="active" [attr.aria-disabled]="loading()"
-                      [attr.tabindex]="active ? 0 : -1" (click)="active ? (elf.ownElf && openElfPicker(elf)) : switchElfResult(reveal)"
+                      [attr.tabindex]="active ? 0 : -1" (click)="active ? openResultPortrait(elf, $event) : switchElfResult(reveal)"
                       (keydown.arrowleft)="focusElfResult($event, !bonus)" (keydown.arrowright)="focusElfResult($event, !bonus)"
                       (keydown.home)="focusElfResult($event, false)" (keydown.end)="focusElfResult($event, true)">
                     <img [src]="elf.portrait" alt="">
@@ -293,6 +293,11 @@
             } @else if (content.ownElf) {
               <button mat-icon-button type="button" class="advent__portrait advent__reveal-portrait advent__own-portrait"
                   aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(content)"><img [src]="content.portrait" alt=""></button>
+            } @else if (canAdmire(content)) {
+              <button mat-icon-button type="button" class="advent__portrait advent__reveal-portrait advent__admire"
+                  [attr.aria-label]="'Admirer le lutin ' + owner(content.name)" (click)="openResultPortrait(content, $event)">
+                <img [src]="content.portrait" alt="">
+              </button>
             } @else {
               <div class="advent__portrait advent__reveal-portrait" [hidden]="!content.portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin ' + owner(content.name)"></div>
             }

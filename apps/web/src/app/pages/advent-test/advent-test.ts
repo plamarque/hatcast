@@ -1,4 +1,5 @@
 import { AdventChristmasMatching, type ChristmasMatchingView, type ChristmasMatchPair } from './advent-christmas-matching'
+import { AdventResultPortrait, type AdventResultPortraitData } from './advent-result-portrait'
 import { MatDialog } from '@angular/material/dialog'
 import { AdventElfPicker, type AdventElfImages, type AdventPortraitReward } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -82,6 +83,24 @@ export class AdventTest {
   private readonly dialog = inject(MatDialog)
   private readonly portraitAwarded = signal(false)
   readonly otherResult = signal<{ result: AdventResult; content: FictionalQuiz; forAnswer: string } | null>(null)
+
+  canAdmire(content: FictionalQuiz): boolean {
+    return !content.genericElf && !!content.portrait
+  }
+
+  openResultPortrait(content: FictionalQuiz, event: MouseEvent): void {
+    if (this.loading() || !this.result() || this.resultContent() !== content) return
+    if (content.ownElf) {
+      this.openElfPicker(content)
+      return
+    }
+    if (!this.canAdmire(content)) return
+    this.dialog.open<AdventResultPortrait, AdventResultPortraitData>(AdventResultPortrait, {
+      data: { name: content.name, portrait: content.portrait },
+      width: 'min(460px, calc(100vw - 24px))', maxWidth: 'none',
+      restoreFocus: event.currentTarget instanceof HTMLElement ? event.currentTarget : true,
+    })
+  }
 
   openElfPicker(content: FictionalQuiz): void {
     if (!content.ownElf) return

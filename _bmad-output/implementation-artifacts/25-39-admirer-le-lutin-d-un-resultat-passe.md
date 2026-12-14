@@ -5,7 +5,7 @@ baseline_commit:
 
 # Story 25.39 : Admirer le lutin d’un résultat passé
 
-Status: backlog
+Status: review
 
 ## Story
 
@@ -26,10 +26,16 @@ En tant que membre qui rouvre une case passée déjà jouée, je veux toucher la
 
 ## Tasks / Subtasks
 
-- [ ] Adapter la [pastille du résultat](../../apps/web/src/app/pages/advent-test/advent-test.html) pour les résultats historiques simples et doubles. (AC 1–2, 4)
-- [ ] Ouvrir la vue de consultation depuis le [composant Avent](../../apps/web/src/app/pages/advent-test/advent-test.ts). Conserver le contrôle de propriété de `openElfPicker` et réserver l’appel d’adoption au parcours personnel. (AC 3)
-- [ ] Tester avec des portraits fictifs les deux types de cadeaux, le retour au résultat et l’absence d’appel d’attribution à chaque ouverture et fermeture. Exécuter les tests web ciblés avec `npm run test` et vérifier les critères visuels et clavier. (AC 1–4, M3)
+- [x] Adapter la [pastille du résultat](../../apps/web/src/app/pages/advent-test/advent-test.html) pour les résultats historiques simples et doubles. (AC 1–2, 4)
+- [x] Ouvrir la vue de consultation depuis le [composant Avent](../../apps/web/src/app/pages/advent-test/advent-test.ts). Conserver le contrôle de propriété de `openElfPicker` et réserver l’appel d’adoption au parcours personnel. (AC 3)
+- [x] Tester avec des portraits fictifs les deux types de cadeaux, le retour au résultat et l’absence d’appel d’attribution à chaque ouverture et fermeture. Exécuter les tests web ciblés avec `npm run test` et vérifier les critères visuels et clavier. (AC 1–4, M3)
 
 ## Dev Notes
 
 Source métier : demande de Patrice du 13 décembre 2026. Le parcours personnel est décrit dans les stories [25.31](25-31-utiliser-son-lutin-comme-avatar.md) et [25.36](25-36-bonus-portrait-lutin.md).
+
+## Vérification locale
+
+Les 257 tests de `advent-test.spec.ts` passent. La recette Chromium sur H2 utilise des résultats fictifs déjà joués. Le cadeau du 2 décembre couvre le portrait simple et celui du 1ᵉʳ décembre les deux pastilles et les options personnelles.
+
+Le portrait entier et la commande « Fermer » ont été vérifiés à 320, 375, 390, 430, 768 et 1280 px avec texte à 150 % et mouvement réduit. Entrée ouvre la fenêtre, Échap la ferme et le focus revient à la pastille. Les ouvertures répétées et les changements de résultat n’ont envoyé aucune requête d’adoption. Les styles témoins de HatCast ont été comparés avant et après le parcours.
