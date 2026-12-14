@@ -96,3 +96,13 @@ button.advent__own-portrait.mat-mdc-icon-button {
   border: .25rem solid var(--hatcast-avent-gold);
 }
 button.advent__own-portrait.mat-mdc-icon-button img { pointer-events: none; }
+
+button.advent__admire.mat-mdc-icon-button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+}
+button.advent__admire:focus-visible {
+  outline: 3px dashed var(--hatcast-avent-white);
+  outline-offset: 2px;
+}

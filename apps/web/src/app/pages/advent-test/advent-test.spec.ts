@@ -91,6 +91,75 @@ describe('AdventTest', () => {
     click('Continuer')
   })
 
+  it.each([true, false])('opens the revealed portrait in read-only mode (correct=%s)', async correct => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    const quiz = { ...component.quiz()!, ownElf: false, genericElf: false, portrait: '/fictional-portrait.png', giftIllustration: '/personal-gift.png' }
+    const result = { answerId: 'daily', day: 1, selectedChoice: correct ? 0 : 1, falseChoice: 0, correct, responsePoints: correct ? 10 : 0, participationPoints: 1, bonusPoints: 0, totalPoints: correct ? 11 : 1, seen: true }
+    component.historicalResult.set(true)
+    component.resultContent.set(quiz)
+    component.result.set(result)
+    fixture.detectChanges()
+
+    const offer = fixture.nativeElement.querySelector('button.advent__admire') as HTMLButtonElement
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockClear()
+    for (let visit = 0; visit < 2; visit++) {
+      offer.click()
+      fixture.detectChanges()
+      const dialog = document.querySelector('app-advent-result-portrait')!
+      expect(dialog.querySelector('img')?.getAttribute('src')).toBe(quiz.portrait)
+      expect(dialog.querySelectorAll('button, a')).toHaveLength(1)
+      const close = dialog.querySelector('button')!
+      expect(close.textContent?.trim()).toBe('Fermer')
+      close.click()
+      await vi.waitFor(() => expect(document.querySelector('app-advent-result-portrait')).toBeNull())
+      expect(component.result()).toBe(result)
+    }
+    expect(fetch).not.toHaveBeenCalled()
+
+    for (const absent of [{ ...quiz, genericElf: true }, { ...quiz, portrait: '' }]) {
+      component.resultContent.set(absent)
+      fixture.detectChanges()
+      expect(fixture.nativeElement.querySelector('button.advent__admire')).toBeNull()
+    }
+  })
+
+  it('selects the bonus result before opening its portrait and keeps it selected on close', async () => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    const quiz = { ...component.quiz()!, portrait: '/daily.png', genericElf: false }
+    const daily = { answerId: 'daily', day: 1, selectedChoice: 0, falseChoice: 0, correct: true, responsePoints: 10, participationPoints: 1, bonusPoints: 0, totalPoints: 11, seen: true, bonus: false }
+    const bonus = { ...daily, answerId: 'bonus', bonus: true }
+    const bonusQuiz = { ...quiz, name: 'Lutin bonus fictif', portrait: '/bonus.png', bonus: true }
+    component.historicalResult.set(true)
+    component.resultContent.set(quiz)
+    component.result.set(daily)
+    component.otherResult.set({ result: bonus, content: bonusQuiz, forAnswer: daily.answerId })
+    fixture.detectChanges()
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockResolvedValueOnce(Response.json(bonusQuiz))
+      .mockResolvedValueOnce(Response.json({ status: 'recorded', replayToken: 'fictional' }))
+      .mockResolvedValueOnce(Response.json(bonus))
+
+    const tab = fixture.nativeElement.querySelector('#advent-result-tab-bonus') as HTMLButtonElement
+    tab.click()
+    await vi.waitFor(() => expect(component.result()?.answerId).toBe('bonus'))
+    fixture.detectChanges()
+    expect(document.querySelector('app-advent-result-portrait')).toBeNull()
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    fetch.mockClear()
+    tab.click()
+    fixture.detectChanges()
+    const dialog = document.querySelector('app-advent-result-portrait')!
+    expect(dialog.querySelector('img')?.getAttribute('src')).toBe('/bonus.png')
+    dialog.querySelector('button')!.click()
+    await vi.waitFor(() => expect(document.querySelector('app-advent-result-portrait')).toBeNull())
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    expect(component.result()?.answerId).toBe('bonus')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('shows the personal download on a released day without a bonus quiz affordance', () => {
     const component = fixture.componentInstance
     component.welcome.set(false)

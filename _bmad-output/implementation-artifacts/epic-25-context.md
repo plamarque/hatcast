@@ -48,6 +48,7 @@ Help La Malice discover the people and stories around the troupe through 24 dail
 - Story 25.36: Bonus portrait lutin
 - Story 25.37: Jouer à l'Avent hors classement comme Externe
 - Story 25.38: Révéler le palmarès final de l’Avent
+- Story 25.39: Admirer le lutin d’un résultat passé
 
 ## Requirements & Constraints
 

@@ -604,4 +604,6 @@ Sur son quiz ou son résultat, le membre associé à la contribution peut ouvrir
 Après confirmation et enregistrement de son lutin comme portrait, le membre reçoit 10 points dans l’Avent. Le bonus est acquis une fois par compte pour l’édition, reste acquis si le portrait change et figure dans le score et sa chronologie. La fenêtre du lutin affiche le gain après l’enregistrement, puis le membre peut vérifier son portrait dans Mon compte ou revenir au quiz ou au résultat. Le même choix est accessible depuis le résultat passé de son lutin. En simulation, le retour visuel ne modifie ni le portrait ni le score réel.
 
 
+Depuis un résultat révélé, la pastille d’un autre lutin ouvre son portrait disponible en pied. Fermer cette vue ramène au même résultat. La consultation ne rapporte aucun point. Sur un cadeau double, le premier appui sur la pastille inactive sélectionne le résultat correspondant et un appui sur la pastille active ouvre son portrait.
+
 Lorsque les deux résultats de la journée sont accessibles au membre, les deux portraits côte à côte permettent de basculer entre le résultat quotidien et celui du bonus.
