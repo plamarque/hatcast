@@ -1123,14 +1123,16 @@ test('direct day link opens the authorized calendar destination and survives rel
   expect(new URL(page.url()).search).toBe('?preview=1&jour=6&source=notification')
 })
 
-test('Christmas podium remains usable at narrow width and opens the final ranking', async ({ page }, testInfo) => {
+test('Final ceremony shows the ranking on mobile and desktop', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  const board = { score: 10, rank: 3, entries: [
-    { name: 'Camille', score: 30, rank: 1, mine: false },
-    { name: 'Alexandrine au très très long nom', score: 20, rank: 2, mine: false },
-    { name: 'Fiction', score: 10, rank: 3, mine: true },
-    { name: 'Zoé', score: 9, rank: 4, mine: false },
-  ] }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const entries = [
+    { name: 'Camille', score: 30, rank: 1, elfPortraitUrl: null },
+    { name: 'Alexandrine au très très long nom', score: 20, rank: 2, elfPortraitUrl: null },
+    { name: 'Fiction', score: 10, rank: 3, elfPortraitUrl: null },
+    { name: 'Zoé', score: 10, rank: 3, elfPortraitUrl: null },
+  ]
+  let podium = entries
   await page.route('**/v1/**', async route => {
     const path = new URL(route.request().url()).pathname
     if (path === '/v1/auth/me') return route.fulfill({ json: { user: { id: 'fiction', slug: 'fiction', displayName: 'Fiction', email: 'fiction@example.test' }, platformAdmin: false } })
@@ -1141,82 +1143,38 @@ test('Christmas podium remains usable at narrow width and opens the final rankin
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
     if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: { status: 'summary' } })
-    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, final: true, ranking: board } })
+    if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, final: true, ranking: { score: 10, rank: 3, entries } } })
+    if (path === '/v1/advent/final-awards') return route.fulfill({ json: { priorityResult: null, awards: [], podium } })
     if (path === '/v1/advent/calendar') return route.fulfill({ json: { days: [{ day: 25, state: 'christmas' }] } })
     return route.fulfill({ json: {} })
   })
-  const openChristmas = async () => {
+  const openCeremony = async () => {
     await page.goto('/avent')
     await page.locator('.advent__header').getByRole('button', { name: 'Voir le calendrier' }).click()
     await page.locator('[data-day="25"]').click()
-  }
-  const probe = async () => page.evaluate(() => {
-    const element = document.createElement('button')
-    element.textContent = 'HatCast'
-    document.body.appendChild(element)
-    const style = getComputedStyle(element)
-    const result = [style.fontFamily, style.fontSize, style.color, style.backgroundColor, style.borderRadius]
-    element.remove()
-    return result
-  })
-  await page.goto('/')
-  const hatcastStyles = await probe()
-  await openChristmas()
-  expect(await probe()).toEqual(hatcastStyles)
-  const confetti = page.locator('.advent__christmas-confetti')
-  await expect(confetti.locator('i')).toHaveCount(24)
-  await expect(confetti.locator('i').first()).toHaveCSS('animation-name', /christmas-confetti$/)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(confetti).toBeHidden()
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 700 })
-    const places = page.locator('.advent__podium-place')
-    await expect(places).toHaveCount(3)
-    const first = await places.nth(0).boundingBox()
-    const second = await places.nth(1).boundingBox()
-    const third = await places.nth(2).boundingBox()
-    expect(first!.x).toBeGreaterThan(second!.x)
-    expect(third!.x).toBeGreaterThan(first!.x)
-    const heights = await places.locator('.advent__podium-rank').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height))
-    expect(heights[0]).toBeGreaterThan(heights[1])
-    expect(heights[1]).toBeGreaterThan(heights[2])
-    await page.locator('main.advent').screenshot({ path: testInfo.outputPath(`christmas-podium-3-${width}.png`), animations: 'disabled' })
-  }
-  await page.setViewportSize({ width: 320, height: 700 })
-  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' })
-  await expect(page.locator('.advent__podium-place')).toHaveCount(3)
-  await expect(page.locator('.advent__podium')).toContainText('Alexandrine au très très long nom')
-  await expect(page.locator('.advent__podium-reason')).toHaveCount(0)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.locator('main.advent').screenshot({ path: testInfo.outputPath('christmas-podium-320-zoom.png'), animations: 'disabled' })
-  const cta = page.getByRole('button', { name: 'Voir le classement final' })
-  await cta.focus()
-  await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Classement', exact: true })).toBeVisible()
-  await expect(page.locator('.advent__ranking-list li')).toHaveCount(4)
-  await expect(page.locator('.advent__ranking-list li').nth(2)).toContainText('Fiction')
-  const entries = board.entries.slice()
-  for (const count of [0, 1, 2]) {
-    board.entries.splice(0, board.entries.length, ...entries.slice(0, count))
-    await page.setViewportSize({ width: 390, height: 700 })
-    await openChristmas()
-    await expect(page.locator('.advent__podium-place')).toHaveCount(count)
-    await page.locator('main.advent').screenshot({ path: testInfo.outputPath(`christmas-podium-${count}-390.png`), animations: 'disabled' })
-    await page.setViewportSize({ width: 320, height: 700 })
-    await openChristmas()
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' })
-    await expect(page.locator('.advent__podium-place')).toHaveCount(count)
     await expect(page.getByRole('heading', { name: 'Joyeux Noël !' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Voir le classement final' })).toBeVisible()
-    await page.locator('main.advent').screenshot({ path: testInfo.outputPath(`christmas-podium-${count}-320-zoom.png`), animations: 'disabled' })
+    await page.getByRole('button', { name: 'Découvrir le palmarès' }).click()
+    const frame = page.frameLocator('iframe[title="Palmarès du Quiz de l’Avent"]')
+    await frame.getByRole('button', { name: 'Monter à bord' }).click()
+    return frame
   }
-  board.entries.splice(0, board.entries.length, ...entries.map((entry, index) => (
-    index >= 2 ? { ...entry, score: 10, rank: 4 } : entry
-  )))
-  await openChristmas()
-  await expect(page.locator('.advent__podium-place')).toHaveCount(4)
-  await expect(page.locator('.advent__podium-reason')).toContainText('4ᵉ place ex æquo')
+  let frame = await openCeremony()
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 700 })
+    await expect(frame.locator('.pod .step')).toHaveCount(3)
+    await expect(frame.locator('.pod')).toContainText('Alexandrine au très très long nom')
+    await expect(frame.locator('.pod')).toContainText('Fiction · Zoé')
+    await expect(frame.locator('.pod')).toContainText('30 pts')
+  }
+  await page.getByRole('button', { name: 'Fermer la cinématique' }).click()
+  await expect(page.getByRole('button', { name: 'Découvrir le palmarès' })).toBeFocused()
+  for (const count of [0, 1, 2]) {
+    podium = entries.slice(0, count)
+    frame = await openCeremony()
+    await expect(frame.locator('.pod .step')).toHaveCount(count)
+    if (count === 0) await expect(frame.locator('.podium-caption')).toHaveText('Merci à tous les participants !')
+    await page.getByRole('button', { name: 'Fermer la cinématique' }).click()
+  }
 })
 
 
