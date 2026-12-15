@@ -1,6 +1,13 @@
 package com.hatcast.api.advent
 
 import com.hatcast.api.auth.SessionUserPrincipal
+import com.hatcast.api.avatar.AvatarService
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
+import kotlin.math.roundToInt
+import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipService
 import com.hatcast.api.notification.UserPushSubscriptionService
 import com.hatcast.api.notification.WebPushNotificationSender
@@ -36,12 +43,16 @@ class AdventMemberController(
     private val portraitStorage: AdventMemberPortraitStorage,
     private val pushSubscriptions: UserPushSubscriptionService,
     private val pushSender: WebPushNotificationSender,
+    private val avatarService: AvatarService? = null,
 ) {
-    private fun authorize(principal: SessionUserPrincipal): UUID {
+    private data class AdventAccess(val troupe: UUID, val guest: Boolean)
+
+    private fun authorize(principal: SessionUserPrincipal): AdventAccess {
         val troupe = try { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }
             catch (_: IllegalArgumentException) { throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE) }
-        memberships.requireActiveMemberMembership(principal.userId, troupe)
-        return troupe
+        val role = memberships.adventParticipationRole(principal.userId, troupe)
+            ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        return AdventAccess(troupe, role == TroupeBaselineRole.EXTERNE)
     }
     private fun exclusions(): Set<UUID> = try {
         environment.getProperty("hatcast.advent.excluded-user-ids", "").split(',').map { UUID.fromString(it.trim()) }.toSet()
@@ -55,7 +66,7 @@ class AdventMemberController(
         val profiles = environment.activeProfiles.toSet()
         val emails = if (profiles == setOf("cloud")) setOf("patrice.lamarque@gmail.com", "brousseau.ant@gmail.com") else
             environment.getProperty("hatcast.advent-test.allowed-emails", "").split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
-        return emails.size == 2 && principal.email?.trim()?.lowercase() in emails
+        return emails.size == 2 && principal.email?.trim()?.lowercase() in emails && !authorize(principal).guest
     }
 
     /** Preview identity is separate from permission to operate the isolated test controls. */
@@ -65,7 +76,7 @@ class AdventMemberController(
         if (request.getSession(false)?.getAttribute("hatcast.auth.verified-email") != true) return false
         val emails = environment.getProperty("hatcast.advent.preview-allowed-emails", "")
             .split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
-        return emails.size == 2 && principal.email?.trim()?.lowercase() in emails
+        return emails.size == 2 && principal.email?.trim()?.lowercase() in emails && !authorize(principal).guest
     }
 
     // This capability is independent of preview/test mode and is checked for every operation.
@@ -204,10 +215,27 @@ class AdventMemberController(
 
     @GetMapping("/session")
     fun session(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): Map<String, Any> {
-        authorize(principal)
+        val access = authorize(principal)
         val capability = canControl(principal, request)
         simulated(principal, request)
-        return mapOf("testControls" to capability, "productionPreview" to canPreview(principal, request), "quizEditing" to canEdit(principal, request), "sessionId" to game.session())
+        return mapOf("testControls" to capability, "productionPreview" to canPreview(principal, request), "quizEditing" to canEdit(principal, request), "sessionId" to game.session(),
+            "participationMode" to if (access.guest) "guest" else "member")
+    }
+
+    @GetMapping("/awards-preview")
+    fun awardsPreview(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ResponseEntity<ByteArray> {
+        authorize(principal)
+        if (!preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (request.getHeader("X-Advent-User") != principal.userId.toString()) throw ResponseStatusException(HttpStatus.CONFLICT)
+        if (game.latestUnseen(principal.userId, sessionFor(principal, request), preview = true) != null)
+            throw ResponseStatusException(HttpStatus.PRECONDITION_FAILED)
+        val bytes = try { portraitStorage.readAwardsPreview(privateBucket()) }
+            catch (_: Exception) { null } ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        if (bytes.isEmpty()) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+            .header("X-Content-Type-Options", "nosniff")
+            .body(bytes)
     }
 
     @GetMapping("/preview-capability")
@@ -253,12 +281,37 @@ class AdventMemberController(
         return game.clockProjection(sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request))
     }
 
+    @GetMapping("/christmas-matching")
+    fun christmasMatching(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ChristmasMatchingView {
+        authorize(principal)
+        val isPreview = preview(principal, request)
+        return game.christmasMatching(principal.userId, sessionFor(principal, request),
+            simulated(principal, request), isPreview)
+    }
+
+    @PostMapping("/christmas-matching")
+    fun confirmChristmasMatching(@RequestBody body: ChristmasMatchingRequest, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ChristmasMatchingView {
+        authorize(principal)
+        val isPreview = preview(principal, request)
+        return game.confirmChristmasMatching(principal.userId, sessionFor(principal, request),
+            simulated(principal, request), body.pairs, isPreview)
+    }
+
+    @GetMapping("/christmas-matching/portraits/{portrait}", produces = ["image/png"])
+    fun christmasMatchingPortrait(@PathVariable portrait: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ByteArray {
+        authorize(principal)
+        val isPreview = preview(principal, request)
+        val ref = game.christmasMatchingPortrait(principal.userId, sessionFor(principal, request),
+            simulated(principal, request), portrait, isPreview) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
     @GetMapping("/doors/{day}")
     fun door(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest, @RequestParam(defaultValue = "false") bonus: Boolean = false): FictionalQuiz {
-        authorize(principal)
+        val access = authorize(principal)
         val quiz = (if (bonus) game.quiz(day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), testFuture = canControl(principal, request), bonus = true, user = principal.userId)
             else game.quiz(day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), testFuture = canControl(principal, request))) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return quizContent(day, quiz, principal, bonus)
+        return quizContent(day, quiz, principal, bonus, access.guest)
     }
 
     @GetMapping("/doors/{day}/answer")
@@ -299,8 +352,8 @@ class AdventMemberController(
 
     @GetMapping("/doors/{day}/result/votes")
     fun voteTotals(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest, @RequestParam(defaultValue = "false") bonus: Boolean = false): AdventVoteTotals {
-        authorize(principal)
-        return game.voteTotals(principal.userId, day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), bonus = bonus)
+        val troupe = authorize(principal).troupe
+        return game.voteTotals(principal.userId, troupe, day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), bonus = bonus)
     }
 
     @PostMapping("/doors/{day}/result/acknowledge")
@@ -317,23 +370,41 @@ class AdventMemberController(
 
     @GetMapping("/doors/{day}/history")
     fun history(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest, @RequestParam(defaultValue = "false") bonus: Boolean = false): AdventHistoryResponse {
-        authorize(principal)
+        val access = authorize(principal)
         val read = game.history(principal.userId, day, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), testFuture = canControl(principal, request), bonus = bonus)
         if (read.priorityResult != null) return AdventHistoryResponse(priorityResult = read.priorityResult)
         val history = read.history ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val quiz = history.quiz
-        return AdventHistoryResponse(quizContent(day, quiz, principal, bonus), history.falseChoice, history.result)
+        return AdventHistoryResponse(quizContent(day, quiz, principal, bonus, access.guest), history.falseChoice, history.result)
     }
 
     @GetMapping("/ranking")
     fun ranking(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): AdventRankingResponse {
-        val troupe = authorize(principal)
-        return game.ranking(principal.userId, troupe, exclusions(), activeMode(principal, request), sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request))
+        val access = authorize(principal)
+        return game.ranking(principal.userId, access.troupe, exclusions(), activeMode(principal, request),
+            sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request), guest = access.guest)
+    }
+
+    @GetMapping("/final-awards")
+    fun finalAwards(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): FinalAwardsResponse {
+        val access = authorize(principal)
+        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return game.finalAwards(principal.userId, access.troupe, exclusions(), sessionFor(principal, request),
+            simulated(principal, request), access.guest)
+    }
+
+    @GetMapping("/final-awards/portrait/{day}", produces = ["image/png"])
+    fun finalAwardPortrait(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): ByteArray {
+        authorize(principal)
+        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val ref = game.finalAwardPortrait(principal.userId, day, sessionFor(principal, request),
+            simulated(principal, request)) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
     @GetMapping("/ranking/portrait/{rider}", produces = ["image/png"])
     fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
-        val troupe = authorize(principal)
+        val troupe = authorize(principal).troupe
         val ref = game.racePortrait(troupe, rider, exclusions()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return portraitBytes(ref)?.let(::adventRaceThumbnail) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
@@ -347,23 +418,70 @@ class AdventMemberController(
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=mon-lutin.png").body(bytes)
     }
 
-    private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean): FictionalQuiz {
+    @PostMapping("/doors/{day}/portrait")
+    fun adoptPortrait(
+        @PathVariable day: Int,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        request: HttpServletRequest,
+        @RequestParam(defaultValue = "false") bonus: Boolean = false,
+    ): AdventPortraitReward {
+        if (authorize(principal).guest) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        val session = sessionFor(principal, request)
+        val preview = preview(principal, request)
+        if (activeMode(principal, request) || preview) {
+            val quiz = game.quiz(day, session, simulated(principal, request), preview, canControl(principal, request), bonus, principal.userId)
+                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            val content = quizContent(day, quiz, principal, bonus)
+            if (!content.ownElf || content.genericElf) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            return AdventPortraitReward(ADVENT_PORTRAIT_POINTS, simulated = true)
+        }
+
+        val avatars = avatarService ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        val points = game.adoptPortrait(principal.userId, day, session, bonus) { ref ->
+            val bytes = portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            avatars.uploadAvatar(principal.userId, cropPortrait(bytes), MediaType.IMAGE_PNG_VALUE)
+        }
+        return AdventPortraitReward(points)
+    }
+
+    private fun cropPortrait(bytes: ByteArray): ByteArray {
+        val image = bytes.inputStream().use(ImageIO::read)
+            ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY)
+        val side = (minOf(image.width, image.height) * 0.7).roundToInt().coerceAtLeast(1)
+        val x = ((image.width - side) / 2.0).roundToInt()
+        val y = ((image.height - side) * 0.15).roundToInt()
+        val size = minOf(side, 384)
+        val avatar = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+        val graphics = avatar.createGraphics()
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            graphics.drawImage(image, 0, 0, size, size, x, y, x + side, y + side, null)
+        } finally {
+            graphics.dispose()
+        }
+        return ByteArrayOutputStream().use {
+            ImageIO.write(avatar, "png", it)
+            it.toByteArray()
+        }
+    }
+
+    private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean, guest: Boolean = false): FictionalQuiz {
         val (portrait, generic) = image(quiz.portraitRef)
         val offline = "offline" in environment.activeProfiles
         if (offline && day == 1 && quiz.portraitRef == null &&
             quiz.name == if (bonus) "Lutin bonus fictif" else "Lutin fictif 1") {
-            val own = !bonus && principal.email == "patrice@seed.improbots.test"
+            val own = !guest && !bonus && principal.email == "patrice@seed.improbots.test"
             val demoPortrait = if (bonus) "/advent/elf-celebration-v1.webp" else "/advent/welcome-elf-v1.webp"
             return FictionalQuiz(day, quiz.name, demoPortrait, quiz.statements, false, quiz.stories,
-                ownElf = own, giftIllustration = demoPortrait.takeIf { own })
+                ownElf = own, giftIllustration = demoPortrait.takeIf { own }, bonus = bonus)
         }
 
         // Gift illustrations can be supplied separately. Ownership uses the mapping
         // already provisioned for the Advent sleighs, including unranked members.
-        val own = game.ownsElfPortrait(principal.userId, quiz.portraitRef)
+        val own = !guest && game.ownsElfPortrait(principal.userId, quiz.portraitRef)
         val gift = quiz.portraitRef?.takeIf { own }?.let(::giftIllustrationBytes)
             ?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
-        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift)
+        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift, bonus, own && game.portraitAwarded(principal.userId))
     }
 
     private fun giftIllustrationBytes(portraitRef: String): ByteArray? {
@@ -371,6 +489,12 @@ class AdventMemberController(
             .map { it.trim().split('=', limit = 2) }
             .singleOrNull { it.size == 2 && it[0] == portraitRef }?.get(1)
         return giftRef?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{1,251}[.]png")) }?.let(::portraitBytes)
+    }
+
+    private fun privateBucket(): String {
+        val bucket = environment.getProperty("hatcast.advent.private-portrait-bucket", "impro-selector-avent-content-private").trim()
+        if (!bucket.matches(Regex("[a-z0-9][a-z0-9._-]{1,221}[a-z0-9]"))) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+        return bucket
     }
 
     private fun portraitBytes(ref: String): ByteArray? {
@@ -383,8 +507,7 @@ class AdventMemberController(
             if (!Files.isSymbolicLink(local) && !Files.isSymbolicLink(directory) && !Files.isSymbolicLink(path) &&
                 Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && Files.size(path) <= 5_000_000) Files.readAllBytes(path) else null
         } else {
-            val bucket = environment.getProperty("hatcast.advent.private-portrait-bucket", "impro-selector-avent-content-private").trim()
-            if (!bucket.matches(Regex("[a-z0-9][a-z0-9._-]{1,221}[a-z0-9]"))) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+            val bucket = privateBucket()
             try {
                 portraitStorage.read(bucket, objectName)
             } catch (_: Exception) { null }
@@ -415,12 +538,21 @@ internal fun adventPortraitObject(ref: String): String {
     return "portraits/$ref"
 }
 
+internal const val AWARDS_PREVIEW_OBJECT = "previews/awards/2026-12-13T1937-paris-v2.html"
+
 @org.springframework.stereotype.Component
-class AdventMemberPortraitStorage {
+class AdventMemberPortraitStorage(private val environment: Environment) {
+    fun readAwardsPreview(bucket: String): ByteArray? {
+        if (environment.activeProfiles.toSet() != setOf("cloud")) return null
+        return read(bucket, AWARDS_PREVIEW_OBJECT)
+    }
+
     fun read(bucket: String, objectName: String): ByteArray? {
         val blob = com.google.cloud.storage.StorageOptions.getDefaultInstance().service.get(bucket, objectName)
-        return if (blob != null && blob.size <= 5_000_000) blob.getContent() else null
+        return if (blob != null && blob.size <= 5_000_000) blob.getContent(com.google.cloud.storage.Blob.BlobSourceOption.generationMatch()) else null
     }
 }
 
 data class OpeningReplayRequest(val date: LocalDate? = null)
+
+data class AdventPortraitReward(val points: Int, val simulated: Boolean = false)

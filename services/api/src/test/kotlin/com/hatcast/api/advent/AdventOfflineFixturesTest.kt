@@ -32,6 +32,8 @@ class AdventOfflineFixturesTest {
         jdbc.execute("CREATE TABLE advent_test_answers (quiz_day INTEGER, marker VARCHAR(20))")
         jdbc.execute("CREATE TABLE advent_member_demo_quizzes (quiz_day INTEGER PRIMARY KEY, display_name TEXT, statement_0 TEXT, statement_1 TEXT, statement_2 TEXT, false_choice INTEGER)")
         jdbc.execute("CREATE TABLE advent_member_answers (quiz_day INTEGER, marker VARCHAR(20))")
+        jdbc.execute("CREATE TABLE users (id UUID PRIMARY KEY)")
+        ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql")) }
         return ds to jdbc
     }
     private fun fixtures(profile: Array<String>, ds: DriverManagerDataSource, jdbc: JdbcTemplate): AdventOfflineFixtures {
@@ -46,6 +48,7 @@ class AdventOfflineFixturesTest {
         jdbc.update("INSERT INTO advent_quizzes VALUES (1, 'Jour fictif', NULL, 'A', 'B', 'C', 0, NULL)")
         val seed = fixtures(arrayOf("dev", "offline"), ds, jdbc)
         seed.prepare(); seed.prepare()
+        assertEquals(8, jdbc.queryForObject("SELECT COUNT(*) FROM advent_christmas_matching_entries", Int::class.java))
         assertEquals(24, jdbc.queryForObject("SELECT COUNT(*) FROM advent_quizzes", Int::class.java))
         assertEquals(24, jdbc.queryForObject("SELECT COUNT(DISTINCT quiz_day) FROM advent_quizzes", Int::class.java))
         val portraits = jdbc.queryForList("SELECT quiz_day, display_name, portrait_ref FROM advent_quizzes WHERE quiz_day IN (2, 3, 9, 10) ORDER BY quiz_day")

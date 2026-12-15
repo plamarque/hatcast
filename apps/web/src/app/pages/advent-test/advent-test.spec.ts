@@ -13,6 +13,7 @@ describe('AdventTest', () => {
   beforeEach(async () => {
     vi.spyOn(window, 'fetch').mockImplementation(async input => {
       if (String(input).endsWith('/discovery')) return new Response(JSON.stringify({ discovered: true }))
+      if (String(input).endsWith('/christmas-matching')) return new Response(JSON.stringify({ status: 'summary' }))
       if (String(input).endsWith('/session')) return new Response(JSON.stringify({ sessionId: 'test-session', testControls: true }), { status: 200 })
       if (String(input).endsWith('/clock')) return new Response(JSON.stringify({ date: '2026-12-01' }))
       if (String(input).endsWith('/results/latest-unseen')) return new Response(JSON.stringify({ result: null }))
@@ -53,6 +54,280 @@ describe('AdventTest', () => {
     await c.start()
     expect(capture).toHaveBeenCalledTimes(2)
     window.history.replaceState({}, '', '/')
+  })
+
+  it('shows the portrait bonus only after the server confirms the adoption', async () => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    const quiz = { ...component.quiz()!, ownElf: true, genericElf: false, bonus: true }
+    component.quiz.set(quiz)
+    fixture.detectChanges()
+
+    const offer = fixture.nativeElement.querySelector('button.advent__own-portrait') as HTMLButtonElement
+    offer.click()
+    fixture.detectChanges()
+    const dialog = document.querySelector('app-advent-elf-picker')!
+    const click = (label: string) => {
+      const button = Array.from(dialog.querySelectorAll('button')).find(item => item.textContent?.trim().includes(label))!
+      button.click()
+      fixture.detectChanges()
+    }
+    click('Utiliser comme portrait')
+    click('Annuler')
+    expect(dialog.querySelector('.advent-elf-picker__reward')).toBeNull()
+
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ points: 10, simulated: true })))
+    click('Utiliser comme portrait')
+    click('Confirmer')
+    await vi.waitFor(() => {
+      TestBed.tick()
+      expect(dialog.querySelector('.advent-elf-picker__reward')).not.toBeNull()
+    })
+
+    expect(window.fetch).toHaveBeenLastCalledWith('/v1/advent/doors/1/portrait?bonus=true', expect.objectContaining({ method: 'POST' }))
+    const reward = dialog.querySelector('.advent-elf-picker__reward')!
+    expect(reward.textContent).toContain('+10 points')
+    expect(reward.textContent).toContain('Bonus Avent simulé')
+    click('Continuer')
+  })
+
+  function awardsButton(): HTMLButtonElement | null {
+    return fixture.nativeElement.querySelector('app-advent-awards-preview-trigger button')
+  }
+
+  function previewCalendar(): void {
+    const page = fixture.componentInstance
+    page.calendarOpen.set(true)
+    page.welcome.set(false)
+    page.testMode.set(false)
+    page.productionPreview.set(true)
+    fixture.detectChanges()
+  }
+
+  it('offers the awards only on the authorized calendar after priority reveals', () => {
+    previewCalendar()
+    expect(awardsButton()?.textContent).toContain('Voir le palmarès provisoire')
+    const page = fixture.componentInstance
+    page.productionPreview.set(false)
+    fixture.detectChanges()
+    expect(awardsButton()).toBeNull()
+    page.productionPreview.set(true)
+    page.result.set({ answerId: 'fixture', day: 1, totalPoints: 1 } as NonNullable<ReturnType<typeof page.result>>)
+    fixture.detectChanges()
+    expect(awardsButton()).toBeNull()
+  })
+
+  it('retries the private binary read, isolates its document and restores calendar focus on close', async () => {
+    previewCalendar()
+    const create = vi.fn((_blob: Blob) => 'blob:fixture-awards')
+    const revoke = vi.fn()
+    vi.stubGlobal('URL', class extends URL { static override createObjectURL = create; static override revokeObjectURL = revoke })
+    try {
+      const trigger = awardsButton()!
+      vi.mocked(window.fetch).mockResolvedValueOnce(new Response('', { status: 503 }))
+      trigger.focus()
+      trigger.click()
+      await vi.waitFor(() => {
+        TestBed.tick()
+        expect(document.querySelector('app-advent-awards-preview [role=alert]')).toBeTruthy()
+      })
+      expect(window.fetch).toHaveBeenLastCalledWith('/v1/advent/awards-preview', expect.objectContaining({
+        credentials: 'include', cache: 'no-store', headers: expect.objectContaining({ 'X-Advent-Preview': 'true' }),
+      }))
+      vi.mocked(window.fetch).mockResolvedValueOnce(new Response('<p>Prix fictif</p>', { headers: { 'Content-Type': 'application/octet-stream' } }))
+      const viewer = document.querySelector('app-advent-awards-preview')!
+      ;(viewer.querySelector('[role=alert] + button') as HTMLButtonElement).click()
+      await vi.waitFor(() => { TestBed.tick(); expect(viewer.querySelector('iframe')).toBeTruthy() })
+      expect(viewer.querySelector('iframe')!.getAttribute('sandbox')).toBe('allow-scripts')
+      expect(viewer.textContent).not.toContain('Prix fictif')
+      expect(create).toHaveBeenCalledOnce()
+      const doc = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsText(create.mock.calls[0][0])
+      })
+      expect(doc).toMatch(/^<!doctype html>.*http-equiv="Content-Security-Policy"/)
+      expect(doc).toContain("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'")
+      expect(doc).toMatch(/"><p>Prix fictif<\/p>$/)
+      ;(viewer.querySelector('header button') as HTMLButtonElement).click()
+      await vi.waitFor(() => { TestBed.tick(); expect(document.querySelector('app-advent-awards-preview')).toBeNull() })
+      expect(revoke).toHaveBeenCalledWith('blob:fixture-awards')
+      expect(document.activeElement).toBe(trigger)
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('tears down an open ceremony when the preview parameter is removed on the same route', async () => {
+    const router = TestBed.inject(Router)
+    const url = vi.spyOn(router, 'url', 'get').mockReturnValue('/avent?preview=1')
+    const previousFetch = vi.mocked(window.fetch).getMockImplementation()!
+    vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/session')) return Response.json({ sessionId: 'fixture', productionPreview: true })
+      if (String(input).endsWith('/calendar')) return Response.json({ days: [], priorityResult: null })
+      if (String(input).endsWith('/awards-preview')) return new Response('<h1>Prix fictif</h1>', { headers: { 'Content-Type': 'application/octet-stream' } })
+      return previousFetch(input, init)
+    })
+    const revoke = vi.fn()
+    vi.stubGlobal('URL', class extends URL {
+      static override createObjectURL = () => 'blob:depart-apercu'
+      static override revokeObjectURL = revoke
+    })
+    try {
+      ;(router.events as Subject<unknown>).next(new NavigationEnd(1, router.url, router.url))
+      await vi.waitFor(() => { TestBed.tick(); expect(awardsButton()).toBeTruthy() })
+      awardsButton()!.click()
+      await vi.waitFor(() => { TestBed.tick(); expect(document.querySelector('app-advent-awards-preview iframe')).toBeTruthy() })
+      url.mockReturnValue('/avent')
+      ;(router.events as Subject<unknown>).next(new NavigationEnd(2, router.url, router.url))
+      await vi.waitFor(() => {
+        TestBed.tick()
+        expect(fixture.componentInstance.productionPreview()).toBe(false)
+        expect(document.querySelector('app-advent-awards-preview')).toBeNull()
+        expect(awardsButton()).toBeNull()
+      })
+      expect(revoke).toHaveBeenCalledWith('blob:depart-apercu')
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it.each(['route', 'account'])('discards a stale preview startup after a %s change during the editor read', async change => {
+    const page = fixture.componentInstance
+    const router = TestBed.inject(Router)
+    const url = vi.spyOn(router, 'url', 'get').mockReturnValue('/avent?preview=1')
+    const auth = TestBed.inject(AuthApiService) as unknown as { sessionUserSignal: WritableSignal<UserSummary | null> }
+    const originalFetch = vi.mocked(window.fetch).getMockImplementation()!
+    let rejectEditor!: (reason: Error) => void
+    let preview = true
+    vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/session')) return Response.json({
+        sessionId: preview ? 'old' : 'current', productionPreview: preview, quizEditing: preview, testControls: false,
+      })
+      if (String(input).endsWith('/editor/days')) return new Promise<Response>((_, reject) => { rejectEditor = reject })
+      return originalFetch(input, init)
+    })
+    const pending = page.start()
+    await vi.waitFor(() => expect(rejectEditor).toBeDefined())
+    preview = false
+    if (change === 'account') {
+      auth.sessionUserSignal.set({ id: 'ordinary', slug: 'ordinary', email: null, displayName: 'Membre' })
+      fixture.detectChanges()
+      await vi.waitFor(() => expect(page.loading()).toBe(false))
+    } else {
+      url.mockReturnValue('/avent')
+      await page.start()
+    }
+    const calls = vi.mocked(window.fetch).mock.calls.length
+    rejectEditor(new Error('Interrupted'))
+    await pending
+    expect(window.fetch).toHaveBeenCalledTimes(calls)
+    expect(page.productionPreview()).toBe(false)
+    expect(page.quizEditing()).toBe(false)
+    expect(awardsButton()).toBeNull()
+  })
+
+  it('returns to the calendar for a newly available priority result before displaying awards', async () => {
+    previewCalendar()
+    const result = { day: 1, answerId: 'priority', seen: false, correct: true, selectedChoice: 0, falseChoice: 0,
+      responsePoints: 10, participationPoints: 1, bonusPoints: 0, totalPoints: 11 }
+    const previousFetch = vi.mocked(window.fetch).getMockImplementation()!
+    vi.mocked(window.fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith('/awards-preview')) return new Response(null, { status: 412 })
+      if (String(input).endsWith('/calendar')) return Response.json({ days: null, priorityResult: result })
+      if (String(input).endsWith('/result')) return Response.json(result)
+      if (String(input).endsWith('/answer')) return Response.json({ status: 'recorded' })
+      return previousFetch(input, init)
+    })
+    awardsButton()!.click()
+    await vi.waitFor(() => {
+      TestBed.tick()
+      expect(fixture.componentInstance.result()?.answerId).toBe('priority')
+      expect(document.querySelector('app-advent-awards-preview')).toBeNull()
+      expect(awardsButton()).toBeNull()
+    })
+  })
+
+  it('discards an interrupted preview read across calendar visits', async () => {
+    previewCalendar()
+    let finish!: (response: Response) => void
+    vi.mocked(window.fetch).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    awardsButton()!.click()
+    TestBed.tick()
+    const signal = vi.mocked(window.fetch).mock.lastCall?.[1]?.signal
+    fixture.componentInstance.calendarOpen.set(false)
+    fixture.detectChanges()
+    expect(signal?.aborted).toBe(true)
+    previewCalendar()
+    finish(new Response('<p>Ancien prix</p>', { headers: { 'Content-Type': 'application/octet-stream' } }))
+    await fixture.whenStable()
+    expect(document.querySelector('app-advent-awards-preview iframe')).toBeNull()
+  })
+
+  it.each([true, false])('opens the revealed portrait in read-only mode (correct=%s)', async correct => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    const quiz = { ...component.quiz()!, ownElf: false, genericElf: false, portrait: '/fictional-portrait.png', giftIllustration: '/personal-gift.png' }
+    const result = { answerId: 'daily', day: 1, selectedChoice: correct ? 0 : 1, falseChoice: 0, correct, responsePoints: correct ? 10 : 0, participationPoints: 1, bonusPoints: 0, totalPoints: correct ? 11 : 1, seen: true }
+    component.historicalResult.set(true)
+    component.resultContent.set(quiz)
+    component.result.set(result)
+    fixture.detectChanges()
+
+    const offer = fixture.nativeElement.querySelector('button.advent__admire') as HTMLButtonElement
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockClear()
+    for (let visit = 0; visit < 2; visit++) {
+      offer.click()
+      fixture.detectChanges()
+      const dialog = document.querySelector('app-advent-result-portrait')!
+      expect(dialog.querySelector('img')?.getAttribute('src')).toBe(quiz.portrait)
+      expect(dialog.querySelectorAll('button, a')).toHaveLength(1)
+      const close = dialog.querySelector('button')!
+      expect(close.textContent?.trim()).toBe('Fermer')
+      close.click()
+      await vi.waitFor(() => expect(document.querySelector('app-advent-result-portrait')).toBeNull())
+      expect(component.result()).toBe(result)
+    }
+    expect(fetch).not.toHaveBeenCalled()
+
+    for (const absent of [{ ...quiz, genericElf: true }, { ...quiz, portrait: '' }]) {
+      component.resultContent.set(absent)
+      fixture.detectChanges()
+      expect(fixture.nativeElement.querySelector('button.advent__admire')).toBeNull()
+    }
+  })
+
+  it('selects the bonus result before opening its portrait and keeps it selected on close', async () => {
+    const component = fixture.componentInstance
+    await component.openDoor()
+    const quiz = { ...component.quiz()!, portrait: '/daily.png', genericElf: false }
+    const daily = { answerId: 'daily', day: 1, selectedChoice: 0, falseChoice: 0, correct: true, responsePoints: 10, participationPoints: 1, bonusPoints: 0, totalPoints: 11, seen: true, bonus: false }
+    const bonus = { ...daily, answerId: 'bonus', bonus: true }
+    const bonusQuiz = { ...quiz, name: 'Lutin bonus fictif', portrait: '/bonus.png', bonus: true }
+    component.historicalResult.set(true)
+    component.resultContent.set(quiz)
+    component.result.set(daily)
+    component.otherResult.set({ result: bonus, content: bonusQuiz, forAnswer: daily.answerId })
+    fixture.detectChanges()
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockResolvedValueOnce(Response.json(bonusQuiz))
+      .mockResolvedValueOnce(Response.json({ status: 'recorded', replayToken: 'fictional' }))
+      .mockResolvedValueOnce(Response.json(bonus))
+
+    const tab = fixture.nativeElement.querySelector('#advent-result-tab-bonus') as HTMLButtonElement
+    tab.click()
+    await vi.waitFor(() => expect(component.result()?.answerId).toBe('bonus'))
+    fixture.detectChanges()
+    expect(document.querySelector('app-advent-result-portrait')).toBeNull()
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    fetch.mockClear()
+    tab.click()
+    fixture.detectChanges()
+    const dialog = document.querySelector('app-advent-result-portrait')!
+    expect(dialog.querySelector('img')?.getAttribute('src')).toBe('/bonus.png')
+    dialog.querySelector('button')!.click()
+    await vi.waitFor(() => expect(document.querySelector('app-advent-result-portrait')).toBeNull())
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    expect(component.result()?.answerId).toBe('bonus')
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('shows the personal download on a released day without a bonus quiz affordance', () => {
@@ -2147,6 +2422,68 @@ describe('AdventTest', () => {
     expect(component.testMode()).toBe(false)
   })
 
+  it('recovers a Christmas confirmation that was committed before the response failed', async () => {
+    const component = fixture.componentInstance
+    component.clockDate.set('2026-12-25')
+    component.matching.set({ status: 'play' })
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockClear()
+    fetch.mockRejectedValueOnce(new TypeError('Network interrupted'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'waiting', date: '2026-12-25' })))
+
+    await component.refreshChristmasMatching([{ anecdoteId: 'anecdote', portraitId: 'portrait' }])
+
+    expect(fetch.mock.calls.map(([url, options]) => [url, options?.method ?? 'GET'])).toEqual([
+      ['/v1/advent/christmas-matching', 'POST'],
+      ['/v1/advent/christmas-matching', 'GET'],
+    ])
+    expect(component.matching()?.status).toBe('waiting')
+    expect(component.matchingError()).toBe(false)
+  })
+
+  it('keeps the Christmas podium provisional and reloads the board at midnight even while ranking is open', async () => {
+    const component = fixture.componentInstance
+    vi.useFakeTimers()
+    component.testMode.set(false)
+    component.clockDate.set('2026-12-25')
+    const entry = (name: string, score: number, rank: number) => ({ name, score, rank, mine: false })
+    const entries = [entry('Alix', 30, 1), entry('Camille', 25, 2), entry('Lou', 20, 4), entry('Noa', 20, 4), entry('Sacha', 15, 5)]
+    let revealed = false
+    vi.mocked(window.fetch).mockImplementation(async input => {
+      const url = String(input)
+      if (url.endsWith('/christmas-matching')) return Response.json(revealed
+        ? { status: 'summary', date: '2026-12-26' }
+        : { status: 'summary', date: '2026-12-25', refreshAfterMs: 200 })
+      if (url.endsWith('/ranking')) return Response.json({ final: revealed, ranking: { score: 0, rank: null, entries: revealed ? entries : [] } })
+      throw new Error(url)
+    })
+
+    await component.openCalendarDay({ day: 25, state: 'christmas' })
+    expect(component.podiumEntries()).toEqual([])
+    await component.openRanking()
+    expect(component.rankingOpen()).toBe(true)
+    revealed = true
+    await vi.advanceTimersByTimeAsync(350)
+    expect(component.clockDate()).toBe('2026-12-26')
+    expect(component.rankingIsFinal()).toBe(true)
+    expect(component.podiumEntries()).toEqual(entries.slice(0, 4))
+    expect(component.podiumReason()).toContain('4ᵉ place ex æquo')
+  })
+
+  it('fetches a private Christmas portrait with the active session and disables caching', async () => {
+    const component = fixture.componentInstance
+    const portrait = '/v1/advent/christmas-matching/portraits/053f032a-a7e5-4bab-9320-25fa55ed4bac'
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockResolvedValueOnce(new Response('portrait', { headers: { 'Content-Type': 'image/png' } }))
+    const result = await component.loadChristmasPortrait(portrait, new AbortController().signal)
+    expect(result.type).toBe('image/png')
+    expect(fetch).toHaveBeenLastCalledWith(portrait, expect.objectContaining({
+      credentials: 'include',
+      cache: 'no-store',
+      headers: expect.objectContaining({ 'X-Advent-Test-Session': 'test-session' }),
+    }))
+  })
+
   it('keeps the calendar and offers retry when loading the Christmas score fails', async () => {
     const component = fixture.componentInstance
     component.clockDate.set('2026-12-25'); component.calendarOpen.set(true)
@@ -2157,7 +2494,8 @@ describe('AdventTest', () => {
     expect(component.calendarOpen()).toBe(true)
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('score de Noël')
     expect([...fixture.nativeElement.querySelectorAll('button')].some((button: any) => button.textContent.includes('Réessayer'))).toBe(true)
-    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: null, entries: [] }, priorityResult: null })))
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ status: 'summary' })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: null, entries: [] }, priorityResult: null })))
     await component.openCalendarDay({ day: 25, state: 'christmas' })
     fixture.detectChanges()
     expect(component.calendarOpen()).toBe(false)
@@ -2173,11 +2511,114 @@ describe('AdventTest', () => {
     fixture.detectChanges()
     const button = fixture.nativeElement.querySelector('[data-day="25"]') as HTMLButtonElement
     expect(button.disabled).toBe(false)
-    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: null, entries: [] }, priorityResult: null })))
+    vi.mocked(window.fetch).mockResolvedValueOnce(Response.json({ status: 'summary' }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: null, entries: [] }, priorityResult: null })))
     button.click()
     await fixture.whenStable(); fixture.detectChanges()
     expect(fixture.nativeElement.textContent).toContain('Aperçu provisoire du classement')
     expect(fixture.nativeElement.querySelector('.advent__christmas-confetti')).not.toBeNull()
+  })
+
+  it('walks through the private Christmas preview without saving a response', async () => {
+    const component = fixture.componentInstance
+    component.productionPreview.set(true); component.clockDate.set('2026-12-01')
+    component.calendarOpen.set(true); component.welcome.set(false); component.loading.set(false)
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockClear()
+    fetch.mockResolvedValueOnce(Response.json({ status: 'play', date: '2026-12-01' }))
+      .mockResolvedValueOnce(Response.json({
+        status: 'result', date: '2026-12-01',
+        result: { choices: [], solution: [], correctCount: 0, points: 0 },
+      }))
+      .mockResolvedValueOnce(Response.json({ ranking: { score: 0, rank: null, entries: [] }, final: false }))
+    await component.openCalendarDay({ day: 25, state: 'christmas' })
+    expect(component.matching()?.status).toBe('play')
+    await component.refreshChristmasMatching([{ anecdoteId: 'anecdote', portraitId: 'portrait' }])
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Un dernier mot de Foletto')
+    const next = [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.includes('Découvrir mon résultat du 26')) as HTMLButtonElement
+    next.click(); fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Les lutins de Noël')
+    const continueButton = [...fixture.nativeElement.querySelectorAll('button')].find((button: any) => button.textContent.trim() === 'Continuer') as HTMLButtonElement
+    continueButton.click(); fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Joyeux Noël')
+    expect(fixture.nativeElement.textContent).toContain('Découvrir le palmarès')
+    expect(fixture.nativeElement.querySelector('.advent__podium')).toBeNull()
+    expect(fetch.mock.calls.map(([url, options]) => [url, options?.method ?? 'GET'])).toEqual([
+      ['/v1/advent/christmas-matching', 'GET'], ['/v1/advent/christmas-matching', 'POST'], ['/v1/advent/ranking', 'GET'],
+    ])
+    expect(fetch.mock.calls.every(([, options]) => (options?.headers as Record<string, string>)['X-Advent-Preview'] === 'true')).toBe(true)
+  })
+
+  it('simulates a player who did not play Christmas without posting a response', async () => {
+    const component = fixture.componentInstance
+    component.productionPreview.set(true)
+    component.christmasPreviewOpen.set(true)
+    component.matching.set({ status: 'play' })
+    component.preview.set(null)
+    component.quiz.set(null)
+    component.welcome.set(false)
+    component.calendarOpen.set(false)
+    component.loading.set(false)
+    component.submitting.set(false)
+    vi.mocked(window.fetch).mockResolvedValueOnce(Response.json({
+      ranking: { score: 0, rank: null, entries: [] }, final: false,
+    }))
+    await component.skipChristmasPreviewGame()
+    fixture.detectChanges()
+    expect(component.matching()).toBeNull()
+    expect(fixture.nativeElement.textContent).toContain('Découvrir le palmarès')
+    expect(vi.mocked(window.fetch).mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(true)
+  })
+
+  it('prepares the public ceremony from the protected final results and escapes script content', async () => {
+    const component = fixture.componentInstance
+    component.productionPreview.set(false)
+    component.testMode.set(false)
+    component.clockDate.set('2026-12-26')
+    component.calendarOpen.set(false)
+    component.rankingOpen.set(false)
+    component.loading.set(false)
+    component.result.set(null)
+    const fetch = vi.mocked(window.fetch)
+    fetch.mockClear()
+    fetch.mockResolvedValueOnce(Response.json({
+      awards: [{ key: 'test', title: 'Prix', performance: '2 sur 3', explanation: 'Explication',
+        winners: [{ name: '</script><script>bad()</script>', portraitUrl: null }] }],
+      podium: [],
+    }))
+      .mockResolvedValueOnce(new Response('<script>window.ready=true</script>'))
+      .mockResolvedValueOnce(new Response('', { status: 404 }))
+    const bytes = await component.readFinalCeremony(new AbortController().signal)
+    const html = new TextDecoder().decode(bytes!)
+    expect(html).toContain('window.__ADVENT_FINAL__=')
+    expect(html).not.toContain('</script><script>bad()')
+    expect(fetch.mock.calls[0][0]).toBe('/v1/advent/final-awards')
+    expect(fetch.mock.calls[0][1]?.cache).toBe('no-store')
+    component.clockDate.set('2026-12-25')
+    await expect(component.readFinalCeremony(new AbortController().signal)).rejects.toThrow()
+  })
+
+  it('loads the private ceremony from the Christmas recap in authorized preview', async () => {
+    const component = fixture.componentInstance
+    component.productionPreview.set(true)
+    component.christmasPreviewOpen.set(true)
+    component.christmasResultSeen.set(true)
+    component.calendarOpen.set(false)
+    component.loading.set(false)
+    component.sessionChanged.set(false)
+    component.result.set(null)
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response('fictional ceremony', {
+      headers: { 'Content-Type': 'application/octet-stream' },
+    }))
+    const bytes = await component.readAwardsPreview(new AbortController().signal)
+    expect(new TextDecoder().decode(bytes!)).toBe('fictional ceremony')
+    expect(window.fetch).toHaveBeenLastCalledWith('/v1/advent/awards-preview', expect.objectContaining({
+      headers: expect.objectContaining({ 'X-Advent-Preview': 'true' }),
+      cache: 'no-store',
+    }))
+    component.productionPreview.set(false)
+    await expect(component.readAwardsPreview(new AbortController().signal)).rejects.toThrow()
   })
 
   it('describes missing cases with an accessible label', () => {
@@ -2988,6 +3429,7 @@ describe('AdventTest', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ date })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ discovered: true })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ result: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'summary' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ priorityResult: null, ranking: { score: 0, rank: 1, entries: [] } })))
     await fixture.componentInstance.start()
     fixture.detectChanges()
@@ -3292,6 +3734,21 @@ describe('AdventTest', () => {
     expect(fixture.nativeElement.querySelector('.advent__result-points').textContent).toContain('+13 points gagnés')
     expect(fixture.nativeElement.querySelector('.advent__reveal-mood img').getAttribute('src')).toBe('/advent/elf-celebration-v1.webp')
     expect(fixture.nativeElement.querySelectorAll('.advent__result-answer')).toHaveLength(1)
+  })
+
+  it('shows the guest outcome without advertising positive daily or bonus gift points', () => {
+    const component = fixture.componentInstance
+    component.guestPlay.set(true)
+    component.resultContent.set({ day: 1, name: 'Lutin', portrait: '', statements: ['un', 'deux', 'trois'], genericElf: true })
+    component.result.set({ answerId: 'guest-answer', day: 1, selectedChoice: 0, falseChoice: 0, correct: true,
+      responsePoints: 10, participationPoints: 1, bonusPoints: 2, totalPoints: 18, seen: true,
+      explanation: 'Explication fictive', bonusGift: { name: 'Lutin bonus', points: 5 } })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('#advent-result-title').getAttribute('aria-label')).toBe('Bravo, tu as trouvé !')
+    expect(fixture.nativeElement.textContent).toContain('Tu joues hors classement.')
+    expect(fixture.nativeElement.textContent).toContain('Explication fictive')
+    expect(fixture.nativeElement.querySelector('.advent__result-points')).toBeNull()
+    expect(fixture.nativeElement.textContent).not.toContain('5 points du cadeau surprise')
   })
 
   it('distinguishes the simulated day from the quiz date and continues without advancing', async () => {
@@ -3608,6 +4065,7 @@ describe('Advent member journey', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ date })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ discovered: true })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ result: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'summary' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: 2, entries: [] }, priorityResult: null })))
     await fixture.componentInstance.start()
     fixture.detectChanges()
@@ -3628,7 +4086,7 @@ describe('Advent member journey', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ date: '2026-12-25' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ discovered: true })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ result: null })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ranking: null, priorityResult: result })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'priority', priorityResult: result })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ day: 24, name: 'Lutin', portrait: '', statements: ['un', 'deux', 'trois'] })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'recorded' })))
       .mockResolvedValueOnce(new Response(JSON.stringify(result)))
@@ -3639,15 +4097,18 @@ describe('Advent member journey', () => {
     expect(fixture.nativeElement.textContent).toContain('Bravo, tu as trouvé')
   })
 
-  it('opens the final ranking directly after Christmas', async () => {
+  it('opens the ceremony introduction after Christmas for a member who did not play', async () => {
     vi.mocked(window.fetch).mockResolvedValueOnce(new Response(JSON.stringify({ testControls: false, sessionId: 'member-session' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ date: '2027-01-15' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ discovered: true })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ result: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'summary' })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ranking: { score: 0, rank: 2, entries: [] }, priorityResult: null })))
     await fixture.componentInstance.start()
     fixture.detectChanges()
-    expect(fixture.componentInstance.rankingOpen()).toBe(true)
+    expect(fixture.componentInstance.rankingOpen()).toBe(false)
+    expect(fixture.nativeElement.textContent).toContain('Découvrir le palmarès')
+    expect(fixture.nativeElement.querySelector('.advent__podium')).toBeNull()
   })
 
   it('records a dismissal before returning to the originating route', async () => {

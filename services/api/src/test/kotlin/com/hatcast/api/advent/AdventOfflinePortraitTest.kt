@@ -1,6 +1,7 @@
 package com.hatcast.api.advent
 
 import com.hatcast.api.support.TestAuthSupport
+import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipService
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -25,6 +26,7 @@ class AdventOfflinePortraitTest {
     @Test fun `future door is rejected before any private portrait lookup`() {
         val troupe = UUID.randomUUID()
         val memberships = mock<TroupeMembershipService>()
+        whenever(memberships.adventParticipationRole(any(), any())).thenReturn(TroupeBaselineRole.MEMBER)
         val game = mock<AdventMemberGame>()
         val clock = mock<AdventMemberClock>()
         val root = mock<AdventOfflineRoot>()
@@ -40,6 +42,7 @@ class AdventOfflinePortraitTest {
     @Test fun `prepared local portrait is served only after member authorization`() {
         val troupe = UUID.randomUUID()
         val memberships = mock<TroupeMembershipService>()
+        whenever(memberships.adventParticipationRole(any(), any())).thenReturn(TroupeBaselineRole.MEMBER)
         val game = mock<AdventMemberGame>()
         val clock = mock<AdventMemberClock>()
         val root = mock<AdventOfflineRoot>()
@@ -54,13 +57,13 @@ class AdventOfflinePortraitTest {
         val controller = AdventMemberController(env, memberships, game, mock(), clock, root, mock(), mock(), mock())
         val principal = TestAuthSupport.testPrincipal()
         val response = controller.door(1, principal, request)
-        verify(memberships).requireActiveMemberMembership(principal.userId, troupe)
+        verify(memberships).adventParticipationRole(principal.userId, troupe)
         assertFalse(response.genericElf)
         assertArrayEquals(fixture, Base64.getDecoder().decode(response.portrait.substringAfter(',')))
         Files.createSymbolicLink(directory.resolve("link.png"), directory.resolve("fixture.png"))
         whenever(game.quiz(2, session)).thenReturn(AdventQuiz("Fictif", "link.png", listOf("A", "B", "C"), 0, null))
         assertTrue(controller.door(2, principal, request).genericElf)
-        whenever(memberships.requireActiveMemberMembership(any(), any())).thenThrow(ResponseStatusException(HttpStatus.FORBIDDEN))
+        whenever(memberships.adventParticipationRole(any(), any())).thenThrow(ResponseStatusException(HttpStatus.FORBIDDEN))
         assertThrows(ResponseStatusException::class.java) { controller.door(1, principal, request) }
     }
 }

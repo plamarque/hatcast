@@ -59,7 +59,7 @@ internal fun calculateOperatorSnapshot(now: Instant, members: List<RankingMember
         var streak = 0
         var longest = 0
         distinctDays.forEach { day -> streak = if (day == previous + 1) streak + 1 else 1; longest = maxOf(longest, streak); previous = day }
-        val score = AdventRankingCalculator.calculate(member.id, members, eligible, null, excluded, AdventParisTime.isFinal(now)).score
+        val score = requireNotNull(AdventRankingCalculator.calculate(member.id, members, eligible, null, excluded, AdventParisTime.isFinal(now)).score)
         OperatorPlayer(member.id, member.name, score, distinctDays.size, longest)
     }
     return OperatorSnapshot(now, members.size, subscribers, days, players)

@@ -1,5 +1,8 @@
+import { AdventChristmasMatching, type ChristmasMatchingView, type ChristmasMatchPair } from './advent-christmas-matching'
+import { AdventAwardsPreviewTrigger } from './advent-awards-preview'
+import { AdventResultPortrait, type AdventResultPortraitData } from './advent-result-portrait'
 import { MatDialog } from '@angular/material/dialog'
-import { AdventElfPicker, type AdventElfImages, type AdventElfAvatarChoice } from './advent-elf-picker'
+import { AdventElfPicker, type AdventElfImages, type AdventPortraitReward } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
 import { Component, ElementRef, ViewChild, HostListener, signal, computed, inject, effect, afterNextRender, Injector } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
@@ -35,6 +38,16 @@ interface AdventAnswerState {
   bonusGift?: BonusGift | null
 }
 
+interface FinalCeremonyWinner { name: string; portraitUrl: string | null; anecdote?: string | null }
+interface FinalCeremonyAward {
+  key: string; title: string; performance: string; explanation: string; winners: FinalCeremonyWinner[]
+}
+interface FinalCeremonyResponse {
+  awards: FinalCeremonyAward[]
+  podium: { name: string; rank: number; score: number; elfPortraitUrl: string | null }[]
+  priorityResult?: AdventResult | null
+}
+
 interface AdventResult { answerId: string; day: number; selectedChoice: number; falseChoice: number; correct: boolean; responsePoints: number; participationPoints: number; bonusPoints: number; totalPoints: number; seen: boolean; explanation?: string | null; late?: boolean; stories?: (string | null)[] | null; bonus?: boolean; bonusAvailable?: boolean; bonusUnseen?: boolean; bonusGift?: BonusGift | null }
 
 interface ClockProjection { date: string; effectiveInstant: string; nextMidnight: string; simulated: boolean }
@@ -46,7 +59,19 @@ interface AdventRankingEntry extends AdventReplayEntry {
   pointTimeline?: AdventRankingStep[]
 }
 
-interface AdventRanking { score: number; rank: number | null; entries: AdventRankingEntry[] }
+interface AdventRankingRead {
+  ranking: AdventRanking | null
+  priorityResult?: AdventResult | null
+  final?: boolean
+}
+
+type ChristmasMatchingRead = ChristmasMatchingView & {
+  priorityResult?: AdventResult | null
+  date?: string
+  refreshAfterMs?: number
+}
+
+interface AdventRanking { score: number | null; rank: number | null; entries: AdventRankingEntry[] }
 
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
@@ -54,34 +79,12 @@ interface QuizEditView { day: number; name: string; version: string; content: Qu
 interface CalendarDay { day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
 interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
 
-interface FictionalQuiz { ownElf?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
-
-async function prepareElfAvatar(portrait: Blob): Promise<File> {
-  const bitmap = await createImageBitmap(portrait)
-  try {
-    // Advent illustrations place the face above the center, with the gift below.
-    const cropSize = Math.max(1, Math.round(Math.min(bitmap.width, bitmap.height) * 0.7))
-    const cropX = Math.round((bitmap.width - cropSize) / 2)
-    const cropY = Math.round((bitmap.height - cropSize) * 0.15)
-    const avatarSize = Math.min(384, cropSize)
-    const canvas = document.createElement('canvas')
-    canvas.width = avatarSize
-    canvas.height = avatarSize
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Avatar canvas unavailable')
-    context.drawImage(bitmap, cropX, cropY, cropSize, cropSize, 0, 0, avatarSize, avatarSize)
-    const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
-    if (!image) throw new Error('Avatar encoding failed')
-    return new File([image], 'lutin.png', { type: image.type })
-  } finally {
-    bitmap.close()
-  }
-}
+interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline],
+  imports: [AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
   templateUrl: './advent-test.html',
   styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
@@ -89,30 +92,50 @@ export class AdventTest {
   private readonly auth = inject(AuthApiService)
   private readonly router = inject(Router)
   private readonly dialog = inject(MatDialog)
-  readonly elfFeedback = signal('')
+  private readonly portraitAwarded = signal(false)
   readonly otherResult = signal<{ result: AdventResult; content: FictionalQuiz; forAnswer: string } | null>(null)
+
+  canAdmire(content: FictionalQuiz): boolean {
+    return !content.genericElf && !!content.portrait
+  }
+
+  openResultPortrait(content: FictionalQuiz, event: MouseEvent): void {
+    if (this.loading() || !this.result() || this.resultContent() !== content) return
+    if (content.ownElf) {
+      this.openElfPicker(content)
+      return
+    }
+    if (!this.canAdmire(content)) return
+    this.dialog.open<AdventResultPortrait, AdventResultPortraitData>(AdventResultPortrait, {
+      data: { name: content.name, portrait: content.portrait },
+      width: 'min(460px, calc(100vw - 24px))', maxWidth: 'none',
+      restoreFocus: event.currentTarget instanceof HTMLElement ? event.currentTarget : true,
+    })
+  }
 
   openElfPicker(content: FictionalQuiz): void {
     if (!content.ownElf) return
-    const identity = this.auth.sessionUser()?.id
+    const identity = this.auth.sessionUser()?.id ?? null
     const epoch = this.projectionEpoch
-    this.elfFeedback.set('')
-    this.dialog.open<AdventElfPicker, AdventElfImages, AdventElfAvatarChoice>(AdventElfPicker, {
-      data: { portrait: content.portrait, giftIllustration: content.giftIllustration },
-      width: 'min(410px, calc(100vw - 24px))', maxWidth: 'none', ariaLabel: 'Emporte ton lutin !',
-    }).afterClosed().subscribe(async choice => {
-      if (choice?.action !== 'avatar' || !this.contextCurrent(epoch, identity ?? null)) return
-      try {
-        const portrait = await fetch(content.portrait, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-        if (!portrait.ok) throw new Error('Portrait unavailable')
-        const image = await prepareElfAvatar(await portrait.blob())
-        if (!this.contextCurrent(epoch, identity ?? null)) return
-        const avatar = await this.auth.uploadAvatar(image)
-        if (!avatar.ok) throw new Error('Avatar upload failed')
-        if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Ton avatar a été mis à jour.')
-      } catch {
-        if (this.contextCurrent(epoch, identity ?? null)) this.elfFeedback.set('Impossible de mettre à jour ton avatar. Tu peux réessayer.')
-      }
+    this.dialog.open<AdventElfPicker, AdventElfImages>(AdventElfPicker, {
+      data: {
+        portrait: content.portrait,
+        giftIllustration: content.giftIllustration,
+        portraitAvailable: !content.genericElf,
+        bonusAvailable: !content.portraitAwarded && !this.portraitAwarded(),
+        savePortrait: async () => {
+          if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
+          const reward = await this.requestJson<AdventPortraitReward>(
+            `/v1/advent/doors/${content.day}/portrait?bonus=${!!content.bonus}`,
+            { method: 'POST', credentials: 'include', cache: 'no-store', headers: { ...this.csrfHeaders(), ...this.sessionHeaders() } },
+          )
+          if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
+          if (!reward.simulated) void this.auth.getMe()
+          this.portraitAwarded.set(true)
+          return reward
+        },
+      },
+      width: 'min(410px, calc(100vw - 24px))', maxWidth: 'none',
     })
   }
 
@@ -141,7 +164,7 @@ export class AdventTest {
     if (this.loading() || !other || other.forAnswer !== current.answerId) return
     this.loading.set(true)
     this.error.set(false)
-    this.elfFeedback.set('')
+    this.portraitAwarded.set(false)
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
     try {
@@ -357,7 +380,8 @@ export class AdventTest {
   private dayQueryKey = this.dayKeyFromUrl()
   private navigationSubscription?: Subscription
   private dayKeyFromUrl(): string {
-    return JSON.stringify(this.router.parseUrl(this.router.url).queryParamMap.getAll('jour'))
+    const query = this.router.parseUrl(this.router.url).queryParamMap
+    return JSON.stringify([query.getAll('jour'), query.getAll('preview')])
   }
   private dayFromUrl(): number | null {
     const values = this.router.parseUrl(this.router.url).queryParamMap.getAll('jour')
@@ -402,7 +426,7 @@ export class AdventTest {
       this.identityEpoch++
       this.personalResetConfirm.set(null)
       this.replayReloading.set(false); this.replayReloadFailed.set(false)
-      this.projectionEpoch++
+      this.projectionEpoch++; this.clearChristmasMatching()
       this.calendarDays.set([]); this.calendarOpen.set(false); this.welcome.set(false); this.discoveryError.set(false)
       this.result.set(null); this.resultContent.set(null); this.history.set(null)
       this.christmasFixture.set(null)
@@ -414,7 +438,7 @@ export class AdventTest {
       this.generation = null; this.replayToken = null; this.sessionId = null; this.recordedLate = false
       this.selectedBonus.set(false); this.bonusOffer.set(false); this.bonusGift.set(null)
       this.recordedBonusAvailable = false; this.recordedBonusGift = null
-      clearTimeout(this.editorRefreshTimer); this.editorListEpoch++; this.editorRetryDelay = 1000; this.editDraft.set(null); this.editDirty.set(false); this.editMessage.set(''); this.editableDays.set([]); this.quizEditing.set(false); this.editBusy.set(false); this.editConflict.set(false); this.choice.set(null); this.answerState.set('checking'); this.testControls.set(false); this.testMode.set(false); this.productionPreview.set(false); this.sessionChanged.set(false)
+      clearTimeout(this.editorRefreshTimer); this.editorListEpoch++; this.editorRetryDelay = 1000; this.editDraft.set(null); this.editDirty.set(false); this.editMessage.set(''); this.editableDays.set([]); this.quizEditing.set(false); this.guestPlay.set(false); this.editBusy.set(false); this.editConflict.set(false); this.choice.set(null); this.answerState.set('checking'); this.testControls.set(false); this.testMode.set(false); this.productionPreview.set(false); this.sessionChanged.set(false)
       if (identity) void this.start()
     })
   }
@@ -513,6 +537,7 @@ export class AdventTest {
     finally { if (identity === this.identityEpoch) this.editBusy.set(false) }
   }
 
+  readonly guestPlay = signal(false)
   readonly testControls = signal(false)
   readonly testMode = signal(false)
   readonly productionPreview = signal(false)
@@ -528,7 +553,7 @@ export class AdventTest {
     const identityEpoch = this.identityEpoch
     const enabled = !this.testMode()
     const previousScreen = this.calendarOpen() ? 'calendar' : this.rankingOpen() ? 'ranking' : null
-    this.projectionEpoch++
+    this.projectionEpoch++; this.clearChristmasMatching()
     this.testMode.set(enabled)
     this.resetConfirm.set(false)
     this.personalResetConfirm.set(null)
@@ -600,6 +625,17 @@ export class AdventTest {
   readonly closingDay = signal<number | null>(null)
   readonly calendarActionMessage = signal('')
   readonly christmasError = signal(false)
+  readonly matching = signal<ChristmasMatchingView | null>(null)
+  readonly christmasResultSeen = signal(false)
+  readonly christmasPreviewFarewell = signal(false)
+  readonly ceremonyIntroduction = computed(() =>
+    (!this.productionPreview() && (this.clockDate() ?? '') >= '2026-12-26') ||
+    (this.productionPreview() && this.christmasPreviewOpen() && this.christmasResultSeen())
+  )
+  readonly matchingError = signal(false)
+  readonly rankingIsFinal = signal<boolean | null>(null)
+  private matchingRefreshTimer?: ReturnType<typeof setTimeout>
+  private matchingRefreshAt: number | null = null
   readonly history = signal<History | null>(null)
   readonly christmasFixture = signal<ChristmasFixture | null>(null)
   readonly christmasPlace = signal<{ rank: number; tied: boolean } | null>(null)
@@ -808,7 +844,7 @@ export class AdventTest {
     })
     void this.start(); setTimeout(() => this.entryHeading?.nativeElement.focus())
   }
-  ngOnDestroy(): void { this.editorListEpoch++; clearTimeout(this.editorRefreshTimer); this.navigationSubscription?.unsubscribe(); this.projectionEpoch++; this.clearVisibilityListener(); this.stopWaiting() }
+  ngOnDestroy(): void { this.editorListEpoch++; clearTimeout(this.editorRefreshTimer); this.navigationSubscription?.unsubscribe(); this.projectionEpoch++; this.clearChristmasMatching(); this.clearVisibilityListener(); this.stopWaiting() }
   private clearVisibilityListener(): void {
     if (this.visibilityListener) document.removeEventListener('visibilitychange', this.visibilityListener)
     this.visibilityListener = null
@@ -819,7 +855,9 @@ export class AdventTest {
     this.replayReloadFailed.set(false)
     this.replayReloading.set(false)
     this.stopWaiting()
-    this.projectionEpoch++
+    const epoch = ++this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    this.clearChristmasMatching()
     this.bonusOffer.set(false); this.bonusGift.set(null)
     this.recordedBonusAvailable = false; this.recordedBonusGift = null
     this.welcome.set(false); this.welcomePreview.set(false); this.confirmationPreview.set(false); this.discoveryError.set(false)
@@ -836,8 +874,9 @@ export class AdventTest {
     this.generation = null; this.replayToken = null; this.choice.set(null)
     this.clockDate.set(null)
     try {
-      const session = await this.requestJson<{ testControls: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
+      const session = await this.requestJson<{ testControls: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
       if (!session.sessionId) throw new Error('Invalid session')
+      this.guestPlay.set(session.participationMode === 'guest')
       const params = this.router.parseUrl(this.router.url).queryParams
       if (!this.notificationParametersConsumed) {
         this.notificationParametersConsumed = true
@@ -860,6 +899,7 @@ export class AdventTest {
       const previewRequested = params['preview'] === '1'
       this.quizEditing.set(session.quizEditing === true)
       await this.loadEditableDays()
+      if (!this.contextCurrent(epoch, identity)) return
       this.productionPreview.set(previewRequested && session.productionPreview === true)
       this.testControls.set(!this.productionPreview() && session.testControls === true)
       if (this.productionPreview()) { this.testMode.set(false); this.simulatedDate.set(null) }
@@ -1016,7 +1056,7 @@ export class AdventTest {
   private async enterAt(date: string, openTestDay = false): Promise<void> {
     this.selectedBonus.set(false); this.bonusOffer.set(false)
     this.stopWaiting()
-    this.projectionEpoch++
+    this.projectionEpoch++; this.clearChristmasMatching()
     const returnToCalendar = this.calendarOpen()
     this.closeRanking()
     this.calendarOpen.set(false); this.calendarDays.set([]); this.history.set(null); this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null); this.christmasPreviewOpen.set(false); this.lateDiscovery.set(false)
@@ -1035,11 +1075,8 @@ export class AdventTest {
       this.replayToken = null
       this.unavailable.set(false)
       if (this.requestedDay !== null) { this.loading.set(false); await this.openCalendar(); return }
-      if (!returnToCalendar && date === '2026-12-25') {
-        const epoch = this.projectionEpoch
-        const identity = this.auth.sessionUser()?.id ?? null
-        try { await this.loadChristmasScore() }
-        finally { if (this.contextCurrent(epoch, identity)) this.loading.set(false) }
+      if (!returnToCalendar && date >= '2026-12-25') {
+        await this.enterChristmas()
         return
       }
       this.loading.set(false)
@@ -1053,8 +1090,140 @@ export class AdventTest {
         }
         await this.selectDay(day, state.status === 'recorded' && !openTestDay)
       }
-      else await this.openRanking()
     }
+  }
+
+  private stopChristmasRefresh(): void {
+    clearTimeout(this.matchingRefreshTimer)
+    this.matchingRefreshAt = null
+  }
+
+  private clearChristmasMatching(): void {
+    this.stopChristmasRefresh()
+    this.matching.set(null)
+    this.christmasResultSeen.set(false)
+    this.christmasPreviewFarewell.set(false)
+    this.matchingError.set(false)
+    this.rankingIsFinal.set(null)
+  }
+
+  private async enterChristmas(): Promise<void> {
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    try {
+      const openRanking = await this.loadChristmas(undefined, false)
+      if (openRanking && this.contextCurrent(epoch, identity)) {
+        this.loading.set(false)
+        await this.openRanking()
+      }
+    } finally { if (this.contextCurrent(epoch, identity)) this.loading.set(false) }
+  }
+
+  private async loadChristmas(pairs?: ChristmasMatchPair[], redirectPastSummary = false): Promise<boolean> {
+    this.stopChristmasRefresh()
+    if (this.christmasFixture() || (!this.productionPreview() && (this.clockDate() ?? '') < '2026-12-25')) {
+      this.matching.set(null)
+      await this.loadChristmasScore()
+      return false
+    }
+    const options: RequestInit = { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }
+    const view = await this.requestJson<ChristmasMatchingRead>('/v1/advent/christmas-matching', pairs ? {
+      ...options, method: 'POST', headers: { ...this.sessionHeaders(), ...this.csrfHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pairs }),
+    } : options)
+    if (view.priorityResult) {
+      this.matching.set(null)
+      await this.showResult(view.priorityResult)
+      if (!this.result()) throw new Error('Priority result unavailable')
+      return false
+    }
+    if (view.date) this.clockDate.set(view.date)
+    if (view.status === 'summary' && redirectPastSummary && (this.clockDate() ?? '') > '2026-12-25') return true
+    if (view.status === 'summary' || view.status === 'result') {
+      await this.loadChristmasScore()
+      if (this.result()) return false
+    }
+    const matching = view.status === 'summary' ? null : view
+    this.matching.set(matching)
+    if (!this.testMode() && view.refreshAfterMs !== undefined) {
+      const delay = Math.max(0, view.refreshAfterMs) + 100
+      this.matchingRefreshAt = performance.now() + delay
+      this.matchingRefreshTimer = setTimeout(() => this.recheckChristmasAtMidnight(matching), delay)
+    }
+    return false
+  }
+
+  private recheckChristmasAtMidnight(view: ChristmasMatchingView | null): void {
+    if (this.matchingRefreshAt === null || this.matching() !== view || this.welcome() || this.calendarOpen() || this.result()) return
+    if (this.loading() || this.submitting()) {
+      this.matchingRefreshTimer = setTimeout(() => this.recheckChristmasAtMidnight(view), 250)
+      return
+    }
+    // Only a new authorized response may reveal the finale.
+    void this.refreshChristmasMatching()
+  }
+
+  readonly loadChristmasPortrait = async (url: string, signal?: AbortSignal): Promise<Blob> => {
+    if (!/^\/v1\/advent\/christmas-matching\/portraits\/[a-f0-9-]{36}$/.test(url)) throw new Error('Invalid portrait URL')
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    const response = await fetch(url, {
+      credentials: 'include', cache: 'no-store', headers: this.sessionHeaders(),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    })
+    if (!response.ok) throw new Error('Portrait unavailable')
+    const portrait = await response.blob()
+    if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
+    return portrait
+  }
+
+  async skipChristmasPreviewGame(): Promise<void> {
+    if (!this.productionPreview() || this.loading() || this.submitting()) return
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    this.loading.set(true)
+    this.matchingError.set(false)
+    try {
+      await this.loadChristmasScore()
+      if (!this.contextCurrent(epoch, identity) || this.result()) return
+      this.matching.set(null)
+      this.christmasResultSeen.set(true)
+    } catch (error) {
+      if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) this.matchingError.set(true)
+    } finally {
+      if (this.contextCurrent(epoch, identity)) this.loading.set(false)
+    }
+  }
+
+  async refreshChristmasMatching(pairs?: ChristmasMatchPair[]): Promise<void> {
+    if (this.loading() || this.submitting()) return
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id ?? null
+    this.submitting.set(true)
+    this.matchingError.set(false)
+    try {
+      await this.loadChristmas(pairs)
+      if (pairs && this.productionPreview() && this.matching()?.status === 'result') this.christmasPreviewFarewell.set(true)
+    }
+    catch (error) {
+      if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
+      if (pairs && !this.sessionChanged()) {
+        // A request interrupted after commit may have recorded the only allowed submission.
+        try {
+          await this.loadChristmas()
+          if (this.matching()?.status !== 'play') return
+        } catch (readError) {
+          if (readError instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
+        }
+      }
+      if (this.sessionChanged()) {
+        this.clearChristmasMatching()
+        this.error.set(true)
+      } else {
+        this.matchingError.set(true)
+      }
+    } finally { if (this.contextCurrent(epoch, identity)) this.submitting.set(false) }
   }
 
   private async loadChristmasScore(): Promise<void> {
@@ -1066,12 +1235,17 @@ export class AdventTest {
     const ranking = this.rankingOpen()
     const mode = this.testMode()
     const simulatedDate = this.simulatedDate()
-    const response = await this.requestJson<{ ranking: AdventRanking | null; priorityResult: AdventResult | null }>('/v1/advent-test/ranking', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
+    const response = await this.requestJson<AdventRankingRead>('/v1/advent-test/ranking', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
     if (!this.contextCurrent(epoch, identity) || date !== this.clockDate() || calendar !== this.calendarOpen() || ranking !== this.rankingOpen() || mode !== this.testMode() || simulatedDate !== this.simulatedDate()) throw new StaleRequestError()
     if (response.priorityResult) { await this.showResult(response.priorityResult); if (!this.result()) throw new Error('Priority result unavailable'); return }
     if (!response.ranking) throw new Error('Ranking unavailable')
+    this.rankingIsFinal.set(response.final ?? null)
     const fixture = this.testMode() ? this.christmasFixture() : null
     const board: AdventRanking = fixture ? this.christmasFixtureRanking(fixture) : response.ranking
+    if (ranking) {
+      this.ranking.set(board)
+      this.expandedRankingEntry.set(null)
+    }
     this.applyChristmasRanking(board)
   }
 
@@ -1081,18 +1255,34 @@ export class AdventTest {
     const highest = Math.max(0, ...board.entries.map(entry => entry.score))
     const winner = mine && highest > 0 && mine.score === highest && mine.score === board.score
     this.christmasVictory.set(winner ? (board.entries.filter(entry => entry.score === highest).length > 1 ? 'shared' : 'sole') : null)
-    this.christmasPlace.set(board.score > 0 && !winner && board.rank !== null ? { rank: board.rank, tied: this.isTied(board, board.rank) } : null)
+    this.christmasPlace.set((board.score ?? 0) > 0 && !winner && board.rank !== null ? { rank: board.rank, tied: this.isTied(board, board.rank) } : null)
     this.christmasScore.set(board.score)
-    setTimeout(() => this.christmasHeading?.nativeElement.focus())
+    setTimeout(() => {
+      if (!this.rankingOpen() && this.matching()?.status !== 'result') this.christmasHeading?.nativeElement.focus()
+    })
   }
 
   podiumEntries(): AdventRanking['entries'] {
-    return (this.christmasBoard()?.entries ?? []).filter(entry => entry.score > 0).slice(0, 3)
+    if (this.rankingIsFinal() === false && !this.christmasFixture() && !this.christmasPreviewOpen()) return []
+    const positive = (this.christmasBoard()?.entries ?? []).filter(entry => entry.score > 0)
+    if (this.rankingIsFinal() !== true || this.christmasFixture() || this.christmasPreviewOpen()) return positive.slice(0, 3)
+    const threshold = positive[2]?.score ?? 0
+    return positive.filter(entry => entry.score >= threshold)
+  }
+
+  podiumHasSharedPlace(): boolean {
+    const board = this.christmasBoard()
+    return board !== null && this.podiumEntries().some(entry => this.isTied(board, entry.rank))
   }
 
   podiumReason(): string | null {
     const entry = this.podiumEntries().find(player => player.tieReason)
-    if (!entry?.tieReason) return null
+    if (!entry?.tieReason) {
+      const board = this.christmasBoard()
+      const places = [...new Set(this.podiumEntries().filter(player => board && this.isTied(board, player.rank)).map(player => player.rank))]
+      if (places.length === 0) return null
+      return places.map(rank => rank === 1 ? '1ʳᵉ place ex æquo' : `${rank}ᵉ place ex æquo`).join(' · ')
+    }
     const criterion = ({ CORRECT: 'les bonnes réponses', ANSWERS: 'le nombre de réponses', STREAK: 'la plus longue série de bonnes réponses', ATTAINMENT: 'le moment où le score final a été atteint', NAME: 'l’ordre alphabétique', ID: 'un identifiant stable' } as const)[entry.tieReason]
     return `La ${entry.rank}ᵉ place est départagée par ${criterion}.`
   }
@@ -1140,7 +1330,7 @@ export class AdventTest {
   calendarLabel(day: CalendarDay): string {
     if (day.state === 'played') return ({ pending: 'Réponse enregistrée, résultat en attente', correct: 'Bonne réponse', incorrect: 'Mauvaise réponse' })[day.outcome ?? 'pending']
     if ((this.productionPreview() || this.testControls()) && day.state === 'today' && !this.isCalendarToday(day)) return 'Cadeau disponible'
-    return ({ locked: 'Verrouillé', played: 'Réponse enregistrée', today: 'Aujourd’hui', 'past-unplayed': 'Cadeau fermé', missing: 'Sans contenu', christmas: 'Résumé de Noël' })[day.state]
+    return ({ locked: 'Verrouillé', played: 'Réponse enregistrée', today: 'Aujourd’hui', 'past-unplayed': 'Cadeau fermé', missing: 'Sans contenu', christmas: 'Noël' })[day.state]
   }
 
   async openCalendar(): Promise<void> {
@@ -1161,6 +1351,7 @@ export class AdventTest {
       if (this.christmasFixture()) { this.christmasBoard.set(null); this.christmasScore.set(null); this.christmasPlace.set(null); this.christmasVictory.set(null) }
       this.christmasFixture.set(null)
       this.bonusOffer.set(false); this.selectedBonus.set(false)
+      this.clearChristmasMatching()
       this.calendarDays.set(response.days); this.history.set(null); this.closeRanking(); this.christmasPreviewOpen.set(false); this.calendarOpen.set(true)
       if (this.confirmationPreview()) { this.confirmationPreview.set(false); this.quiz.set(null) }
       if (this.requestedDay !== null) {
@@ -1298,7 +1489,7 @@ export class AdventTest {
     if (day.state === 'christmas') {
       this.christmasError.set(false); this.loading.set(true)
       try {
-        await this.loadChristmasScore()
+        await this.loadChristmas()
         if (!this.result()) { this.christmasPreviewOpen.set((this.clockDate() ?? '') < '2026-12-25'); this.calendarOpen.set(false); this.history.set(null); this.quiz.set(null); this.preview.set(null); this.unavailable.set(false); setTimeout(() => this.christmasHeading?.nativeElement.focus()) }
       } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
@@ -1343,9 +1534,13 @@ export class AdventTest {
     await this.openCalendar()
   }
 
+  hasChristmasPoints(board: AdventRanking): boolean {
+    return board.entries.some(entry => entry.pointsByDay?.[25] !== undefined)
+  }
+
   finalRankingAvailable(): boolean {
     const date = this.clockDate()
-    return date !== null && date >= '2026-12-25' && date <= '2027-01-15'
+    return this.rankingIsFinal() ?? (date !== null && date >= '2026-12-25' && date <= '2027-01-15')
   }
 
   async navigateRanking(): Promise<void> {
@@ -1376,12 +1571,13 @@ export class AdventTest {
     this.error.set(false)
     this.rankingError.set(false)
     try {
-      const response = await this.requestJson<{ ranking: AdventRanking | null; priorityResult: AdventResult | null }>('/v1/advent-test/ranking', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
+      const response = await this.requestJson<AdventRankingRead>('/v1/advent-test/ranking', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
       if (response.priorityResult) { await this.showResult(response.priorityResult); if (previousWaiting && !this.result()) throw new Error('Priority result unavailable'); return }
       if (!response.ranking) throw new Error('Ranking unavailable')
       const previewBoard = this.christmasFixture() && this.testMode() && this.testControls() ? this.christmasBoard() : null
       if (previewBoard) this.applyChristmasRanking(response.ranking)
       this.christmasFixture.set(null)
+      this.rankingIsFinal.set(response.final ?? null)
       this.ranking.set(response.ranking)
       this.fictionalRanking.set(previewBoard)
       if (this.confirmationPreview()) { this.confirmationPreview.set(false); this.quiz.set(null) }
@@ -1403,7 +1599,12 @@ export class AdventTest {
     this.ranking.set(null)
     this.fictionalRanking.set(null)
     this.lastFictionalRanking = null
-    if (restoreFocus) setTimeout(() => this.rankingButton?.nativeElement.focus())
+    if (restoreFocus) {
+      setTimeout(() => this.rankingButton?.nativeElement.focus())
+      if (this.matchingRefreshAt !== null && performance.now() >= this.matchingRefreshAt) {
+        this.recheckChristmasAtMidnight(this.matching())
+      }
+    }
   }
 
   async resetGame(): Promise<void> {
@@ -1467,15 +1668,11 @@ export class AdventTest {
       }
       this.selectedBonus.set(false)
       if (this.requestedDay !== null) { this.loading.set(false); await this.openCalendar(); return }
-      if (clock.date === '2026-12-25') {
-        const epoch = this.projectionEpoch
-        const identity = this.auth.sessionUser()?.id ?? null
-        try { await this.loadChristmasScore() }
-        finally { if (this.contextCurrent(epoch, identity)) this.loading.set(false) }
+      if (clock.date >= '2026-12-25') {
+        await this.enterChristmas()
         return
       }
       this.loading.set(false)
-      if (clock.date > '2026-12-25') { await this.openRanking(); return }
       const day = Math.min(24, Math.max(1, Number(clock.date.slice(-2))))
       const state = await this.requestJson<{ status: string }>(`/v1/advent-test/doors/${day}/answer`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
       if (state.status === 'recorded' && !this.testMode()) {
@@ -1814,6 +2011,98 @@ export class AdventTest {
       if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
       throw error
     } finally { clearTimeout(timer) }
+  }
+
+  readonly readFinalCeremony = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {
+    const identity = this.auth.sessionUser()?.id ?? null
+    const epoch = this.projectionEpoch
+    const session = this.sessionId
+    const current = () => !signal.aborted && this.contextCurrent(epoch, identity) &&
+      this.sessionId === session && !this.productionPreview() && this.ceremonyIntroduction() &&
+      !this.calendarOpen() && !this.rankingOpen() && !this.result()
+    if (!current()) throw new StaleRequestError()
+    const response = await fetch('/v1/advent/final-awards', {
+      credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders(),
+    })
+    if (!current()) throw new StaleRequestError()
+    if (!response.ok) throw new Error('Ceremony unavailable')
+    const result = await response.json() as FinalCeremonyResponse
+    if (!current()) throw new StaleRequestError()
+    if (result.priorityResult) {
+      await this.showResult(result.priorityResult)
+      return null
+    }
+    const templateResponse = await fetch('/advent/palmares-recette.html', { cache: 'no-store', signal })
+    if (!templateResponse.ok) throw new Error('Ceremony unavailable')
+    const template = await templateResponse.text()
+    const urls = new Set<string>()
+    for (const award of result.awards) for (const winner of award.winners) {
+      if (winner.portraitUrl) urls.add(winner.portraitUrl)
+    }
+    for (const entry of result.podium) if (entry.elfPortraitUrl) urls.add(entry.elfPortraitUrl)
+    urls.add('/advent/elf-encouragement-v1.webp')
+    const portraits = new Map<string, string>()
+    await Promise.all([...urls].map(async url => {
+      if (!/^\/v1\/advent\/(?:ranking\/portrait\/[a-f0-9-]{36}|final-awards\/portrait\/(?:[1-9]|1[0-9]|2[0-4]))$/.test(url) &&
+          url !== '/advent/elf-encouragement-v1.webp') return
+      try {
+        const image = await fetch(url, { credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders() })
+        if (!image.ok) return
+        const blob = await image.blob()
+        if (blob.size > 5_000_000 || !blob.type.startsWith('image/')) return
+        const data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error('Portrait unavailable'))
+          reader.readAsDataURL(blob)
+        })
+        portraits.set(url, data)
+      } catch {
+        if (signal.aborted) throw new StaleRequestError()
+      }
+    }))
+    if (!current()) throw new StaleRequestError()
+    const fallback = portraits.get('/advent/elf-encouragement-v1.webp') ?? ''
+    const data = {
+      awards: result.awards.map(award => ({
+        ...award, winners: award.winners.map(winner => ({
+          name: winner.name, anecdote: winner.anecdote ?? null,
+          portrait: portraits.get(winner.portraitUrl ?? '') ?? fallback,
+        })),
+      })),
+      podium: result.podium.map(entry => ({
+        name: entry.name, rank: entry.rank, score: entry.score,
+        portrait: portraits.get(entry.elfPortraitUrl ?? '') ?? fallback,
+      })),
+    }
+    const json = JSON.stringify(data).replace(/</g, '\\u003c')
+    const document = template.replace('<script>', '<script>window.__ADVENT_FINAL__=' + json + ';<\/script><script>')
+    if (document === template) throw new Error('Invalid ceremony')
+    return new TextEncoder().encode(document).buffer
+  }
+
+  readonly readAwardsPreview = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {
+    const identity = this.auth.sessionUser()?.id ?? null
+    const epoch = this.projectionEpoch
+    const session = this.sessionId
+    const current = () => !signal.aborted && this.contextCurrent(epoch, identity) && this.sessionId === session &&
+      this.productionPreview() && (this.calendarOpen() || (this.christmasPreviewOpen() && this.christmasResultSeen())) && !this.sessionChanged() && !this.loading() && !this.result()
+    if (!current()) throw new StaleRequestError()
+    const response = await fetch(`${this.api}/awards-preview`, {
+      credentials: 'include', cache: 'no-store', signal,
+      headers: { ...this.sessionHeaders(), 'X-Advent-User': identity ?? '' },
+    })
+    if (!current()) throw new StaleRequestError()
+    if (response.status === 412) {
+      await this.openCalendar()
+      return null
+    }
+    if (response.status === 409) this.sessionChanged.set(true)
+    if (!response.ok || response.headers.get('Content-Type') !== 'application/octet-stream') throw new Error('Unavailable')
+    const bytes = await response.arrayBuffer()
+    if (!current()) throw new StaleRequestError()
+    if (!bytes.byteLength || bytes.byteLength > 5_000_000) throw new Error('Invalid size')
+    return bytes
   }
 
   private sessionHeaders(): Record<string, string> {

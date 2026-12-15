@@ -40,7 +40,7 @@ export class MemberAccountMenuTrigger implements OnInit {
   private readonly currentUrl = signal(this.router.url)
 
   protected readonly visible = computed(
-    () => !!this.sessionUser() && shouldShowAccountChrome(this.currentUrl()),
+    () => !!this.sessionUser() && shouldShowAccountChrome(this.currentUrl(), this.variant() === 'shell-mobile-icon'),
   )
 
   protected readonly effectiveShowLogout = computed(() => {

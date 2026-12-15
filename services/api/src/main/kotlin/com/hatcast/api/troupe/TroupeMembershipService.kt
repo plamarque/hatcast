@@ -806,6 +806,16 @@ class TroupeMembershipService(
         return membership
     }
 
+    /** Advent guests need both a persisted active membership and accepted access in this troupe. */
+    @Transactional(readOnly = true)
+    fun adventParticipationRole(userId: UUID, troupeId: UUID): TroupeBaselineRole? {
+        val role = getActiveMembershipForUser(userId, troupeId)?.baselineRole ?: return null
+        return role.takeIf {
+            it != TroupeBaselineRole.EXTERNE ||
+                seasonRepository.findInvitedForUserInTroupe(troupeId, userId, requireActiveEvent = true).isNotEmpty()
+        }
+    }
+
     /** Member read guard — rejects carnet-only [TroupeBaselineRole.EXTERNE] (ADR-0021). */
     @Transactional(readOnly = true)
     fun requireActiveMemberMembership(

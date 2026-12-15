@@ -255,7 +255,7 @@ class AdventTestController(
     } catch (_: Exception) { false }
 }
 
-data class FictionalQuiz(val day: Int, val name: String, val portrait: String, val statements: List<String>, val genericElf: Boolean, val stories: List<String?>? = null, val ownElf: Boolean = false, val giftIllustration: String? = null)
+data class FictionalQuiz(val day: Int, val name: String, val portrait: String, val statements: List<String>, val genericElf: Boolean, val stories: List<String?>? = null, val ownElf: Boolean = false, val giftIllustration: String? = null, val bonus: Boolean = false, val portraitAwarded: Boolean = false)
 
 /** Images remain in private development storage and are never exposed as public assets. */
 @Component
@@ -275,4 +275,4 @@ class AdventOfflineRoot {
 
 data class AcknowledgeResult(val answerId: UUID?)
 
-data class AdventRankingResponse(val ranking: AdventRanking? = null, val priorityResult: AdventResult? = null)
+data class AdventRankingResponse(val ranking: AdventRanking? = null, val priorityResult: AdventResult? = null, val final: Boolean? = null)

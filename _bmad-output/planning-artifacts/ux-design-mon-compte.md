@@ -55,7 +55,7 @@ relatedArtifacts:
 
 **Principle:** Mon compte = **paramètres du compte HatCast** : profil et connexion, préférences de jeu (rôles) et notifications. À propos est une page indépendante accessible depuis le menu utilisateur. Pseudo et rôles préférés sont **uniques par utilisateur** (pas par troupe) — voir amendement [ux-design-troupe-hub.md](./ux-design-troupe-hub.md) § Mon compte — section Préférences membre.
 
-**Historique :** La spec scroll unique (2026-05-28, story **17.24**) est **obsolète** pour la structure de navigation. **Amendement 2026-06-03 (révisé) :** **Se déconnecter** dans le **header de page** (C8b). **Amendement 2026-06-04 (a) :** pseudo sur **Identité** + rail pseudo (C2, C11) — story **17.35** `done`. **Amendement 2026-06-04 (b) — Sally :** fusion **Identité** + **Sécurité** → onglet **Mon profil** ; **4 onglets** ; e-mail modifiable via **icône crayon** (dialog **1.6**) ; section **Modes de connexion** (Google + mot de passe HatCast) ; **Supprimer mon compte** en bas du même onglet (C10) — story **17.36**. **Amendement 2026-06-08 — Sally + Patrice :** chaque onglet affiche une **icône Material distincte + libellé sur une ligne** (C13) ; icône **Préférences** = **`tune`** (curseurs verticaux — retenu après comparaison avec `equalizer`).
+**Historique :** La spec scroll unique (2026-05-28, story **17.24**) est **obsolète** pour la structure de navigation. **Amendement 2026-06-03 (révisé) :** déconnexion dans le menu utilisateur partagé sur mobile et dans le header de page sur ordinateur (C8b). **Amendement 2026-06-04 (a) :** pseudo sur **Identité** + rail pseudo (C2, C11) — story **17.35** `done`. **Amendement 2026-06-04 (b) — Sally :** fusion **Identité** + **Sécurité** → onglet **Mon profil** ; **4 onglets** ; e-mail modifiable via **icône crayon** (dialog **1.6**) ; section **Modes de connexion** (Google + mot de passe HatCast) ; **Supprimer mon compte** en bas du même onglet (C10) — story **17.36**. **Amendement 2026-06-08 — Sally + Patrice :** chaque onglet affiche une **icône Material distincte + libellé sur une ligne** (C13) ; icône **Préférences** = **`tune`** (curseurs verticaux — retenu après comparaison avec `equalizer`).
 
 ---
 
@@ -98,8 +98,8 @@ Référence implémentation actuelle (scroll, pré-17.34) : [`account-placeholde
 | C6 | **E-mail — édition** | E-mail affiché à côté de l’avatar ; action **modifier** = `mat-icon-button` icône `edit` (`aria-label` *Modifier l’adresse e-mail*, `data-testid="account-email-edit"`) ouvrant le dialog **1.6** — **pas** de ligne liste « Changer l’adresse e-mail ». |
 | C12 | **Modes de connexion** | Section dédiée sous le pseudo : état **Google** (connecté si `hasGoogleAccount`) ; **mot de passe HatCast** (défini / non défini) avec bouton **Changer** ou **Définir** un mot de passe → dialog **1.6** ; conserver hint Google + secours si applicable (`data-testid="account-google-password-hint"`). |
 | C7 | **PWA** | **Pas** sur cet écran — **Installer l'app** reste dans le menu compte global (FR40), story **17.25**. |
-| C8a | **Menu compte sur `/compte`** | **Pas** de trigger menu compte (rail footer, avatar shell) sur `/compte` ni `/compte/*` — même règle qu’avant **17.25**. |
-| C8b | **Déconnexion** | Bouton **Se déconnecter** dans le **header de page** (`account-placeholder`), aligné à **droite** du titre **Mon compte**, visible sur **tous** les onglets — **pas** dans le contenu d’un onglet, **pas** de footer sous le `router-outlet`. `mat-button` texte + icône `logout` ; libellé masqué ≤ 480 px avec `aria-label="Se déconnecter"`. Même flux que [`UserAccountMenuItemsComponent`](../../apps/web/src/app/shared/user-account-menu/user-account-menu-items.ts). |
+| C8a | **Menu compte** | Le shell mobile affiche le même déclencheur d’avatar que les autres pages membre. Sur ordinateur, Mon compte utilise son action de déconnexion dans le header. |
+| C8b | **Déconnexion** | Sous 840 px, utiliser le menu utilisateur du shell, accessible depuis l’avatar. À partir de 840 px, afficher le bouton **Se déconnecter** à droite du titre sur tous les onglets. |
 | C9 | **Nav shell** | `/compte` garde la **barre membre** (Accueil · Agenda · Stats) ; pas de 4ᵉ onglet « Compte ». |
 | C10 | **Zone sensible** | **Pas d’onglet dédié** — « Supprimer mon compte » en bas de l’onglet **Mon profil**, séparé visuellement (`overline` **Zone sensible** + token `error`) ; `data-testid="account-delete"` inchangé. |
 | C11 | **Libellé rail desktop** | Sur viewport **≥ 840 px**, le footer rail ([`member-account-menu-trigger`](../../apps/web/src/app/shared/member-account-menu/member-account-menu-trigger.html) variant `rail-footer`) affiche sous l’avatar le **pseudo membre** (`memberDisplayName`, même source que C2) — **pas** le libellé générique « Compte ». Troncature `ellipsis` ; fallbacks si pseudo indisponible : **e-mail** → « Compte ». Mobile **< 840 px** : avatar seul inchangé ; `aria-label` = `Menu compte : {pseudo ou fallback}`. Voir [ux-hub-a-faire.md](./ux-hub-a-faire.md) § Menu compte. |
@@ -117,7 +117,7 @@ Référence implémentation actuelle (scroll, pré-17.34) : [`account-placeholde
 
 **Compat routes obsolètes :** `/compte/securite` et `/compte/identite` → **redirect** vers `/compte` (`replaceUrl: true`) — liens e-mail, vérif compte, stories **1.6**/**1.7**.
 
-**Déconnexion (C8b) :** dans le **header de page**, à droite du `h1` **Mon compte** (`mat-button`, icône `logout`, `data-testid="account-logout"`) — visible quel que soit l’onglet actif. Absente du contenu des onglets. Sur les autres routes membre, la déconnexion reste aussi dans le **menu compte global** (**17.25**).
+**Déconnexion (C8b)** — Le menu utilisateur du shell reste accessible sur mobile. Sur ordinateur, le bouton apparaît dans le header à droite du titre.
 
 ### Deep links et compatibilité
 
@@ -136,7 +136,7 @@ Référence implémentation actuelle (scroll, pré-17.34) : [`account-placeholde
 
 ## Parcours utilisateur
 
-**Léa** ouvre le menu avatar depuis l’agenda → **Mon compte**. Elle arrive sur **Mon profil**, change sa photo, tape l’icône crayon à côté de son e-mail pour le mettre à jour, ajuste son **pseudo**, puis consulte **Modes de connexion** pour définir un mot de passe secours. Elle bascule sur **Préférences** pour ses rôles par défaut, puis **Notifications** pour le push. **Se déconnecter** reste en haut à droite sur tous les onglets.
+**Léa** ouvre le menu avatar depuis l’agenda → **Mon compte**. Elle arrive sur **Mon profil**, change sa photo, tape l’icône crayon à côté de son e-mail pour le mettre à jour, ajuste son **pseudo**, puis consulte **Modes de connexion** pour définir un mot de passe secours. Elle bascule sur **Préférences** pour ses rôles par défaut, puis **Notifications** pour le push. Elle se déconnecte via le menu utilisateur sur mobile et via le bouton en haut à droite sur ordinateur.
 
 ---
 
@@ -158,7 +158,7 @@ Aligné sur [`user-agenda__header`](../../apps/web/src/app/pages/user-agenda/use
 | **Titre (`h1`)** | `Mon compte` |
 | **Sous-titre** | `Paramètres de votre compte HatCast.` (une ligne) — voir [ux-voice-and-tone.md](./ux-voice-and-tone.md) |
 | **Barre d’onglets** | Sous le sous-titre ; **scrollable horizontalement** sur mobile (`mat-tab-nav-bar`) ; chaque lien = **icône + libellé sur une ligne** (C13) ; style **capsule M3** (C14) |
-| **Actions header** | **Se déconnecter** à droite du titre (C8b) ; **aucun** menu avatar sur cette route (C8a) |
+| **Actions header** | Avatar du shell sur mobile, **Se déconnecter** à droite du titre sur ordinateur (C8b). |
 | **Typo** | `font-size: 1.75rem` titre ; sous-titre `opacity: 0.85`, `0.95rem` |
 | **Layout header** | Ligne 1 : `flex` `space-between` — `h1` à gauche, action à droite ; ligne 2 : sous-titre pleine largeur |
 
@@ -323,7 +323,7 @@ Ordre : push d’abord, puis préférences par catégorie. Pas de titre de secti
 | `TroupeHubPreferencesSheet` | `MemberPreferencesForm` sur `/compte` |
 | **Retour aux troupes** (footer) | Nav shell membre |
 | Onglet **Zone sensible** séparé | Sous-section bas de **Mon profil** (C10) |
-| Menu avatar en header | Pas de menu sur `/compte` (C8a) ; déconnexion header (C8b) |
+| Menu avatar en header | Menu partagé du shell sur mobile, déconnexion dans le header sur ordinateur (C8b). |
 
 ---
 
@@ -391,7 +391,7 @@ Ordre : push d’abord, puis préférences par catégorie. Pas de titre de secti
 | Modes de connexion sous le pseudo ? | **Oui** (C12) |
 | Zone sensible en bas de Mon profil ? | **Oui** (C10) |
 | Déconnexion dans le header page (tous onglets) ? | **Oui** (C8b) |
-| Header sans menu avatar ? | **Oui** (C8a) |
+| Placement du menu avatar | Dans le shell mobile (C8a) |
 | Icône + libellé sur chaque onglet ? | **Oui** (C13) |
 | Icône Préférences = `tune` (pas `equalizer`) ? | **Oui** — validé 2026-06-08 |
 | Ligne build meta discrète sous la version (À propos) ? | **Oui** — `{hash} · {YYYYMMDDHHmm} · canal {env}` ; masquée sans metadata (**10.3b**, 2026-06-14) |

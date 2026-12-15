@@ -10,6 +10,75 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-183 — Le test des données fictives Noël attendait sept lutins
+
+- **Status:** Corrigé pendant la synchronisation de la story 25.37 avec V2. **Severity:** Faible. **Affected area:** Test API `AdventOfflineFixturesTest`.
+- **Observed behavior:** Le test attendait sept entrées après initialisation, alors que le jeu de recette V2 en fournit huit.
+- **Expected behavior:** Vérifier huit entrées après deux initialisations successives, conformément au quiz de Noël V2.
+
+### BUG-182 — Signalement de disponibilité Externe clarifié
+
+- **Status:** Clos, aucun défaut de disponibilité signalé après clarification le 14 décembre 2026. **Severity:** Sans objet. **Affected area:** Disponibilités HatCast, hors Avent.
+- **Observed behavior:** Le retour de recette portait sur la règle souhaitée. Un Externe ne doit pas obtenir le droit de renseigner ses disponibilités du seul fait de son rattachement à la troupe. Le compte fictif de la recette 25.37 disposait déjà d’une invitation active à la saison.
+- **Expected behavior:** Selon la story 3.25, une invitation à la saison autorise la saisie sur les spectacles publiés et ouverts de cette saison, dans la limite des exclusions. Une invitation au spectacle limite la saisie à ce spectacle.
+- **Notes/context:** Ce retour confirme la règle existante. Il ne valide pas les indicateurs du hub.
+
+### BUG-181 — Échec du test du bouton de compte du shell sur Mon compte
+
+- **Status:** Ouvert. **Severity:** Faible (suite Angular). **Affected area:** `member-shell.spec.ts`.
+- **Observed behavior:** Le test « shows shell account trigger on agenda but not on compte » trouve un bouton portant la classe du déclencheur du shell sur `/compte`.
+- **Expected behavior:** Vérifier le contrat d’affichage de Mon compte avant de réconcilier le comportement et l’assertion.
+- **Notes/context:** Reproduit sous Node 22 sur V2 pendant la vérification de la story 25.37, avec les 23 autres tests du shell réussis.
+
+### BUG-178 — Le cadeau de l’Avent chevauche la déconnexion sur Mon compte
+
+- **Status:** Corrigé localement. **Severity:** Faible. **Affected area:** En-tête mobile de Mon compte pendant l’Avent.
+- **Observed behavior:** Le raccourci fixe du cadeau empiète sur le bouton de déconnexion.
+- **Expected behavior:** Le cadeau et l’avatar du menu utilisateur restent distincts. La déconnexion mobile est accessible depuis ce menu.
+
+### BUG-179 — Deux tests de redirection après session invalide échouent sur Mon compte
+
+- **Status:** Reproduit sous Node 26 sur le commit de départ `aa82c730`. Les deux tests passent sous Node 22. **Severity:** Faible dans la suite locale. **Affected area:** Tests Angular de Mon compte.
+- **Observed behavior:** Lors des deux tests de session invalide, `getPendingPostLoginRedirect()` renvoie `null`.
+- **Expected behavior:** Les tests attendent respectivement `/compte` et `/compte/notifications`. Node 26 signalait que `localStorage` n’était pas disponible sans fichier de stockage.
+
+### BUG-175 — Advent surprise gift omits the bonus elf portrait
+
+- **Status:** Corrected locally; staging verification pending. **Severity:** Low. **Affected area:** Advent surprise gift.
+- **Observed behavior:** When an assigned bonus elf has no questionnaire, the gift screen shows its name and points alongside a generic gift image.
+- **Expected behavior:** Present the assigned elf's portrait with the gift and its points. Keep the questionnaire hidden until its content is complete.
+
+### BUG-174 — Operators cannot fill pending Advent bonus quizzes in the editor
+
+- **Status:** Corrected locally; staging verification pending. **Severity:** Medium. **Affected area:** Advent quiz editor.
+- **Observed behavior:** The pending bonus assignments for December 19 and 23 exist in production. Their questionnaire fields are empty and the operator cannot open them in the editor.
+- **Cause:** The editor list and lookup require an existing false choice. The interface offers its edit action inside an already loaded quiz.
+- **Impact:** Operators need the catalogue synchronization workflow to complete an existing pending bonus before its editorial deadline.
+
+### BUG-173 — Planned December bonus elves are absent from staging data
+
+- **Status:** Four assignments and personal portrait mappings verified on staging and production. **Severity:** Medium. **Affected area:** Advent bonus elves, story 25.32.
+- **Observed behavior:** The planned December 11, 15, 19, and 23 bonus elves have no assignments in the private catalogue or staging database. The daily quizzes exist for all four days.
+- **Expected behavior:** After consent, account verification, and authorized staging synchronization, each planned elf is available according to its scheduled reveal. An assignment with a quiz in preparation grants the surprise gift and does not expose a playable bonus quiz.
+- **Verification:** Private catalogue generation `1796584101473375` and staging both contain the four pending assignments. A separate read-only comparison confirmed their identities and portrait references. Healthy staging revision `hatcast-v2-staging-00176-vnk` assigns each portrait to exactly one verified active account and points to the verified gift illustration. Both mappings are saved in the staging deployment configuration. Live member checks are subject to the scheduled reveals.
+- **Quiz finalization:** Catalogue generation `1796588010147688` completes the quizzes for December 11 and 15. A read-only staging check confirmed that their statements, stories, answers and portraits match the published entries. The quizzes for December 19 and 23 remain in preparation.
+- **Production:** HatCast `v2.10.0` is healthy on revision `hatcast-v2-00036-fv2`. The two complete quizzes and two pending assignments match the approved catalogue in the production database. The serving configuration contains the four verified account and gift illustration associations.
+
+### BUG-172 — Advent day 1 portrait actions are absent on staging
+
+- **Status:** Corrected on staging. Patrice validated the owner path on Android. **Severity:** Medium. **Affected area:** Advent historical result, story 25.31.
+- **Observed behavior:** On Android, a signed-in Patrice can reopen the December 1 gift result and see his portrait, but tapping the medallion opens nothing.
+- **Expected behavior:** On the historical result, the associated account can open the medallion and use the portrait as its HatCast avatar or download it. Other members have no access to those personal actions for that portrait.
+- **Cause:** On staging `v2.10.0-rc.1` (`298558ff`), the daily quiz had a portrait reference without an owner in the deployed mapping. The authenticated response used by the historical result returned `ownElf: false`.
+- **Fix:** Added the single missing association to the staging configuration and its GitHub environment secret. Cloud Run revision `hatcast-v2-staging-00174-sb9` serves the same RC image with the updated mapping.
+- **Verification:** In Chrome, the owner reopened the December 1 result, opened the medallion, reached the avatar confirmation, and downloaded the PNG. The deployed mapping assigns this reference to exactly one account. An API regression test with two synthetic members confirms that both see the portrait and only the owner receives `ownElf` and the gift illustration from the history and day endpoints. The live second-member path was unavailable.
+
+### BUG-180 — Le détail du classement affiche un barème de Noël périmé
+
+- **Status:** Corrigé localement durant l’intégration des stories 25.35 et 25.36. **Severity:** Faible. **Affected area:** Légende du classement Avent.
+- **Observed behavior:** La légende annonçait cinq points par association alors que le barème est progressif et plafonné à 25 points.
+- **Expected behavior:** La légende présente le plafond et rattache le gain au nombre de bonnes associations.
+
 ### BUG-171 — Mobile availability help hit target misses 48 px on first attempt
 
 - **Status:** Corrected locally; light and dark passed three times each without retries. Staging CI verification pending. **Severity:** Medium (T1 evidence). **Affected area:** Mobile availability dialog help control in Chromium.
@@ -1710,6 +1779,12 @@ not active work; items listed in the two sections above remain actionable.
 ---
 
 ## Fixed
+
+### BUG-176 — Vignette Apérocks illisible en petit format
+
+- **Statut** — Corrigé localement.
+- **Constat** — La photo de scène contient trop de détails pour identifier rapidement Apérocks dans le sélecteur de vignettes.
+- **Correction** — Reprendre la vignette Cabaret d’impro et agrandir le logo de l’Apérock en le superposant à droite sur une partie des personnages. Le titre et le logo restent distincts dans un aperçu de 96 px.
 
 ### BUG-151 — Advent gift overlaps mobile event settings
 

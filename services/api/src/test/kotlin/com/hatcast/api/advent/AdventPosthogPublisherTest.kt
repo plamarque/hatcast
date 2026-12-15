@@ -32,6 +32,25 @@ class AdventPosthogPublisherTest {
         publisher.publishOnce()
         verifyNoInteractions(metrics, transport)
     }
+    @Test fun `portrait events use the authenticated user identity and only publish in production`() {
+        val metrics = mock(AdventOperatorMetrics::class.java)
+        val transport = mock(AdventPosthogTransport::class.java)
+        val clock = mock(AdventRealClock::class.java)
+        val adoption = AdventPortraitAdopted(a, Instant.parse("2026-12-10T12:00:00Z"))
+        AdventPosthogPublisher(env("offline"), metrics, transport, clock).afterPortraitCommit(adoption)
+        verifyNoInteractions(transport)
+
+        AdventPosthogPublisher(env("prod"), metrics, transport, clock).afterPortraitCommit(adoption)
+        verify(transport, timeout(2000).times(1)).send(mapOf(
+            "api_key" to "fictional-token",
+            "batch" to listOf(mapOf(
+                "event" to "advent_elf_portrait_adopted",
+                "timestamp" to adoption.awardedAt.toString(),
+                "properties" to mapOf("distinct_id" to a.toString()),
+            )),
+        ))
+        verifyNoInteractions(metrics)
+    }
     @Test fun `failed publication performs one send and no retry`() {
         val metrics = mock(AdventOperatorMetrics::class.java); val transport = mock(AdventPosthogTransport::class.java)
         `when`(metrics.snapshot(troupe, setOf(a, b))).thenReturn(snapshot())

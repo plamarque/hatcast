@@ -1,15 +1,20 @@
-import { Component, inject, signal } from '@angular/core'
+import { afterNextRender, Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog'
+import { Router } from '@angular/router'
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog'
 
 export interface AdventElfImages {
   portrait: string
   giftIllustration?: string | null
+  bonusAvailable?: boolean
+  portraitAvailable?: boolean
+  savePortrait: () => Promise<AdventPortraitReward>
 }
 
-export interface AdventElfAvatarChoice {
-  action: 'avatar'
+export interface AdventPortraitReward {
+  points: number
+  simulated: boolean
 }
 
 @Component({
@@ -19,22 +24,38 @@ export interface AdventElfAvatarChoice {
     <div class="advent-elf-picker">
       <mat-dialog-content>
         <div class="advent-elf-picker__scene">
-          <button mat-icon-button mat-dialog-close type="button" class="advent-elf-picker__close" aria-label="Fermer">
+          <button mat-icon-button mat-dialog-close type="button" class="advent-elf-picker__close" aria-label="Fermer" [disabled]="saving()">
             <mat-icon aria-hidden="true">close</mat-icon>
           </button>
-          <h2 mat-dialog-title>Emporte ton lutin !</h2>
+          <h2 mat-dialog-title>{{ reward()?.simulated ? 'Portrait simulé' : reward() ? 'Portrait mis à jour !' : 'Emporte ton lutin !' }}</h2>
           <span class="advent-elf-picker__star advent-elf-picker__star--left" aria-hidden="true">✦</span>
           <span class="advent-elf-picker__star advent-elf-picker__star--right" aria-hidden="true">✧</span>
-          <img class="advent-elf-picker__elf ph-no-replay ph-no-capture" [src]="images.giftIllustration || images.portrait" alt="Ton lutin">
+          <img class="advent-elf-picker__elf ph-no-replay ph-no-capture" [src]="reward() ? images.portrait : images.giftIllustration || images.portrait" alt="Ton lutin">
         </div>
       </mat-dialog-content>
       <mat-dialog-actions>
-        @if (confirming()) {
-          <p>Remplacer ton portrait HatCast par celui de ton lutin ?</p>
-          <button mat-flat-button type="button" [mat-dialog-close]="avatarChoice">Confirmer</button>
-          <button mat-button type="button" (click)="confirming.set(false)">Annuler</button>
+        @if (reward(); as saved) {
+          <div #success class="advent-elf-picker__reward ph-no-replay" role="status" tabindex="-1">
+            @if (saved.points > 0) {
+              <strong>+{{ saved.points }} points</strong>
+              <p>Bonus Avent{{ saved.simulated ? ' simulé' : '' }}</p>
+            } @else {
+              <p>Bonus de 10 points déjà crédité.</p>
+            }
+          </div>
+          @if (!saved.simulated) {
+            <button mat-flat-button type="button" (click)="openAccount()">Voir mon portrait dans Mon compte</button>
+          }
+          <button [matButton]="saved.simulated ? 'filled' : 'outlined'" mat-dialog-close type="button">Continuer</button>
+        } @else if (confirming()) {
+          <p>Remplacer ton portrait HatCast par celui de ton lutin ? @if (images.bonusAvailable) { Tu gagneras 10 points dans l’Avent. }</p>
+          <button mat-flat-button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Enregistrement…' : 'Confirmer' }}</button>
+          @if (error()) { <p role="alert">Impossible de mettre à jour ton portrait. Tu peux réessayer.</p> }
+          <button mat-button type="button" [disabled]="saving()" (click)="cancel()">Annuler</button>
         } @else {
-          <button mat-flat-button type="button" (click)="confirming.set(true)">Utiliser comme portrait sur HatCast</button>
+          @if (images.portraitAvailable !== false) {
+            <button mat-flat-button type="button" (click)="confirming.set(true)">Utiliser comme portrait @if (images.bonusAvailable) { · +10 points }</button>
+          }
           <a mat-stroked-button class="ph-no-replay ph-no-capture" [href]="images.giftIllustration || images.portrait" download="mon-lutin">Télécharger mon lutin</a>
         }
       </mat-dialog-actions>
@@ -114,17 +135,61 @@ export interface AdventElfAvatarChoice {
       padding-block: .4rem;
       white-space: normal;
     }
+    .advent-elf-picker__reward {
+      padding: .5rem 0 1rem;
+    }
+    .advent-elf-picker__reward strong {
+      display: block;
+      font: 700 clamp(2.4rem, 11vw, 3.8rem)/1.15 var(--advent-heading-font);
+      animation: advent-portrait-points .65s ease-out;
+    }
+    @keyframes advent-portrait-points {
+      from { transform: translateY(.4rem) scale(.8); }
+      60% { transform: scale(1.09); }
+    }
     @keyframes advent-elf-unveil {
       from { opacity: 0; transform: translateY(.65rem) scale(.96); }
       to { opacity: 1; transform: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .advent-elf-picker__elf, .advent-elf-picker__star { animation: none; }
+      .advent-elf-picker__elf, .advent-elf-picker__star, .advent-elf-picker__reward strong { animation: none; }
     }
   `,
 })
 export class AdventElfPicker {
   readonly images = inject<AdventElfImages>(MAT_DIALOG_DATA)
   readonly confirming = signal(false)
-  readonly avatarChoice: AdventElfAvatarChoice = { action: 'avatar' }
+  readonly reward = signal<AdventPortraitReward | null>(null)
+  readonly saving = signal(false)
+  readonly error = signal(false)
+  private readonly dialog = inject(MatDialogRef<AdventElfPicker>)
+  private readonly injector = inject(Injector)
+  private readonly router = inject(Router)
+  private readonly success = viewChild<ElementRef<HTMLElement>>('success')
+
+  cancel(): void {
+    this.confirming.set(false)
+    this.error.set(false)
+  }
+
+  openAccount(): void {
+    this.dialog.close()
+    void this.router.navigateByUrl('/compte')
+  }
+
+  async save(): Promise<void> {
+    if (this.saving()) return
+    this.error.set(false)
+    this.saving.set(true)
+    this.dialog.disableClose = true
+    try {
+      this.reward.set(await this.images.savePortrait())
+      afterNextRender(() => this.success()?.nativeElement.focus(), { injector: this.injector })
+    } catch {
+      this.error.set(true)
+    } finally {
+      this.saving.set(false)
+      this.dialog.disableClose = false
+    }
+  }
 }

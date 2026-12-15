@@ -22,6 +22,14 @@
     --member-shell-advent-center-inset: max(0px, (100% - var(--event-detail-outer-width)) / 2);
   }
 
+  .member-shell--with-nav .account-page__header-topline {
+    padding-inline-end: var(--member-shell-account-reserve);
+  }
+
+  .member-shell__content:has(#advent-entry-mobile) .account-page__header-topline {
+    padding-inline-end: calc(var(--member-shell-account-reserve) + var(--member-shell-corner-size));
+  }
+
   /* Engrenage admin saison / spectacle / hub troupe : même rangée que l’avatar fixe (UX-DR22.1 mobile). */
   .member-shell--with-nav .season-header.season-header--with-admin {
     padding-inline-end: calc(

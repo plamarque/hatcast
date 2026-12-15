@@ -11,6 +11,12 @@ describe('member-account-menu-visibility', () => {
       expect(shouldShowAccountChrome('/agenda')).toBe(true)
     })
 
+    it('keeps the mobile account menu on the profile and its tabs', () => {
+      expect(shouldShowAccountChrome('/compte', true)).toBe(true)
+      expect(shouldShowAccountChrome('/compte/preferences', true)).toBe(true)
+      expect(shouldShowAccountChrome('/connexion', true)).toBe(false)
+    })
+
     it('is false on compte and child tab routes', () => {
       expect(shouldShowAccountChrome('/compte')).toBe(false)
       expect(shouldShowAccountChrome('/compte/securite')).toBe(false)

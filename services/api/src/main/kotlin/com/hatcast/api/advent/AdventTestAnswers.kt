@@ -330,6 +330,8 @@ data class RankingMember(
     val id: UUID, val name: String, val avatarUrl: String? = null, val elfPortraitUrl: String? = null,
 )
 data class RankingAnswer(val user: UUID, val day: Int, val correct: Boolean, val revealAt: Instant, val answeredAt: Instant = Instant.MIN, val bonus: Boolean = false, val giftPoints: Int = 0)
+internal const val ADVENT_PORTRAIT_POINTS = 10
+data class RankingPortraitAward(val user: UUID, val day: Int, val awardedAt: Instant)
 enum class AdventTieReason { CORRECT, ANSWERS, STREAK, ATTAINMENT, NAME, ID }
 data class AdventRankingStep(
     val day: Int, val bonus: Boolean, val correct: Boolean,
@@ -337,13 +339,19 @@ data class AdventRankingStep(
     val quizPoints: Int, val cumulativePoints: Int,
     @get:JsonInclude(JsonInclude.Include.NON_DEFAULT)
     val giftPoints: Int = 0,
+    @get:JsonInclude(JsonInclude.Include.NON_DEFAULT)
+    val portraitPoints: Int = 0,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val christmasMatches: Int? = null,
 )
 data class AdventRankingEntry(val name: String, val score: Int, val rank: Int, val mine: Boolean, val tieReason: AdventTieReason? = null,
     val avatarUrl: String? = null, val pointsByDay: Map<Int, Int> = emptyMap(), val elfPortraitUrl: String? = null,
     @JsonInclude(JsonInclude.Include.NON_NULL)
     val pointTimeline: List<AdventRankingStep>? = null,
+    @get:com.fasterxml.jackson.annotation.JsonIgnore
+    val memberId: UUID? = null,
 )
-data class AdventRanking(val score: Int, val rank: Int?, val entries: List<AdventRankingEntry>)
+data class AdventRanking(val score: Int?, val rank: Int?, val entries: List<AdventRankingEntry>)
 
 internal fun adventParticipationPoints(isBonus: Boolean, earnsParticipationSupplement: Boolean): Int =
     if (isBonus && earnsParticipationSupplement) 6 else 1
@@ -353,9 +361,13 @@ object AdventRankingCalculator {
     private data class Metrics(val score: Int, val correct: Int, val answers: Int, val streak: Int, val attained: Instant, val pointsByDay: Map<Int, Int>, val pointTimeline: List<AdventRankingStep>)
     private val empty = Metrics(0, 0, 0, 0, Instant.MAX, emptyMap(), emptyList())
 
-    fun calculate(user: UUID, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false): AdventRanking {
-        val own = members.firstOrNull { it.id == user } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
-        val totals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
+    internal fun calculate(user: UUID?, members: List<RankingMember>, answers: List<RankingAnswer>, cutoff: Instant?, excludedIds: Set<UUID>, final: Boolean = false,
+                  christmasMatches: Map<UUID, ChristmasScore> = emptyMap(),
+                  portraitAwards: List<RankingPortraitAward> = emptyList()): AdventRanking {
+        val own = user?.let { id ->
+            members.firstOrNull { it.id == id } ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        }
+        val dailyTotals = answers.filter { cutoff == null || !it.revealAt.isAfter(cutoff) }
             .groupBy { it.user }.mapValues { (_, rows) ->
                 val daysWithParticipationSupplement = rows.filter { !it.bonus && it.giftPoints == 0 }.map { it.day }.toSet()
                 var streak = 0
@@ -382,8 +394,36 @@ object AdventRankingCalculator {
                 // cannot have been reached before the last contributing response.
                 Metrics(score, rows.count { it.correct }, rows.size, longest, rows.maxOf { it.answeredAt }, pointsByDay, pointTimeline)
             }
+        val visibleAwards = portraitAwards.filter { cutoff == null || !it.awardedAt.isAfter(cutoff) }.associateBy { it.user }
+        val totals = dailyTotals + christmasMatches.mapValues { (id, matching) ->
+            val daily = dailyTotals[id] ?: empty
+            val points = matching.points
+            val score = daily.score + points
+            daily.copy(score = score, pointsByDay = daily.pointsByDay + (25 to points),
+                pointTimeline = daily.pointTimeline + AdventRankingStep(25, false, false, points, 0, 0, points, score,
+                    christmasMatches = matching.correctCount))
+        }
         val french = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY; decomposition = Collator.CANONICAL_DECOMPOSITION }
-        fun metrics(member: RankingMember) = totals[member.id] ?: empty
+        fun metricsWithPortrait(member: RankingMember): Metrics {
+            val current = totals[member.id] ?: empty
+            val award = visibleAwards[member.id] ?: return current
+            val score = current.score + ADVENT_PORTRAIT_POINTS
+            val steps = if (cutoff == null) emptyList() else {
+                val reward = AdventRankingStep(award.day, false, false, 0, 0, 0, ADVENT_PORTRAIT_POINTS, 0,
+                    portraitPoints = ADVENT_PORTRAIT_POINTS)
+                var running = 0
+                (current.pointTimeline + reward).sortedBy { it.day }.map {
+                    running += it.quizPoints
+                    it.copy(cumulativePoints = running)
+                }
+            }
+            return current.copy(score = score,
+                attained = if (current.answers == 0) award.awardedAt else maxOf(current.attained, award.awardedAt),
+                pointsByDay = current.pointsByDay + (award.day to (current.pointsByDay.getOrDefault(award.day, 0) + ADVENT_PORTRAIT_POINTS)),
+                pointTimeline = steps)
+        }
+        val memberMetricsById = members.associate { it.id to metricsWithPortrait(it) }
+        fun metrics(member: RankingMember): Metrics = memberMetricsById.getValue(member.id)
         fun reason(a: RankingMember, b: RankingMember): AdventTieReason {
             val x = metrics(a); val y = metrics(b)
             return when {
@@ -407,8 +447,8 @@ object AdventRankingCalculator {
             val score = memberMetrics.score
             val opponent = if (final && score > 0) listOfNotNull(sorted.getOrNull(index + 1), sorted.getOrNull(index - 1)).firstOrNull { metrics(it).score == score } else null
             AdventRankingEntry(member.name, score, if (final) index + 1 else sorted.indexOfLast { metrics(it).score == score } + 1, member.id == user, opponent?.let { reason(member, it) }, member.avatarUrl, memberMetrics.pointsByDay, member.elfPortraitUrl,
-                pointTimeline = memberMetrics.pointTimeline.takeIf { cutoff != null })
+                pointTimeline = memberMetrics.pointTimeline.takeIf { cutoff != null }, memberId = member.id)
         }
-        return AdventRanking(metrics(own).score, entries.firstOrNull { it.mine }?.rank, entries)
+        return AdventRanking(own?.let { metrics(it).score }, entries.firstOrNull { it.mine }?.rank, entries)
     }
 }

@@ -5,9 +5,11 @@ import org.springframework.context.event.EventListener
 import org.springframework.core.env.Environment
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Paths
+import java.util.UUID
 import javax.sql.DataSource
 
 /** Fictional acceptance data, only for the worktree's isolated offline H2 database. */
@@ -19,10 +21,12 @@ class AdventOfflineFixtures(
     private val jdbc: JdbcTemplate,
 ) {
     @EventListener(ApplicationReadyEvent::class)
+    @Transactional
     fun prepare() {
         val profiles = environment.activeProfiles.toSet()
         if ("offline" !in profiles || profiles.any { it != "offline" && it != "dev" }) return
         if (!isWorktreeDatabase()) return
+        prepareChristmasMatching()
         // Do not pair newly invented content with any historical answer.
         jdbc.update("""INSERT INTO advent_quizzes (quiz_day, display_name, statement_0, statement_1, statement_2, false_choice)
             SELECT 1, ?, ?, ?, ?, 0
@@ -58,6 +62,37 @@ class AdventOfflineFixtures(
                   AND NOT EXISTS (SELECT 1 FROM advent_member_answers WHERE quiz_day = ?)""".trimIndent(),
                 day, name, portrait, quiz.statements[0], quiz.statements[1], quiz.statements[2],
                 quiz.falseChoice, day, day, day, day, day)
+        }
+    }
+
+    private fun prepareChristmasMatching() {
+        val existing = jdbc.queryForList("SELECT portrait_ref FROM advent_christmas_matching_entries", String::class.java).toSet()
+        val previousFixtures = fictionalChristmasPortraits.keys.take(christmasMatchingSize - 1).toSet()
+        if (existing.isNotEmpty() && existing != previousFixtures && existing != fictionalChristmasPortraits.keys) return
+        val names = listOf("Ambre", "Basile", "Céleste", "Dorian", "Iris", "Louison", "Noé", "Sacha")
+        val titles = listOf(
+            "Un bonnet oublié dans le train",
+            "Le jour où les cloches ont sonné à l’envers",
+            "Un bonhomme de neige dans la cuisine",
+            "Une chorale pour les oiseaux",
+            "La luge qui roulait sur le sable",
+            "Un sapin décoré avec des chaussettes",
+            "Des biscuits pour les étoiles",
+            "Une boussole qui indiquait la cuisine",
+        )
+        for ((i, portrait) in fictionalChristmasPortraits.keys.withIndex()) {
+            if (portrait in existing) continue
+            val anecdoteId = UUID.nameUUIDFromBytes("advent-offline-christmas-anecdote-$i".toByteArray())
+            val portraitId = UUID.nameUUIDFromBytes("advent-offline-christmas-portrait-$i".toByteArray())
+            jdbc.update("""INSERT INTO advent_christmas_matching_entries
+                (anecdote_id, portrait_id, title, portrait_name, portrait_ref) VALUES (?, ?, ?, ?, ?)""",
+                anecdoteId, portraitId, titles[i], names[i], portrait)
+        }
+        for ((i, portrait) in fictionalChristmasPortraits.keys.withIndex()) {
+            val story = "Une histoire imaginaire pour la recette. " + titles[i] + " a offert un moment mémorable aux lutins du village."
+            jdbc.update("UPDATE advent_christmas_matching_entries SET story = ? WHERE portrait_ref = ? AND story IS NULL", story, portrait)
+            jdbc.update("""UPDATE advent_christmas_matching_submission_entries SET story = ?
+                WHERE portrait_ref = ? AND title = ? AND story IS NULL""", story, portrait, titles[i])
         }
     }
 
