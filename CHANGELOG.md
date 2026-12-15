@@ -1,5 +1,50 @@
 # Changelog
 
+## [2.11.0] - 2026-12-15
+
+### ✨ New Features
+- feat(avent): Reveal the final awards
+- feat(story): merge 25-39-admirer-le-lutin-d-un-resultat-passe
+- feat(avent): Integrate Christmas preview
+- feat(avent): Allow eight catalogue entries
+- feat(avent): Match eight Christmas elves
+- feat(avent): Preview the Christmas matching quiz
+- feat(advent): Show full elf portraits in results
+- feat(avent): Let guests play outside ranking
+- feat(avent): Preview the private awards ceremony
+- feat(avent): Reward elf portrait adoption
+- feat(avent): Add Christmas elf matching
+
+### 🐛 Bug Fixes
+- fix(ci): Restore release validation
+- fix(agenda): Clarify the Aperock thumbnail
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- chore(v2): promote v2 to staging-v2
+- test(avent): Check the final ceremony
+- chore(release): Add 2.11.0 release notes
+- chore(avent): Sync awards preview with v2
+- chore(avent): Close result portrait story
+- chore(avent): Sync portrait story with v2
+- chore(avent): Close guest player story
+- chore(avent): Sync guest story with v2
+- chore(bmad): Sync sprint status for 25-39-admirer-le-lutin-d-un-resultat-passe
+- docs(bmad): Align the story heading with its key
+- docs(avent): Plan historical elf portrait viewing
+- docs(avent): Detail the awards ceremony
+- docs(avent): Refresh epic context for guests
+- chore(avent): Sync guest story with v2
+- chore(avent): Close portrait bonus story
+- docs(avent): Record final awards story
+- docs(avent): Register external player story
+- docs(avent): Record external player story
+- docs(avent): Record external player story
+- test(avent): Cover portrait owner actions
+- chore(v2): sync release v2.10.0-rc.1 artifacts to v2
+
+---
+
 ## [2.10.0] - 2026-12-06
 
 ### ✨ New Features
