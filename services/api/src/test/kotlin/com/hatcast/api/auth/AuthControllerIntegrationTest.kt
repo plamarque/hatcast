@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPat
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import com.hatcast.api.user.UserEntity
 import com.hatcast.api.user.UserRepository
+import com.hatcast.api.user.UserAccountService
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository
 import org.springframework.session.SessionRepository
 import org.springframework.session.Session
@@ -37,6 +38,9 @@ class AuthControllerIntegrationTest {
 
     @Autowired
     private lateinit var userRepository: UserRepository
+
+    @Autowired
+    private lateinit var userAccountService: UserAccountService
 
     @Autowired
     private lateinit var sessionRepository: JdbcIndexedSessionRepository
@@ -243,9 +247,24 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
+    fun `unverified idp identity cannot link a preprovisioned account`() {
+        val email = "invitation-unverified-check@example.test"
+        val stub = userAccountService.ensureUserByEmail(email)
+        whenever(idpIdTokenVerifier.verify(any())).thenReturn(
+            IdpTokenPayload(uid = "invitation-unverified-check", email = email, displayName = "Test", emailVerified = false),
+        )
+        mockMvc.perform(post("/v1/auth/idp").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"idToken":"unverified"}"""))
+            .andExpect(status().isForbidden)
+        assertEquals(null, userRepository.findByIdpUid("invitation-unverified-check"))
+        assertEquals(null, userRepository.findById(stub.id).orElseThrow().idpUid)
+    }
+
+    @Test
     fun `POST idp returns user and sets session cookie`() {
         whenever(idpIdTokenVerifier.verify(any())).thenReturn(
             IdpTokenPayload(
+                emailVerified = true,
                 uid = "firebase-uid-test-1",
                 email = "idp@example.com",
                 displayName = "Idp User",
@@ -278,6 +297,7 @@ class AuthControllerIntegrationTest {
     fun `POST idp with rememberMe false returns 200`() {
         whenever(idpIdTokenVerifier.verify(any())).thenReturn(
             IdpTokenPayload(
+                emailVerified = true,
                 uid = "firebase-uid-test-short",
                 email = "short-idp@example.com",
                 displayName = "Short",
@@ -315,6 +335,7 @@ class AuthControllerIntegrationTest {
                 .header("alg", "RS256")
                 .claim("sub", "google-sub-migrated-1")
                 .claim("email", "migrated@example.com")
+                .claim("email_verified", true)
                 .claim("name", "Google Display")
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(3600))
@@ -355,6 +376,7 @@ class AuthControllerIntegrationTest {
         val uid = "firebase-uid-idempotent-test"
         whenever(idpIdTokenVerifier.verify(any())).thenReturn(
             IdpTokenPayload(
+                emailVerified = true,
                 uid = uid,
                 email = "idempotent@example.com",
                 displayName = "Idempotent User",

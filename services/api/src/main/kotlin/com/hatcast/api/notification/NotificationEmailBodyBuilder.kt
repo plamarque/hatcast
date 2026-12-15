@@ -13,6 +13,46 @@ class NotificationEmailBodyBuilder(
     private val emailProperties: NotificationEmailProperties,
     private val payloadBuilder: NotificationPayloadBuilder,
 ) {
+    fun buildInvitationHtml(
+        recipientName: String,
+        troupeName: String,
+        relativeUrl: String,
+        contextLabel: String? = null,
+        readOnly: Boolean = false,
+    ): String {
+        val absoluteUrl = NotificationEmailHtml.joinOrigin(emailProperties.publicWebOrigin, relativeUrl)
+        val context = contextLabel?.trim()?.takeIf { it.isNotEmpty() }
+        val invitation =
+            if (readOnly) {
+                "${NotificationEmailHtml.bold(troupeName)} t’invite à découvrir la troupe sur HatCast."
+            } else if (context == null) {
+                "${NotificationEmailHtml.bold(troupeName)} t’invite à la rejoindre sur HatCast."
+            } else {
+                "${NotificationEmailHtml.bold(troupeName)} t’invite à rejoindre " +
+                    "${NotificationEmailHtml.bold(context)} sur HatCast."
+            }
+        return NotificationEmailHtml.wrap(
+            headline = "Une invitation sur HatCast",
+            variant = EmailVariant.TRANSACTIONAL,
+            publicWebOrigin = emailProperties.publicWebOrigin,
+            greetingHtml = NotificationEmailHtml.greeting(recipientName),
+            bodyParagraphs = listOf(
+                NotificationEmailHtml.paragraphHtml(invitation),
+                NotificationEmailHtml.paragraph(
+                    if (readOnly) {
+                        "Connecte-toi ou crée ton compte pour consulter la troupe en lecture seule."
+                    } else if (context == null) {
+                        "Retrouve la troupe et les informations qui te concernent en te connectant ou en créant ton compte."
+                    } else {
+                        "Retrouve les informations qui te concernent en te connectant ou en créant ton compte."
+                    },
+                ),
+            ),
+            ctaHtml = NotificationEmailHtml.ctaBlock(absoluteUrl, relativeUrl),
+            footerHtml = NotificationEmailHtml.invitationFooter(troupeName),
+        )
+    }
+
     fun buildHtml(
         intent: NotificationIntent,
         event: EventEntity,

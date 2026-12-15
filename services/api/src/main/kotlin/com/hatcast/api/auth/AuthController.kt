@@ -56,7 +56,7 @@ class AuthController(
         val name = jwt.getClaimAsString("name")
         val picture = jwt.getClaimAsString("picture")
 
-        val user = authUserLinkService.resolveGoogleSignInUser(sub, email, name)
+        val user = authUserLinkService.resolveGoogleSignInUser(sub, email, name, jwt.getClaimAsBoolean("email_verified") == true)
 
         val principal =
             SessionUserPrincipal(
@@ -141,6 +141,7 @@ class AuthController(
                 idpUid = payload.uid,
                 email = payload.email,
                 displayName = payload.displayName,
+                emailVerified = payload.emailVerified,
             )
 
         val principal =

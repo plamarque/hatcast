@@ -150,6 +150,11 @@
 
   <mat-menu #memberActions="matMenu">
     <ng-template matMenuContent let-member="member">
+      @if (member.status === 'ACTIVE') {
+        <button type="button" mat-menu-item (click)="sendInvitation(member)">
+          <mat-icon>mail</mat-icon><span>Envoyer une invitation</span>
+        </button>
+      }
       <button type="button" mat-menu-item (click)="openEditMember(member)">
         <mat-icon>edit</mat-icon>
         <span>{{ isExterne(member) ? 'Modifier cet externe' : 'Modifier le membre' }}</span>

@@ -61,6 +61,7 @@
                 autocomplete="new-password"
               />
             </mat-form-field>
+            @if (verification()) { <p role="status">{{ verification() }}</p> }
             @if (emailError()) {
               <p class="auth__error" role="alert"><mat-icon aria-hidden="true">error_outline</mat-icon><span>{{ emailError() }}</span></p>
             }

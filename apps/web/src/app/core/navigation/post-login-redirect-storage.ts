@@ -19,6 +19,8 @@ export function isValidInternalRedirectPath(path: string): boolean {
     return false
   }
 
+  if (segments[0] === 'invitation') return /^\/invitation\/[a-f0-9-]{36}$/.test(trimmed)
+
   if (segments.length === 1) {
     return ['a-propos', 'agenda', 'avent', 'compte', 'seasons', 'troupes'].includes(segments[0])
   }

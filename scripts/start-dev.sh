@@ -98,12 +98,14 @@ cd "$ROOT"
 SKIP_TAILSCALE_SERVE="${HATCAST_SKIP_TAILSCALE_SERVE:-0}"
 WITH_PUSH="${HATCAST_START_DEV_WITH_PUSH:-0}"
 OFFLINE="${HATCAST_START_DEV_OFFLINE:-0}"
+OFFLINE_MAILPIT=0
 HUMAN_SMOKE_OWNER_MARKER=""
 for arg in "$@"; do
   case "$arg" in
     --no-tailscale) SKIP_TAILSCALE_SERVE=1 ;;
     --with-push | --push-test) WITH_PUSH=1 ;;
     --offline) OFFLINE=1 ;;
+    --offline-mailpit) OFFLINE=1; OFFLINE_MAILPIT=1 ;;
     --human-smoke-owner=*)
       HUMAN_SMOKE_OWNER_MARKER="${arg#--human-smoke-owner=}"
       [[ "${HUMAN_SMOKE_OWNER_MARKER}" =~ ^[A-Za-z0-9-]+$ ]] || { echo "Erreur : marqueur smoke invalide." >&2; exit 2; }
@@ -129,6 +131,15 @@ configure_offline_dev() {
   export HATCAST_AVATAR_LOCAL_BASE_PATH="$ROOT/.local/hatcast-offline/avatars"
   # A shared .env must never activate notifications in an offline seed stack.
   export HATCAST_NOTIFICATION_EMAIL_ENABLED=false
+  export HATCAST_OFFLINE_MAILPIT=false
+  if [[ "$OFFLINE_MAILPIT" == 1 ]]; then
+    MAILPIT_CONTAINER_NAME="hatcast-invitations-$FRONT_PORT"
+    MAILPIT_SMTP_PORT=$((FRONT_PORT + 10000))
+    MAILPIT_UI_PORT=$((FRONT_PORT + 11000))
+    MAILPIT_UI_URL="http://127.0.0.1:$MAILPIT_UI_PORT"
+    export HATCAST_OFFLINE_MAILPIT=true
+    export HATCAST_WEB_PUBLIC_ORIGIN="https://localhost:$FRONT_PORT"
+  fi
   unset HATCAST_WEB_PUSH_VAPID_PUBLIC_KEY HATCAST_WEB_PUSH_VAPID_PRIVATE_KEY \
     CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_EMAIL_SENDING_API_TOKEN 2>/dev/null || true
   mkdir -p "$ROOT/.local/hatcast-offline"
@@ -206,7 +217,7 @@ MAILPIT_UI_PORT="${HATCAST_MAILPIT_UI_PORT:-8025}"
 MAILPIT_UI_URL="http://127.0.0.1:${MAILPIT_UI_PORT}"
 
 mailpit_enabled() {
-  [[ "${HATCAST_NOTIFICATION_EMAIL_ENABLED:-false}" == "true" ]]
+  [[ "$OFFLINE_MAILPIT" == 1 || "${HATCAST_NOTIFICATION_EMAIL_ENABLED:-false}" == "true" ]]
 }
 
 warn_push_vapid_config() {
@@ -307,8 +318,8 @@ ensure_mailpit() {
   echo "→ Démarrage Mailpit (SMTP :${MAILPIT_SMTP_PORT}, UI :${MAILPIT_UI_PORT})…"
   if ! MAILPIT_CONTAINER_ID="$(docker run --rm -d \
     --name "$MAILPIT_CONTAINER_NAME" \
-    -p "${MAILPIT_SMTP_PORT}:1025" \
-    -p "${MAILPIT_UI_PORT}:8025" \
+    -p "127.0.0.1:${MAILPIT_SMTP_PORT}:1025" \
+    -p "127.0.0.1:${MAILPIT_UI_PORT}:8025" \
     axllent/mailpit)"; then
     echo "✗ Impossible de démarrer Mailpit isolé ; la stack n’est pas lancée." >&2
     return 1

@@ -115,7 +115,7 @@ Permitted access is **invitation-derived**:
 |-----------|--------|
 | Carnet only | None in member app (org admin only) |
 | `SEASON` invitation + linked account | User agenda includes season events; dispos on season events; **partial** season workspace (**Agenda tab only** — no Historique/Statistiques/admin) |
-| `EVENT` invitation + linked account | User agenda + dispos **only** on invited event(s); **partial** season workspace (**Agenda + Historique in-scope** — no Statistiques/admin) |
+| `EVENT` invitation + linked account | User agenda for invited events. As of 2026-12-15, dispos and casting responses **only** on invited event(s) with an active season roster entry; **partial** season workspace (**Agenda + Historique in-scope** — no Statistiques/admin) |
 | Invited linked externe (any scope) | **`/troupes/:slug` read-only hub** — invited seasons navigation only; **not** `MEMBER`-equivalent (no all-seasons browse, stats, member lists, admin) |
 | Multi-troupe | Each troupe’s invitations aggregate in **user agenda** (`/agenda`) — aligns with ADR-0011 |
 

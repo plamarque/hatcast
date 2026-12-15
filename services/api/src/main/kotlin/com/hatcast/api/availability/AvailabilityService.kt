@@ -113,6 +113,7 @@ class AvailabilityService(
         principal: SessionUserPrincipal,
     ): MyAvailabilityResponse {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        guestInvitationAccess.requireParticipationAccess(seasonId, principal)
         requireAvailabilityOpenForWrite(event, seasonId, principal)
         val user =
             userRepository.findById(principal.userId).orElseThrow {
@@ -499,6 +500,7 @@ class AvailabilityService(
             }
 
         return EventAvailabilitySummaryResponse(
+            participationReadOnly = guestInvitationAccess.isEventOnlyReader(seasonId, principal),
             eventId = event.id,
             roleSlots = event.roleSlots,
             participants = participants,

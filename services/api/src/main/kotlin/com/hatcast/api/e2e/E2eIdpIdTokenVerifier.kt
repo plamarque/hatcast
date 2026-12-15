@@ -28,6 +28,7 @@ class E2eIdpIdTokenVerifier : IdpIdTokenVerifier {
         return IdpTokenPayload(
             uid = parts[1],
             email = parts[2],
+            emailVerified = true,
             displayName = parts.getOrNull(3)?.takeIf { it.isNotBlank() },
         )
     }

@@ -56,6 +56,7 @@ class CompositionParticipationService(
         principal: SessionUserPrincipal,
     ): CompositionResponseDto {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        guestInvitationAccess.requireParticipationAccess(seasonId, principal)
         val normalizedStatus = body.status.trim().lowercase()
         val participationStatus =
             when (normalizedStatus) {

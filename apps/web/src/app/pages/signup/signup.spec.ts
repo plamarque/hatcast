@@ -20,7 +20,9 @@ const { createUserWithEmailAndPassword } = vi.hoisted(() => ({
   createUserWithEmailAndPassword: vi.fn(),
 }))
 
+const verify = vi.hoisted(() => vi.fn())
 vi.mock('firebase/auth', () => ({
+  sendEmailVerification: verify,
   createUserWithEmailAndPassword,
 }))
 
@@ -109,6 +111,17 @@ describe('Signup', () => {
     fixture.detectChanges()
     expect(fixture.nativeElement.querySelector('.auth__error')?.textContent).toContain('Les deux mots de passe ne correspondent pas.')
     expect(createUserWithEmailAndPassword).not.toHaveBeenCalled()
+  })
+
+  it('preserves the destination on another device and waits for verification before exchange', async () => {
+    const user = { emailVerified: false }
+    createUserWithEmailAndPassword.mockResolvedValue({ user })
+    fixture.detectChanges()
+    const component = fixture.componentInstance
+    component['emailForm'].setValue({email:'guest@example.test', password:'password123', confirmPassword:'password123'})
+    await component['signUpWithEmail']()
+    expect(verify).toHaveBeenCalledWith(user, {url:location.origin + '/connexion?returnUrl=%2Fagenda%3Ftab%3Dupcoming'})
+    expect(signInWithIdentityPlatformIdTokenWithRetry).not.toHaveBeenCalled()
   })
 
   it('retries IdP exchange and navigates after success on third attempt', async () => {

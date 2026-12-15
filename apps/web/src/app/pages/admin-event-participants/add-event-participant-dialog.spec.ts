@@ -423,6 +423,6 @@ describe('AddEventParticipantDialog', () => {
   it('shows future notifications hint copy', async () => {
     const { fixture } = await setup({})
     expect(fixture.nativeElement.textContent).toContain('externes du carnet')
-    expect(fixture.nativeElement.textContent).toContain('invitations et notifications à venir')
+    expect(fixture.nativeElement.textContent).toContain('une invitation par e-mail après l’ajout')
   })
 })

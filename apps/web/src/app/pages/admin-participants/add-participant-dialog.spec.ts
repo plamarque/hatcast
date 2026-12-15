@@ -396,7 +396,7 @@ describe('AddParticipantDialog', () => {
     })
     expect(fixture.nativeElement.textContent).toContain('externes du carnet')
     expect(fixture.nativeElement.textContent).not.toContain('participants de la saison')
-    expect(fixture.nativeElement.textContent).toContain('invitations et notifications à venir')
+    expect(fixture.nativeElement.textContent).toContain('une invitation par e-mail après l’ajout')
   })
 
   it('suggests EXTERNE carnet rows without linked userId', async () => {
