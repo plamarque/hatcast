@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.11.0",
+    "date": "2026-12-15",
+    "changes": [
+      "🎁 Avent — les invités externes de La Malice peuvent jouer hors classement.",
+      "🎁 Avent — admire en entier les lutins des cadeaux déjà révélés.",
+      "🎁 Avent — adopter ton portrait de lutin peut te rapporter des points.",
+      "🐛 Agenda — la vignette du spectacle Aperock est plus lisible."
+    ]
+  },
+  {
     "version": "2.10.0",
     "date": "2026-12-06",
     "changes": [
