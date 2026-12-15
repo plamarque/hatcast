@@ -523,7 +523,7 @@ class GuestInvitationAccessIntegrationTest {
     }
 
     @Test
-    fun `guest availability write allowed in scope and forbidden out of scope`() {
+    fun `event alone is read only until guest joins season`() {
         val admin = signInAdmin("guest-avail-admin", "guest-avail-admin@example.com", "Admin")
         val ruben = signIn("guest-avail-ruben", "ruben-avail@example.com", "Ruben Avail", joinSeed = false)
         val seasonId = createSeason(admin.cookie)
@@ -540,7 +540,7 @@ class GuestInvitationAccessIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"status":"available","roleKeys":["player"]}""")
                     .with(csrf()),
-            ).andExpect(status().isOk)
+            ).andExpect(status().isForbidden)
 
         mockMvc
             .perform(
@@ -550,6 +550,22 @@ class GuestInvitationAccessIntegrationTest {
                     .content("""{"status":"available","roleKeys":["player"]}""")
                     .with(csrf()),
             ).andExpect(status().isForbidden)
+
+        mockMvc.perform(
+            post(participationPath(seasonId, invited)).cookie(ruben.cookie).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"status":"confirmed"}"""),
+        ).andExpect(status().isForbidden)
+
+        addSeasonGuest(admin, seasonId, "Ruben Avail", ruben.email)
+
+        mockMvc
+            .perform(
+                put("/v1/seasons/$seasonId/events/$invited/availability/me")
+                    .cookie(ruben.cookie)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"status":"available","roleKeys":["player"]}""")
+                    .with(csrf()),
+            ).andExpect(status().isOk)
     }
 
     @Test

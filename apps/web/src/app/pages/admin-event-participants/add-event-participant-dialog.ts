@@ -1,3 +1,5 @@
+import { invite } from '../invitation-dialog'
+import { MatDialog } from '@angular/material/dialog'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatAutocompleteModule } from '@angular/material/autocomplete'
 import { MatButtonModule } from '@angular/material/button'
@@ -120,8 +122,7 @@ export interface AddEventParticipantDialogData {
         }
         <p class="participant-form-dialog__hint">
           Suggestions : membres, externes du carnet et participants de la saison. Si l'email
-          correspond à un compte HatCast, le participant sera lié automatiquement. L'email pourra
-          aussi servir aux invitations et notifications à venir.
+          correspond à un compte HatCast, le participant sera lié automatiquement. Avec une adresse, tu pourras proposer une invitation par e-mail après l’ajout.
         </p>
         @if (error()) {
           <p class="participant-form-dialog__error" role="alert">{{ error() }}</p>
@@ -131,7 +132,7 @@ export interface AddEventParticipantDialogData {
     <mat-dialog-actions align="end">
       <button type="button" mat-button mat-dialog-close>Annuler</button>
       <button type="button" mat-flat-button color="primary" [disabled]="saving()" (click)="submit()">
-        Ajouter
+        {{ email().trim() || selectedSuggestion() ? 'Ajouter' : 'Ajouter sans invitation' }}
       </button>
     </mat-dialog-actions>
   `,
@@ -201,6 +202,7 @@ export interface AddEventParticipantDialogData {
 export class AddEventParticipantDialog implements OnInit {
   private readonly api = inject(ParticipantApiService)
   private readonly troupeApi = inject(TroupeApiService)
+  private readonly inviteDialog = inject(MatDialog)
   private readonly ref = inject(MatDialogRef<AddEventParticipantDialog, boolean>)
   protected readonly data = inject<AddEventParticipantDialogData>(MAT_DIALOG_DATA)
 
@@ -349,6 +351,7 @@ export class AddEventParticipantDialog implements OnInit {
             return
           }
           this.ref.close(true)
+          invite(this.inviteDialog, {source:'season', id:seasonParticipantId, eventId:this.data.eventId, added:true})
           return
         }
       }
@@ -380,6 +383,7 @@ export class AddEventParticipantDialog implements OnInit {
         return
       }
       this.ref.close(true)
+      if (r.data?.id && (r.data.email || r.data.userId)) invite(this.inviteDialog, {source:'event', id:r.data.id, added:true})
     } finally {
       this.saving.set(false)
     }

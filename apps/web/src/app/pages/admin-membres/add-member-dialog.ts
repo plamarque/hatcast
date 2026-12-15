@@ -1,3 +1,5 @@
+import { invite } from '../invitation-dialog'
+import { MatDialog } from '@angular/material/dialog'
 import { Component, computed, inject, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import {
@@ -109,6 +111,7 @@ export interface AddMemberDialogData {
 })
 export class AddMemberDialog {
   private readonly api = inject(TroupeApiService)
+  private readonly inviteDialog = inject(MatDialog)
   private readonly ref = inject(MatDialogRef<AddMemberDialog, boolean>)
   protected readonly data = inject<AddMemberDialogData>(MAT_DIALOG_DATA)
 
@@ -146,6 +149,7 @@ export class AddMemberDialog {
         return
       }
       this.ref.close(true)
+      if (r.data?.id) invite(this.inviteDialog, {source:'member', id:r.data.id, added:true})
     } finally {
       this.saving.set(false)
     }
@@ -169,6 +173,7 @@ export class AddMemberDialog {
         return
       }
       this.ref.close(true)
+      if (r.data?.id) invite(this.inviteDialog, {source:'member', id:r.data.id, added:true})
     } finally {
       this.saving.set(false)
     }

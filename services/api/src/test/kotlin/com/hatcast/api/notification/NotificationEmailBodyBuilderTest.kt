@@ -24,6 +24,23 @@ class NotificationEmailBodyBuilderTest {
     // ── Existing content assertions ───────────────────────────────────────────
 
     @Test
+    fun `invitation uses approved copy and escapes recipient and troupe`() {
+        val html = builder.buildInvitationHtml("Camille <test>", "La Malice & Co", "/invitation/example")
+        assertTrue(html.contains("Bonjour Camille &lt;test&gt;,"))
+        assertTrue(html.contains("<strong>La Malice &amp; Co</strong> t’invite"))
+        assertTrue(html.contains("https://localhost:4200/invitation/example"))
+        assertTrue(html.contains("Ouvrir dans HatCast"))
+        assertTrue(html.contains("Cet e-mail t’a été envoyé à la demande de La Malice &amp; Co"))
+    }
+
+    @Test
+    fun `invitation includes escaped season or event context when supplied`() {
+        val html = builder.buildInvitationHtml("Camille", "La Malice", "/invitation/example", "Saison <2027>")
+        assertTrue(html.contains("t’invite à rejoindre <strong>Saison &lt;2027&gt;</strong> sur HatCast"))
+        assertTrue(html.contains("Retrouve les informations qui te concernent"))
+    }
+
+    @Test
     fun `AVAILABILITY_OPENED email includes greeting orgas copy CTA and preferences footer`() {
         val html = buildForIntent(NotificationIntent.AVAILABILITY_OPENED)
 

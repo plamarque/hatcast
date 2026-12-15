@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-184 — Liaison par e-mail sans contrôle général de vérification
+
+- **Status:** Correction locale testée sur le rattachement par e-mail et la connexion par mot de passe. Validation avec fournisseur réel à faire. **Severity:** À évaluer. **Affected area:** Connexion V2 et liaison des participants.
+- **Observed behavior:** `AuthController` appelle `AuthUserLinkService` avant d'enregistrer l'indicateur de vérification de l'adresse en session. Le service peut retrouver un compte par e-mail et `ParticipantLinkService` rattache les participations en attente par adresse, sans recevoir cet indicateur. Un contrôle spécifique existe pour certains comptes de développement.
+- **Expected behavior:** Vérifier que la liaison d'une identité et de participations respecte la preuve de possession attendue pour chaque méthode de connexion, sans rattachement indu.
+- **Notes/context:** Un test HTTP local avec vérificateur d'identité simulé et `emailVerified=false` confirme qu'une identité est liée à un compte précréé pour la même adresse. Il ne prouve pas qu'un fournisseur réel émet un tel jeton ni une exploitation en production. La liaison de participants est établie par lecture du code, sans reproduction séparée ici.
+
 ### BUG-183 — Le test des données fictives Noël attendait sept lutins
 
 - **Status:** Corrigé pendant la synchronisation de la story 25.37 avec V2. **Severity:** Faible. **Affected area:** Test API `AdventOfflineFixturesTest`.

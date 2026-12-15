@@ -29,6 +29,7 @@ function redirectPathWithQuery(targetPath: string, queryParamMap: {
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: AuthRedirect },
+  { path: 'invitation/:id', loadComponent: () => import('./pages/invitation').then(m => m.Invitation) },
   { path: 'connexion', component: Login },
   { path: 'inscription', component: Signup },
   { path: 'mot-de-passe-oublie', component: ForgotPassword },

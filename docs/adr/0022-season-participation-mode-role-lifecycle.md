@@ -16,7 +16,7 @@ Product direction (Patrice, 2026-07-12):
 
 - **Bidirectional** troupe role lifecycle: **`MEMBER` ↔ `EXTERNE`** over time.
 - **Per-season participation** may differ: member on season A, invited guest on season B (including after leaving full membership).
-- **HatCast account remains optional** for externes; when linked, self-service dispos on in-scope events (ADR-0021 unchanged).
+- **HatCast account remains optional** for externes; as of 2026-12-15, self-service dispos on in-scope events require a linked account and an active season roster entry (ADR-0021).
 
 Today:
 

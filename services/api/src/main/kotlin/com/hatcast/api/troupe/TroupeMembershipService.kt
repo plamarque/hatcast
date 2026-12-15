@@ -938,7 +938,7 @@ class TroupeMembershipService(
         return troupe
     }
 
-    private fun requireCanManageTroupeMembers(
+    fun requireCanManageTroupeMembers(
         principal: SessionUserPrincipal,
         troupeId: UUID,
     ) {

@@ -1414,6 +1414,10 @@ afin de respecter le cadre convenu avec la troupe.
 
 ---
 
+#### Story 7.3 : Envoyer une invitation par email
+
+En tant qu’organisateur habilité, je peux envoyer ou renvoyer le lien vers un accès existant depuis un ajout individuel ou le menu Membres. Le destinataire rejoint la bonne destination après connexion vérifiée. Le lien ne crée aucun droit. Voir [story 7.3](../implementation-artifacts/7-3-envoyer-une-invitation-par-email.md).
+
 ### Epic 8 — Notifications (push, email, préférences)
 
 #### Story 8.1 : Opt-in global aux notifications push navigateur

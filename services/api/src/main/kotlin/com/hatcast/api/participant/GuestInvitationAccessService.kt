@@ -65,6 +65,21 @@ class GuestInvitationAccessService(
         return GuestSeasonWorkspaceMode.NONE
     }
 
+    /** An event invitation alone allows reading the show, not self-service participation. */
+    @Transactional(readOnly = true)
+    fun isEventOnlyReader(seasonId: UUID, principal: SessionUserPrincipal): Boolean =
+        !platformAdminService.isPlatformAdmin(principal) &&
+            resolveGuestSeasonWorkspaceMode(principal.userId, seasonId) == GuestSeasonWorkspaceMode.EVENTS_ONLY &&
+            seasonParticipantRepository.findActiveForSeasonLinkedToUser(
+                seasonId, ParticipantStatus.ACTIVE, principal.userId,
+            ).isEmpty()
+
+    fun requireParticipationAccess(seasonId: UUID, principal: SessionUserPrincipal) {
+        if (isEventOnlyReader(seasonId, principal)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Inscription à la saison requise.")
+        }
+    }
+
     @Transactional(readOnly = true)
     fun canAccessEvent(
         userId: UUID,

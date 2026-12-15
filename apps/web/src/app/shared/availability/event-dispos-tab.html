@@ -37,7 +37,9 @@
     }
   </div>
 
-  @if (subjectParticipant(); as subject) {
+  @if (s.participationReadOnly) {
+    <p role="status">Lecture seule. Demande aux orgas de t’ajouter à la saison pour indiquer tes disponibilités.</p>
+  } @else if (subjectParticipant(); as subject) {
     <app-availability-poll
       [seasonId]="seasonId()"
       [eventId]="event().id"

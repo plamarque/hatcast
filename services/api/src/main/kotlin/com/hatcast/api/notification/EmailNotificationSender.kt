@@ -24,6 +24,22 @@ open class EmailNotificationSender(
         htmlBody: String,
         intent: NotificationIntent,
         eventId: UUID?,
+    ): NotificationDeliveryResult = deliver(userId, email, subject, htmlBody, intent.name, eventId)
+
+    // Explicit offline recipe only. Never consult provider credentials or the configured relay.
+    fun captureInvitation(email: String, subject: String, html: String, port: Int): NotificationDeliveryResult {
+        val sink = org.springframework.mail.javamail.JavaMailSenderImpl().apply {
+            host = "127.0.0.1"
+            this.port = port
+        }
+        return sendViaSmtp(null, email, subject, html, "INVITATION", null, sink)
+    }
+
+    open fun sendInvitation(userId: UUID?, email: String, subject: String, html: String) =
+        deliver(userId, email, subject, html, "INVITATION", null)
+
+    private fun deliver(
+        userId: UUID?, email: String, subject: String, htmlBody: String, intent: String, eventId: UUID?,
     ): NotificationDeliveryResult {
         if (!emailProperties.enabled) {
             log.warn(
@@ -66,7 +82,7 @@ open class EmailNotificationSender(
         email: String,
         subject: String,
         htmlBody: String,
-        intent: NotificationIntent,
+        intent: String,
         eventId: UUID?,
     ): NotificationDeliveryResult {
         val outcome =
@@ -99,7 +115,7 @@ open class EmailNotificationSender(
         email: String,
         subject: String,
         htmlBody: String,
-        intent: NotificationIntent,
+        intent: String,
         eventId: UUID?,
         mailSender: JavaMailSender,
     ): NotificationDeliveryResult =
