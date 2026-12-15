@@ -234,7 +234,7 @@ describe('MemberShell', () => {
     expect(fixture.nativeElement.querySelector('app-member-nav')).not.toBeNull()
   })
 
-  it('shows shell account trigger on agenda but not on compte', async () => {
+  it('shows the mobile shell account trigger on agenda and compte', async () => {
     await renderAt('/agenda')
     const shellTrigger = fixture.nativeElement.querySelector(
       '.member-shell__account-trigger app-member-account-menu-trigger',
@@ -244,7 +244,7 @@ describe('MemberShell', () => {
     await renderAt('/compte')
     expect(
       fixture.nativeElement.querySelector('.member-account-menu-trigger--shell-icon'),
-    ).toBeNull()
+    ).not.toBeNull()
   })
 
   it('shows a single shell mobile account trigger on agenda', async () => {

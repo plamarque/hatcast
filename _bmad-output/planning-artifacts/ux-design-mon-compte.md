@@ -77,7 +77,7 @@ relatedArtifacts:
 | **Longueur** | Toutes les sections empilées sur une seule page — scroll excessif sur mobile. |
 | **Repérage** | Notifications et préférences noyées entre identité et sécurité. |
 | **Deep links** | Le fragment `#notifications` (story **10.6**) fonctionne mais sans structure d’URL claire. |
-| **Menu avatar** | Sur `/compte`, afficher le menu avec l’entrée « Mon compte » est redondant (C8a). |
+| **Menu avatar** | Sur `/compte`, le menu avatar du shell reste accessible sur mobile ; l’entrée « Mon compte » y est masquée (C8a). |
 
 Référence implémentation actuelle (scroll, pré-17.34) : [`account-placeholder`](../../apps/web/src/app/pages/account-placeholder/).
 

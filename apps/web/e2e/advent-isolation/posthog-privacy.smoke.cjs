@@ -40,7 +40,7 @@ const assert = require('node:assert/strict')
   }
   const choicesClass = privateClass(/<mat-radio-group class="([^"]*advent__options[^"]*)"/)
   const resultClass = privateClass(/id="advent-result-panel" class="([^"]+)"/)
-  const giftClass = privateClass(/<p class="([^"]*advent__bonus-invitation[^"]*)">\s*@if \(gift\.points/)
+  const giftClass = privateClass(/<p class="([^"]*advent__bonus-invitation[^"]*)">\s*@if \(!guestPlay\(\) && gift\.points/)
   const giftHintClass = privateClass(/gift\.points === 0\) \{ <p class="([^"]+)"/)
   const downloadClass = privateClass(/<a mat-icon-button class="([^"]*advent__bonus-elf-download[^"]*)"/)
 

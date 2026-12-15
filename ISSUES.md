@@ -25,9 +25,9 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-181 — Échec du test du bouton de compte du shell sur Mon compte
 
-- **Status:** Ouvert. **Severity:** Faible (suite Angular). **Affected area:** `member-shell.spec.ts`.
-- **Observed behavior:** Le test « shows shell account trigger on agenda but not on compte » trouve un bouton portant la classe du déclencheur du shell sur `/compte`.
-- **Expected behavior:** Vérifier le contrat d’affichage de Mon compte avant de réconcilier le comportement et l’assertion.
+- **Status:** Corrigé localement. **Severity:** Faible (suite Angular). **Affected area:** `member-shell.spec.ts`.
+- **Observed behavior:** Le test attendait l’absence du déclencheur mobile sur `/compte`.
+- **Expected behavior:** Le menu avatar du shell reste visible sur mobile ; le contrat et le test sont alignés sur cette décision de Patrice du 15 décembre 2026.
 - **Notes/context:** Reproduit sous Node 22 sur V2 pendant la vérification de la story 25.37, avec les 23 autres tests du shell réussis.
 
 ### BUG-178 — Le cadeau de l’Avent chevauche la déconnexion sur Mon compte
