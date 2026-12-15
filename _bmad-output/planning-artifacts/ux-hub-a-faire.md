@@ -91,7 +91,7 @@ flowchart TB
 |------------|------------------------|-----------------|-------------------|----------------|
 | **≥ 840 px** (desktop) | **Bas du rail** membre : avatar + **pseudo membre** tronqué | **Pseudo** (`memberDisplayName`, [ux-design-mon-compte.md](./ux-design-mon-compte.md) C2 / C11) — **pas** « Compte ». Fallbacks : e-mail → « Compte ». | Mon compte, Installer l’app (si applicable), séparateur, Se déconnecter | **Aucun** menu compte dans les headers des routes où la nav globale est visible ([`shouldShowMemberNav`](../../apps/web/src/app/layout/member-shell/member-shell-nav-visibility.ts)) |
 | **< 840 px** (mobile) | **Coin haut-droit du shell** : **avatar seul** (zone tactile ≥ 48 dp) | Aucun ; `aria-label="Menu compte : {pseudo ou fallback}"` | Idem | **Aucun** menu compte dupliqué dans les headers de ces mêmes routes |
-| **`/compte`** | **Masqué** (pas de trigger rail ni shell) — [ux-design-mon-compte.md](./ux-design-mon-compte.md) C8 | — | Déconnexion (et actions sensibles) **dans la page** ; PWA reste accessible depuis une autre route avant visite compte, ou ligne dédiée si besoin ultérieur | Titre + sous-titre uniquement |
+| **`/compte`** | Mobile : avatar du shell ; desktop : footer du rail masqué — [ux-design-mon-compte.md](./ux-design-mon-compte.md) C8 | Avatar seul sur mobile | Déconnexion dans le menu mobile ; bouton dans le header sur ordinateur | Titre + sous-titre, bouton de déconnexion sur ordinateur |
 | **Routes sans nav globale** (`/connexion`, flux mot de passe) | N/A | N/A | N/A | Inchangé |
 | **Routes legacy hors `shouldShowMemberNav`** | Conserver le trigger **local** dans le header de la page jusqu’à rattachement au shell | Selon variante locale | `app-user-account-menu-items` existant | — |
 
