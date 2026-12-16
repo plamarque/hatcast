@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 
 export interface AdventElfImages {
   portrait: string
+  avatarPortrait?: string | null
   giftIllustration?: string | null
   bonusAvailable?: boolean
   portraitAvailable?: boolean
@@ -30,10 +31,25 @@ export interface AdventPortraitReward {
           <h2 mat-dialog-title>{{ reward()?.simulated ? 'Portrait simulé' : reward() ? 'Portrait mis à jour !' : 'Emporte ton lutin !' }}</h2>
           <span class="advent-elf-picker__star advent-elf-picker__star--left" aria-hidden="true">✦</span>
           <span class="advent-elf-picker__star advent-elf-picker__star--right" aria-hidden="true">✧</span>
-          <img class="advent-elf-picker__elf ph-no-replay ph-no-capture" [src]="reward() ? images.portrait : images.giftIllustration || images.portrait" alt="Ton lutin">
+          @if (reward() || confirming()) {
+            <img class="advent-elf-picker__elf ph-no-replay ph-no-capture" [src]="images.avatarPortrait || images.portrait" alt="Ton portrait de lutin">
+          } @else {
+            <div class="advent-elf-picker__choices ph-no-replay ph-no-capture">
+              @if (images.portraitAvailable !== false) {
+                <div class="advent-elf-picker__choice">
+                  <img class="advent-elf-picker__choice-image advent-elf-picker__choice-image--avatar" [src]="images.avatarPortrait || images.portrait" alt="Ton portrait de lutin">
+                  <button mat-flat-button type="button" (click)="confirming.set(true)">Utiliser comme portrait @if (images.bonusAvailable) { · +10 points }</button>
+                </div>
+              }
+              <div class="advent-elf-picker__choice">
+                <img class="advent-elf-picker__choice-image" [src]="images.giftIllustration || images.portrait" alt="Ton lutin en entier">
+                <a mat-stroked-button [href]="images.giftIllustration || images.portrait" download="mon-lutin">Télécharger mon lutin</a>
+              </div>
+            </div>
+          }
         </div>
       </mat-dialog-content>
-      <mat-dialog-actions>
+      @if (reward() || confirming()) { <mat-dialog-actions>
         @if (reward(); as saved) {
           <div #success class="advent-elf-picker__reward ph-no-replay" role="status" tabindex="-1">
             @if (saved.points > 0) {
@@ -52,13 +68,8 @@ export interface AdventPortraitReward {
           <button mat-flat-button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Enregistrement…' : 'Confirmer' }}</button>
           @if (error()) { <p role="alert">Impossible de mettre à jour ton portrait. Tu peux réessayer.</p> }
           <button mat-button type="button" [disabled]="saving()" (click)="cancel()">Annuler</button>
-        } @else {
-          @if (images.portraitAvailable !== false) {
-            <button mat-flat-button type="button" (click)="confirming.set(true)">Utiliser comme portrait @if (images.bonusAvailable) { · +10 points }</button>
-          }
-          <a mat-stroked-button class="ph-no-replay ph-no-capture" [href]="images.giftIllustration || images.portrait" download="mon-lutin">Télécharger mon lutin</a>
         }
-      </mat-dialog-actions>
+      </mat-dialog-actions> }
     </div>
   `,
   styles: `
@@ -120,6 +131,11 @@ export interface AdventPortraitReward {
     }
     .advent-elf-picker__star--left { left: 10%; }
     .advent-elf-picker__star--right { top: 55%; right: 9%; }
+    .advent-elf-picker__choices { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: .75rem; padding: .5rem .75rem 1rem; }
+    .advent-elf-picker__choice { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; min-width: 0; padding: .5rem; border: 1px solid var(--hatcast-avent-gold); border-radius: .75rem; background: var(--hatcast-avent-cream); }
+    .advent-elf-picker__choice-image { width: 100%; height: clamp(9rem, 32dvh, 13rem); object-fit: contain; object-position: center; }
+    .advent-elf-picker__choice-image--avatar { border-radius: 50%; }
+    .advent-elf-picker__choice :is(a, button) { min-width: 0; min-height: 48px; height: auto; padding: .4rem; white-space: normal; line-height: 1.2; }
     mat-dialog-actions {
       display: grid;
       grid-template-columns: minmax(0, 1fr);

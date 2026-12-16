@@ -51,9 +51,14 @@
           <strong>Couloir {{ sleigh.lane + 1 }}</strong>
           <button mat-button type="button" (click)="closeCrew()">Fermer</button>
         </div>
+        @if (elfPortrait(sleigh); as portrait) {
+          <div class="advent-race__selected-portrait ph-no-replay"><img [src]="portrait" [alt]="'Lutin de ' + sleigh.entry.name" (error)="onPortraitError(portrait)"><strong>{{ sleigh.entry.name }}</strong></div>
+        } @else {
+          <p>Portrait de {{ sleigh.entry.name }} indisponible.</p>
+        }
         <ul class="ph-no-replay">
           @for (rider of laneRiders(); track rider.entry) {
-            <li [class.advent-race__crew-selected]="rider === sleigh">{{ rider.entry.name }} · {{ rider.scores[completedDay()] }} pts</li>
+            <li><button mat-button type="button" [class.advent-race__crew-selected]="rider === sleigh" [attr.aria-pressed]="rider === sleigh" (click)="selected.set(rider)">{{ rider.entry.name }} · {{ rider.scores[completedDay()] }} pts</button></li>
           }
         </ul>
       </div>

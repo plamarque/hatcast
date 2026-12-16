@@ -2768,6 +2768,22 @@ describe('AdventTest', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(document.activeElement?.textContent).toContain('Voir le classement')
   })
+  it('shows released elf portraits and a fallback when absent or unavailable', () => {
+    fixture.componentInstance.ranking.set({ score: 0, rank: null, entries: [
+      { name: 'Alex', score: 12, rank: 1, mine: false, elfPortraitUrl: '/v1/advent/ranking/portrait/123' },
+      { name: 'Camille', score: 11, rank: 2, mine: false, elfPortraitUrl: null },
+    ] })
+    fixture.componentInstance.rankingOpen.set(true)
+    fixture.detectChanges()
+    const portraits = fixture.nativeElement.querySelectorAll('.advent__ranking-portrait')
+    expect(portraits[0].querySelector('img')?.getAttribute('src')).toBe('/v1/advent/ranking/portrait/123')
+    expect(portraits[0].querySelector('mat-icon')).toBeNull()
+    expect(portraits[1].querySelector('img')).toBeNull()
+    portraits[0].querySelector('img').dispatchEvent(new Event('error'))
+    fixture.detectChanges()
+    expect(portraits[0].querySelector('img')).toBeNull()
+    expect(portraits[0].querySelector('mat-icon')).not.toBeNull()
+  })
   it('opens the calendar from the ranking action', async () => {
     fixture.componentInstance.ranking.set({ score: 0, rank: null, entries: [] })
     fixture.componentInstance.rankingOpen.set(true)

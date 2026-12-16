@@ -140,11 +140,11 @@
 }
 .advent-race__portrait img {
   position: absolute;
-  max-width: none;
-  width: 190%;
-  height: auto;
-  left: -45%;
-  top: -10%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  left: 0;
+  top: 0;
 }
 .advent-race__crew {
   position: absolute;
@@ -168,3 +168,6 @@
 .advent-race__lead { margin: .55rem; color: var(--hatcast-avent-green); text-align: center; }
 
 .advent-race__crew-selected { font-weight: 800; }
+.advent-race__selected-portrait { display: flex; align-items: center; gap: .75rem; color: var(--hatcast-avent-green); }
+.advent-race__selected-portrait img { width: 88px; height: 88px; object-fit: contain; border-radius: 50%; background: var(--hatcast-avent-mint); }
+.advent-race__crew li button { width: 100%; justify-content: flex-start; }

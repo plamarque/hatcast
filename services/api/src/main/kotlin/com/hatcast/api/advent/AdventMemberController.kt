@@ -29,6 +29,7 @@ import java.nio.file.LinkOption
 import java.time.LocalDate
 import java.util.Base64
 import java.util.UUID
+import java.security.MessageDigest
 
 /** The member game exposes no simulated clock, reset or replay controls. */
 @RestController
@@ -303,7 +304,8 @@ class AdventMemberController(
         val isPreview = preview(principal, request)
         val ref = game.christmasMatchingPortrait(principal.userId, sessionFor(principal, request),
             simulated(principal, request), portrait, isPreview) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+            ?: portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
     @GetMapping("/doors/{day}")
@@ -399,14 +401,16 @@ class AdventMemberController(
         if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val ref = game.finalAwardPortrait(principal.userId, day, sessionFor(principal, request),
             simulated(principal, request)) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+            ?: portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
     @GetMapping("/ranking/portrait/{rider}", produces = ["image/png"])
     fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
         val troupe = authorize(principal).troupe
         val ref = game.racePortrait(troupe, rider, exclusions()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return portraitBytes(ref)?.let(::adventRaceThumbnail) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+            ?: portraitBytes(ref)?.let(::adventRaceThumbnail) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
     @GetMapping("/doors/{day}/bonus-elf-download", produces = ["image/png"])
@@ -438,8 +442,9 @@ class AdventMemberController(
 
         val avatars = avatarService ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val points = game.adoptPortrait(principal.userId, day, session, bonus) { ref ->
-            val bytes = portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-            avatars.uploadAvatar(principal.userId, cropPortrait(bytes), MediaType.IMAGE_PNG_VALUE)
+            val avatar = avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+            val bytes = avatar ?: portraitBytes(ref)?.let(::cropPortrait) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            avatars.uploadAvatar(principal.userId, bytes, MediaType.IMAGE_PNG_VALUE)
         }
         return AdventPortraitReward(points)
     }
@@ -465,6 +470,17 @@ class AdventMemberController(
         }
     }
 
+    private fun scaleAvatar(bytes: ByteArray): ByteArray {
+        val image = bytes.inputStream().use(ImageIO::read) ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY)
+        val scaled = BufferedImage(384, 384, BufferedImage.TYPE_INT_ARGB)
+        val graphics = scaled.createGraphics()
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            graphics.drawImage(image, 0, 0, 384, 384, null)
+        } finally { graphics.dispose() }
+        return ByteArrayOutputStream().use { ImageIO.write(scaled, "png", it); it.toByteArray() }
+    }
+
     private fun quizContent(day: Int, quiz: AdventQuiz, principal: SessionUserPrincipal, bonus: Boolean, guest: Boolean = false): FictionalQuiz {
         val (portrait, generic) = image(quiz.portraitRef)
         val offline = "offline" in environment.activeProfiles
@@ -481,7 +497,9 @@ class AdventMemberController(
         val own = !guest && game.ownsElfPortrait(principal.userId, quiz.portraitRef)
         val gift = quiz.portraitRef?.takeIf { own }?.let(::giftIllustrationBytes)
             ?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
-        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift, bonus, own && game.portraitAwarded(principal.userId))
+        val avatar = quiz.portraitRef?.let(::avatarBytes)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+            ?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(it) }
+        return FictionalQuiz(day, quiz.name, portrait, quiz.statements, generic, quiz.stories, own, gift, bonus, own && game.portraitAwarded(principal.userId), avatar)
     }
 
     private fun giftIllustrationBytes(portraitRef: String): ByteArray? {
@@ -500,7 +518,7 @@ class AdventMemberController(
     private fun portraitBytes(ref: String): ByteArray? {
         val objectName = adventPortraitObject(ref)
         val profiles = environment.activeProfiles.toSet()
-        return if ("offline" in profiles) {
+        return if ("offline" in profiles || "snapshot" in profiles) {
             val local = offlineRoot.worktreeRoot().resolve(".local")
             val directory = local.resolve("hatcast-avent-test")
             val path = directory.resolve(ref)
@@ -512,6 +530,10 @@ class AdventMemberController(
                 portraitStorage.read(bucket, objectName)
             } catch (_: Exception) { null }
         }
+    }
+
+    private fun avatarBytes(ref: String): ByteArray? {
+        return portraitBytes(adventAvatarReference(ref))
     }
 
     private fun image(ref: String?): Pair<String, Boolean> {
@@ -536,6 +558,13 @@ data class DiscoveryAttempt(val attemptId: UUID?)
 internal fun adventPortraitObject(ref: String): String {
     if (ref.length > 255 || !ref.matches(Regex("[A-Za-z0-9_-]+\\.png"))) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
     return "portraits/$ref"
+}
+
+internal fun adventAvatarReference(ref: String): String {
+    adventPortraitObject(ref)
+    val digest = MessageDigest.getInstance("SHA-256").digest(ref.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+    return "avatar-$digest.png"
 }
 
 internal const val AWARDS_PREVIEW_OBJECT = "previews/awards/2026-12-13T1937-paris-v2.html"
