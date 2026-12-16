@@ -34,6 +34,8 @@ class AdventOfflineFixturesTest {
         jdbc.execute("CREATE TABLE advent_member_answers (quiz_day INTEGER, marker VARCHAR(20))")
         jdbc.execute("CREATE TABLE users (id UUID PRIMARY KEY)")
         ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql")) }
+        ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V100__advent_christmas_matching_snapshot.sql")) }
+        ds.connection.use { ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V103__advent_christmas_stories.sql")) }
         return ds to jdbc
     }
     private fun fixtures(profile: Array<String>, ds: DriverManagerDataSource, jdbc: JdbcTemplate): AdventOfflineFixtures {

@@ -264,7 +264,12 @@ class AvailabilityService(
             } else {
                 null
             }
-        val eligible = loadEligibleParticipants(seasonId, event.id)
+        val seasonRows = seasonParticipantRepository.findActiveForSeasonWithAssociations(seasonId, ParticipantStatus.ACTIVE)
+        val hasActiveSeasonRow = seasonRows.any { row ->
+            row.user?.id == principal.userId ||
+                (row.troupeMembership?.status == TroupeMembershipStatus.ACTIVE && row.troupeMembership?.user?.id == principal.userId)
+        }
+        val eligible = loadEligibleParticipants(seasonId, event.id, seasonRows)
         val availabilityIndex =
             availabilityRepository
                 .findByEvent_IdWithAssociations(event.id)
@@ -500,7 +505,7 @@ class AvailabilityService(
             }
 
         return EventAvailabilitySummaryResponse(
-            participationReadOnly = guestInvitationAccess.isEventOnlyReader(seasonId, principal),
+            participationReadOnly = !hasActiveSeasonRow && guestInvitationAccess.isEventOnlyReader(seasonId, principal),
             eventId = event.id,
             roleSlots = event.roleSlots,
             participants = participants,
@@ -893,10 +898,11 @@ class AvailabilityService(
     private fun loadEligibleParticipants(
         seasonId: UUID,
         eventId: UUID,
+        activeSeasonRows: List<SeasonParticipantEntity>? = null,
     ): List<EligibleParticipantRow> {
         val seasonRows =
-            seasonParticipantRepository
-                .findActiveForSeasonWithAssociations(seasonId, ParticipantStatus.ACTIVE)
+            (activeSeasonRows ?: seasonParticipantRepository
+                .findActiveForSeasonWithAssociations(seasonId, ParticipantStatus.ACTIVE))
                 .filter { row ->
                     row.troupeMembership == null ||
                         row.troupeMembership?.status == TroupeMembershipStatus.ACTIVE

@@ -77,6 +77,7 @@ class ParticipantControllerIntegrationTest {
                 .header("alg", "RS256")
                 .claim("sub", googleSub)
                 .claim("email", email)
+                .claim("email_verified", true)
                 .claim("name", displayName)
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(3600))

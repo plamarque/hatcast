@@ -367,6 +367,7 @@ class AccountDeletionIntegrationTest {
                 uid = uid,
                 email = "idp-delete@example.com",
                 displayName = "Idp Delete",
+                emailVerified = true,
             ),
         )
 
