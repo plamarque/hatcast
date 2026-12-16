@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-189 — Échecs des tests API sur la candidate 2.11.1
+
+- **Status:** Correctifs locaux validés par la suite API complète : 1479 tests, aucun échec, 19 ignorés. **Severity:** Moyenne (gate de release). **Affected area:** Fixtures Avent, identité simulée et résumé des disponibilités.
+- **Observed behavior:** La CI API a échoué sur quatre tests de fixtures Advent utilisant un schéma incomplet, deux tests d'identité sans adresse vérifiée simulée et un dépassement du budget SQL du résumé (11 requêtes au lieu de 10).
+- **Expected behavior:** Préparer les migrations requises dans la fixture, représenter la vérification d'adresse et respecter le budget sans modifier les droits d'accès.
+
 ### BUG-188 — Les tests E2E ne suivent pas le parcours d'invitation
 
 - **Status:** Scénarios ciblés corrigés et vérifiés ; suite complète à relancer. **Severity:** Moyenne (gate de release). **Affected area:** Tests E2E d'inscription et d'ajout de participants.
