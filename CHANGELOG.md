@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.11.1] - 2026-12-17
+
+### ✨ New Features
+- feat(avent): Integrate elf portraits
+- feat(avent): Show elf portraits
+- feat(invites): Integrate email invitations
+- feat(invites): Send scoped email invitations
+
+### 🐛 Bug Fixes
+- fix(api): Restore release validation
+- fix(avent): Integrate mobile navigation fix
+- fix(avent): Keep mobile navigation accessible
+- fix(composition): Integrate avatar display
+- fix(composition): Show participant avatars
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- chore(v2): promote v2 to staging-v2
+- test(e2e): Fix invitation release checks
+- chore(release): Add 2.11.1 release notes
+- docs(avent): Document private backup recovery
+- chore(v2): sync release v2.11.0-rc.1 artifacts to v2
+
+---
+
 ## [2.11.0] - 2026-12-15
 
 ### ✨ New Features
