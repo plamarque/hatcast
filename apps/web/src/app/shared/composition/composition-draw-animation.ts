@@ -76,8 +76,8 @@ export class CompositionDrawAnimation {
         chancePercent: c.chancePercent,
         weight: c.weight,
         widthPercent: 100 / Math.max(candidates.length, 1),
-        avatarUrl: null,
-        gender: null,
+        avatarUrl: c.avatarUrl ?? null,
+        gender: c.gender ?? null,
       }))
     }
     return candidates.map((c) => ({
@@ -86,8 +86,8 @@ export class CompositionDrawAnimation {
       chancePercent: c.chancePercent,
       weight: c.weight,
       widthPercent: (c.weight / total) * 100,
-      avatarUrl: null,
-      gender: null,
+      avatarUrl: c.avatarUrl ?? null,
+      gender: c.gender ?? null,
     }))
   })
 

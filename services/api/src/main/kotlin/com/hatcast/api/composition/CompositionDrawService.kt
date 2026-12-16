@@ -28,6 +28,7 @@ import com.hatcast.api.participant.SeasonParticipantService
 import com.hatcast.api.season.SeasonRepository
 import com.hatcast.api.draw.DrawPolicyResolutionService
 import com.hatcast.api.troupe.TroupeAccessService
+import com.hatcast.api.user.ParticipantAvatarResolver
 import com.hatcast.api.user.ParticipantGenderResolver
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.ApplicationEventPublisher
@@ -60,6 +61,7 @@ class CompositionDrawService(
     private val auditRecorder: AuditEventRecorder,
     private val lifecycleAuditRecorder: CompositionLifecycleAuditRecorder,
     private val participantGenderResolver: ParticipantGenderResolver,
+    private val participantAvatarResolver: ParticipantAvatarResolver,
     private val immediatePredecessorRoleReplayService: ImmediatePredecessorRoleReplayService,
     private val unfulfilledRoleRequestService: UnfulfilledRoleRequestService,
     private val drawWeightPipelineProvider: ObjectProvider<DrawWeightPipeline>,
@@ -153,6 +155,8 @@ class CompositionDrawService(
                 eventId,
                 eligible.map { it.participantId }.toSet(),
             )
+        val avatarByParticipantId =
+            participantAvatarResolver.resolveByParticipantIds(eventId, eligible.map { it.participantId }.toSet())
         val openingCrossRoleExcluded =
             allSlots.mapNotNull { it.assignedParticipantId() }.toMutableSet()
         // Seed from all pre-existing assignees so roles drawn earlier in priority order still
@@ -308,6 +312,7 @@ class CompositionDrawService(
                                         displayName = it.displayName,
                                         chancePercent = it.chancePercent,
                                         weight = it.weight,
+                                        avatarUrl = avatarByParticipantId[it.participantId],
                                         gender =
                                             genderByParticipantId[it.participantId]
                                                 ?: "non_specified",
@@ -389,6 +394,7 @@ class CompositionDrawService(
                                     displayName = it.displayName,
                                     chancePercent = it.chancePercent,
                                     weight = it.weight,
+                                    avatarUrl = avatarByParticipantId[it.participantId],
                                     gender =
                                         genderByParticipantId[it.participantId]
                                             ?: "non_specified",

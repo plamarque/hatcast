@@ -225,7 +225,16 @@
             [attr.data-testid]="segmentTestId(segment.participantId)"
             (click)="onSegmentTap(segment.participantId, segment.chancePercent)"
           >
-            <span class="composition-draw-animation__segment-label">{{ segment.displayName }}</span>
+            <span class="composition-draw-animation__segment-content">
+              <app-user-avatar
+                class="composition-draw-animation__segment-avatar"
+                [displayName]="segment.displayName"
+                [avatarUrl]="segment.avatarUrl ?? null"
+                [gender]="segment.gender ?? null"
+                [size]="20"
+              />
+              <span class="composition-draw-animation__segment-label">{{ segment.displayName }}</span>
+            </span>
           </button>
         } @else {
           <div
@@ -247,7 +256,16 @@
             [title]="segment.displayName + ' — ' + segment.chancePercent + ' %'"
               [attr.aria-label]="dispos() ? segmentAriaLabel(segment) : null"
           >
-            <span class="composition-draw-animation__segment-label">{{ segment.displayName }}</span>
+            <span class="composition-draw-animation__segment-content">
+              <app-user-avatar
+                class="composition-draw-animation__segment-avatar"
+                [displayName]="segment.displayName"
+                [avatarUrl]="segment.avatarUrl ?? null"
+                [gender]="segment.gender ?? null"
+                [size]="20"
+              />
+              <span class="composition-draw-animation__segment-label">{{ segment.displayName }}</span>
+            </span>
           </div>
         }
       }

@@ -610,6 +610,13 @@ components:
         weight:
           type: number
           format: double
+        gender:
+          type: string
+          enum: [male, female, non_specified]
+        avatarUrl:
+          type: string
+          nullable: true
+          description: URL versionnée de l’avatar du compte lié, si disponible.
 
     CompositionDrawStep:
       type: object
