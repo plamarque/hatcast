@@ -24,6 +24,16 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Expected behavior:** Résoudre le même compte lié que les autres écrans de participants avant de fournir son avatar.
 - **Notes/context:** Vérification de production en lecture seule le 15 décembre 2026 : aucune participation de saison ou de spectacle correspondant à ces liens indirects ne portait un avatar au moment du contrôle. Ce défaut ne démontre donc pas la cause du faible nombre de lutins visibles dans la liste des membres.
 
+### BUG-187 — Barre supérieure inaccessible sur un iPhone en portrait
+
+- **Status:** Contournement local testé ; validation sur iPhone réel et déploiement restent à faire. **Severity:** À évaluer. **Affected area:** Navigation mobile iOS.
+- **Observed behavior:** Le 15 décembre 2026, sur l'iPhone de Nicolas, la barre rouge supérieure de l'Avent est masquée en portrait. En remontant, elle apparaît brièvement puis le contenu revient juste en dessous ; elle est difficilement visible en paysage.
+- **Expected behavior:** La barre supérieure reste accessible en portrait et en paysage.
+- **Notes/context:** Une session iOS de 21 h 55 à 22 h 08, heure de Paris, comprend des visites sur l'accueil et l'Avent dans les deux orientations. Le replay identifié ne restitue pas le masquage observé sur le téléphone. La barre est dans le flux défilant et certaines transitions déplacent le focus vers le contenu ; leur rôle, les zones de sécurité et le comportement de WebKit restent à vérifier sur l'appareil réel. Cause non établie.
+- **Local mitigation:** Barre de navigation maintenue en haut pendant le défilement, avec marges pour les zones de sécurité et espace de défilement pour les titres ciblés. Vérification sur Chromium et WebKit de bureau aux tailles 402 × 874, 874 × 402 et 320 × 568 ; ces tests ne reproduisent pas les zones de sécurité matérielles ni le défaut initial sur l'iPhone.
+- **Simulateur:** Sur iPhone 18 Pro simulé (iOS 27.3), dans Safari avec la version locale corrigée, la barre et ses icônes restent visibles en portrait pendant une descente et une remontée, puis en paysage après défilement.
+- **Comparaison PWA sur simulateur:** En production installée, sur l'écran d'attente, les commandes de la barre passent sous la zone de statut iOS et restent masquées après remontée ; dans Safari elles sont visibles. Sur la PWA locale corrigée, en plein écran sur le même simulateur, les commandes sont visibles sous la zone de statut. Après configuration des données locales, le calendrier et le classement ont été ouverts et la barre reste accessible après défilement du classement en portrait. L'écran d'attente local équivalent reste à vérifier ; l'iPhone physique de Nicolas n'a pas été testé.
+
 ### BUG-184 — Liaison par e-mail sans contrôle général de vérification
 
 - **Status:** Correction locale testée sur le rattachement par e-mail et la connexion par mot de passe. Validation avec fournisseur réel à faire. **Severity:** À évaluer. **Affected area:** Connexion V2 et liaison des participants.
