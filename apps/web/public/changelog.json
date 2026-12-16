@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.11.1",
+    "date": "2026-12-17",
+    "changes": [
+      "🎁 Avent — découvre les nouveaux portraits de lutins dans le classement, la course et les résultats.",
+      "✨ Invitations — invite par e-mail une personne à rejoindre ta troupe, une saison ou un spectacle.",
+      "🐛 Composition — retrouve les avatars des participants pendant le tirage et la sélection.",
+      "🐛 Avent — sur iPhone 18, la barre de navigation reste accessible au-dessus du calendrier et du classement."
+    ]
+  },
+  {
     "version": "2.11.0",
     "date": "2026-12-15",
     "changes": [
