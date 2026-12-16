@@ -431,6 +431,28 @@ class CompositionDrawIntegrationTest {
             }.toSet()
 
     @Test
+    fun `draw returns current avatar for candidate and null for candidate without one`() {
+        val admin = memberCookie("sub-draw-avatar-admin", admin = true)
+        val first = memberCookie("sub-draw-avatar-a")
+        val second = memberCookie("sub-draw-avatar-b")
+        val seasonId = createSeason(admin)
+        val eventId = createEvent(admin, seasonId)
+        setAvailability(first, seasonId, eventId, "available")
+        setAvailability(second, seasonId, eventId, "available")
+        val user = userRepository.findByGoogleSub("sub-draw-avatar-a")!!
+        val updated = Instant.parse("2026-12-01T10:00:00Z")
+        user.avatarUrl = "avatars/test.png"
+        user.avatarUpdatedAt = updated
+        userRepository.saveAndFlush(user)
+        val firstId = participantIdForUser(seasonId, "sub-draw-avatar-a").toString()
+        val secondId = participantIdForUser(seasonId, "sub-draw-avatar-b").toString()
+        val candidates = draw(admin, seasonId, eventId)["steps"][0]["candidates"]
+        val byId = candidates.associateBy { it["participantId"].asText() }
+        assertEquals("/v1/users/${user.id}/avatar?v=${updated.toEpochMilli()}", byId[firstId]!!["avatarUrl"].asText())
+        assertTrue(byId[secondId]!!["avatarUrl"].isNull)
+    }
+
+    @Test
     @Tag("FR20")
     fun `POST draw exposes candidate gender on animation steps`() {
         val adminCookie = memberCookie("sub-draw-admin-gender-step", admin = true)

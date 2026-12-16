@@ -22,7 +22,7 @@ class ParticipantAvatarResolver(
         val userIdByParticipantId = linkedMapOf<UUID, UUID>()
         val seasonRows = seasonParticipantRepository.findAllById(participantIds)
         for (row in seasonRows) {
-            row.user?.id?.let { userIdByParticipantId[row.id] = it }
+            ParticipantRowPresentation.linkedUser(row)?.id?.let { userIdByParticipantId[row.id] = it }
         }
         val unresolved = participantIds - userIdByParticipantId.keys
         if (unresolved.isNotEmpty()) {
@@ -30,7 +30,7 @@ class ParticipantAvatarResolver(
                 .findAllById(unresolved)
                 .filter { it.event.id == eventId }
                 .forEach { row ->
-                    row.user?.id?.let { userIdByParticipantId[row.id] = it }
+                    ParticipantRowPresentation.linkedUser(row)?.id?.let { userIdByParticipantId[row.id] = it }
                 }
         }
         val userIds = userIdByParticipantId.values.toSet()

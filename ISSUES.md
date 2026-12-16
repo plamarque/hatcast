@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-186 — L’animation du tirage ne reçoit pas les avatars des candidats
+
+- **Status:** Corrigé localement, tests automatisés réussis ; vérification visuelle avec portraits fictifs non établie. **Severity:** Faible. **Affected area:** Animation du tirage de composition.
+- **Observed behavior:** La réponse des étapes du tirage ne contient pas d’URL d’avatar et `CompositionDrawAnimation` initialise les avatars de ces candidats à `null`. La vue de tirage en cours affiche les noms sans composant d’avatar, même lorsqu’un portrait existe.
+- **Expected behavior:** L’animation affiche l’avatar du compte lié lorsque celui-ci est accessible.
+- **Notes/context:** Constat indépendant du type d’avatar, établi sur le code local le 15 décembre 2026 ; pas de reproduction en production pendant ce contrôle.
+
+### BUG-185 — Certains liens indirects de participant ne transmettent pas l’avatar
+
+- **Status:** Corrigé localement et testé ; vérification UI des liens indirects non établie. **Severity:** À évaluer. **Affected area:** Sélection manuelle et détails de chances de composition.
+- **Observed behavior:** `ParticipantAvatarResolver` recherche uniquement le compte directement lié à une participation. Il ignore les comptes accessibles via l’adhésion à la troupe ou la participation de saison, contrairement à `ParticipantRowPresentation.linkedUser`. Ces écrans peuvent alors recevoir un avatar nul malgré un compte et un avatar existants.
+- **Expected behavior:** Résoudre le même compte lié que les autres écrans de participants avant de fournir son avatar.
+- **Notes/context:** Vérification de production en lecture seule le 15 décembre 2026 : aucune participation de saison ou de spectacle correspondant à ces liens indirects ne portait un avatar au moment du contrôle. Ce défaut ne démontre donc pas la cause du faible nombre de lutins visibles dans la liste des membres.
+
 ### BUG-184 — Liaison par e-mail sans contrôle général de vérification
 
 - **Status:** Correction locale testée sur le rattachement par e-mail et la connexion par mot de passe. Validation avec fournisseur réel à faire. **Severity:** À évaluer. **Affected area:** Connexion V2 et liaison des participants.

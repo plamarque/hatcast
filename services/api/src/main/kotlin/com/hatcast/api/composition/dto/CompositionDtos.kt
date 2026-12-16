@@ -90,6 +90,7 @@ data class CompositionDrawStepCandidateDto(
     val chancePercent: Int,
     val weight: Double,
     val gender: String = "non_specified",
+    val avatarUrl: String? = null,
 )
 
 data class CompositionDrawStepDto(

@@ -1370,6 +1370,14 @@ En tant qu’organisateur, je veux être averti lorsqu’une personne occupe le 
 
 ---
 
+#### Story 6.26 : Afficher les avatars en composition
+
+En tant que membre ou organisateur, je veux retrouver le portrait du compte associé à chaque participant dans la composition, afin de reconnaître les personnes pendant le tirage et les choix manuels.
+
+**Critères :** Les avatars des candidats apparaissent dans l’animation du tirage et dans les détails de chances et de sélection manuelle, y compris lorsque le compte est lié par la saison ou la troupe. Conserver les règles d’accès aux images et les avatars de repli, ainsi que le comportement du tirage. Voir [story 6.26](../implementation-artifacts/6-26-afficher-les-avatars-en-composition.md), BUG-185 et BUG-186.
+
+---
+
 #### Story 6.21 : Hint parité de genre sur composition (rôle player) *(P2 — SCP 2026-06-05 G-011)*
 
 En tant qu’**organisateur** constituant l’équipe,  

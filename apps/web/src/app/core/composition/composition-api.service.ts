@@ -43,6 +43,7 @@ export interface CompositionDrawStepCandidate {
   chancePercent: number
   weight: number
   gender?: MemberGender
+  avatarUrl?: string | null
 }
 
 export interface CompositionDrawStep {
