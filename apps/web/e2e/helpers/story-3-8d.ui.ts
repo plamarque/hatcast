@@ -13,7 +13,7 @@ export {
 
 export async function openAddParticipantDialog(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Ajouter' }).first().click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Ajouter un participant' }) })
   await expect(dialog.getByRole('heading', { name: 'Ajouter un participant' })).toBeVisible()
   return dialog
 }
@@ -44,6 +44,11 @@ export async function submitAddParticipantDialog(
   await dialog.getByRole('button', { name: 'Ajouter' }).click()
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
   await expect(page.getByText(successMessage)).toBeVisible({ timeout: 30_000 })
+  const invitation = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Ajout enregistré' }) })
+  if (await invitation.isVisible()) {
+    await invitation.getByRole('button', { name: 'Plus tard' }).click()
+    await expect(invitation).toBeHidden()
+  }
 }
 
 export async function expectEventMemberInMembersSection(

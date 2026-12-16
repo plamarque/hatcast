@@ -101,23 +101,31 @@ export async function removeExternalFromSeason(page: Page, participantName: stri
 
 export async function readdSeasonMemberByEmail(page: Page, email: string) {
   await page.getByRole('button', { name: 'Ajouter' }).first().click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Ajouter un participant' }) })
   await expect(dialog.getByRole('heading', { name: 'Ajouter un participant' })).toBeVisible()
   await dialog.getByLabel('Nom affiché').fill('Nom ignoré pour membre')
   await dialog.getByLabel('Email (optionnel)').fill(email)
   await dialog.getByRole('button', { name: 'Ajouter' }).click()
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
   await expect(page.getByText('Participant ajouté.')).toBeVisible({ timeout: 30_000 })
+  const invitation = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Ajout enregistré' }) })
+  await expect(invitation).toBeVisible()
+  await invitation.getByRole('button', { name: 'Plus tard' }).click()
+  await expect(invitation).toBeHidden()
 }
 
 export async function readdExternalByName(page: Page, name: string) {
   await page.getByRole('button', { name: 'Ajouter' }).first().click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Ajouter un participant' }) })
   await expect(dialog.getByRole('heading', { name: 'Ajouter un participant' })).toBeVisible()
   await dialog.getByLabel('Nom affiché').fill(name)
   await dialog.getByRole('button', { name: 'Ajouter' }).click()
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
   await expect(page.getByText('Participant ajouté.')).toBeVisible({ timeout: 30_000 })
+  const invitation = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Ajout enregistré' }) })
+  await expect(invitation).toBeVisible()
+  await invitation.getByRole('button', { name: 'Plus tard' }).click()
+  await expect(invitation).toBeHidden()
 }
 
 const SEASON_ORGANIZER_MENU_LABEL = /Organisat(eur|rice)(·ice)? de saison/

@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-188 — Les tests E2E ne suivent pas le parcours d'invitation
+
+- **Status:** Scénarios ciblés corrigés et vérifiés ; suite complète à relancer. **Severity:** Moyenne (gate de release). **Affected area:** Tests E2E d'inscription et d'ajout de participants.
+- **Observed behavior:** La suite précédant la release 2.11.1 échoue lorsque les tests attendent l'ancien parcours d'inscription ou la fermeture de toutes les fenêtres après ajout, alors qu'une proposition d'invitation s'ouvre.
+- **Expected behavior:** Vérifier la reprise avec une adresse vérifiée simulée et fermer explicitement la proposition d'invitation avant de poursuivre les scénarios.
+
 ### BUG-186 — L’animation du tirage ne reçoit pas les avatars des candidats
 
 - **Status:** Corrigé localement, tests automatisés réussis ; vérification visuelle avec portraits fictifs non établie. **Severity:** Faible. **Affected area:** Animation du tirage de composition.
