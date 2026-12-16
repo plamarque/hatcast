@@ -20,6 +20,7 @@ import { MatInputModule } from '@angular/material/input'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
+import { verifyRegistration } from '../../core/auth/verify-registration'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 
 import { AuthApiService } from '../../core/auth/auth-api.service'
@@ -127,6 +128,7 @@ export class Login implements AfterViewInit, OnDestroy, OnInit {
   /** Bloque les soumissions répétées pendant qu’une connexion est en cours. */
   protected readonly submitting = signal(false)
   protected readonly submittingMethod = signal<'email' | 'google' | null>(null)
+  protected readonly verification = signal('')
   protected readonly authSucceeded = signal(false)
   protected readonly emailError = signal<string | null>(null)
   protected readonly googleError = signal<string | null>(null)
@@ -267,6 +269,7 @@ export class Login implements AfterViewInit, OnDestroy, OnInit {
     if (this.submitting()) return
     this.emailError.set(null)
     this.googleError.set(null)
+    this.verification.set('')
     this.emailForm.markAllAsTouched()
     if (this.emailForm.invalid) {
       this.emailError.set('Vérifiez les champs renseignés et réessayez.')
@@ -307,7 +310,11 @@ export class Login implements AfterViewInit, OnDestroy, OnInit {
       }
       try {
         const cred = await signInWithEmailAndPassword(auth, email, password)
-        const idToken = await cred.user.getIdToken()
+        if (cred.user.emailVerified === false) {
+          this.verification.set(await verifyRegistration(cred.user, this.route.snapshot.queryParamMap.get('returnUrl')))
+          return
+        }
+        const idToken = await cred.user.getIdToken(true)
         await finishIdpSignInAfterEmailAuth(
           {
             auth: this.auth,

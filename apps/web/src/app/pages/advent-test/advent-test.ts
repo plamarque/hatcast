@@ -79,7 +79,7 @@ interface QuizEditView { day: number; name: string; version: string; content: Qu
 interface CalendarDay { day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
 interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
 
-interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
+interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; avatarPortrait?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
 @Component({
   selector: 'app-advent-test',
@@ -120,6 +120,7 @@ export class AdventTest {
     this.dialog.open<AdventElfPicker, AdventElfImages>(AdventElfPicker, {
       data: {
         portrait: content.portrait,
+        avatarPortrait: content.avatarPortrait,
         giftIllustration: content.giftIllustration,
         portraitAvailable: !content.genericElf,
         bonusAvailable: !content.portraitAwarded && !this.portraitAwarded(),
@@ -566,6 +567,8 @@ export class AdventTest {
   }
   private readonly api = '/v1/advent'
   readonly ranking = signal<AdventRanking | null>(null)
+  readonly failedRankingPortraits = signal<ReadonlySet<string>>(new Set())
+  failRankingPortrait(url: string): void { this.failedRankingPortraits.update(failed => new Set([...failed, url])) }
   readonly expandedRankingEntry = signal<AdventRankingEntry | null>(null)
   private readonly injector = inject(Injector)
   readonly activeRace = signal<AdventRanking | null>(null)

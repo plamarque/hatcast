@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service
  * Use Les Improbots seed accounts (`@seed.improbots.test`) on `/connexion` instead.
  */
 @Service
-@Profile("offline")
+@Profile("offline | snapshot")
 @Primary
 class OfflineGoogleIdTokenService(
     @Value("\${hatcast.google.oauth-web-client-id:offline-google-web-client-id}") clientId: String,

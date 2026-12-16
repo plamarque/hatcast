@@ -24,17 +24,19 @@ class AuthUserLinkService(
         googleSub: String,
         email: String?,
         displayName: String?,
+        emailVerified: Boolean,
     ): UserEntity {
         userRepository.findByGoogleSub(googleSub)?.let { existing ->
             rejectIfDeleted(existing)
-            val user = userAccountService.markActivated(updateProfile(existing, email, displayName))
-            participantLinkService.linkPendingParticipantsOnLogin(user)
+            val user = userAccountService.markActivated(updateProfile(existing, email.takeIf { emailVerified }, displayName))
+            if (emailVerified && !email.isNullOrBlank()) participantLinkService.linkPendingParticipantsOnLogin(user)
             return user
         }
 
         val normalizedEmail = email?.trim()?.lowercase()?.takeIf { it.contains("@") }
         if (normalizedEmail != null) {
             userRepository.findFirstByEmailIgnoreCase(normalizedEmail)?.let { byEmail ->
+                requireVerifiedEmail(emailVerified)
                 rejectIfDeleted(byEmail)
                 if (byEmail.googleSub != null && byEmail.googleSub != googleSub) {
                     throw ResponseStatusException(
@@ -62,7 +64,7 @@ class AuthUserLinkService(
             )
         draft.slug = userSlugService.allocateUniqueSlug(draft)
         val created = userRepository.save(draft)
-        participantLinkService.linkPendingParticipantsOnLogin(created)
+        if (emailVerified && !email.isNullOrBlank()) participantLinkService.linkPendingParticipantsOnLogin(created)
         return created
     }
 
@@ -70,17 +72,20 @@ class AuthUserLinkService(
         idpUid: String,
         email: String?,
         displayName: String?,
+        emailVerified: Boolean,
     ): UserEntity {
+        if (!email.isNullOrBlank()) requireVerifiedEmail(emailVerified)
         userRepository.findByIdpUid(idpUid)?.let { existing ->
             rejectIfDeleted(existing)
-            val user = userAccountService.markActivated(updateProfile(existing, email, displayName))
-            participantLinkService.linkPendingParticipantsOnLogin(user)
+            val user = userAccountService.markActivated(updateProfile(existing, email.takeIf { emailVerified }, displayName))
+            if (emailVerified && !email.isNullOrBlank()) participantLinkService.linkPendingParticipantsOnLogin(user)
             return user
         }
 
         val normalizedEmail = email?.trim()?.lowercase()?.takeIf { it.contains("@") }
         if (normalizedEmail != null) {
             userRepository.findFirstByEmailIgnoreCase(normalizedEmail)?.let { byEmail ->
+                requireVerifiedEmail(emailVerified)
                 rejectIfDeleted(byEmail)
                 if (byEmail.idpUid != null && byEmail.idpUid != idpUid) {
                     throw ResponseStatusException(
@@ -108,8 +113,12 @@ class AuthUserLinkService(
             )
         draft.slug = userSlugService.allocateUniqueSlug(draft)
         val created = userRepository.save(draft)
-        participantLinkService.linkPendingParticipantsOnLogin(created)
+        if (emailVerified && !email.isNullOrBlank()) participantLinkService.linkPendingParticipantsOnLogin(created)
         return created
+    }
+
+    private fun requireVerifiedEmail(verified: Boolean) {
+        if (!verified) throw ResponseStatusException(HttpStatus.FORBIDDEN, "Adresse e-mail non vérifiée")
     }
 
     private fun updateProfile(

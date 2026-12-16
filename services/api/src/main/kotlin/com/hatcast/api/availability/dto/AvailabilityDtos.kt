@@ -57,6 +57,7 @@ data class SummaryRoleDto(
 )
 
 data class EventAvailabilitySummaryResponse(
+    val participationReadOnly: Boolean = false,
     val eventId: java.util.UUID,
     val roleSlots: Map<String, Int>,
     val participants: List<SummaryParticipantDto>,

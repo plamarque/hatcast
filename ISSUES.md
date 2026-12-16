@@ -10,6 +10,43 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-188 — Les tests E2E ne suivent pas le parcours d'invitation
+
+- **Status:** Scénarios ciblés corrigés et vérifiés ; suite complète à relancer. **Severity:** Moyenne (gate de release). **Affected area:** Tests E2E d'inscription et d'ajout de participants.
+- **Observed behavior:** La suite précédant la release 2.11.1 échoue lorsque les tests attendent l'ancien parcours d'inscription ou la fermeture de toutes les fenêtres après ajout, alors qu'une proposition d'invitation s'ouvre.
+- **Expected behavior:** Vérifier la reprise avec une adresse vérifiée simulée et fermer explicitement la proposition d'invitation avant de poursuivre les scénarios.
+
+### BUG-186 — L’animation du tirage ne reçoit pas les avatars des candidats
+
+- **Status:** Corrigé localement, tests automatisés réussis ; vérification visuelle avec portraits fictifs non établie. **Severity:** Faible. **Affected area:** Animation du tirage de composition.
+- **Observed behavior:** La réponse des étapes du tirage ne contient pas d’URL d’avatar et `CompositionDrawAnimation` initialise les avatars de ces candidats à `null`. La vue de tirage en cours affiche les noms sans composant d’avatar, même lorsqu’un portrait existe.
+- **Expected behavior:** L’animation affiche l’avatar du compte lié lorsque celui-ci est accessible.
+- **Notes/context:** Constat indépendant du type d’avatar, établi sur le code local le 15 décembre 2026 ; pas de reproduction en production pendant ce contrôle.
+
+### BUG-185 — Certains liens indirects de participant ne transmettent pas l’avatar
+
+- **Status:** Corrigé localement et testé ; vérification UI des liens indirects non établie. **Severity:** À évaluer. **Affected area:** Sélection manuelle et détails de chances de composition.
+- **Observed behavior:** `ParticipantAvatarResolver` recherche uniquement le compte directement lié à une participation. Il ignore les comptes accessibles via l’adhésion à la troupe ou la participation de saison, contrairement à `ParticipantRowPresentation.linkedUser`. Ces écrans peuvent alors recevoir un avatar nul malgré un compte et un avatar existants.
+- **Expected behavior:** Résoudre le même compte lié que les autres écrans de participants avant de fournir son avatar.
+- **Notes/context:** Vérification de production en lecture seule le 15 décembre 2026 : aucune participation de saison ou de spectacle correspondant à ces liens indirects ne portait un avatar au moment du contrôle. Ce défaut ne démontre donc pas la cause du faible nombre de lutins visibles dans la liste des membres.
+
+### BUG-187 — Barre supérieure inaccessible sur un iPhone en portrait
+
+- **Status:** Contournement local testé ; validation sur iPhone réel et déploiement restent à faire. **Severity:** À évaluer. **Affected area:** Navigation mobile iOS.
+- **Observed behavior:** Le 15 décembre 2026, sur l'iPhone de Nicolas, la barre rouge supérieure de l'Avent est masquée en portrait. En remontant, elle apparaît brièvement puis le contenu revient juste en dessous ; elle est difficilement visible en paysage.
+- **Expected behavior:** La barre supérieure reste accessible en portrait et en paysage.
+- **Notes/context:** Une session iOS de 21 h 55 à 22 h 08, heure de Paris, comprend des visites sur l'accueil et l'Avent dans les deux orientations. Le replay identifié ne restitue pas le masquage observé sur le téléphone. La barre est dans le flux défilant et certaines transitions déplacent le focus vers le contenu ; leur rôle, les zones de sécurité et le comportement de WebKit restent à vérifier sur l'appareil réel. Cause non établie.
+- **Local mitigation:** Barre de navigation maintenue en haut pendant le défilement, avec marges pour les zones de sécurité et espace de défilement pour les titres ciblés. Vérification sur Chromium et WebKit de bureau aux tailles 402 × 874, 874 × 402 et 320 × 568 ; ces tests ne reproduisent pas les zones de sécurité matérielles ni le défaut initial sur l'iPhone.
+- **Simulateur:** Sur iPhone 18 Pro simulé (iOS 27.3), dans Safari avec la version locale corrigée, la barre et ses icônes restent visibles en portrait pendant une descente et une remontée, puis en paysage après défilement.
+- **Comparaison PWA sur simulateur:** En production installée, sur l'écran d'attente, les commandes de la barre passent sous la zone de statut iOS et restent masquées après remontée ; dans Safari elles sont visibles. Sur la PWA locale corrigée, en plein écran sur le même simulateur, les commandes sont visibles sous la zone de statut. Après configuration des données locales, le calendrier et le classement ont été ouverts et la barre reste accessible après défilement du classement en portrait. L'écran d'attente local équivalent reste à vérifier ; l'iPhone physique de Nicolas n'a pas été testé.
+
+### BUG-184 — Liaison par e-mail sans contrôle général de vérification
+
+- **Status:** Correction locale testée sur le rattachement par e-mail et la connexion par mot de passe. Validation avec fournisseur réel à faire. **Severity:** À évaluer. **Affected area:** Connexion V2 et liaison des participants.
+- **Observed behavior:** `AuthController` appelle `AuthUserLinkService` avant d'enregistrer l'indicateur de vérification de l'adresse en session. Le service peut retrouver un compte par e-mail et `ParticipantLinkService` rattache les participations en attente par adresse, sans recevoir cet indicateur. Un contrôle spécifique existe pour certains comptes de développement.
+- **Expected behavior:** Vérifier que la liaison d'une identité et de participations respecte la preuve de possession attendue pour chaque méthode de connexion, sans rattachement indu.
+- **Notes/context:** Un test HTTP local avec vérificateur d'identité simulé et `emailVerified=false` confirme qu'une identité est liée à un compte précréé pour la même adresse. Il ne prouve pas qu'un fournisseur réel émet un tel jeton ni une exploitation en production. La liaison de participants est établie par lecture du code, sans reproduction séparée ici.
+
 ### BUG-183 — Le test des données fictives Noël attendait sept lutins
 
 - **Status:** Corrigé pendant la synchronisation de la story 25.37 avec V2. **Severity:** Faible. **Affected area:** Test API `AdventOfflineFixturesTest`.

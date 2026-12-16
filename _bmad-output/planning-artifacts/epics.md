@@ -1370,6 +1370,14 @@ En tant qu’organisateur, je veux être averti lorsqu’une personne occupe le 
 
 ---
 
+#### Story 6.26 : Afficher les avatars en composition
+
+En tant que membre ou organisateur, je veux retrouver le portrait du compte associé à chaque participant dans la composition, afin de reconnaître les personnes pendant le tirage et les choix manuels.
+
+**Critères :** Les avatars des candidats apparaissent dans l’animation du tirage et dans les détails de chances et de sélection manuelle, y compris lorsque le compte est lié par la saison ou la troupe. Conserver les règles d’accès aux images et les avatars de repli, ainsi que le comportement du tirage. Voir [story 6.26](../implementation-artifacts/6-26-afficher-les-avatars-en-composition.md), BUG-185 et BUG-186.
+
+---
+
 #### Story 6.21 : Hint parité de genre sur composition (rôle player) *(P2 — SCP 2026-06-05 G-011)*
 
 En tant qu’**organisateur** constituant l’équipe,  
@@ -1413,6 +1421,10 @@ afin de respecter le cadre convenu avec la troupe.
 - **Couverture :** FR39 *(post-MVP)* ; aligné DOMAIN/SPEC.
 
 ---
+
+#### Story 7.3 : Envoyer une invitation par email
+
+En tant qu’organisateur habilité, je peux envoyer ou renvoyer le lien vers un accès existant depuis un ajout individuel ou le menu Membres. Le destinataire rejoint la bonne destination après connexion vérifiée. Le lien ne crée aucun droit. Voir [story 7.3](../implementation-artifacts/7-3-envoyer-une-invitation-par-email.md).
 
 ### Epic 8 — Notifications (push, email, préférences)
 
@@ -4096,6 +4108,14 @@ En tant que membre de l’Avent, je veux gagner 10 points en choisissant mon pro
 Les invités actifs de La Malice peuvent répondre aux quiz de l’Avent et consulter leurs résultats personnels selon les règles de révélation habituelles. Ils gardent leur rôle Externe et leurs réponses ne comptent pas au classement.
 
 Voir les [critères de la story](../implementation-artifacts/25-37-jouer-a-l-avent-hors-classement-comme-externe.md).
+
+### Story 25.42: Afficher les portraits des lutins dans l'Avent
+
+En tant que membre, je veux reconnaître les lutins dans le classement, la course et les résultats, et distinguer l'adoption du portrait du téléchargement du lutin entier.
+
+**Critères.** Utiliser les variantes privées des portraits déjà révélés, conserver le lutin en pied et les droits existants, proposer les deux actions séparément et permettre d'agrandir les portraits de la course. Une variante absente conserve le comportement de repli existant. Les images privées ne sont ni ajoutées au dépôt ni publiées implicitement.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; vérifier le rendu mobile, les contrôles accessibles et l'isolation HatCast.
 
 ## Final validation
 

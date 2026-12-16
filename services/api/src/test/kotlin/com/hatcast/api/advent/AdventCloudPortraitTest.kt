@@ -142,6 +142,31 @@ class AdventCloudPortraitTest {
         assertEquals(0, thumbnail.getRGB(0, 0) ushr 24)
     }
 
+    @Test fun `race uses the dedicated avatar only after checking rider eligibility`() {
+        val troupe = UUID.randomUUID()
+        val rider = UUID.randomUUID()
+        val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
+        val principal = TestAuthSupport.testPrincipal()
+        val memberships = memberService()
+        val game = mock<AdventMemberGame>()
+        val storage = mock<AdventMemberPortraitStorage>()
+        val image = BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
+        image.setRGB(16, 16, 0xffff0000.toInt())
+        val bytes = ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+        whenever(game.racePortrait(troupe, rider, excluded)).thenReturn("example.png")
+        whenever(storage.read("private-bucket", "portraits/${adventAvatarReference("example.png")}")).thenReturn(bytes)
+        val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
+            .withProperty("hatcast.advent.excluded-user-ids", excluded.joinToString(","))
+            .withProperty("hatcast.advent.private-portrait-bucket", "private-bucket")
+        val controller = AdventMemberController(env, memberships, game, mock(), mock(), mock(), storage, mock(), mock())
+
+        val result = ImageIO.read(controller.racePortrait(rider, principal).inputStream())
+        assertEquals(384, result.width)
+        assertEquals(0, result.getRGB(0, 0) ushr 24)
+        verify(game).racePortrait(troupe, rider, excluded)
+        verify(storage, org.mockito.Mockito.never()).read("private-bucket", "portraits/example.png")
+    }
+
     @Test fun `authorized door reads prefixed cloud object and returns its bytes`() {
         val troupe = UUID.randomUUID()
         val session = UUID.randomUUID()

@@ -1,3 +1,5 @@
+import { invite } from '../invitation-dialog'
+import { MatDialog } from '@angular/material/dialog'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatAutocompleteModule } from '@angular/material/autocomplete'
 import { MatButtonModule } from '@angular/material/button'
@@ -107,8 +109,7 @@ export interface AddParticipantDialogData {
         }
         <p class="participant-form-dialog__hint">
           Suggestions : membres et externes du carnet. Si l'email correspond à un compte HatCast, le
-          participant sera lié automatiquement. L'email pourra aussi servir aux invitations et
-          notifications à venir.
+          participant sera lié automatiquement. Avec une adresse, tu pourras proposer une invitation par e-mail après l’ajout.
         </p>
         @if (error()) {
           <p class="participant-form-dialog__error" role="alert">{{ error() }}</p>
@@ -183,6 +184,7 @@ export interface AddParticipantDialogData {
 export class AddParticipantDialog implements OnInit {
   private readonly api = inject(ParticipantApiService)
   private readonly troupeApi = inject(TroupeApiService)
+  private readonly inviteDialog = inject(MatDialog)
   private readonly ref = inject(MatDialogRef<AddParticipantDialog, boolean>)
   protected readonly data = inject<AddParticipantDialogData>(MAT_DIALOG_DATA)
 
@@ -338,6 +340,7 @@ export class AddParticipantDialog implements OnInit {
         return
       }
       this.ref.close(true)
+      if (r.data?.id) invite(this.inviteDialog, {source:'season', id:r.data.id, added:true})
     } finally {
       this.saving.set(false)
     }

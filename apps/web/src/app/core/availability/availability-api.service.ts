@@ -56,6 +56,7 @@ export interface SummaryRole {
 export type ChanceSource = 'live' | 'snapshot' | 'estimated' | 'baseline'
 
 export interface EventAvailabilitySummary {
+  participationReadOnly?: boolean
   eventId: string
   roleSlots: Record<string, number>
   participants: SummaryParticipant[]

@@ -22,6 +22,7 @@
   outline-offset: 2px;
 }
 .advent__elf-result img { pointer-events: none; }
+.advent__portrait img.advent__avatar-image { width: 100%; height: 100%; left: 0; top: 0; object-fit: contain; }
 /* A separate sparkle keeps both selection and personal actions directly reachable. */
 .advent__elf-sparkle-action.mat-mdc-icon-button {
   position: absolute;

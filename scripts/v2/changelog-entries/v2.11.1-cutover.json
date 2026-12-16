@@ -1,0 +1,18 @@
+{
+  "version": "2.11.1",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🎁 Avent — découvre les nouveaux portraits de lutins dans le classement, la course et les résultats.",
+    "✨ Invitations — invite par e-mail une personne à rejoindre ta troupe, une saison ou un spectacle.",
+    "🐛 Composition — retrouve les avatars des participants pendant le tirage et la sélection.",
+    "🐛 Avent — sur iPhone 18, la barre de navigation reste accessible au-dessus du calendrier et du classement."
+  ],
+  "changes_en": [
+    "🎁 Advent — discover the new elf portraits in the leaderboard, race and results.",
+    "✨ Invitations — invite someone by email to join your team, a season or a show.",
+    "🐛 Lineup — see participants’ avatars during the draw and selection.",
+    "🐛 Advent — on iPhone 18, the navigation bar stays accessible above the calendar and leaderboard."
+  ]
+}

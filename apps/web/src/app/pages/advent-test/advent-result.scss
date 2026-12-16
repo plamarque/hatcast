@@ -3,6 +3,20 @@
 
 /* Keep the test controls in the app bar with 44px minimum touch targets. */
 .advent__header { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; padding: 4px; min-height: 52px; }
+/* Keep the navigation reachable even when focus or iOS moves the page. */
+.advent__header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
+  padding-top: calc(4px + env(safe-area-inset-top, 0px));
+  padding-left: max(4px, env(safe-area-inset-left, 0px));
+  padding-right: max(4px, env(safe-area-inset-right, 0px));
+}
+
+.advent__content [tabindex='-1'] {
+  scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+}
 .advent__header-title { flex: 1 1 auto; min-width: 0; padding-inline: 4px; font: 700 13px/1.2 var(--advent-body-font); }
 .advent__header > a { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; }
 .advent__test-actions { flex: 0 1 auto; flex-wrap: nowrap; width: auto; max-width: calc(100% - 44px); min-width: 0; overflow-x: auto; padding: 0 2px 0 6px; }

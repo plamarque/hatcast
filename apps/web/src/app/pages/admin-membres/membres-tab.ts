@@ -1,3 +1,4 @@
+import { invite } from '../invitation-dialog'
 import {
   Component,
   computed,
@@ -156,6 +157,10 @@ export class MembresTab implements OnInit, OnDestroy {
       clearTimeout(this.searchDebounceTimer)
       this.searchDebounceTimer = null
     }
+  }
+
+  protected sendInvitation(member: TroupeMemberAdmin): void {
+    invite(this.dialog, {source:'member', id:member.id}).afterClosed().subscribe(() => void this.reload())
   }
 
   protected openEditMember(member: TroupeMemberAdmin): void {

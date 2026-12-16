@@ -111,6 +111,12 @@ object NotificationEmailHtml {
         return footerBlock(content)
     }
 
+    fun invitationFooter(troupeName: String): String =
+        footerBlock(
+            """<p style="margin:0;font-size:12px;line-height:1.5;color:#79747E;font-family:$FONT;">""" +
+                """Cet e-mail t’a été envoyé à la demande de ${escape(troupeName)}.</p>""",
+        )
+
     fun joinOrigin(origin: String, path: String): String {
         val base = origin.trimEnd('/')
         val suffix = path.trimStart('/')

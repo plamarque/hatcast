@@ -57,6 +57,27 @@ describe('CompositionDrawAnimation', () => {
     expect(fixture.nativeElement.textContent).not.toContain('pas encore validée')
   })
 
+  it('shows live candidate avatars and falls back when an image fails', () => {
+    const step = {
+      roleKey: 'player', slotIndex: 0,
+      candidates: [{ participantId: 'a', displayName: 'Alice', chancePercent: 100,
+        weight: 1, gender: 'female', avatarUrl: '/v1/users/a/avatar?v=1' }],
+      selectedParticipantId: 'a', randomValue: 0.5, totalWeight: 1,
+    }
+    fixture.componentRef.setInput('step', step)
+    fixture.detectChanges()
+    let img = fixture.nativeElement.querySelector('app-user-avatar img') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe('/v1/users/a/avatar?v=1')
+    img.dispatchEvent(new Event('error'))
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('app-user-avatar .user-avatar__initial')?.textContent.trim()).toBe('A')
+    fixture.componentRef.setInput('step', { ...step, totalWeight: 0,
+      candidates: [{ ...step.candidates[0], weight: 0, avatarUrl: '/v1/users/a/avatar?v=2' }] })
+    fixture.detectChanges()
+    img = fixture.nativeElement.querySelector('app-user-avatar img') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe('/v1/users/a/avatar?v=2')
+  })
+
   it('shows preparing message when preparing input is true', () => {
     fixture.componentRef.setInput('preparing', true)
     fixture.detectChanges()

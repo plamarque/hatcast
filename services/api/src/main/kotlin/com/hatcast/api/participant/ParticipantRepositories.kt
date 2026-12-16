@@ -228,6 +228,15 @@ interface EventParticipantExclusionRepository : JpaRepository<EventParticipantEx
 }
 
 interface EventParticipantRepository : JpaRepository<EventParticipantEntity, UUID> {
+    @Query("""
+        SELECT p FROM EventParticipantEntity p
+        LEFT JOIN p.seasonParticipant sp
+        WHERE p.event.season.troupe.id = :troupeId AND p.status = com.hatcast.api.participant.ParticipantStatus.ACTIVE
+        AND ((sp.troupeMembership.id = :memberId AND sp.status = com.hatcast.api.participant.ParticipantStatus.ACTIVE)
+            OR (p.seasonParticipant IS NULL AND (p.user.id = :userId OR p.normalizedEmail = :email)))
+    """)
+    fun invitationEvents(troupeId: UUID, memberId: UUID, userId: UUID?, email: String?): List<EventParticipantEntity>
+
     fun findByEvent_IdAndStatusOrderByDisplayNameAsc(
         eventId: UUID,
         status: ParticipantStatus,

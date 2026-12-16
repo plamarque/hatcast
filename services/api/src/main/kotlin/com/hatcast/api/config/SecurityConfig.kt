@@ -98,6 +98,7 @@ class SecurityConfig(
                 }
                 auth
                     .requestMatchers(
+                        "/v1/invitations/**",
                         "/v1/troupes",
                         "/v1/troupes/**",
                         "/v1/seasons/**",

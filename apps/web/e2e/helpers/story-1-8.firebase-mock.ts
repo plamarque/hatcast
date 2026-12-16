@@ -19,6 +19,14 @@ export async function installStory18FirebaseAuthMock(
   const displayName = persona.displayName ?? 'E2E Story 18'
   const idToken = story18IdpToken(persona.uid, persona.email, displayName)
 
+  // Exercise recovery after the address has been verified, as required by signup.
+  await page.route('**/securetoken.googleapis.com/**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      access_token: idToken, id_token: idToken, refresh_token: 'e2e-refresh-token',
+      expires_in: '3600', token_type: 'Bearer', user_id: persona.uid,
+    }) })
+  })
+
   const fulfillSignUp = async (route: Route) => {
     await route.fulfill({
       status: 200,
@@ -71,7 +79,7 @@ export async function installStory18FirebaseAuthMock(
               localId: persona.uid,
               email: persona.email,
               displayName,
-              emailVerified: false,
+              emailVerified: true,
             },
           ],
         }),

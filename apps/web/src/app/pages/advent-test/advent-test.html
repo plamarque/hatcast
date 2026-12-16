@@ -136,9 +136,9 @@
         <div class="advent__portrait-scene ph-no-replay">
           @if (past.quiz.ownElf) {
             <button mat-icon-button type="button" class="advent__portrait advent__own-portrait"
-                aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(past.quiz)"><img [src]="past.quiz.portrait" alt=""></button>
+                aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(past.quiz)"><img [src]="past.quiz.avatarPortrait || past.quiz.portrait" alt=""></button>
           } @else {
-            <div class="advent__portrait"><img [src]="past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div>
+            <div class="advent__portrait"><img [src]="past.quiz.avatarPortrait || past.quiz.portrait" [alt]="'Portrait du lutin ' + owner(past.quiz.name)"></div>
           }
         </div>
         <h1 #historyHeading id="history-title" tabindex="-1">Les anecdotes {{ owner(past.quiz.name).slice(0, -past.quiz.name.length) }}<span class="advent__name">{{ owner(past.quiz.name).slice(-past.quiz.name.length) }}</span></h1>
@@ -212,6 +212,13 @@
                 <li [class.advent__ranking-me]="entry.mine">
                   <ng-template #rankingEntryContent>
                     <span class="advent__ranking-position" [attr.aria-label]="'Position ' + entry.rank">{{ entry.rank }}</span>
+                    <span class="advent__ranking-portrait" aria-hidden="true">
+                      @if (entry.elfPortraitUrl && !failedRankingPortraits().has(entry.elfPortraitUrl)) {
+                        <img [src]="entry.elfPortraitUrl" alt="" (error)="failRankingPortrait(entry.elfPortraitUrl)">
+                      } @else {
+                        <mat-icon>person</mat-icon>
+                      }
+                    </span>
                     <span class="advent__ranking-person">
                       <strong>{{ entry.name }}@if (entry.mine) { <span class="advent__ranking-you">(toi)</span> }</strong>
                       @if (isTied(board, entry.rank)) { <span class="advent__ranking-tie">ex æquo</span> }
@@ -284,7 +291,7 @@
                       [attr.tabindex]="active ? 0 : -1" (click)="active ? openResultPortrait(elf, $event) : switchElfResult(reveal)"
                       (keydown.arrowleft)="focusElfResult($event, !bonus)" (keydown.arrowright)="focusElfResult($event, !bonus)"
                       (keydown.home)="focusElfResult($event, false)" (keydown.end)="focusElfResult($event, true)">
-                    <img [src]="elf.portrait" alt="">
+                    <img [class.advent__avatar-image]="!!elf.avatarPortrait" [src]="elf.avatarPortrait || elf.portrait" alt="">
                   </button>
                 }
               </div>
@@ -300,14 +307,14 @@
               }
             } @else if (content.ownElf) {
               <button mat-icon-button type="button" class="advent__portrait advent__reveal-portrait advent__own-portrait"
-                  aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(content)"><img [src]="content.portrait" alt=""></button>
+                  aria-label="C’est ton lutin ! Voir les options" (click)="openElfPicker(content)"><img [class.advent__avatar-image]="!!content.avatarPortrait" [src]="content.avatarPortrait || content.portrait" alt=""></button>
             } @else if (canAdmire(content)) {
               <button mat-icon-button type="button" class="advent__portrait advent__reveal-portrait advent__admire"
                   [attr.aria-label]="'Admirer le lutin ' + owner(content.name)" (click)="openResultPortrait(content, $event)">
-                <img [src]="content.portrait" alt="">
+                <img [class.advent__avatar-image]="!!content.avatarPortrait" [src]="content.avatarPortrait || content.portrait" alt="">
               </button>
             } @else {
-              <div class="advent__portrait advent__reveal-portrait" [hidden]="!content.portrait"><img [src]="content.portrait" [alt]="'Portrait du lutin ' + owner(content.name)"></div>
+              <div class="advent__portrait advent__reveal-portrait" [hidden]="!content.portrait"><img [class.advent__avatar-image]="!!content.avatarPortrait" [src]="content.avatarPortrait || content.portrait" [alt]="'Portrait du lutin ' + owner(content.name)"></div>
             }
             <span class="advent__reveal-star advent__reveal-star--right" aria-hidden="true">✧</span>
           </div>

@@ -43,7 +43,7 @@ class AuthUserLinkServiceTest {
         whenever(userRepository.save(any())).thenAnswer { it.getArgument(0) }
         whenever(userAccountService.markActivated(any())).thenAnswer { it.getArgument(0) }
 
-        val linked = service.resolveGoogleSignInUser("google-sub-1", "migrated@example.com", "Google Name")
+        val linked = service.resolveGoogleSignInUser("google-sub-1", "migrated@example.com", "Google Name", true)
 
         assertEquals("google-sub-1", linked.googleSub)
         assertEquals("migrated@example.com", linked.email)
@@ -60,7 +60,7 @@ class AuthUserLinkServiceTest {
         whenever(userRepository.save(any())).thenAnswer { it.getArgument(0) }
         whenever(userAccountService.markActivated(any())).thenAnswer { it.getArgument(0) }
 
-        val linked = service.resolveIdpSignInUser("idp-uid-1", "pwd@example.com", "IdP Name")
+        val linked = service.resolveIdpSignInUser("idp-uid-1", "pwd@example.com", "IdP Name", true)
 
         assertEquals("idp-uid-1", linked.idpUid)
         assertNull(linked.googleSub)
@@ -80,7 +80,7 @@ class AuthUserLinkServiceTest {
 
         val ex =
             assertThrows<ResponseStatusException> {
-                service.resolveGoogleSignInUser("new-sub", "taken@example.com", "X")
+                service.resolveGoogleSignInUser("new-sub", "taken@example.com", "X", true)
             }
         assertEquals(HttpStatus.CONFLICT, ex.statusCode)
     }
@@ -92,7 +92,7 @@ class AuthUserLinkServiceTest {
         whenever(userRepository.save(any())).thenAnswer { it.getArgument(0) }
         whenever(userAccountService.markActivated(any())).thenAnswer { it.getArgument(0) }
 
-        val created = service.resolveGoogleSignInUser("google-new", "new@example.com", "New")
+        val created = service.resolveGoogleSignInUser("google-new", "new@example.com", "New", true)
 
         assertNotNull(created)
         assertEquals("google-new", created.googleSub)
