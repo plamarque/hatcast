@@ -4109,6 +4109,14 @@ Les invités actifs de La Malice peuvent répondre aux quiz de l’Avent et cons
 
 Voir les [critères de la story](../implementation-artifacts/25-37-jouer-a-l-avent-hors-classement-comme-externe.md).
 
+### Story 25.42: Afficher les portraits des lutins dans l'Avent
+
+En tant que membre, je veux reconnaître les lutins dans le classement, la course et les résultats, et distinguer l'adoption du portrait du téléchargement du lutin entier.
+
+**Critères.** Utiliser les variantes privées des portraits déjà révélés, conserver le lutin en pied et les droits existants, proposer les deux actions séparément et permettre d'agrandir les portraits de la course. Une variante absente conserve le comportement de repli existant. Les images privées ne sont ni ajoutées au dépôt ni publiées implicitement.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; vérifier le rendu mobile, les contrôles accessibles et l'isolation HatCast.
+
 ## Final validation
 
 

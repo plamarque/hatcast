@@ -18,7 +18,7 @@ import java.io.FileInputStream
  *   du **compte de service d’exécution** + identifiant de projet ([GOOGLE_CLOUD_PROJECT], etc.).
  */
 @Component
-@Profile("!test & !e2e & !offline")
+@Profile("!test & !e2e & !offline & !snapshot")
 class IdentityPlatformFirebaseInitializer {
     private val log = LoggerFactory.getLogger(javaClass)
 

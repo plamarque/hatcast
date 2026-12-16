@@ -2,6 +2,8 @@
 
 La source canonique est le bucket privé `impro-selector-avent-content-private` : le catalogue est `catalogue/avent-2026.json` et les portraits `portraits/<nom>.png`. Les trois environnements cloud partagent ce bucket, mais leurs bases restent distinctes. Le runtime lit `advent_quizzes` et résout chaque référence PNG simple sous `portraits/` ; en offline il lit le fichier simple dans `.local/hatcast-avent-test/`. Les placeholders fictifs ne sont jamais promus. Ne jamais enregistrer de contenu réel, réponses, secrets ou images dans Git ou les journaux.
 
+Les variantes carrées de portrait sont des objets privés distincts des images en pied. Pour une référence source `nom.png`, leur nom est `avatar-<SHA-256 UTF-8 de nom.png en hexadécimal>.png`, dans le même répertoire privé. Les accès restent contrôlés par les mêmes règles que l'image source ; une variante absente ou illisible utilise le portrait d'origine. Les résultats, le classement, la course, les portraits de Noël et l'adoption peuvent utiliser la variante ; l'admiration et le téléchargement conservent l'image en pied. Préparer et vérifier ces objets séparément, sans écraser un objet divergent ni les placer dans les assets publics. Leur présence locale n'implique pas leur publication cloud.
+
 
 ## Contributions au quiz du 25 décembre
 
