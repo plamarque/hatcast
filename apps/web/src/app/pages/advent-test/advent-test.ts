@@ -16,7 +16,7 @@ import { NavigationEnd, Router } from '@angular/router'
 import { Subscription } from 'rxjs'
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { PushNotificationsService } from '../../core/push/push-notifications.service'
-import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
+import { ProductAnalyticsService, type AdventDismissalFailure } from '../../core/analytics/product-analytics.service'
 
 import { AdventRankingReplay, type AdventReplayEntry } from './advent-ranking-replay'
 import { AdventPointTimeline, type AdventRankingStep } from './advent-point-timeline'
@@ -365,11 +365,34 @@ export class AdventTest {
     this.closingExperience.set(true)
     this.closeError.set(false)
     try {
+      // The server records the dismissal idempotently, so one retry after a transient failure is safe.
+      let failure = await this.requestDismissal()
+      const retried = failure !== null && failure.reason !== 'rejected'
+      if (retried) failure = await this.requestDismissal()
+      if (!failure && identity !== (this.auth.sessionUser()?.id ?? null)) failure = { reason: 'identity' }
+      if (failure) {
+        this.analytics.captureAdventDismissal('failed', retried, failure.reason, failure.status)
+        this.closeError.set(true)
+        return
+      }
+      try { await this.leaveExperience() }
+      catch {
+        this.analytics.captureAdventDismissal('confirmed', retried, 'navigation')
+        this.closeError.set(true)
+        return
+      }
+      this.analytics.captureAdventDismissal('confirmed', retried)
+    } finally { this.closingExperience.set(false) }
+  }
+
+  private async requestDismissal(): Promise<{ reason: AdventDismissalFailure; status?: number } | null> {
+    try {
       const response = await fetch(`${this.api}/entry/dismiss`, { method: 'POST', credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { ...this.csrfHeaders(), ...this.sessionHeaders() } })
-      if (!response.ok || identity !== (this.auth.sessionUser()?.id ?? null)) throw new Error('Dismissal failed')
-      await this.leaveExperience()
-    } catch { this.closeError.set(true) }
-    finally { this.closingExperience.set(false) }
+      if (response.ok) return null
+      return { reason: response.status >= 500 ? 'server' : 'rejected', status: response.status }
+    } catch (error) {
+      return { reason: error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network' }
+    }
   }
 
   async leaveExperience(): Promise<void> {

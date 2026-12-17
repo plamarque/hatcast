@@ -52,6 +52,9 @@ const V1_CUTOVER_ALIAS_APPLIED_PREFIX = 'hatcast:v1-cutover-alias-applied:'
 const V1_CUTOVER_PH_REF_IDENTIFIED_PREFIX = 'hatcast:v1-cutover-ph-ref-identified:'
 const PWA_ACCESS_MODE_OBSERVED_PREFIX = 'hatcast:pwa-access-mode-observed:'
 
+const ADVENT_DISMISSAL_FAILURES = ['timeout', 'network', 'server', 'rejected', 'identity', 'navigation'] as const
+export type AdventDismissalFailure = (typeof ADVENT_DISMISSAL_FAILURES)[number]
+
 export type IdentifyUserInput = {
   email?: string | null
   displayName?: string | null
@@ -211,6 +214,14 @@ export class ProductAnalyticsService {
     if (day !== undefined && (!Number.isInteger(day) || day < 1 || day > 24)) return
     if ((screen === 'quiz' || screen === 'result') && day === undefined) return
     this.capture('advent_screen_viewed', { screen, ...(day === undefined ? {} : { day }) })
+  }
+
+  /** Never carries quiz content: only the outcome, a bounded failure reason and the HTTP error status. */
+  captureAdventDismissal(outcome: 'confirmed' | 'failed', retried: boolean, reason?: AdventDismissalFailure, status?: number): void {
+    if (outcome !== 'confirmed' && outcome !== 'failed') return
+    if (reason !== undefined && !ADVENT_DISMISSAL_FAILURES.includes(reason)) return
+    if (status !== undefined && (!Number.isInteger(status) || status < 400 || status > 599)) return
+    this.capture('advent_dismissal_attempted', { outcome, retried, ...(reason === undefined ? {} : { reason }), ...(status === undefined ? {} : { status }) })
   }
 
   captureAdventReminderArrival(day: number): void {

@@ -118,6 +118,21 @@ describe('ProductAnalyticsService', () => {
     ])
   })
 
+  it('captures Advent dismissal outcomes with bounded reasons and HTTP error statuses only', async () => {
+    await enableReleaseAnalytics()
+    capture.mockClear()
+    service().captureAdventDismissal('confirmed', false)
+    service().captureAdventDismissal('failed', true, 'server', 503)
+    service().captureAdventDismissal('confirmed', true, 'navigation')
+    service().captureAdventDismissal('failed', false, 'quiz' as never)
+    service().captureAdventDismissal('failed', false, 'rejected', 200)
+    expect(capture.mock.calls).toEqual([
+      ['advent_dismissal_attempted', { outcome: 'confirmed', retried: false }],
+      ['advent_dismissal_attempted', { outcome: 'failed', retried: true, reason: 'server', status: 503 }],
+      ['advent_dismissal_attempted', { outcome: 'confirmed', retried: true, reason: 'navigation' }],
+    ])
+  })
+
   it('does not capture Advent events without analytics configuration', async () => {
     await service().bootstrap()
     service().captureAdventScreen('quiz', 1)
