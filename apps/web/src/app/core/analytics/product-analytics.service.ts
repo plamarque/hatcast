@@ -221,7 +221,7 @@ export class ProductAnalyticsService {
     if (outcome !== 'confirmed' && outcome !== 'failed') return
     if (reason !== undefined && !ADVENT_DISMISSAL_FAILURES.includes(reason)) return
     if (status !== undefined && (!Number.isInteger(status) || status < 400 || status > 599)) return
-    this.capture('advent_dismissal_attempted', { outcome, retried: retried === true, ...(reason === undefined ? {} : { reason }), ...(status === undefined ? {} : { status }) })
+    this.capture('advent_dismissal_attempted', { outcome, retried, ...(reason === undefined ? {} : { reason }), ...(status === undefined ? {} : { status }) })
   }
 
   captureAdventReminderArrival(day: number): void {
