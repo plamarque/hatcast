@@ -111,6 +111,13 @@ class EventServiceUpdateTest {
         )
         val published = service.openAvailability(seasonId, eventId, principal, listing)
         assertEquals(listing, published.publicListing)
+        assertEquals("Description publique", published.description)
+        val descriptionEdit = service.update(seasonId, eventId, UpdateEventRequest(description = JsonNullable.of("Description corrigée")), principal)
+        assertEquals("Description corrigée", descriptionEdit.publicListing?.description)
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows<ResponseStatusException> {
+            service.update(seasonId, eventId, UpdateEventRequest(description = JsonNullable.of(" ")), principal)
+        }.statusCode)
+        service.update(seasonId, eventId, UpdateEventRequest(description = JsonNullable.of(listing.description)), principal)
         val internalTime = Instant.parse("2030-01-01T21:00:00Z")
         val edited = service.update(seasonId, eventId, UpdateEventRequest(startsAt = JsonNullable.of(internalTime)), principal)
         assertEquals(internalTime, edited.startsAt)

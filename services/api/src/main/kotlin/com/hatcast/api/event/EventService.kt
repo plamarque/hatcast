@@ -330,6 +330,9 @@ class EventService(
         }
         if (body.description.isPresent) {
             val raw = body.description.get()
+            if (e.publicTitle != null && raw.isNullOrBlank()) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La description est requise pour un spectacle public.")
+            }
             if (raw == null) {
                 e.description = null
             } else {

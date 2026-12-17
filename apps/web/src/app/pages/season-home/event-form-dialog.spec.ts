@@ -426,14 +426,15 @@ describe('EventFormDialog slug field regression', () => {
 
 
 describe('EventFormDialog public listing', () => {
-  it('uses the existing form fields without copying the internal description', async () => {
+  it('uses the same description when preparing publication', async () => {
     const original = { ...event('ev-1'), location: 'Salle', description: 'Note interne' }
     const updateEvent = vi.fn()
     const { fixture, close } = await setup({
       mode: 'edit', seasonId: 'season-1', event: original, publicListing: true,
     }, { updateEvent })
     const form = dialogHarness(fixture)
-    expect(form.form.getRawValue()).toMatchObject({ title: original.title, location: 'Salle', description: '' })
+    expect(form.form.getRawValue()).toMatchObject({ title: original.title, location: 'Salle', description: 'Note interne' })
+    form.form.patchValue({ description: '' })
     await form.submit()
     expect(close).not.toHaveBeenCalled()
 

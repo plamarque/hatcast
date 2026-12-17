@@ -56,8 +56,11 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full">
-      <mat-label>{{ data.publicListing ? 'Description publique' : 'Description (optionnel)' }}</mat-label>
+      <mat-label>{{ data.publicListing || data.event?.publicListing ? 'Description' : 'Description (optionnel)' }}</mat-label>
       <textarea matInput formControlName="description" rows="3"></textarea>
+      @if (data.publicListing || data.event?.publicListing) {
+        <mat-hint>Cette description est diffusée sur le site public.</mat-hint>
+      }
     </mat-form-field>
 
     @if (canEditBooking) {

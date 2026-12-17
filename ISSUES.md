@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-190 — Description du spectacle différente de celle diffusée
+
+- **Status:** Clos localement après validation par Patrice de la description renvoyée par l’API ; déploiement à faire. La cause de la valeur initiale reste à établir. **Severity:** Élevée. **Affected area:** Édition des spectacles et agenda public.
+- **Observed behavior:** Pour le spectacle de la salle Capranie, Patrice a constaté sur le site une description provenant du spectacle contre l'Abîme, absente du formulaire de modification du spectacle ; le champ rencontré lors de la publication paraissait vide et optionnel. Le flux public consulté le 17 décembre 2026 renvoie une description de la rencontre contre Solycate ; il ne permet pas de retrouver la valeur antérieure.
+- **Expected behavior:** Une seule description du spectacle est éditable et diffusée par l'API ; la publication ne présente pas une deuxième description indépendante.
+- **Notes/context:** Le code conserve actuellement `description` et `public_description` séparément ; le formulaire de modification lit la première, le flux public la seconde. La source exacte du texte précédent et le décalage entre le champ observé et le formulaire public requis par le code restent à vérifier.
+
 ### BUG-189 — Échecs des tests API sur la candidate 2.11.1
 
 - **Status:** Correctifs locaux validés par la suite API complète : 1479 tests, aucun échec, 19 ignorés. **Severity:** Moyenne (gate de release). **Affected area:** Fixtures Avent, identité simulée et résumé des disponibilités.
