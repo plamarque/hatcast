@@ -4117,6 +4117,14 @@ En tant que membre, je veux reconnaître les lutins dans le classement, la cours
 
 **Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; vérifier le rendu mobile, les contrôles accessibles et l'isolation HatCast.
 
+### Story 25.43: Compenser un accès tardif au classement Avent
+
+En tant que membre du classement, je veux voir une compensation exceptionnelle de points et son motif dans la chronologie, afin que le score reflète équitablement un accès tardif sans inventer de réponse ni modifier une série. La compensation approuvée pour Victor est de 14 points, calculés à partir de la médiane des autres joueurs sur les quatre premiers jours.
+
+**Critères.** Le classement et ses détails présentent le même total, incluant la compensation et son motif. Les réponses et séries existantes restent inchangées ; les règles de confidentialité et de révélation sont préservées. L'attribution de production et le déploiement restent des opérations explicitement autorisées et vérifiées.
+
+**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; vérifier le rendu mobile, l'accessibilité et l'isolation HatCast.
+
 ## Final validation
 
 
