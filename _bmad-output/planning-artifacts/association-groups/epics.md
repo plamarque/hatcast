@@ -1,6 +1,7 @@
 ---
 stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
+  - ../sprint-change-proposal-2026-12-17.md
   - ../../specs/spec-association-groups/SPEC.md
   - ../../specs/spec-association-groups/glossary.md
   - ../../specs/spec-association-groups/brownfield.md
@@ -19,7 +20,10 @@ inputDocuments:
 
 ## Vue d’ensemble
 
-Découpage validé en un epic et onze stories ; les étapes préparatoires 23.3a et 23.8a précèdent les activations complètes 23.3 et 23.8. Les identifiants CAP et AD sont conservés ; les exigences transverses ci-dessous sont des regroupements de lecture, pas de nouvelles décisions produit.
+Les onze stories validées couvrent la personnalisation des associations.
+Le Correct Course du 17 décembre 2026 étend l’epic à l’agenda de saison.
+Les repères A1–A3 et B1–B3 décrivent les résultats à couvrir au prochain
+raffinement. Ce sont les repères du Correct Course, sans IDs de tracker.
 
 ## Inventaire des exigences
 
@@ -27,13 +31,21 @@ Découpage validé en un epic et onze stories ; les étapes préparatoires 23.3a
 
 - **CAP-1 — Vocabulaire générique :** employer Groupe, Événement, Type et Sélection dans les interfaces existantes et nouvelles, noms accessibles, aides, notifications et messages générés ; préserver contenus utilisateur et traces d’audit.
 - **CAP-2 — Identité et navigation :** afficher nom et logo du groupe résolu avec repli accessible et lisibilité mobile ; groupe, saison et statistiques partagent le contexte autorisé, y compris au changement de groupe et en cas de données indisponibles.
-- **CAP-3 — Tirage facultatif :** défaut par groupe résolu pour chaque nouvel événement ; sans tirage, interdire tirage et simulations dans l’API et masquer formules, calculs et informations de chance, y compris dans le choix manuel ; conserver affectation, publication, couleurs de participation, catégories et statistiques.
+- **CAP-3 — Tirage facultatif :** défaut par groupe résolu pour chaque nouveau spectacle en mode sélection ; sans tirage, interdire tirage et simulations dans l’API et masquer formules, calculs et informations de chance, y compris dans le choix manuel ; conserver affectation, publication, couleurs de participation, catégories et statistiques.
 - **CAP-4 — Rôles et préférences :** catalogues autonomes par groupe initialisés depuis les modèles existants ; créer, renommer et archiver sans impact intergroupe, avec identités et références historiques stables ; préserver les besoins déjà offerts après archivage ; préférences par adhésion, initialisées sans changer leur sens ; statistiques par rôle, total par personne compté une fois par événement, regroupements théâtre préservés.
-- **CAP-5 — Types :** catalogue autonome par groupe, création, renommage et archivage avec identité stable ; chaque type fournit besoins par défaut et choix de confirmation à trois valeurs ; besoins propres à l’événement éditables et non écrasés silencieusement ; types et catégories restent distincts.
-- **CAP-6 — Bénévolat :** défaut de groupe seul, obligatoire ou facultatif pour les nouveaux événements ; en facultatif, candidatures joueur seul, bénévole seul ou les deux valides si les rôles sont offerts, pour soi comme par proxy ; rôles non offerts indisponibles.
+- **CAP-5 — Types :** catalogue autonome par groupe, création, renommage et archivage avec identité stable ; chaque type fournit besoins par défaut et choix de confirmation à trois valeurs ; besoins propres à l’événement éditables et non écrasés silencieusement ; nature, type et catégorie restent distincts.
+- **CAP-6 — Bénévolat :** défaut de groupe seul, obligatoire ou facultatif pour les nouveaux événements avec sélection ; en facultatif, candidatures joueur seul, bénévole seul ou les deux valides si les rôles sont offerts, pour soi comme par proxy ; rôles non offerts indisponibles.
 - **CAP-7 — Confirmation facultative :** choix par type avec défaut de groupe et règle effective durable ; sans confirmation, validation établit un engagement « sélectionné », notifié sans tâche ni demande de confirmation, avec désistement ; déverrouillage préserve les engagements, revalidation inchangée silencieuse, retrait non inversé et remplacement validé notifié aux personnes entrante et sortante ; aucune présence réelle ni acceptation fictive déduite.
 - **CAP-9 — Vocabulaire par groupe :** personnaliser uniquement Groupe, Événement, Type et Sélection ; rôles nommés dans leur catalogue, repli sur les formes communes, chrome multigroupe commun, contexte propre par élément ; Saison, Dispos et Équipe inchangés par implication.
-- **CAP-8 / Q-5 et CAP-10 / Q-4 — différés :** séries d’événements et participation simple sans sélection sont hors epic actif jusqu’à confirmation du besoin ; aucun mécanisme préparatoire dédié.
+- **CAP-10 / Q-4 — Agenda de saison**. Les admins et organisateurs de la saison
+  créent un brouillon avec titre et date de début. Les organisateurs modifient
+  les informations générales de tous les événements de leur saison, quel que
+  soit leur créateur. Les droits actuels d’archivage restent applicables. La timeline présente des
+  événements informatifs, à disponibilité simple ou à sélection par rôle.
+  La visibilité reprend les règles des spectacles et la publication publique
+  conserve son opt-in. Une annonce n’attend aucune réponse. La disponibilité
+  simple décompte Dispo, Pas dispo et Non renseigné.
+- **CAP-8 / Q-5 — Séries d’événements**. Report maintenu.
 
 ### Exigences non fonctionnelles et de préservation
 
@@ -49,11 +61,12 @@ Découpage validé en un epic et onze stories ; les étapes préparatoires 23.3a
 - **AD-1 :** évolution ciblée de la V2 Angular / Kotlin-Spring / PostgreSQL existante, sans fork par activité, moteur générique ni infrastructure nouvelle.
 - **AD-2 / AD-3 / AD-5 :** identités indépendantes des libellés, non recyclées ; catalogues persistants autonomes, sans héritage dynamique ; archives résolubles pour références et besoins existants, exclues des nouveaux choix.
 - **AD-6 :** préférences portées par adhésion ; ancienne mutation globale ambiguë échoue explicitement et ne propage plus ; préparer transition des anciens clients.
-- **AD-7 / AD-8 :** préserver calculs et regroupements théâtre, candidatures wildcard et parité existante ; rôles ajoutés comptés et éligibles au tirage autorisé, sans classification implicite ; ordre historique puis ordre stable du catalogue avec départage par identité, exclusions inter-rôles conservées.
+- **AD-7 / AD-8 :** préserver calculs et regroupements théâtre, candidatures wildcard et parité existante ; rôles ajoutés comptés et éligibles au tirage autorisé, sans classification implicite ; ordre historique puis ordre stable du catalogue avec départage par identité, exclusions inter-rôles conservées. Tirage et simulation réservés aux spectacles éligibles. Les activités hors spectacle restent exclues de l’historique de tirage, du rejeu, de l’équité et des statistiques des spectacles.
 - **AD-9 :** nouveaux groupes initialisés avec tirage autorisé, bénévolat obligatoire si proposé et confirmation requise par défaut.
 - **AD-10 :** formes grammaticales explicites avec repli commun, y compris messages serveur et accessibilité ; ne pas réécrire audit ni contenu rédigé.
 - **AD-4 / AD-11 / AD-12 :** statut persistant `SELECTED`, API `selected`, distinct de `CONFIRMED` et du brouillon ; engagements et équipe complète reconnus sans libellé fictif ; proxy, retrait, notifications, tâches, rappels et lecteurs cohérents.
 - **AD-13 / AD-14 / AD-15 :** résolution serveur transactionnelle sur vue cohérente, autorisation contextualisée et transition compatible documentée avant toute opération réelle. Aucune migration exécutée dans ce cadrage.
+- **AD-16**. Événement et timeline communs, dates de début et fin, trois modes, publication publique distincte et capacité contrôlée par rôle.
 
 ### Exigences UX
 
@@ -76,7 +89,8 @@ Couverture par story : CAP-1 → 23.1 et 23.9 ; CAP-2 → 23.2 ; CAP-3 → 23.3 
 - **CAP-6 → Epic association-groups :** bénévolat facultatif
 - **CAP-7 → Epic association-groups :** confirmation facultative
 - **CAP-9 → Epic association-groups :** vocabulaire par groupe
-- **CAP-8 et CAP-10 :** différés, hors epic actif.
+- **CAP-10 → Epic 23**. A1 → 23.10, A2 → 23.11, A3 → 23.12, B1 → 23.13, B2 → 23.14 et B3 → 23.15, avec 23.3a, 23.3, 23.5, 23.6a et le parcours manuel de 23.6.
+- **CAP-8**. Séries reportées.
 
 ## Epic et stories
 
@@ -84,7 +98,34 @@ Couverture par story : CAP-1 → 23.1 et 23.9 ; CAP-2 → 23.2 ; CAP-3 → 23.3 
 
 Les associations configurent leurs rôles, types, règles et vocabulaire, recueillent les disponibilités et organisent leurs sélections avec ou sans tirage et confirmation, en préservant les usages et données théâtre.
 
-**Capacités :** CAP-1 à CAP-7 et CAP-9. Les stories seront livrables progressivement ; le vocabulaire commun et la navigation viennent en premier.
+L’agenda de saison rassemble aussi les annonces, rendez-vous ouverts,
+entraînements et stages. L’epic couvre CAP-1 à CAP-7, CAP-9 et CAP-10.
+
+### Couverture à raffiner pour l’agenda et les stages
+
+| Repère | Résultat et critères à reprendre |
+|---|---|
+| A1 | Un admin ou organisateur de la saison crée un brouillon dans l’éditeur existant avec titre et date. La fin reprend la date de début par défaut. Les horaires inconnus restent vides et les renseignements peuvent suivre. Refuser les écritures hors périmètre et préserver formats, slugs et fiches publiques existants. |
+| A2 | Un membre voit l’annonce publiée dans la timeline, encore visible au second jour. Un brouillon garde sa visibilité actuelle. L’API refuse les réponses et aucun rappel de dispo ne part. La publication publique garde son opt-in et ses champs requis. |
+| A3 | Le bureau estime les présences. Réutiliser le parcours de sondage sans imposer son format. Compter une fois par personne, avec trois états distincts et les mêmes règles pour soi et par proxy. Accueil, agenda et détail concordent. Aucune affectation, confirmation ni alerte d’équipe incomplète. |
+| B1 | L’organisateur réutilise le catalogue du groupe en respectant la frontière d’activation de 23.3a et 23.3. Les paramètres du type restent des valeurs initiales. Conserver les souhaits et affectations après renommage et refuser les clés d’un autre groupe. |
+| B2 | Pour un rôle offrant 12 places, accepter 20 souhaits et valider à 9. Refuser la 13e affectation même en concurrence. Un rôle sans plafond permet de sélectionner dès le premier souhait. Masquer les chances dans les listes de candidats, réponses et snapshots. |
+| B3 | Les personnes retenues confirment, refusent ou sont remplacées selon les règles actuelles. Préserver les confirmations à la revalidation et vérifier audit, libellés, préférences et absence de doublons. Les places inutilisées ne déclenchent aucun rappel de vacance. |
+
+**Condition A2.** Avant d’exposer les événements hors spectacle, appliquer la
+règle commune livrée par 23.6a et vérifier le refus API du tirage et de la
+simulation. Comparer les probabilités, prédécesseurs, avertissements de rejeu
+et statistiques des spectacles avant et après ajout d’un stage et d’un
+entraînement. Refaire la comparaison avec une composition manuelle validée
+pour B2. Le réglage de priorité des rôles et la confirmation facultative
+de 23.8 ne sont pas requis pour ces parcours.
+
+Réutiliser l’éditeur, la timeline et les onglets Infos, Dispos et Équipe selon
+le mode. Vérifier la checklist Material 3, le clavier, le mobile, les intitulés
+longs et l’absence de tâches inapplicables. La vue mensuelle et la création
+depuis un jour du calendrier restent reportées. Les arbitrages Q-4 portent
+sur les liens hors saison, les valeurs
+par nature, le filtre et les changements après réponse ou affectation.
 
 ### Story 23.1 : Employer un vocabulaire commun aux associations
 
@@ -186,7 +227,7 @@ En tant qu’administrateur de groupe, je veux gérer des types d’événements
 
 1. **Étant donné** un groupe nouveau ou existant, **lorsque** son catalogue est initialisé, **alors** il possède ses propres types issus des modèles existants, sans héritage dynamique des modifications ultérieures des modèles ou des autres groupes.
 2. **Étant donné** les droits d’administration existants, **lorsque** je crée, renomme ou archive un type, **alors** son identité reste stable et n’est jamais recyclée. Son nom courant apparaît dans les vues courantes, tandis que l’audit historique est préservé.
-3. **Étant donné** un type actif, **lorsque** je définis ses besoins de rôles par défaut, **alors** seuls les rôles autorisés de ce groupe sont proposés. Le type reste distinct de la catégorie de l’événement.
+3. **Étant donné** un type actif, **lorsque** je définis ses besoins de rôles par défaut, **alors** seuls les rôles autorisés de ce groupe sont proposés. La nature de l’événement, le type et la catégorie restent distincts. Un événement informatif ou à disponibilité simple peut être créé sans configurer de type personnalisé.
 4. **Étant donné** un nouvel événement individuel, **lorsque** je choisis un type, **alors** ses besoins sont repris comme valeurs initiales et restent modifiables pour cet événement. Des besoins explicitement fournis et valides sont respectés.
 5. **Étant donné** un événement existant, **lorsque** les besoins par défaut de son type changent ou que je change son type, **alors** ses besoins ne sont pas réinitialisés silencieusement.
 6. **Étant donné** un type archivé, **lorsque** je crée un événement, **alors** il n’est plus proposé ; les événements qui le référencent restent lisibles et utilisables. Les clés et comportements historiques, notamment ceux de `deplacement`, sont préservés.
@@ -196,21 +237,40 @@ Le choix de confirmation associé au type est introduit avec le parcours de conf
 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle de story et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; documenter les points non applicables ou dérogations.
 
-### Story 23.6 : Organiser une sélection sans tirage et régler la priorité des rôles
+### Story 23.6a : Préserver l’équité des spectacles dans l’agenda
 
-En tant qu’administrateur de groupe, je veux désactiver le tirage pour les nouveaux événements ou régler la priorité des rôles lorsqu’il est actif, afin d’organiser les sélections selon les besoins de mon association.
+En tant que membre, je veux que les activités associatives préservent les chances et statistiques des spectacles, afin de retrouver un agenda commun sans modifier l’équité des sélections.
 
-**Références :** CAP-3, CAP-4, AD-7, AD-8, AD-9, AD-13, AD-14, AD-15, UX-DR11.
+**Références :** CAP-3, CAP-10, AD-7, AD-8, AD-13 à AD-16, Correct Course A2 et B2, UX-DR11. **Prérequis :** 23.10 pour les données d’événement nécessaires ; cette story précède l’exposition des événements hors spectacle en 23.11.
 
 **Critères d’acceptation :**
 
-1. **Étant donné** un nouveau groupe, **lorsqu’il** est créé, **alors** le tirage est autorisé par défaut. Un administrateur autorisé peut modifier ce défaut pour les nouveaux événements.
-2. **Étant donné** le défaut de tirage du groupe, **lorsqu’un** événement individuel est créé, **alors** le serveur résout et conserve sa règle effective. Un changement ultérieur du défaut ne modifie pas le comportement des événements existants.
+1. **Étant donné** un événement de saison, **lorsque** sa nature et son mode sont résolus, **alors** une règle serveur commune autorise le tirage uniquement pour un spectacle en mode sélection avec tirage activé. Les événements historiques conservent leur comportement et leurs données après transition compatible.
+2. **Étant donné** un événement hors spectacle, **lorsqu’une** requête de tirage ou de simulation est soumise, **alors** le serveur la refuse, y compris si le défaut du groupe active le tirage.
+3. **Étant donné** un événement dont le tirage est désactivé, **lorsque** ses parcours sont consultés, **alors** les commandes, formules, explications et données de chance ne sont pas exposées, y compris dans les choix manuels, réponses et nouveaux snapshots. Les actions manuelles applicables et les couleurs de participation restent disponibles.
+4. **Étant donné** une saison de spectacles de référence, **lorsqu’un** stage et un entraînement sont ajoutés, **alors** les probabilités, prédécesseurs, avertissements de rejeu et statistiques des spectacles restent identiques dans les vues et exports. Une sélection manuelle validée hors spectacle reste exclue de ces calculs. Les rapports généraux par rôle conservent leur périmètre propre.
+5. **Étant donné** un spectacle avec tirage activé, **lorsqu’un** tirage ou une simulation est exécuté, **alors** tous les rôles offerts restent éligibles et les règles, résultats historiques et snapshots de chances sont préservés.
+6. **Étant donné** la transition des événements historiques et des clients, **lorsqu’elle** est préparée, **alors** la correspondance, les vérifications, la compatibilité des lecteurs et le retour arrière sont documentés avant toute opération réelle.
+
+La règle partagée est livrable sans l’éditeur de priorité ni les réglages de groupe de 23.6. Les scénarios de stage et de sélection validée peuvent utiliser des données de recette avant l’ouverture des parcours correspondants.
+
+**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; vérifier clavier, mobile, états accessibles et absence de données de chance ; documenter les points non applicables ou dérogations.
+
+### Story 23.6 : Organiser une sélection sans tirage et régler la priorité des rôles
+
+En tant qu’administrateur de groupe, je veux désactiver le tirage pour les nouveaux spectacles ou régler la priorité des rôles lorsqu’il est actif, afin d’organiser les sélections selon les besoins de mon association.
+
+**Références :** CAP-3, CAP-4, AD-7, AD-8, AD-9, AD-13, AD-14, AD-15, UX-DR11. **Prérequis :** 23.6a pour la règle commune d’éligibilité et d’isolation.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** un nouveau groupe, **lorsqu’il** est créé, **alors** le tirage est autorisé par défaut. Un administrateur autorisé peut modifier ce défaut pour les nouveaux spectacles en mode sélection.
+2. **Étant donné** le défaut de tirage du groupe, **lorsqu’un** événement individuel est créé, **alors** le serveur résout et conserve sa règle effective. Seul un spectacle en mode sélection peut hériter d’un tirage activé. Un changement ultérieur du défaut ne modifie pas le comportement des événements existants.
 3. **Étant donné** un événement dont le tirage est désactivé, **lorsqu’un** utilisateur consulte ses parcours, **alors** les commandes de tirage et de simulation, choix de formule, pourcentages, couleurs de probabilité et explications de chance ne sont pas présentés, y compris dans le choix manuel de candidats.
 4. **Étant donné** ce même événement, **lorsqu’une** requête tente d’exécuter ou de simuler un tirage, **alors** l’API la refuse ; les parcours de candidats ne divulguent pas de données de chance tout en restant utilisables pour l’affectation manuelle.
 5. **Étant donné** un événement sans tirage, **lorsque** l’organisateur prépare et publie sa sélection, **alors** l’affectation manuelle, les couleurs de participation, la gestion des catégories et leurs filtres statistiques restent disponibles.
 6. **Étant donné** les paramètres de tirage, **lorsqu’un** administrateur autorisé consulte ou modifie la priorité des rôles, **alors** une section dédiée affiche leur ordre et explique que les rôles traités en premier peuvent réduire les candidatures disponibles pour les suivants. Le nouvel ordre s’applique aux tirages et simulations futurs ; les résultats et snapshots déjà enregistrés ne sont pas réécrits.
-7. **Étant donné** un groupe sans ordre personnalisé, **lorsqu’un** tirage ou une simulation est effectué, **alors** les rôles historiques conservent leur ordre existant et les rôles ajoutés suivent l’ordre stable du catalogue avec départage par identité. Tous les rôles offerts sont inclus ; facteurs communs, historique propre, exclusions entre rôles et périmètre de parité existant sont préservés.
+7. **Étant donné** un groupe sans ordre personnalisé, **lorsqu’un** tirage ou une simulation est effectué, **alors** les rôles historiques conservent leur ordre existant et les rôles ajoutés suivent l’ordre stable du catalogue avec départage par identité. Sur un spectacle avec tirage activé, tous les rôles offerts sont inclus ; facteurs communs, historique propre, exclusions entre rôles et périmètre de parité existant sont préservés.
 8. **Étant donné** des événements théâtre existants, **lorsque** cette capacité est introduite, **alors** leurs règles, données et snapshots historiques de chances sont préservés ; la transition et le retour arrière sont documentés avant toute opération réelle.
 
 **Décision Patrice du 27 octobre 2026 :** priorité modifiable dans un réglage dédié au tirage ; ordre décrit par AD-8 utilisé comme valeur initiale. Cette décision fait évoluer AD-8 ; le contrat d’architecture est aligné sur cette décision.
@@ -288,3 +348,95 @@ En tant qu’administrateur de groupe, je veux personnaliser quelques mots utili
 La présentation précise des formes grammaticales reste à concevoir dans le respect de ce contrat.
 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle de story et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; documenter les points non applicables ou dérogations.
+
+### Story 23.10 : Créer un événement de saison avec ses dates
+
+En tant qu’administrateur ou organisateur de saison, je veux créer un brouillon avec un titre et une date, afin d’inscrire un rendez-vous à l’agenda dès que je le connais.
+
+**Références :** CAP-10, AD-14 à AD-16, Correct Course A1, UX-DR11.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** une saison sur laquelle j’ai les droits de création, **lorsque** je saisis un titre et une date de début dans le formulaire existant, **alors** je peux enregistrer un brouillon.
+2. **Étant donné** une date de fin non renseignée, **lorsque** j’enregistre, **alors** elle reprend la date de début. Je peux saisir une date de fin ultérieure.
+3. **Étant donné** des informations encore inconnues, **lorsque** j’enregistre, **alors** les horaires, le lieu et les autres renseignements peuvent rester vides et être complétés ultérieurement. Une heure inconnue reste distincte de minuit.
+4. **Étant donné** une demande de création hors saison autorisée, **lorsque** elle atteint le serveur, **alors** elle est refusée. Les règles actuelles de visibilité des brouillons s’appliquent.
+5. **Étant donné** des données existantes et des clients PWA anciens, **lorsque** la transition a lieu, **alors** les formats, slugs et fiches publiques sont préservés et les écritures des anciens clients conservent les nouveaux champs.
+6. **Étant donné** un organisateur de saison, **lorsqu’il** modifie les informations générales d’un événement de sa saison créé par lui ou par une autre personne, **alors** la modification est autorisée et auditée. Une modification hors de sa saison est refusée par le serveur.
+7. **Étant donné** une demande d’archivage ou d’administration des organisateurs ou catégories, **lorsqu’elle** est soumise, **alors** les permissions distinctes existantes sont appliquées.
+
+**Décision :** les organisateurs de saison peuvent modifier les informations générales de tous les événements de leur saison. Les droits d’archivage restent ceux en vigueur.
+
+**Acceptance Criteria — Material 3 (UI) :** réutiliser les composants Material et tokens HatCast, assurer clavier et cibles tactiles sur mobile, appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; documenter les points non applicables ou dérogations.
+
+### Story 23.11 : Publier une annonce dans la timeline
+
+En tant qu’organisateur, je veux publier une annonce sans demander de réponse, afin que les membres retrouvent les dates de la saison.
+
+**Références :** CAP-10, AD-7, AD-8, AD-14 à AD-16, Correct Course A2, UX-DR11. **Prérequis :** 23.10 et 23.6a avant exposition des événements hors spectacle.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** une annonce publiée, **lorsqu’un** membre autorisé consulte la timeline, **alors** il la voit jusqu’à sa date de fin, y compris le deuxième jour d’un événement sur plusieurs jours. Un brouillon garde sa visibilité actuelle.
+2. **Étant donné** une annonce informative, **lorsqu’elle** est consultée ou qu’une réponse est soumise, **alors** aucune action ou tâche de disponibilité n’est affichée, l’API refuse la réponse et aucun rappel de disponibilité n’est envoyé.
+3. **Étant donné** une publication publique, **lorsqu’elle** est demandée, **alors** elle exige un opt-in distinct et les informations publiques requises.
+4. **Étant donné** un événement hors spectacle, **lorsqu’un** tirage ou une simulation est demandé, **alors** le serveur le refuse. Ajouter un stage et un entraînement à une saison de spectacles préserve les probabilités, prédécesseurs, avertissements de rejeu et statistiques des spectacles.
+
+**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; vérifier clavier, mobile, libellés longs et absence de tâches inapplicables ; documenter les points non applicables ou dérogations.
+
+### Story 23.12 : Estimer les présences à un événement ouvert
+
+En tant que membre, je veux indiquer si je suis disponible, afin que le bureau estime le nombre de participants.
+
+**Références :** CAP-10, AD-14 à AD-16, Correct Course A3, UX-DR11. **Prérequis :** 23.11.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** un événement ouvert aux réponses simples, **lorsqu’un** membre répond ou reste sans réponse, **alors** Dispo, Pas dispo et Non renseigné restent distincts et chaque membre est compté une seule fois.
+2. **Étant donné** un proxy autorisé, **lorsqu’il** saisit une réponse, **alors** les mêmes règles que pour une saisie personnelle s’appliquent. L’accueil, l’agenda et le détail affichent des états et comptes cohérents.
+3. **Étant donné** une réponse simple, **lorsqu’elle** est enregistrée, **alors** le parcours réutilise l’interaction de sondage existante sans imposer son format à l’événement. Aucune affectation, confirmation ou alerte d’équipe incomplète n’est créée.
+
+**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile, libellés longs et absence de tâches inapplicables ; documenter les points non applicables ou dérogations.
+
+### Story 23.13 : Proposer des rôles pour un stage
+
+En tant qu’organisateur, je veux proposer des rôles du catalogue de mon groupe, afin que les membres expriment leurs souhaits pour un stage.
+
+**Références :** CAP-4, CAP-5, CAP-10, AD-2, AD-3, AD-5, AD-14 à AD-16, Correct Course B1, UX-DR11. **Prérequis :** 23.12, 23.3a, 23.3 et les valeurs initiales pertinentes de 23.5.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** le catalogue du groupe, **lorsque** l’organisateur propose des rôles, **alors** leurs besoins peuvent être adaptés à l’événement et toute référence à un autre groupe est refusée.
+2. **Étant donné** un rôle proposé, **lorsqu’il** est renommé, **alors** ses souhaits et affectations sont conservés. Une modification des valeurs par défaut ne réinitialise pas silencieusement les besoins existants.
+3. **Étant donné** un rôle de l’événement, **lorsque** l’organisateur définit ses besoins, **alors** il peut lui associer une capacité facultative propre à cet événement.
+
+**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile et libellés longs ; documenter les points non applicables ou dérogations.
+
+### Story 23.14 : Composer un stage à places limitées
+
+En tant qu’organisateur, je veux sélectionner manuellement des volontaires dans la limite des places disponibles, afin de composer un stage.
+
+**Références :** CAP-3, CAP-4, CAP-10, AD-7, AD-8, AD-13 à AD-16, Correct Course B2, UX-DR11. **Prérequis :** 23.13 et parcours manuel partagé de 23.6.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** un rôle de 12 places, **lorsque** 20 personnes expriment un souhait, **alors** tous les souhaits sont acceptés et une composition de 9 personnes peut être validée.
+2. **Étant donné** un rôle limité à 12 places, **lorsqu’une** treizième affectation est demandée, **alors** le serveur la refuse, y compris en cas de demandes concurrentes.
+3. **Étant donné** un rôle sans plafond, **lorsqu’un** premier souhait est exprimé, **alors** la sélection est possible. Un souhait ne réserve pas de place.
+4. **Étant donné** un stage en sélection manuelle, **lorsqu’on** consulte les candidats, réponses ou snapshots, **alors** aucune chance n’est exposée. La composition validée ne modifie ni l’équité ni les statistiques des spectacles.
+
+**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile et libellés longs ; documenter les points non applicables ou dérogations.
+
+### Story 23.15 : Confirmer sa sélection pour un stage
+
+En tant que personne sélectionnée, je veux confirmer ou refuser ma place, afin que l’organisateur connaisse la composition retenue.
+
+**Références :** CAP-10, AD-4, AD-14 à AD-16, Correct Course B3, UX-DR11. **Prérequis :** 23.14. La confirmation facultative de 23.8 n’est pas nécessaire.
+
+**Critères d’acceptation :**
+
+1. **Étant donné** une personne sélectionnée, **lorsqu’elle** confirme ou refuse, **alors** les parcours existants de confirmation, refus et remplacement s’appliquent aussi aux proxys autorisés.
+2. **Étant donné** une composition déjà validée, **lorsqu’elle** est revalidée, **alors** les confirmations sont préservées. Les remplacements et notifications respectent les préférences existantes sans demandes en double.
+3. **Étant donné** des places inutilisées, **lorsqu’une** composition est suivie, **alors** aucun rappel de vacance ne part. Les libellés de rôles et les événements d’audit restent cohérents.
+
+**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile, libellés longs et absence de tâches inapplicables ; documenter les points non applicables ou dérogations.

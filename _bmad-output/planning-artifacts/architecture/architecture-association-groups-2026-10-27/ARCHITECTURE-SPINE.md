@@ -7,8 +7,8 @@ paradigm: architecture en couches et modules métier
 scope: Ouverture de HatCast V2 aux groupes associatifs
 status: final
 created: 2026-10-27
-updated: 2026-10-27
-binds: [CAP-1, CAP-2, CAP-3, CAP-4, CAP-5, CAP-6, CAP-7, CAP-9]
+updated: 2026-12-17
+binds: [CAP-1, CAP-2, CAP-3, CAP-4, CAP-5, CAP-6, CAP-7, CAP-9, CAP-10]
 sources:
   - ../../../specs/spec-association-groups/SPEC.md
   - ../../../specs/spec-association-groups/configuration-contract.md
@@ -29,6 +29,13 @@ Faire évoluer les modules métier V2 existants : Angular présente les données
 flowchart LR
     UI[Angular : parcours et contexte] --> API[API : autorisation et contrats]
     API --> METIER[Services métier : événements, catalogues, participation]
+    METIER --> EVENEMENT[Événement de saison : dates, nature et mode]
+    EVENEMENT --> MODE{Mode de participation}
+    MODE --> INFO[Information sans réponse]
+    MODE --> DISPO[Disponibilité simple]
+    MODE --> SELECTION[Sélection par rôle]
+    SELECTION --> TIRAGE{Spectacle avec tirage activé}
+    TIRAGE -->|Oui| CHANCES[Tirage et simulation]
     METIER --> DB[(PostgreSQL)]
     METIER --> AUDIT[Audit transactionnel]
     METIER --> NOTIF[Notifications après commit]
@@ -38,7 +45,7 @@ flowchart LR
 
 ### AD-1 — V2 commune [ADOPTED]
 
-- **Binds:** CAP-1 à CAP-7, CAP-9.
+- **Binds:** CAP-1 à CAP-7, CAP-9 et CAP-10.
 - **Prevents:** les variantes indépendantes théâtre/sport et une refonte générale prématurée.
 - **Rule:** Étendre les parcours et services V2 existants uniquement aux points nécessaires aux capacités demandées.
 
@@ -78,11 +85,22 @@ flowchart LR
 - **Prevents:** l’invisibilité des nouveaux rôles et le double comptage d’un événement multirôle.
 - **Rule:** Compter disponibilités, sélections et retraits pour chaque rôle, y compris personnalisé ; compter une personne au plus une fois par événement dans le total d’événements. Un même calcul alimente interface et exports : conserver les prédicats historiques de sélection et de candidatures wildcard, en y intégrant `SELECTED` comme engagement. Préserver les regroupements et calculs théâtre existants sans classer automatiquement les rôles ajoutés dans Jeu, Décorum ou Bénévolat. Conserver catégories et filtres même sans tirage. Une sélection ne prouve pas une présence réelle.
 
+Les statistiques générales par rôle incluent les sélections hors spectacle.
+Les prédécesseurs, statistiques de spectacles, calculs d’équité et avertissements
+de rejeu utilisent le même périmètre de spectacles dans les vues et exports.
+Exclure les événements hors spectacle même après validation de leur composition.
+Les comptes de disponibilité simple restent propres à l’événement.
+
 ### AD-8 — Tirage et rôles ajoutés [ADOPTED]
 
 - **Binds:** tirage, parité, formules et rôles personnalisés.
 - **Prevents:** l’attribution implicite de la sémantique `player` ou `volunteer` à un rôle ajouté.
-- **Rule:** Lorsque le tirage est autorisé pour l’événement, tous les rôles offerts sont éligibles, y compris les rôles ajoutés, avec les facteurs communs existants calculés selon leur identité et historique propres. Par défaut, conserver l’ordre historique des rôles existants puis traiter les rôles ajoutés selon un ordre stable défini par le catalogue, avec départage par identité stable. Un administrateur peut définir la priorité des rôles dans une section dédiée aux réglages du tirage ; la priorité choisie est commune au tirage et aux simulations futurs. Un changement de priorité ne réécrit ni les résultats ni les snapshots de chances déjà enregistrés. Préserver les exclusions inter-rôles du tirage et l’indicateur de parité dans son périmètre ; aucune classification automatique ni configuration de parité par rôle. Les rôles restent disponibles pour sélection manuelle et statistiques sans tirage.
+- **Rule:** Sur un spectacle dont le tirage est activé, tous les rôles offerts sont éligibles, y compris les rôles ajoutés, avec les facteurs communs existants calculés selon leur identité et historique propres. Par défaut, conserver l’ordre historique des rôles existants puis traiter les rôles ajoutés selon un ordre stable défini par le catalogue, avec départage par identité stable. Un administrateur peut définir la priorité des rôles dans une section dédiée aux réglages du tirage ; la priorité choisie est commune au tirage et aux simulations futurs. Un changement de priorité ne réécrit ni les résultats ni les snapshots de chances déjà enregistrés. Préserver les exclusions inter-rôles du tirage et l’indicateur de parité dans son périmètre ; aucune classification automatique ni configuration de parité par rôle. Les rôles restent disponibles pour sélection manuelle et statistiques sans tirage.
+
+Une règle serveur commune limite l’éligibilité au tirage aux spectacles en mode
+sélection. Les commandes de tirage et de simulation refusent le reste. Les
+lecteurs API et UI appliquent la même règle aux formules et données de chance,
+y compris dans le choix manuel, les réponses et les nouveaux snapshots.
 
 ### AD-9 — Initialisation des groupes [ADOPTED]
 
@@ -110,21 +128,54 @@ flowchart LR
 
 ### AD-13 — Règles effectives par événement [ADOPTED]
 
-- **Binds:** CAP-3, CAP-5, CAP-6, CAP-7 et création d’événement.
+- **Binds:** CAP-3, CAP-5, CAP-6, CAP-7, CAP-10 et création d’événement.
 - **Prevents:** la rétroactivité des réglages et les désaccords entre affichage, API et notifications.
-- **Rule:** À la création, le serveur résout et persiste transactionnellement les règles effectives de tirage, d’obligation bénévole (défaut du groupe uniquement) et de confirmation, ainsi que les besoins issus du type, sur une vue cohérente des défauts. Le choix de confirmation du type est « hériter », « requis » ou « non requis » ; seuls les besoins explicitement fournis et validés à la création remplacent les besoins par défaut. Les consommateurs utilisent les règles de l’événement, jamais les défauts courants pour réinterpréter un événement existant. En bénévolat facultatif, joueur seul, bénévole seul ou les deux sont valides lorsque les rôles correspondants sont offerts ; validation identique pour soi et proxy. Les besoins restent éditables ; un changement de type ne les réinitialise pas implicitement et ne modifie pas les règles effectives. Cette persistance ne crée pas d’éditeur d’override de confirmation ou bénévolat. Le tirage et ses simulations sont refusés côté API lorsque la règle effective le désactive ; les données et contrôles de formule, explications et probabilités ne sont pas exposés dans les parcours de l’événement, y compris le choix manuel de candidats, qui reste disponible. Les couleurs d’état restent visibles.
+- **Rule:** À la création d’un événement en mode sélection, le serveur résout et persiste transactionnellement les règles effectives de tirage, d’obligation bénévole (défaut du groupe uniquement) et de confirmation, ainsi que les besoins issus du type, sur une vue cohérente des défauts. Le choix de confirmation du type est « hériter », « requis » ou « non requis » ; seuls les besoins explicitement fournis et validés à la création remplacent les besoins par défaut. Les consommateurs utilisent les règles de l’événement, jamais les défauts courants pour réinterpréter un événement existant. En bénévolat facultatif, joueur seul, bénévole seul ou les deux sont valides lorsque les rôles correspondants sont offerts ; validation identique pour soi et proxy. Les besoins restent éditables ; un changement de type ne les réinitialise pas implicitement et ne modifie pas les règles effectives. Cette persistance ne crée pas d’éditeur d’override de confirmation ou bénévolat. Le tirage et ses simulations sont refusés côté API lorsque la règle effective le désactive ; les données et contrôles de formule, explications et probabilités ne sont pas exposés dans les parcours de l’événement, y compris le choix manuel de candidats, qui reste disponible. Les couleurs d’état restent visibles.
+
+Les modes information et disponibilité simple ne résolvent ni besoins de rôle,
+ni obligation bénévole, ni confirmation. Le défaut de tirage du groupe ne peut
+activer le tirage que sur un spectacle en mode sélection.
 
 ### AD-14 — Autorité et isolation [ADOPTED]
 
 - **Binds:** catalogues, règles, préférences, navigation et vues agrégées.
 - **Prevents:** les accès ou références d’un groupe utilisés dans un autre.
-- **Rule:** Le serveur dérive le groupe autorisé depuis l’événement, sa saison ou l’adhésion ciblée et vérifie qu’une définition appartient à ce groupe. Les contrôles d’accès et privilèges existants restent applicables. Chaque élément d’un agrégat multigroupe utilise son propre contexte ; le groupe mémorisé de navigation ne fait pas autorité sur un événement. L’audit accompagne la mutation dans sa transaction.
+- **Rule:** Le serveur dérive le groupe autorisé depuis l’événement, sa saison ou l’adhésion ciblée et vérifie qu’une définition appartient à ce groupe. Il autorise les administrateurs et les organisateurs de la saison ciblée à créer et modifier les informations générales de tous les événements de cette saison, quel que soit leur créateur. Les permissions existantes d’archivage, de lecture, d’invitation et d’administration des organisateurs et catégories restent distinctes. Chaque élément d’un agrégat multigroupe utilise son propre contexte ; le groupe mémorisé de navigation ne fait pas autorité sur un événement. L’audit accompagne la mutation dans sa transaction.
 
 ### AD-15 — Transition compatible [ADOPTED]
 
 - **Binds:** données historiques, catalogues, règles effectives et déploiements.
 - **Prevents:** la réinterprétation des événements, références et réponses existants.
 - **Rule:** Définir une correspondance vérifiable des clés et règles historiques avant toute migration ; les anciens événements conservent leur comportement V2 effectif, y compris les règles spécifiques des types existants comme `deplacement`, et les préférences vides ainsi que les candidatures historiques wildcard gardent leur sens. Préserver identités, affectations, historiques, audit et snapshots de chances. Coordonner la prise en charge du nouvel état par les lecteurs, écrivains, clients PWA et rollback avant toute écriture de cet état ; assurer la compatibilité des lectures/écritures pendant une transition mixte ou empêcher cette transition. Prévoir vérification et retour arrière documentés avant exécution.
+
+La migration additive vérifie les valeurs historiques de nature et de mode,
+dont les sondages. Elle conserve les types, slugs, fiches et liens publics.
+Elle distingue heure inconnue et minuit réel. Les écritures des anciennes
+PWA préservent les nouveaux champs déjà enregistrés.
+
+### AD-16 — Agenda et participation [ADOPTED]
+
+- **Binds:** CAP-10, dates, publication, réponses et affectations.
+- **Prevents:** les parcours incohérents entre accueil, agenda, détail, API et rappels.
+- **Rule:** Le modèle événement de saison porte la nature, distincte du type et
+  de la catégorie, et le mode de participation. Titre et date de début suffisent
+  à créer le brouillon. La date de fin reprend celle du début par défaut.
+  Les heures et autres détails restent facultatifs pour la création interne.
+  Les listes et compteurs incluent les événements en cours jusqu’à leur fin.
+- La publication interne suit les règles de visibilité des spectacles. Elle
+  peut se faire sans ouvrir les disponibilités. La publication publique exige
+  séparément un opt-in et les métadonnées publiques requises.
+- Le serveur refuse les réponses pour un événement informatif. En disponibilité
+  simple, soi et proxy autorisé écrivent le même état par personne. Le décompte
+  distingue Dispo, Pas dispo et Non renseigné. Ces deux modes excluent affectation
+  et confirmation. Les tâches et notifications existantes s’appliquent aux
+  actions permises. Information exclut les rappels de disponibilité et
+  disponibilité simple exclut les alertes d’équipe incomplète.
+- La sélection conserve les identités du catalogue de groupe. Les capacités
+  facultatives appartiennent aux rôles offerts par l’événement. Le serveur
+  vérifie le plafond dans la transaction d’affectation, y compris en concurrence.
+  Une capacité inutilisée ne crée ni équipe incomplète ni rappel de vacance.
+  Les stages à places limitées réutilisent la confirmation et les remplacements.
 
 ## Conventions de cohérence
 
@@ -147,11 +198,15 @@ flowchart LR
 | CAP-5 | Catalogue de types et besoins événement | AD-2, AD-3, AD-5, AD-7, AD-13 à AD-15 |
 | CAP-6 | Bénévolat et disponibilités self/proxy | AD-9, AD-13 à AD-15 |
 | CAP-7 | Sélection, engagement et notifications | AD-4, AD-11 à AD-15 |
+| CAP-10 | Agenda de saison, dates, publication et modes de participation | AD-1, AD-7, AD-8, AD-13 à AD-16 |
 
 ## Différé et réconciliation
 
 - **CAP-8 / Q-5 — séries :** besoin d’entraînement non confirmé ; pas de modèle de récurrence, d’exceptions ou d’édition groupée dans ce contrat. Reprendre après confirmation du besoin.
-- **CAP-10 / Q-4 — mode simple :** besoin non confirmé ; pas d’état, de statistiques ou de workflow dédié. Reprendre après confirmation du besoin.
-- **Spec amont :** les deux reports ci-dessus contredisent le périmètre initial de la spec ; la mettre à jour via `bmad-spec` avant de découper l’epic et ses stories, ainsi que ses companions concernés. Les contrats racine `SPEC.md`, `DOMAIN.md` et `ARCH.md` devront être alignés lors de l’implémentation ; l’architecture cible ne décrit pas le runtime actuel.
+- **Q-4 — Arbitrages ouverts.** Accès direct hors saison, valeurs proposées par nature,
+  filtre par nature et changements permis après réponse ou affectation.
+  Préserver les droits de lecture actuels et les données déjà saisies.
+- **Contrats racine.** Aligner `SPEC.md`, `DOMAIN.md`, `ARCH.md` et OpenAPI
+  lors de l’implémentation.
 - **Choix locaux :** forme physique des tables, noms de champs et migration détaillée, libellés grammaticaux précis, tri des rôles, interface de configuration et tests détaillés appartiennent aux unités d’implémentation tant qu’ils respectent les invariants ci-dessus.
 - **Rappels informatifs et réglages fins :** préciser la copy et les canaux au niveau de l’implémentation, sans nouvelle demande de confirmation ni création de tâche pour « sélectionné ».

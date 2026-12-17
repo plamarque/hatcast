@@ -14,10 +14,14 @@ sources: []
 
 > Intended V2 evolution, not shipped behavior. Product decisions made during the
 > association-groups framing and architecture discussions apply here; the
-> adopted architecture companion governs technical invariants.
+> adopted architecture companion governs technical invariants. Its October
+> architecture companion incorporates the CAP-10 and Q-4 amendment.
 
 ## Why
 
+At the general meeting, members requested one season agenda for shows and
+association activities. The board keeps a separate spreadsheet and needs to
+announce dates before details are known and estimate turnout for open events.
 Pottoks, an amateur hockey group, needs availability for matches, volunteers and
 training and is considering manual selection without random draw. HatCast's group,
 season, event, role and selection model can support associations beyond theatre
@@ -39,10 +43,10 @@ while preserving existing theatre use, data and access.
     after switching groups or when data is unavailable.
 - **CAP-3 — Optional random draw**
   - **intent:** Groups can organize events using manual selection without draw.
-  - **success:** A group sets the draw default for new events. An event whose
-    effective rule disables draw has no draw or simulation, formula controls,
+  - **success:** A group sets the draw default for new shows. An event
+    whose effective rule disables draw has no draw or simulation, formula controls,
     percentages, probability colors or chance explanations; its API prevents
-    draw execution. Manual assignment/publication, participation colors,
+    draw and simulation. In selection mode, manual assignment/publication, participation colors,
     statistics, category editing and category filters remain. Existing events
     retain their effective rule after a default changes.
 - **CAP-4 — Group role catalog and preferences**
@@ -52,27 +56,27 @@ while preserving existing theatre use, data and access.
     groups. Stable identities preserve existing assignments and history; archived
     roles remain usable for roles already offered on existing events. Members'
     role preferences are independent per group and existing preferences retain
-    their meaning. Statistics cover each role; an event counts at most once per
+    their meaning. General role statistics cover each offered role; an event counts at most once per
     person in overall participation totals. Existing theatre groupings remain.
 - **CAP-5 — Group event-type catalog**
   - **intent:** Organizers reuse types appropriate to their activities.
   - **success:** Each group has an autonomous type catalog initialized from
     existing models and can create, rename and archive types such as a hockey
-    match. Stable identities preserve event history. Types define default role
+    match. Stable identities preserve event history. For selections, types define default role
     needs and confirmation choice; event needs remain independently editable and
     types stay distinct from categories. Default changes do not silently alter
     existing events.
 - **CAP-6 — Group volunteer obligation**
   - **intent:** Each group chooses whether availability also implies volunteering.
   - **success:** One group setting makes volunteering mandatory or optional for
-    new events, without a type override. In optional mode, player-only,
+    new role selections, without a type override. In optional mode, player-only,
     volunteer-only or both candidacies are valid through self/proxy entry when
     those roles are offered. Existing events retain their effective policy;
     unoffered roles remain unavailable.
 - **CAP-7 — Optional post-selection confirmation**
   - **intent:** Groups avoid a second member response when it does not fit selection.
   - **success:** Confirmation is configured per type with a group default, resolved
-    for new events and preserved thereafter. Without confirmation, organizer
+    for events with selection and preserved thereafter. Without confirmation, organizer
     validation establishes commitment with the distinct label **sélectionné**;
     participants may withdraw. The person is informed without a confirmation
     task or request. Unchanged revalidation is silent; a validated replacement
@@ -87,7 +91,30 @@ while preserving existing theatre use, data and access.
     words. Saison, Dispos and Équipe do not change by implication. Content and
     audit snapshots authored in the past are preserved.
 
+- **CAP-10 — Shared season agenda**
+  - **intent:** Members find shows, association activities, workshops and training
+    together and know whether a response is expected.
+  - **success:** An administrator or season organizer saves a draft in the existing
+    event form with just a title and start date. The end date defaults to the same
+    day. Season organizers can edit general details of all events in their own
+    season, including events created by others. Both times, venue and other details can be supplied later. Published
+    events remain visible in the season timeline through their end date.
+    An announcement asks nothing. An open gathering counts **Dispo**, **Pas dispo**
+    and **Non renseigné** separately, once per member. A workshop can instead use
+    manual selection with group roles and optional limits per role.
+
 ## Constraints
+
+- Reuse the season event model, timeline, cards and detail screens. Preserve show
+  rules for drafts, member visibility and invitations. Public listing requires
+  explicit opt-in and existing public metadata, independently of response collection.
+- Keep existing archive permissions and separate permissions for organizer and
+  category administration. Enforce season-scoped creation and editing server-side.
+- Apply current notification rules and preferences only to applicable actions.
+  Simple availability estimates turnout without creating a commitment or team.
+- Only shows with selection may enable draw. Only shows contribute to draw history, equity calculations and show statistics.
+  General role reports remain separate. Every offered role is eligible when a
+  show enables draw.
 
 - Apply to V2 and preserve identities, rosters, availability, selections, history,
   audit and existing access. Configuration cannot silently delete or reinterpret data.
@@ -101,7 +128,7 @@ while preserving existing theatre use, data and access.
 - Scope group catalogs, preferences, vocabulary and event rules correctly in
   shared components and cross-group home/agenda views. Enforce disabled draw in
   the API as well as the UI; preserve category editing/filters and status colors.
-- New groups start with draw enabled, volunteering mandatory when volunteer
+- New groups start with show draw enabled, volunteering mandatory when volunteer
   places are offered, and confirmation required by default. Administrators may
   change these defaults; type confirmation can inherit or choose a value.
 - Preserve the semantics of historical keys, empty preferences and wildcard
@@ -119,16 +146,22 @@ while preserving existing theatre use, data and access.
 
 - Hockey-specific scores, standings, licences, fees, tactics or automatic sports
   balancing; actual-attendance check-in or assiduity inferred from responses.
-- Simple participation without selection (**CAP-10**, **Q-4**) and linked event
-  series (**CAP-8**, **Q-5**): deferred until their training use is confirmed.
-  Their identifiers and prior discussion remain reserved; no implementation or
-  preparatory workflow/recurrence framework is required in the active scope.
+- Linked event series (**CAP-8**, **Q-5**) remain deferred. A multi-day event
+  is one occurrence. Monthly navigation, creation from a calendar day, spreadsheet
+  synchronization, automatic registration, waiting lists and new notification
+  families are outside this scope.
 - Category disabling coupled to draw, type-specific volunteer settings, editable
   per-event confirmation overrides or automatic retroactive default propagation.
 - Configurable statistical groupings, a new parity configuration per role, V1
   changes, or execution of a production migration in this framing work.
 
 ## Success signal
+
+Publish a weekend announcement and find it on day two without a response task.
+For an open gathering with three members, record one positive and one negative
+answer and leave one unanswered. Each count is one. Add training and a validated
+workshop selection to a show season. Show probabilities, predecessor events,
+replay warnings and show statistics must remain identical.
 
 Demonstrate a Pottoks group with a custom role and type and a new event using
 manual selection without draw. Members provide availability; category management
@@ -143,7 +176,7 @@ not leak between groups.
 - **A-2:** Existing technical identifiers and routes can remain compatible while
   UX wording changes; the adopted architecture defines compatibility constraints.
 - Stable **Q-1–Q-8** and the remaining follow-up are in
-  [open-decisions.md](open-decisions.md). Q-4 and Q-5 are deferred; Q-8 actual
+  [open-decisions.md](open-decisions.md). Q-4 covers the agenda, Q-5 remains deferred and Q-8 actual
   attendance remains outside scope. Precise French grammatical forms, generic
   default-category wording, presentation and operational migration details remain
   to be resolved at implementation altitude without reopening adopted decisions.

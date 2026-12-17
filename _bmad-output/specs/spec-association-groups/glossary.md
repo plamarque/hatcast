@@ -17,12 +17,15 @@ fallback; preserve user-authored content and audit snapshots.
 
 | Concept | Meaning |
 |---|---|
-| Availability | Declared ability/willingness for offered roles: Dispo / Pas dispo. |
+| Availability | Dispo / Pas dispo for an event or offered roles. Non renseigné means no answer. |
 | Selection | Organizer assignment, manual or through an effectively enabled draw. |
 | Sélectionné | Commitment established by organizer validation without a member confirmation. |
 | Confirmation | Recorded later response to an offer, by a member or authorized proxy. |
 | Withdrawal | A participant leaves a commitment; the role becomes available. |
 | Actual attendance | What happened; not proven by availability, selection or confirmation. |
+| Event nature | Spectacle, vie associative, stage or entraînement. Only Spectacle permits draw and contributes to show equity. |
+| Participation mode | Information only, simple availability or selection by role. |
+| Capacity | Optional maximum assignments for an event role. Unused capacity is not a staffing shortage. |
 | Event type | Group-owned definition of default role needs and confirmation choice. |
 | Category | Independent history/statistics compartment, retained without draw. |
 | Probability color | Chance indication, hidden when the event disables draw. |
@@ -31,5 +34,4 @@ fallback; preserve user-authored content and audit snapshots.
 | Effective event rule | Behavior resolved for an event and preserved after defaults change. |
 | Archived catalog definition | Not offered for new event needs; remains usable for existing references and event needs. |
 
-Simple intended-presence mode and linked event series are deferred pending a
-confirmed need; these are not active participation concepts for this scope.
+One event can span several days. Linked series remain deferred.
