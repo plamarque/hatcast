@@ -358,6 +358,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
                 participationPoints = participation
             }
         }
+        total += jdbc.queryForObject("SELECT COALESCE(SUM(points), 0) FROM advent_score_compensations WHERE user_id = ? AND awarded_at <= ?", Int::class.java, user, Timestamp.from(time)) ?: 0
         return AdventResult(row.answerId, day, row.choice, row.correctChoice, row.choice == row.correctChoice,
             if (!row.late && row.choice == row.correctChoice) 10 else 0, participationPoints, streakBonus, total, row.seen, quiz.explanation, row.late, quizzes.revealedStories(day, bonus), bonus, !bonus && bonusAvailable(user, day), !bonus && rows.any { it.day == day && it.bonus && !it.seen }, row.bonusGift)
     }
@@ -515,6 +516,9 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         val portraitAwards = jdbc.query("SELECT user_id, quiz_day, awarded_at FROM advent_portrait_awards", { rs, _ ->
             RankingPortraitAward(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getTimestamp(3).toInstant())
         })
+        val compensations = jdbc.query("SELECT user_id, quiz_day, awarded_at, points, reason FROM advent_score_compensations", { rs, _ ->
+            RankingCompensation(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getTimestamp(3).toInstant(), rs.getInt(4), rs.getString(5))
+        })
         val final = date(time) >= christmasMatchingReveal
         val matchingScores = if (final) {
             jdbc.query("""SELECT user_id, correct_count, pairs FROM advent_christmas_matching_submissions
@@ -525,7 +529,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         // Isolated ranking can include unrevealed daily points. Its timeline requires all shown scores to be revealed.
         val cutoff = if (operator && (!final || answers.any { it.revealAt.isAfter(time) })) null else time
         return AdventRankingResponse(ranking = AdventRankingCalculator.calculate(user.takeUnless { guest }, members, answers,
-            cutoff, excludedIds, christmasMatches = matchingScores, portraitAwards = portraitAwards),
+            cutoff, excludedIds, christmasMatches = matchingScores, portraitAwards = portraitAwards, compensations = compensations),
             final = final)
     }
 
@@ -718,7 +722,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun reset(expected: UUID) {
         requireSession(expected)
-        listOf("advent_christmas_matching_submissions", "advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers", "advent_member_discovery_attempts", "advent_member_discoveries", "advent_member_dismissals", "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers", "advent_offline_content_conflicts").forEach { jdbc.update("DELETE FROM $it") }
+        listOf("advent_score_compensations", "advent_christmas_matching_submissions", "advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers", "advent_member_discovery_attempts", "advent_member_discoveries", "advent_member_dismissals", "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers", "advent_offline_content_conflicts").forEach { jdbc.update("DELETE FROM $it") }
         jdbc.update("UPDATE advent_member_lock SET test_session_id = ? WHERE id = 1", UUID.randomUUID())
     }
 

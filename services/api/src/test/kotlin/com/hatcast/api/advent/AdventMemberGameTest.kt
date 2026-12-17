@@ -26,6 +26,29 @@ import java.util.concurrent.TimeoutException
 @SpringBootTest
 @ActiveProfiles("test")
 class AdventMemberGameTest {
+    @Test fun `compensation is reflected in ranking and result without changing answer`() {
+        val awarded = Instant.parse("2026-12-03T12:00:00Z")
+        jdbc.update("INSERT INTO advent_score_compensations (user_id, quiz_day, awarded_at, points, reason) VALUES (?, 3, ?, 14, 'Accès tardif')", member, Timestamp.from(awarded))
+        try {
+            at("2026-12-04T12:00:00Z")
+            val answerId = UUID.randomUUID()
+            jdbc.update("INSERT INTO advent_member_answers (user_id, quiz_day, answer_id, choice, correct_choice, answered_at, reveal_at, seen_at, late) VALUES (?, 1, ?, 0, 0, ?, ?, ?, FALSE)", member, answerId, Timestamp.from(Instant.parse("2026-12-01T10:00:00Z")), Timestamp.from(Instant.parse("2026-12-01T23:00:00Z")), Timestamp.from(Instant.parse("2026-12-02T10:00:00Z")))
+            val ranking = game.ranking(member, troupe, excluded).ranking!!
+            assertEquals(25, ranking.score)
+            val entry = ranking.entries.single { it.mine }
+            assertEquals(14, entry.pointsByDay[3])
+            assertEquals("Accès tardif", entry.pointTimeline!!.last().compensationReason)
+            assertEquals(25, entry.pointTimeline!!.last().cumulativePoints)
+            assertEquals(25, game.result(member, 1)!!.totalPoints)
+            assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ?", Int::class.java, member))
+            assertThrows(org.springframework.dao.DataIntegrityViolationException::class.java) {
+                jdbc.update("INSERT INTO advent_score_compensations (user_id, quiz_day, awarded_at, points, reason) VALUES (?, 3, ?, 14, 'Accès tardif')", member, Timestamp.from(awarded))
+            }
+        } finally {
+            jdbc.update("DELETE FROM advent_score_compensations WHERE user_id = ?", member)
+        }
+    }
+
     @Test fun `portrait adoption credits once after saving and rejects other owners and future quizzes`() {
         val day = 19
         val portrait = "test-adoption.png"
