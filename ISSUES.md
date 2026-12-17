@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-190 — La fermeture quotidienne de l’Avent échoue sans cause visible
+
+- **Status:** Atténué localement : une nouvelle tentative et un événement de diagnostic ; cause serveur non établie. **Severity:** Faible. **Affected area:** Fermeture du quiz de l’Avent (`POST /v1/advent/entry/dismiss`).
+- **Observed behavior:** Le 17 décembre 2026, un membre en production voit « Impossible d’enregistrer la fermeture pour aujourd’hui ». Dans la même visite, le classement et le portrait du lutin échouent aussi, puis une nouvelle tentative réussit. Un cas semblable existe en staging le 6 décembre 2026. Le client affichait le même message pour une erreur de requête, un changement de compte et un échec de navigation, et ne mesurait pas ces échecs.
+- **Expected behavior:** Une indisponibilité brève de l’API n’empêche pas la fermeture, et chaque échec indique sa raison.
+- **Notes/context:** Le message « La partie de test a été réinitialisée » n’apparaît pas ; une session périmée (409) est donc peu probable. Les échecs groupés indiquent plutôt une indisponibilité brève de l’API (délai dépassé ou 5xx). L’événement `advent_dismissal_attempted` permet de confirmer cette cause.
+
 ### BUG-189 — Échecs des tests API sur la candidate 2.11.1
 
 - **Status:** Correctifs locaux validés par la suite API complète : 1479 tests, aucun échec, 19 ignorés. **Severity:** Moyenne (gate de release). **Affected area:** Fixtures Avent, identité simulée et résumé des disponibilités.

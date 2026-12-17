@@ -1711,7 +1711,7 @@ describe('AdventTest', () => {
     await fixture.whenStable()
     expect(vi.mocked(window.fetch).mock.calls.at(-1)?.[0]).toBe('/v1/advent/entry/dismiss')
     expect(vi.mocked(window.fetch).mock.calls.some(([url], index) => String(url).endsWith('/discovery') && vi.mocked(window.fetch).mock.calls[index][1]?.method === 'POST')).toBe(false)
-    expect(leave).toHaveBeenCalled()
+    await vi.waitFor(() => expect(leave).toHaveBeenCalled())
   })
   it('starts opted out, enables controls outside the member window, then reloads without resetting', async () => {
     const component = fixture.componentInstance
@@ -4148,12 +4148,44 @@ describe('Advent member journey', () => {
     expect(window.fetch).not.toHaveBeenCalled()
   })
 
-  it('keeps the experience open when dismissal fails and offers an explicit exit', async () => {
-    vi.mocked(window.fetch).mockResolvedValueOnce(new Response('', { status: 503 }))
+  it('keeps the experience open when dismissal fails twice and offers an explicit exit', async () => {
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventDismissal')
+    vi.mocked(window.fetch).mockClear().mockResolvedValueOnce(new Response('', { status: 503 })).mockResolvedValueOnce(new Response('', { status: 503 }))
     await fixture.componentInstance.closeExperience()
     fixture.detectChanges()
+    expect(vi.mocked(window.fetch).mock.calls.filter(([url]) => String(url).endsWith('/entry/dismiss'))).toHaveLength(2)
+    expect(capture).toHaveBeenCalledWith('failed', true, 'server', 503)
     expect(fixture.componentInstance.closeError()).toBe(true)
     expect(fixture.nativeElement.textContent).toContain('Quitter sans enregistrer')
+  })
+
+  it('retries a dismissal once after a transient failure and leaves', async () => {
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventDismissal')
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true)
+    vi.mocked(window.fetch).mockClear().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await fixture.componentInstance.closeExperience()
+    expect(vi.mocked(window.fetch).mock.calls.filter(([url]) => String(url).endsWith('/entry/dismiss'))).toHaveLength(2)
+    expect(capture).toHaveBeenCalledWith('confirmed', true)
+    expect(navigate).toHaveBeenCalledWith('/accueil')
+    expect(fixture.componentInstance.closeError()).toBe(false)
+  })
+
+  it('does not retry a rejected dismissal and records its status', async () => {
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventDismissal')
+    vi.mocked(window.fetch).mockClear().mockResolvedValueOnce(new Response('', { status: 403 }))
+    await fixture.componentInstance.closeExperience()
+    expect(vi.mocked(window.fetch).mock.calls.filter(([url]) => String(url).endsWith('/entry/dismiss'))).toHaveLength(1)
+    expect(capture).toHaveBeenCalledWith('failed', false, 'rejected', 403)
+    expect(fixture.componentInstance.closeError()).toBe(true)
+  })
+
+  it('records a navigation failure after a confirmed dismissal', async () => {
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventDismissal')
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockRejectedValue(new Error('Chunk failed'))
+    vi.mocked(window.fetch).mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await fixture.componentInstance.closeExperience()
+    expect(capture).toHaveBeenCalledWith('confirmed', false, 'navigation')
+    expect(fixture.componentInstance.closeError()).toBe(true)
   })
 
 })
