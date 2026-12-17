@@ -215,6 +215,7 @@ class AdventMemberPostgresTest {
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V87__advent_bonus_quizzes.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V105__advent_score_compensations.sql"))
             }
             val member = UUID.randomUUID(); val troupe = UUID.randomUUID(); val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
             (excluded + member).forEach { jdbc.update("INSERT INTO users (id) VALUES (?)", it) }

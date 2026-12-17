@@ -19,6 +19,24 @@ class AdventRankingCalculatorTest {
     private fun answer(user: UUID, day: Int, correct: Boolean) =
         RankingAnswer(user, day, correct, Instant.parse("2026-12-%02dT23:00:00Z".format(day)))
 
+    @Test fun `compensation is visible once without changing streak or unrevealed answers`() {
+        val whenAwarded = Instant.parse("2026-12-17T10:00:00Z")
+        val award = RankingCompensation(one, 17, whenAwarded, 14, "Accès tardif")
+        val answers = listOf(answer(one, 1, true), answer(one, 2, true), answer(one, 18, true))
+        val before = AdventRankingCalculator.calculate(one, members, answers, whenAwarded.minusNanos(1), setOf(excluded), compensations = listOf(award))
+        assertEquals(22, before.score)
+        val after = AdventRankingCalculator.calculate(one, members, answers, whenAwarded, setOf(excluded), compensations = listOf(award))
+        assertEquals(36, after.score)
+        val entry = after.entries.single { it.mine }
+        assertEquals(14, entry.pointsByDay[17])
+        assertEquals("Accès tardif", entry.pointTimeline!!.last().compensationReason)
+        assertEquals(36, entry.pointTimeline!!.last().cumulativePoints)
+        assertEquals(0, entry.pointTimeline!!.last().participationPoints)
+        val later = AdventRankingCalculator.calculate(one, members, answers, Instant.parse("2026-12-19T00:00:00Z"), setOf(excluded), compensations = listOf(award))
+        assertEquals(49, later.score)
+        assertEquals(2, later.entries.single { it.mine }.pointTimeline!!.last().streakPoints)
+    }
+
     @Test fun `portrait reward contributes without a quiz attempt and preserves answer points`() {
         val answered = answer(two, 1, true)
         val award = RankingPortraitAward(one, 1, answered.revealAt.plusSeconds(5))

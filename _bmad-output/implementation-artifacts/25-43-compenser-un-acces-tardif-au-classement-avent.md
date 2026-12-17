@@ -5,7 +5,7 @@ baseline_commit: 30ae4bd92e7b27e13b35e57c8967ea32876634ca
 
 # Story 25.43 : Compenser un accès tardif au classement Avent
 
-Status: ready-for-dev
+Status: done
 
 ## Story
 
@@ -43,8 +43,20 @@ En tant que membre du classement Avent, je veux voir une compensation exceptionn
 
 ### Completion Notes List
 
-- Story cadrée et worktree préparé ; implémentation et recette restent à faire.
+- Bonus distinct persisté, motif visible et points intégrés au classement, à la course, au résultat personnel et aux métriques opérateur. Aucune réponse ni attribution réelle ne sont créées.
+- Tests API ciblés : 73 réussis ; tests Angular Avent : 270 réussis ; build Angular réussi. La migration a été appliquée sur H2 offline.
+- Démonstration mobile filmée dans l'interface réelle avec une réponse API fictive : nom Victor et bonus +14, autres scores fictifs. Elle ne constitue pas un test de bout en bout avec les données de production.
+- Patrice a validé la vidéo mobile le 17 décembre 2026 ; les données et le score montrés sont fictifs. La vidéo ne constitue pas une recette sur appareil ni une vérification de bout en bout avec les données de production. Vérifications visuelles et d’accessibilité élargies non réalisées. Le déploiement et l’attribution ciblée en production restent distincts et non réalisés.
 
 ### File List
 
-- À compléter pendant l'implémentation.
+- `ARCH.md`
+- `apps/web/src/app/pages/advent-test/advent-point-timeline.ts`
+- `services/api/src/main/kotlin/com/hatcast/api/advent/AdventMemberGame.kt`
+- `services/api/src/main/kotlin/com/hatcast/api/advent/AdventOperatorMetrics.kt`
+- `services/api/src/main/kotlin/com/hatcast/api/advent/AdventTestAnswers.kt`
+- `services/api/src/main/resources/db/migration/V105__advent_score_compensations.sql`
+- `services/api/src/test/kotlin/com/hatcast/api/advent/AdventMemberGameTest.kt`
+- `services/api/src/test/kotlin/com/hatcast/api/advent/AdventMemberPostgresTest.kt`
+- `services/api/src/test/kotlin/com/hatcast/api/advent/AdventRankingCalculatorTest.kt`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
