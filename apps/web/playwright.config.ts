@@ -39,7 +39,7 @@ export default defineConfig({
     baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: safeReminderE2e ? 'on' : 'retain-on-failure',
+    video: safeReminderE2e || process.env.PLAYWRIGHT_RECORD_VIDEO === '1' ? 'on' : 'retain-on-failure',
     ignoreHTTPSErrors: true,
   },
   projects: [

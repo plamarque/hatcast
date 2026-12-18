@@ -127,6 +127,8 @@ La vue **Statistiques** (ex-Compositions / Historique stats V1) affiche des stat
 
 **Participants inclus dans la grille (V2) :** Rows are built from **`season_participants` with `status = ACTIVE`** only. A participant whose HatCast account was **deleted** remains in the grid if their season roster row is still `ACTIVE` (see account deletion rule above) — totals unchanged; profile link and avatar are absent after anonymization.
 
+**Nature et participation.** L’événement distingue sa nature (`event_nature`), son mode de participation (`participation_mode`) et sa règle effective de tirage (`draw_enabled`) de son format et de sa catégorie. Le tirage et les aperçus de chances sont réservés aux spectacles (`SHOW`) en mode `SELECTION` dont le tirage est activé. Les autres activités ne contribuent pas aux historiques de tirage, aux prédécesseurs ni aux statistiques de spectacles. Les rapports généraux de rôles conservent leur périmètre et une affectation manuelle reste possible en mode sélection.
+
 **Périmètre événement pour les stats :**
 
 - **Spectacle local** (match, cabaret, longform, freeform, catch, custom, survey) dans une **ligue spectacle** → colonnes JEU / DECORUM / BÉNÉVOLE selon les règles ci-dessous.

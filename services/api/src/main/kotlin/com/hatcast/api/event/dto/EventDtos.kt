@@ -42,6 +42,9 @@ data class EventResponseDto(
     val publicListingEligible: Boolean = false,
     val publicListing: PublicListingDto? = null,
     val schedule: EventSchedule? = null,
+    val drawAllowed: Boolean = true,
+    val eventNature: String = "SHOW",
+    val participationMode: String = "SELECTION",
 ) {
     companion object {
         fun from(
@@ -62,6 +65,9 @@ data class EventResponseDto(
                 location = e.location,
                 startsAt = e.startsAt,
                 schedule = e.schedule(),
+                drawAllowed = com.hatcast.api.event.EventDrawEligibility.allowsDraw(e),
+                eventNature = e.eventNature,
+                participationMode = com.hatcast.api.event.EventDrawEligibility.resolvedMode(e),
                 archived = e.archived,
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),

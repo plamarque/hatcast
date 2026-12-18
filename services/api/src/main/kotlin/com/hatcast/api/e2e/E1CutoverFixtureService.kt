@@ -53,7 +53,7 @@ class E1CutoverFixtureService(
     private val notificationDeliveryLogRepository: NotificationDeliveryLogRepository,
 ) {
     @Transactional
-    fun resetE1Cutover(): E1CutoverFixtureResponse {
+    fun resetE1Cutover(manualActivity: Boolean = false): E1CutoverFixtureResponse {
         val troupe =
             troupeRepository.findById(SEED_TROUPE_ID).orElseThrow {
                 ResponseStatusException(HttpStatus.NOT_FOUND, "Seed troupe missing")
@@ -72,6 +72,9 @@ class E1CutoverFixtureService(
         ensureReminderOrganizer(season)
 
         val drawEvent = loadEvent(EVENT_DRAW_ID, season.id)
+        drawEvent.eventNature = if (manualActivity) "STAGE" else "SHOW"
+        drawEvent.title = if (manualActivity) "Stage d’improvisation" else "Duo impro musical"
+        eventRepository.save(drawEvent)
         val activiteEvent = loadEvent(EVENT_ACTIVITE_ID, season.id)
         val pendingEvent = loadEvent(EVENT_PENDING_ID, season.id)
         rollPilotEventsToUpcoming(drawEvent, activiteEvent, pendingEvent)

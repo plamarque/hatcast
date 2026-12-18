@@ -6,6 +6,7 @@ import com.hatcast.api.audit.AuditRecordRequest
 import com.hatcast.api.audit.AuditSnapshots
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.composition.dto.CompositionResponseDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -128,7 +129,7 @@ class CompositionDeclineRestoreService(
         slotEntity.setAssignee(eligibleRow)
         slotEntity.selectionChancePercent = chanceAtRestore
         slotEntity.selectionChanceAt = now.takeIf { chanceAtRestore != null }
-        slotEntity.selectionChanceSource = "manual"
+        slotEntity.selectionChanceSource = "manual".takeIf { EventDrawEligibility.allowsDraw(event) }
         slotEntity.participationStatus = SlotParticipationStatus.PENDING
         slotEntity.updatedAt = now
         slotRepository.save(slotEntity)

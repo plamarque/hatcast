@@ -13,6 +13,7 @@ import com.hatcast.api.composition.dto.ChanceBreakdownDto
 import com.hatcast.api.composition.dto.ChanceBreakdownPoolDto
 import com.hatcast.api.composition.dto.CompositionPoolPreviewResponseDto
 import com.hatcast.api.composition.dto.CompositionPoolPreviewSegmentDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -115,6 +116,7 @@ class CompositionExplainabilityService(
     ): ChanceBreakdownDto {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireExplainabilityAccess(event, seasonId, eventId, principal)
+        EventDrawEligibility.requireDraw(event)
 
         val composition = compositionRepository.findById(eventId).orElse(null)
         val canViewAssignments =
@@ -308,6 +310,7 @@ class CompositionExplainabilityService(
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
+        EventDrawEligibility.requireDraw(event)
 
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
         val requiredCount =

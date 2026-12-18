@@ -10,6 +10,28 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-197 — Chance de restauration non retrouvée après changement d’identité d’un participant invité
+
+- **Status:** Ouvert, anomalie antérieure à 23.6a. **Severity:** Low. **Affected area:** V2, restauration d’un retrait dans une composition de spectacle.
+- **Observed behavior:** Lorsqu’un participant anciennement invité est maintenant intégré à la saison, `resolveAssignee` peut retrouver une autre identité pour le même compte. La recherche d’une chance utilise encore l’identifiant historique du retrait au lieu de l’identifiant éligible résolu. La chance de restauration peut donc rester vide.
+- **Expected behavior:** Une restauration légitime associe la chance à l’identité résolue si une chance a été calculée pour cette identité.
+- **Notes/context:** Constat lors de la revue 23.6a. La provenance manuelle historique du spectacle est préservée par le correctif 23.6a ; le traitement de l’alias est indépendant.
+
+### BUG-198 — Mode historique des sondages figé lors de la transition V108
+
+- **Status:** Corrigé localement, test de migration réussi. **Severity:** High. **Affected area:** V2, compatibilité de l’éligibilité au tirage.
+- **Observed behavior:** La migration initiale figeait un sondage historique vide en disponibilité simple. Un ancien écrivain pouvait ensuite ajouter des rôles sans rétablir son mode de sélection.
+- **Expected behavior:** La résolution du mode des sondages historiques reflète toujours leur format et leurs places, y compris après une écriture ancienne. Les futurs modes explicites restent indépendants.
+- **Notes/context:** Revue 23.6a avant publication V108.
+
+### BUG-199 — Affichage résiduel des chances en mode sélection manuelle
+
+- **Status:** Corrigé localement, tests ciblés réussis. **Severity:** Medium. **Affected area:** V2, onglets Équipe et Dispos.
+- **Observed behavior:** Un aperçu ouvert pouvait rester visible après désactivation du tirage et les indications pouvaient proposer un tirage indisponible. Une réponse de disponibilité pouvait aussi supprimer ou dupliquer temporairement une affectation publiée.
+- **Expected behavior:** Aucun aperçu ni consigne de tirage sur un événement sans tirage ; conserver une seule ligne par affectation publiée avec son statut.
+- **Notes/context:** Revue 23.6a, corrigé avant publication.
+
+
 ### BUG-192 — Perte de précision d’un début historique lors de la modification de sa fin
 
 - **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Formulaire de modification d’événement et calendrier interne.

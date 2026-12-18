@@ -15,6 +15,7 @@ import com.hatcast.api.composition.dto.AssignSlotRequestDto
 import com.hatcast.api.composition.dto.CompositionCandidateDto
 import com.hatcast.api.composition.dto.CompositionCandidateListResponseDto
 import com.hatcast.api.composition.dto.CompositionResponseDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -118,14 +119,6 @@ class CompositionSlotAssignmentService(
             )
         val availabilityIndex =
             availabilityRepository.findByEvent_Id(eventId).toAvailabilityIndex()
-        val historyCounts =
-            selectionHistory.pastSelectionCountByParticipantAndRole(
-                event,
-                SelectionHistoryMode.OPERATIONAL,
-            )
-        val pastByParticipant =
-            selectionHistory.pastSelectionCountByParticipant(historyCounts, roleKey)
-
         val sameRoleExcluded = sameRoleAssignedParticipantIds(eventId, roleKey, slotIndex)
         val pool =
             CompositionParticipantPool.buildRolePool(
@@ -134,24 +127,33 @@ class CompositionSlotAssignmentService(
                 roleKey = roleKey,
                 excluded = sameRoleExcluded,
             )
-        val drawPipeline = resolveDrawPipeline(event, formulaId)
-        val replayInputs =
-            DrawImmediateReplaySupport.replayInputsForRolePool(
-                pipeline = drawPipeline,
-                event = event,
-                roleKey = roleKey,
-                pool = pool,
-                replayService = immediatePredecessorRoleReplayService,
-            )
-        val unfulfilledCounts =
-            DrawRoleRequestSupport.unfulfilledCountsForRolePool(
-                pipeline = drawPipeline,
-                event = event,
-                roleKey = roleKey,
-                pool = pool,
-                roleRequestService = unfulfilledRoleRequestService,
-            )
-        val scored =
+        val drawAllowed = EventDrawEligibility.allowsDraw(event)
+        val scored = if (drawAllowed) {
+            val historyCounts =
+                selectionHistory.pastSelectionCountByParticipantAndRole(
+                    event,
+                    SelectionHistoryMode.OPERATIONAL,
+                )
+            val pastByParticipant =
+                selectionHistory.pastSelectionCountByParticipant(historyCounts, roleKey)
+
+            val drawPipeline = resolveDrawPipeline(event, formulaId)
+            val replayInputs =
+                DrawImmediateReplaySupport.replayInputsForRolePool(
+                    pipeline = drawPipeline,
+                    event = event,
+                    roleKey = roleKey,
+                    pool = pool,
+                    replayService = immediatePredecessorRoleReplayService,
+                )
+            val unfulfilledCounts =
+                DrawRoleRequestSupport.unfulfilledCountsForRolePool(
+                    pipeline = drawPipeline,
+                    event = event,
+                    roleKey = roleKey,
+                    pool = pool,
+                    roleRequestService = unfulfilledRoleRequestService,
+                )
             AvailabilityChanceCalculator.scoreCandidates(
                 pool.map {
                     AvailabilityChanceCalculator.Candidate(it.participantId, it.displayName, null)
@@ -166,25 +168,29 @@ class CompositionSlotAssignmentService(
                 immediatePredecessorStartsAt = replayInputs.predecessorStartsAt,
                 unfulfilledRoleRequestCountByParticipant = unfulfilledCounts,
             )
+        } else {
+            emptyList()
+        }
+        val scoredById = scored.associateBy { it.participantId }
         val assignedRoleKeysByParticipant = assignedRoleKeysByParticipant(eventId)
         val eligibleByParticipantId = eligible.associateBy { it.participantId }
 
-        val participantIds = scored.map { it.participantId }.toSet()
+        val participantIds = pool.map { it.participantId }.toSet()
         val gendersByParticipantId =
             participantGenderResolver.resolveByParticipantIds(eventId, participantIds)
         val avatarUrlsByParticipantId =
             participantAvatarResolver.resolveByParticipantIds(eventId, participantIds)
         val candidates =
-            scored
+            pool
                 .sortedWith(
-                    compareByDescending<AvailabilityChanceCalculator.ScoredCandidate> { it.chancePercent }
+                    compareByDescending<CompositionEligibleParticipant> { scoredById[it.participantId]?.chancePercent ?: 0 }
                         .thenComparator { a, b -> FrenchCollator.compare(a.displayName, b.displayName) },
                 ).map { row ->
                     CompositionCandidateDto(
                         participantId = row.participantId,
                         displayName = row.displayName,
-                        chancePercent = row.chancePercent,
-                        pastSelectionCount = row.pastSelectionCount,
+                        chancePercent = scoredById[row.participantId]?.chancePercent,
+                        pastSelectionCount = scoredById[row.participantId]?.pastSelectionCount,
                         alreadyAssignedRoleKeys =
                             assignedRoleKeysByParticipant[row.participantId]?.takeIf { it.isNotEmpty() },
                         avatarUrl = avatarUrlsByParticipantId[row.participantId],
@@ -244,9 +250,9 @@ class CompositionSlotAssignmentService(
         }
         // Use the exact list and values shown by the slot picker, including its
         // same-role exclusion and its deliberate multi-role warnings.
-        val preparedBaselines = candidatesAtSelection?.takeIf { it.isNotEmpty() }?.let { candidates ->
+        val preparedBaselines = candidatesAtSelection?.takeIf { EventDrawEligibility.allowsDraw(event) && it.isNotEmpty() }?.let { candidates ->
             RoleChanceBaselineCaptureService.Prepared(
-                mapOf(roleKey to candidates.map { it.participantId to it.chancePercent }), now,
+                mapOf(roleKey to candidates.map { it.participantId to requireNotNull(it.chancePercent) }), now,
             )
         }
         val selectionChance = candidatesAtSelection?.firstOrNull { it.participantId == participantId }?.chancePercent
@@ -333,7 +339,7 @@ class CompositionSlotAssignmentService(
 
         if (participantId != null && participantId != formerAssigneeId) {
             val assigned = slotRepository.findByEventIdAndRoleKeyAndSlotIndex(eventId, roleKey, slotIndex)
-            if (assigned?.assignedParticipantId() == participantId) {
+            if (assigned?.assignedParticipantId() == participantId && EventDrawEligibility.allowsDraw(event)) {
                 assigned.selectionChancePercent = selectionChance
                 assigned.selectionChanceAt = now
                 assigned.selectionChanceSource = "manual"

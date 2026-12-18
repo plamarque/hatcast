@@ -220,7 +220,10 @@ export class EventEquipeTab {
   protected readonly drawPolicyLoading = signal(false)
   protected readonly selectedFormulaId = signal<string | null>(null)
 
+  protected readonly drawAllowed = computed(() => this.event().drawAllowed !== false)
+
   protected readonly drawFormulaSelectorVisible = computed(() => {
+    if (!this.drawAllowed()) return false
     const policy = this.effectiveDrawPolicy()
     return (
       policy?.selectorVisible === true && (policy.allowedFormulas?.length ?? 0) >= 2
@@ -328,7 +331,7 @@ export class EventEquipeTab {
     this.slotRows().some((row) => !row.slot?.participantId),
   )
 
-  protected readonly canFillGaps = computed(
+  protected readonly canFillGapsManually = computed(
     () =>
       this.canManageComposition() &&
       this.isCompositionLocked() &&
@@ -337,8 +340,10 @@ export class EventEquipeTab {
       !this.animatingDraw() &&
       !this.loading() &&
       !this.loadError() &&
-      this.drawFormulaReady(),
+      (!this.drawAllowed() || this.drawFormulaReady()),
   )
+
+  protected readonly canFillGaps = computed(() => this.drawAllowed() && this.canFillGapsManually())
 
   protected readonly equipeStatus = computed(() => {
     const ev = this.event()
@@ -354,6 +359,7 @@ export class EventEquipeTab {
       canManageComposition: this.canManageComposition(),
       roleSlots: normalizeRoleSlots(ev.roleSlots),
       suppressPublishCtaInGuideline: this.canValidate(),
+      drawAllowed: this.drawAllowed(),
     })
   })
 
@@ -381,7 +387,7 @@ export class EventEquipeTab {
 
   protected readonly canDraw = computed(
     () =>
-      this.canManageComposition() &&
+      this.drawAllowed() && this.canManageComposition() &&
       !this.isCompositionLocked() &&
       !this.compositionInteractionBlocked() &&
       !this.animatingDraw() &&
@@ -593,7 +599,13 @@ export class EventEquipeTab {
       const eventId = this.event().id
       const seasonId = this.seasonId()
       const policyKey = `${seasonId}:${eventId}`
-      if (!canManage) {
+      if (!canManage || !this.drawAllowed()) {
+        this.poolPreviewGeneration += 1
+        this.poolPreviewAnchorKey.set(null)
+        this.poolPreviewRoleKey.set(null)
+        this.poolPreviewSegments.set([])
+        this.poolPreviewError.set(null)
+        this.poolPreviewLoading.set(false)
         this.drawPolicyRequestId += 1
         this.loadedDrawPolicyKey = null
         this.effectiveDrawPolicy.set(null)
@@ -735,7 +747,7 @@ export class EventEquipeTab {
   }
 
   protected canTapGapSlot(row: SlotRow): boolean {
-    return this.canFillGaps() && !row.slot?.participantId
+    return this.canFillGapsManually() && !row.slot?.participantId
   }
 
   protected hasEmptySlotForRole(roleKey: string): boolean {
@@ -879,6 +891,7 @@ export class EventEquipeTab {
           eventTitle: ev.title,
           eventDateIso: ev.startsAt,
           roleLines,
+          ...(this.drawAllowed() ? {} : { manualSelection: true }),
           availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
           compositionValidatedAt:
             intent === 'composition' ? (this.composition()?.validatedAt ?? null) : null,
@@ -1145,7 +1158,7 @@ export class EventEquipeTab {
   }
 
   protected async restoreDecline(declineId: string): Promise<void> {
-    if (!this.canFillGaps() || this.restoringDeclineId() != null) {
+    if (!this.canFillGapsManually() || this.restoringDeclineId() != null) {
       return
     }
     this.restoringDeclineId.set(declineId)
@@ -1319,11 +1332,11 @@ export class EventEquipeTab {
   }
 
   protected canShowChanceBreakdown(): boolean {
-    return canShowCompositionExplainability(this.canManageComposition(), this.composition())
+    return this.drawAllowed() && canShowCompositionExplainability(this.canManageComposition(), this.composition())
   }
 
   protected canOpenRolePoolPreview(): boolean {
-    return this.canManageComposition() && this.rolesWithCandidates().length > 0
+    return this.drawAllowed() && this.canManageComposition() && this.rolesWithCandidates().length > 0
   }
 
   protected rolesWithCandidates(): string[] {
@@ -1336,7 +1349,7 @@ export class EventEquipeTab {
   }
 
   protected isRolePoolPreviewOpen(row: SlotRow): boolean {
-    return this.poolPreviewAnchorKey() === this.rolePoolPreviewAnchorKey(row)
+    return this.drawAllowed() && this.poolPreviewAnchorKey() === this.rolePoolPreviewAnchorKey(row)
   }
 
   protected rolePoolPreviewAriaLabel(row: SlotRow): string {

@@ -31,6 +31,10 @@ describe('canShowCompositionExplainability', () => {
 })
 
 describe('canShowDisposExplainability', () => {
+  it('hides chances for a published event without draw even for an organizer', () => {
+    expect(canShowDisposExplainability({ availabilityOpenedAt: '2026-01-01', archived: false, drawAllowed: false }, true)).toBe(false)
+  })
+
   it('allows member on published non-archived event without composition', () => {
     expect(
       canShowDisposExplainability(

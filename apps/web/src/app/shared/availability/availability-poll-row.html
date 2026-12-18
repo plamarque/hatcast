@@ -108,6 +108,8 @@
             }
           }
         </div> }
+      } @else if (!showRecorded() && avatars().some(hasPublishedAssignment)) {
+        <app-availability-recorded-candidates [candidates]="avatars()" [showChances]="false" />
       } @else if (poolShowNeutral() || avatars().length > 0) {
         <div class="poll-row__pool-neutral" role="list">
           @for (avatar of avatars(); track avatar.participantId) {

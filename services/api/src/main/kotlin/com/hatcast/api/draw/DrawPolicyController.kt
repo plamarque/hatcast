@@ -66,6 +66,7 @@ class DrawPolicyController(
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
+        com.hatcast.api.event.EventDrawEligibility.requireDraw(event)
         val context =
             drawPolicyResolutionService.resolveForEvent(
                 event = event,

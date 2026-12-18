@@ -20,7 +20,7 @@ class DefaultImmediatePredecessorEventResolver(
     private val eventRepository: EventRepository,
 ) : ImmediatePredecessorEventResolver {
     override fun resolve(currentEvent: EventEntity): EventEntity? =
-        eventRepository
+        if (currentEvent.eventNature != "SHOW") null else eventRepository
             .findImmediateValidatedPredecessorInCategory(
                 seasonId = currentEvent.season.id,
                 beforeEventId = currentEvent.id,
@@ -35,7 +35,7 @@ class DefaultImmediatePredecessorEventResolver(
 @Service
 class GlobalWarningPredecessorResolver(private val eventRepository: EventRepository) {
     fun resolve(currentEvent: EventEntity): EventEntity? =
-        eventRepository.findImmediateValidatedPredecessorAcrossCategories(
+        if (currentEvent.eventNature != "SHOW") null else eventRepository.findImmediateValidatedPredecessorAcrossCategories(
             currentEvent.season.id, currentEvent.id, currentEvent.startsAt, currentEvent.createdAt,
             PageRequest.of(0, 1),
         ).firstOrNull()

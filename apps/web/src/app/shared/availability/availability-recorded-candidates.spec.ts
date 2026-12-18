@@ -53,4 +53,19 @@ describe('AvailabilityRecordedCandidates', () => {
     expect(badges[1].classList.contains('recorded-missing--assigned')).toBe(true)
   })
 
+  it('presents participation without numerical chances or disabled chance buttons', async () => {
+    await TestBed.configureTestingModule({ imports: [AvailabilityRecordedCandidates] }).compileComponents()
+    const fixture = TestBed.createComponent(AvailabilityRecordedCandidates)
+    fixture.componentRef.setInput('showChances', false)
+    fixture.componentRef.setInput('candidates', [
+      { participantId: 'a', displayName: 'Alex', publishedAssignment: true, participationStatus: 'confirmed', chancePercent: 37 },
+    ])
+    fixture.detectChanges()
+    const badge = fixture.nativeElement.querySelector('.recorded-neutral')
+    expect(badge.textContent).toContain('Alex')
+    expect(badge.textContent).toContain('Confirmé')
+    expect(badge.textContent).not.toContain('%')
+    expect(badge.classList.contains('recorded-missing--assigned')).toBe(true)
+    expect(fixture.nativeElement.querySelector('button')).toBeNull()
+  })
 })

@@ -63,8 +63,8 @@ export interface CompositionDrawResponse {
 export interface CompositionCandidate {
   participantId: string
   displayName: string
-  chancePercent: number
-  pastSelectionCount: number
+  chancePercent: number | null
+  pastSelectionCount: number | null
   alreadyAssignedRoleKeys?: string[] | null
   avatarUrl?: string | null
   gender?: MemberGender

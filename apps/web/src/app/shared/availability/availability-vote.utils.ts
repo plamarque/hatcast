@@ -133,6 +133,10 @@ function patchRoleCandidates(
   }
 
   let candidates = [...role.candidates]
+  const existing = candidates.find((candidate) => candidate.participantId === subjectParticipantId)
+  if (existing?.publishedAssignment) {
+    return { ...role, candidates: candidates.map((candidate) => candidate.participantId === subjectParticipantId ? { ...candidate, isCandidate } : candidate) }
+  }
   if (isCandidate && !wasCandidate) {
     candidates = [...candidates, participantToCandidate({ ...previous, status: nextStatus, roleKeys: nextRoleKeys })]
   } else if (!isCandidate && wasCandidate) {

@@ -45,6 +45,7 @@ export interface ShareAnnounceDialogData {
   troupeId?: string
   actorScope?: ActorScope
   allRecipients?: boolean
+  manualSelection?: boolean
 }
 
 interface RecipientChannelStatus {
@@ -98,7 +99,7 @@ export class ShareAnnounceDialog {
 
   protected readonly dialogTitle =
     this.data.intent === 'draw'
-      ? 'Partager le tirage'
+      ? (this.data.manualSelection ? 'Partager la composition proposée' : 'Partager le tirage')
       : this.data.intent === 'composition'
         ? 'Annoncer la compo'
         : this.data.intent === 'availability_nudge'
@@ -126,6 +127,7 @@ export class ShareAnnounceDialog {
     eventDateIso: this.data.eventDateIso,
     eventTimeKnown: this.data.eventTimeKnown,
     roleLines: this.data.roleLines,
+    manualSelection: this.data.manualSelection,
   })
 
   protected readonly loadingRecipients = signal(true)

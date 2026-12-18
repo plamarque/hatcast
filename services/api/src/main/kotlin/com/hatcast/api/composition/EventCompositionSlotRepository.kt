@@ -26,6 +26,7 @@ interface EventCompositionSlotRepository : JpaRepository<EventCompositionSlotEnt
         WHERE e.season.id = :seasonId
           AND s.eventId <> :excludeEventId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND COALESCE(s.seasonParticipantId, s.eventParticipantId) IS NOT NULL
           AND s.participationStatus <> com.hatcast.api.composition.SlotParticipationStatus.DECLINED
@@ -51,6 +52,7 @@ interface EventCompositionSlotRepository : JpaRepository<EventCompositionSlotEnt
         JOIN EventEntity e ON e.id = s.eventId
         WHERE e.season.id = :seasonId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND COALESCE(s.seasonParticipantId, s.eventParticipantId) IS NOT NULL
           AND s.participationStatus <> com.hatcast.api.composition.SlotParticipationStatus.DECLINED
@@ -84,6 +86,7 @@ interface EventCompositionSlotRepository : JpaRepository<EventCompositionSlotEnt
         WHERE e.season.id = :seasonId
           AND s.eventId <> :excludeEventId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND COALESCE(s.seasonParticipantId, s.eventParticipantId) IS NOT NULL
           AND s.participationStatus <> com.hatcast.api.composition.SlotParticipationStatus.DECLINED
@@ -103,6 +106,7 @@ interface EventCompositionSlotRepository : JpaRepository<EventCompositionSlotEnt
         JOIN EventEntity e ON e.id = s.eventId
         WHERE e.season.id = :seasonId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND COALESCE(s.seasonParticipantId, s.eventParticipantId) IS NOT NULL
           AND s.participationStatus <> com.hatcast.api.composition.SlotParticipationStatus.DECLINED

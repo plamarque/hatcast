@@ -394,7 +394,7 @@
                     />
                     <span class="event-equipe-tab__name">{{ decline.participantDisplayName }}</span>
                   </span>
-                  @if (canFillGaps() && hasEmptySlotForRole(decline.roleKey)) {
+                  @if (canFillGapsManually() && hasEmptySlotForRole(decline.roleKey)) {
                     <button
                       type="button"
                       class="event-equipe-tab__declines-restore"

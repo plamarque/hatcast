@@ -72,9 +72,11 @@ export function buildDrawAnnouncementMessage(params: {
   eventTitle: string
   eventDate: string
   roleLines: RoleAssignmentLine[]
+  manualSelection?: boolean
 }): string {
   const roleLines = buildRoleListText(params.roleLines)
-  return `🎲 🎲 🎲  TIRAGE 🎲 🎲 🎲 
+  const heading = params.manualSelection ? "COMPOSITION PROPOSÉE" : "🎲 🎲 🎲  TIRAGE 🎲 🎲 🎲"
+  return `${heading}
 
 📆 ${params.eventTitle} du ${params.eventDate}
 
@@ -144,6 +146,7 @@ export function buildDefaultShareMessage(params: {
   eventDateIso: string
   eventTimeKnown?: boolean | null
   roleLines: RoleAssignmentLine[]
+  manualSelection?: boolean
 }): string {
   const eventDate = formatShareEventDate(params.eventDateIso, params.eventTimeKnown)
   const { eventUrl, confirmUrl } = buildEventUrls(
@@ -158,6 +161,7 @@ export function buildDefaultShareMessage(params: {
         eventTitle: params.eventTitle,
         eventDate,
         roleLines: params.roleLines,
+        manualSelection: params.manualSelection,
       })
     case 'composition':
       return buildCompositionAnnouncementMessage({

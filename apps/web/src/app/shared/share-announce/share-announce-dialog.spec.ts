@@ -105,6 +105,14 @@ describe('ShareAnnounceDialog', () => {
     expect(fixture.nativeElement.textContent).toContain('Fermer')
   })
 
+  it('shares a manual draft as a proposed composition', async () => {
+    const fixture = await configureDialog({ ...baseDialogData, manualSelection: true })
+    const textarea = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement
+    expect(textarea.value).toContain('COMPOSITION PROPOSÉE')
+    expect(textarea.value).not.toContain('TIRAGE')
+    expect(fixture.nativeElement.textContent).toContain('Partager la composition proposée')
+  })
+
   it('shows compact recipients line with Reste à prévenir chips', async () => {
     const fixture = await configureDialog(baseDialogData)
     await vi.waitFor(() => {

@@ -287,6 +287,8 @@ paths:
           description: Explainability non autorisée
         '404':
           description: Candidat ou rôle inconnu
+        '409':
+          description: Tirage désactivé pour cet événement
 
   /seasons/{seasonId}/events/{eventId}/composition/pool-preview:
     get:
@@ -317,6 +319,8 @@ paths:
           description: Accès refusé
         '404':
           description: Saison ou événement inconnu
+        '409':
+          description: Tirage désactivé pour cet événement ou aucun créneau vacant
 
   /seasons/{seasonId}/events/{eventId}/composition/slots/{roleKey}/{slotIndex}/participation:
     post:
@@ -672,8 +676,10 @@ components:
           type: string
         chancePercent:
           type: integer
+          nullable: true
         pastSelectionCount:
           type: integer
+          nullable: true
         alreadyAssignedRoleKeys:
           type: array
           items:
