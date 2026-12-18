@@ -914,6 +914,15 @@ components:
               enum: [null]
         archived:
           type: boolean
+        eventNature:
+          type: string
+          description: Nature persistée de l’événement, distincte du format.
+        participationMode:
+          type: string
+          description: Mode de participation de l’événement.
+        drawAllowed:
+          type: boolean
+          description: Éligibilité effective au tirage et aux aperçus de chances.
         templateType:
           type: string
           enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]

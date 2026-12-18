@@ -331,6 +331,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         INNER JOIN EventCompositionEntity c ON c.eventId = e.id
         WHERE e.season.id = :seasonId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND (
             e.startsAt < :beforeStartsAt
@@ -358,7 +359,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         """
         SELECT e FROM EventEntity e
         INNER JOIN EventCompositionEntity c ON c.eventId = e.id
-        WHERE e.season.id = :seasonId AND e.archived = false AND c.validatedAt IS NOT NULL
+        WHERE e.season.id = :seasonId AND e.archived = false AND e.eventNature = 'SHOW' AND c.validatedAt IS NOT NULL
           AND (e.startsAt < :beforeStartsAt
             OR (e.startsAt = :beforeStartsAt AND e.createdAt < :beforeCreatedAt)
             OR (e.startsAt = :beforeStartsAt AND e.createdAt = :beforeCreatedAt AND e.id < :beforeEventId))

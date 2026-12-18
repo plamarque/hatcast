@@ -36,6 +36,7 @@ import com.hatcast.api.composition.SelectionHistoryModeResolver
 import com.hatcast.api.composition.UnfulfilledRoleRequestService
 import com.hatcast.api.event.EventDraftVisibility
 import com.hatcast.api.event.EventDraftVisibility.Companion.DRAFT_AVAILABILITY_CLOSED_MESSAGE
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -250,14 +251,15 @@ class AvailabilityService(
     ): EventAvailabilitySummaryResponse {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireAvailabilitySummaryReadable(event, seasonId, principal)
+        val drawAllowed = EventDrawEligibility.allowsDraw(event)
         val effectiveIncludeChances =
-            includeChances &&
+            includeChances && drawAllowed &&
                 resolveExplainabilityForSummary(event, principal)
         val composition = compositionRepository.findById(event.id).orElse(null)
         val canManageComposition = organizerAccess.canManageComposition(event.id, event.season, principal)
-        val visiblePublishedBaseline = effectiveIncludeChances &&
-            CompositionVisibilityRules.hasPublishedSelection(composition) &&
+        val visiblePublishedSelection = CompositionVisibilityRules.hasPublishedSelection(composition) &&
             CompositionVisibilityRules.canViewSlotAssignments(composition, canManageComposition)
+        val visiblePublishedBaseline = effectiveIncludeChances && visiblePublishedSelection
         val operationalPipeline =
             if (effectiveIncludeChances && !visiblePublishedBaseline) {
                 resolveOperationalDrawPipeline(event, formulaId)
@@ -313,7 +315,7 @@ class AvailabilityService(
             }
 
         val publishedAssignments =
-            if (visiblePublishedBaseline) {
+            if (visiblePublishedBaseline || (!drawAllowed && visiblePublishedSelection)) {
                 compositionSlotRepository.findByEventId(event.id)
                     .filter { it.isRequiredBy(RoleTemplates.normalize(event.roleSlots)) }
                     .mapNotNull { slot -> slot.assignedParticipantId()?.let { (slot.roleKey to it) to slot } }
@@ -475,7 +477,9 @@ class AvailabilityService(
                                 avatarUrl = row.avatarUrl,
                                 gender = row.gender,
                                 chancePercent = null,
+                                isCandidate = row in roleCandidates,
                                 publishedAssignment = publishedAssignments.containsKey(roleKey to row.participantId),
+                                participationStatus = publishedAssignments[roleKey to row.participantId]?.participationStatus?.name?.lowercase(),
                             )
                         }
                     }

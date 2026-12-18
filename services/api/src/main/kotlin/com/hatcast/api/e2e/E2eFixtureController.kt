@@ -33,7 +33,9 @@ class E2eFixtureController(
 
     /** Resets E1 cutover gate data (MVP pilot, Angie member, draw event cleared, audit seed). */
     @PostMapping("/e1-cutover/reset")
-    fun resetE1Cutover(): E1CutoverFixtureResponse = e1CutoverFixtureService.resetE1Cutover()
+    fun resetE1Cutover(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") manualActivity: Boolean,
+    ): E1CutoverFixtureResponse = e1CutoverFixtureService.resetE1Cutover(manualActivity)
 
     /** Resets Story 3.25 guest scoped access recette (Laetitia, Ruben, Piotrix, multi-troupe). */
     @PostMapping("/story-3-25/reset")

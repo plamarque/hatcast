@@ -52,6 +52,8 @@
               (segmentTap)="onPoolSegmentTap($event, role.roleKey)"
             />
           </div>
+        } @else if (!explainabilityEnabled()) {
+          <app-availability-recorded-candidates [candidates]="role.candidates" [showChances]="false" />
         } @else {
           <p class="availability-tous__empty">Pourcentages indisponibles pour ce rôle.</p>
         }

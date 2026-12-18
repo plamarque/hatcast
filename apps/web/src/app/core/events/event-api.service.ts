@@ -50,6 +50,9 @@ export interface EventResponse {
   schedule?: EventSchedule | null
   archived: boolean
   templateType: string
+  drawAllowed?: boolean
+  eventNature?: string
+  participationMode?: string
   roleSlots: Record<string, number>
   createdAt: string
   updatedAt: string

@@ -39,8 +39,8 @@ export type E1ReminderFixture = E1EventContext & {
   eventReminderTitle: string
 }
 
-export async function resetE1CutoverFixture(request: APIRequestContext): Promise<E1CutoverFixture> {
-  const response = await request.post(`${apiBase}/v1/e2e/fixtures/e1-cutover/reset`, {
+export async function resetE1CutoverFixture(request: APIRequestContext, manualActivity = false): Promise<E1CutoverFixture> {
+  const response = await request.post(`${apiBase}/v1/e2e/fixtures/e1-cutover/reset${manualActivity ? "?manualActivity=true" : ""}`, {
     headers: {
       'X-Hatcast-E2E-Key': E2E_API_KEY,
     },

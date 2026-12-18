@@ -136,6 +136,8 @@ paths:
           description: Accès refusé
         '404':
           description: Saison ou événement inconnu
+        '409':
+          description: Tirage désactivé pour cet événement
 
 components:
   parameters:

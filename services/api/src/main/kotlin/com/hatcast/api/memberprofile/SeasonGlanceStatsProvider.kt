@@ -49,7 +49,7 @@ class SeasonGlanceStatsProvider(
     ): MemberProfileStatsDto? = loadStats(listOf(seasonId), userId)
 
     override fun loadStats(seasonIds: Collection<UUID>, userId: UUID): MemberProfileStatsDto? {
-        val scopedEvents = scopedEvents(seasonIds, userId)
+        val scopedEvents = scopedEvents(seasonIds, userId).filter { it.event.eventNature == "SHOW" }
         val events = scopedEvents.map { it.event }
         if (events.isEmpty()) {
             return null
@@ -163,7 +163,7 @@ class SeasonGlanceStatsProvider(
     ): List<MemberProfileMonthDto> = loadMonthlyChart(listOf(seasonId), userId)
 
     override fun loadMonthlyChart(seasonIds: Collection<UUID>, userId: UUID): List<MemberProfileMonthDto> {
-        val scopedEvents = scopedEvents(seasonIds, userId)
+        val scopedEvents = scopedEvents(seasonIds, userId).filter { it.event.eventNature == "SHOW" }
         val events = scopedEvents.map { it.event }
         if (events.isEmpty()) {
             return emptyList()

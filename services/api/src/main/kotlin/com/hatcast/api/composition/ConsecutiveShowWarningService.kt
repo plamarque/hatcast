@@ -19,6 +19,7 @@ class ConsecutiveShowWarningService(
         currentEvent: EventEntity,
         currentSlots: List<EventCompositionSlotEntity>,
     ): Map<Pair<String, Int>, ConsecutiveShowWarningDto> {
+        if (currentEvent.eventNature != "SHOW") return emptyMap()
         val scopedEvents = listOfNotNull(
             globalWarningPredecessorResolver.resolve(currentEvent)?.let { "global" to it },
             immediatePredecessorEventResolver.resolve(currentEvent)?.let { "category" to it },

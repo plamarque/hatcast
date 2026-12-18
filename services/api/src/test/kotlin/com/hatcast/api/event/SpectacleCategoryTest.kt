@@ -18,6 +18,7 @@ class SpectacleCategoryTest {
     ): EventEntity {
         val entity = mock<EventEntity>()
         whenever(entity.templateType).thenReturn(templateType)
+        whenever(entity.eventNature).thenReturn("SHOW")
         whenever(entity.category).thenReturn(category)
         return entity
     }

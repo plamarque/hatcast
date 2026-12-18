@@ -118,7 +118,7 @@ class SeasonStatisticsService(
                 allParticipants
             }
 
-        var events = eventRepository.findNonArchivedBySeasonId(seasonId)
+        var events = eventRepository.findNonArchivedBySeasonId(seasonId).filter { it.eventNature == "SHOW" }
         val compartmentFilter = SeasonStatisticsCategoryFilter.parse(categories)
         events = events.filter { SeasonStatisticsCategoryFilter.matches(it, compartmentFilter) }
         if (eventId != null) {

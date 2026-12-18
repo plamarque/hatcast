@@ -67,6 +67,13 @@ class EventEntity(
     var publicStartsAt: Instant? = null,
     @Column(name = "public_ends_at")
     var publicEndsAt: Instant? = null,
+    /** Historical events are shows with selection and draw enabled. */
+    @Column(name = "event_nature", nullable = false, length = 32)
+    var eventNature: String = "SHOW",
+    @Column(name = "participation_mode", nullable = false, length = 32)
+    var participationMode: String = "SELECTION",
+    @Column(name = "draw_enabled", nullable = false)
+    var drawEnabled: Boolean = true,
     @JdbcType(LocalDateJdbcType::class)
     @Column(name = "schedule_start_date")
     var scheduleStartDate: LocalDate? = null,

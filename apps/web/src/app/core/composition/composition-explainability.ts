@@ -2,10 +2,10 @@ import type { CompositionResponse } from './composition-api.service'
 
 /** Mirrors backend [DisposExplainabilityAccess.canShowExplainability]. */
 export function canShowDisposExplainability(
-  event: { availabilityOpenedAt?: string | null; archived: boolean },
+  event: { availabilityOpenedAt?: string | null; archived: boolean; drawAllowed?: boolean },
   canManageComposition: boolean,
 ): boolean {
-  if (event.archived) {
+  if (event.archived || event.drawAllowed === false) {
     return false
   }
   if (event.availabilityOpenedAt != null) {

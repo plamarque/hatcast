@@ -72,6 +72,7 @@ interface EventAvailabilityRepository : JpaRepository<EventAvailabilityEntity, U
         WHERE e.season.id = :seasonId
           AND e.id <> :excludeEventId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND ea.status = com.hatcast.api.availability.StoredAvailabilityStatus.AVAILABLE
           AND (
@@ -103,6 +104,7 @@ interface EventAvailabilityRepository : JpaRepository<EventAvailabilityEntity, U
         LEFT JOIN FETCH ea.user u
         WHERE e.season.id = :seasonId
           AND e.archived = false
+          AND e.eventNature = 'SHOW'
           AND c.validatedAt IS NOT NULL
           AND ea.status = com.hatcast.api.availability.StoredAvailabilityStatus.AVAILABLE
           AND (

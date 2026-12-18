@@ -16,6 +16,7 @@ import com.hatcast.api.composition.dto.CompositionDeclineDto
 import com.hatcast.api.composition.dto.CompositionResponseDto
 import com.hatcast.api.composition.dto.CompositionReconciliationItemDto
 import com.hatcast.api.composition.dto.CompositionSlotDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -361,7 +362,7 @@ class CompositionService(
                 visibilityContent
 
         val showExplainability =
-            CompositionExplainabilityAccess.canShowExplainability(
+            EventDrawEligibility.allowsDraw(event) && CompositionExplainabilityAccess.canShowExplainability(
                 composition,
                 slots,
                 resolvedCanManage,

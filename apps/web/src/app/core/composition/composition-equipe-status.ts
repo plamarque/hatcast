@@ -25,6 +25,7 @@ export interface CompositionEquipeStatusInput {
   composition: CompositionResponse | null
   canManageComposition: boolean
   roleSlots: Record<string, number>
+  drawAllowed?: boolean
   /** When true, draft guideline omits publish CTA (shown in actions lead instead). */
   suppressPublishCtaInGuideline?: boolean
 }
@@ -76,7 +77,7 @@ function withGuideline(
  * Uses server `compositionLifecycle` only; omits slot-level states (À composer, À vérifier).
  */
 export function resolveCompositionEquipeStatusFromEvent(
-  event: { compositionLifecycle?: string; roleSlots?: Record<string, number> },
+  event: { compositionLifecycle?: string; roleSlots?: Record<string, number>; drawAllowed?: boolean },
   canManageComposition: boolean,
   suppressPublishCtaInGuideline = false,
 ): CompositionEquipeStatus | null {
@@ -99,7 +100,7 @@ export function resolveCompositionEquipeStatusFromEvent(
     case 'gapsToFill':
       return withGuideline(
         { type: 'slots_to_complete', label: 'À compléter', tone: 'warning' },
-        `À compléter : La composition est validée mais certains emplacements sont vides. Cliquez dans un emplacement vide ou utilisez ${quotedEquipeActionLabel('fill')} pour un tirage sur les créneaux restants.`,
+        event.drawAllowed === false ? 'À compléter : Cliquez dans un emplacement vide pour choisir un participant.' : `À compléter : La composition est validée mais certains emplacements sont vides. Cliquez dans un emplacement vide ou utilisez ${quotedEquipeActionLabel('fill')} pour un tirage sur les créneaux restants.`,
         canManageComposition,
       )
     case 'awaitingConfirmations':
@@ -127,7 +128,7 @@ export function resolveCompositionEquipeStatusFromEvent(
 export function resolveCompositionEquipeStatus(
   input: CompositionEquipeStatusInput,
 ): CompositionEquipeStatus | null {
-  const { composition, canManageComposition, roleSlots, suppressPublishCtaInGuideline } = input
+  const { composition, canManageComposition, roleSlots, suppressPublishCtaInGuideline, drawAllowed = true } = input
   const required = requiredSlotKeys(roleSlots)
   if (required.length === 0) {
     return null
@@ -163,7 +164,7 @@ export function resolveCompositionEquipeStatus(
         label: 'À composer',
         tone: 'neutral',
       },
-      `À composer : Cliquez dans un emplacement pour choisir un participant, ou utilisez ${quotedEquipeActionLabel('draw')} pour une proposition automatique.`,
+      drawAllowed ? `À composer : Cliquez dans un emplacement pour choisir un participant, ou utilisez ${quotedEquipeActionLabel('draw')} pour une proposition automatique.` : 'À composer : Cliquez dans un emplacement pour choisir un participant.',
       canManageComposition,
     )
   }
@@ -187,7 +188,7 @@ export function resolveCompositionEquipeStatus(
         label: 'À compléter',
         tone: 'warning',
       },
-      `À compléter : La composition est validée mais certains emplacements sont vides. Cliquez dans un emplacement vide ou utilisez ${quotedEquipeActionLabel('fill')} pour un tirage sur les créneaux restants.`,
+      drawAllowed ? `À compléter : La composition est validée mais certains emplacements sont vides. Cliquez dans un emplacement vide ou utilisez ${quotedEquipeActionLabel('fill')} pour un tirage sur les créneaux restants.` : 'À compléter : Cliquez dans un emplacement vide pour choisir un participant.',
       canManageComposition,
     )
   }

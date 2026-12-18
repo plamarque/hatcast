@@ -33,6 +33,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -429,6 +430,64 @@ class CompositionDrawIntegrationTest {
             .mapNotNull { slot ->
                 slot.get("participantId")?.takeIf { !it.isNull }?.asText()
             }.toSet()
+
+    @Test
+    fun `non show selections neither produce chances nor change show equity and statistics`() {
+        val admin = memberCookie("sub-236a-admin", admin = true)
+        val member = memberCookie("sub-236a-member")
+        val other = memberCookie("sub-236a-other")
+        val seasonId = createSeason(admin)
+        val show = createEvent(admin, seasonId, """{"player":1}""")
+        setAvailability(member, seasonId, show, "available")
+        setAvailability(other, seasonId, show, "available")
+        val pid = participantIdForUser(seasonId, "sub-236a-member")
+        fun read(path: String): JsonNode = mapper.readTree(mockMvc.perform(get(path).cookie(admin))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        val showSummary = "/v1/seasons/$seasonId/events/$show/availability/summary?includeChances=true"
+        val stats = "/v1/seasons/$seasonId/statistics"
+        val before = read(showSummary)
+        val beforeStats = read(stats)
+        for (nature in listOf("STAGE", "TRAINING")) {
+            val activity = createEvent(admin, seasonId, """{"player":1}""")
+            eventRepository.findById(activity).orElseThrow().also {
+                it.eventNature = nature
+                // Even a true stored draw default cannot override the nature.
+                it.drawEnabled = true
+                eventRepository.save(it)
+            }
+            setAvailability(member, seasonId, activity, "available")
+            val root = "/v1/seasons/$seasonId/events/$activity"
+            mockMvc.perform(patch(root).cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"description":"Ancien client"}""").with(csrf()))
+                .andExpect(status().isOk).andExpect(jsonPath("$.eventNature").value(nature))
+                .andExpect(jsonPath("$.drawAllowed").value(false))
+            mockMvc.perform(post("$root/composition/draw").cookie(admin).with(csrf()))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$root/draw-policy/effective").cookie(admin))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$root/composition/pool-preview?roleKey=player").cookie(admin))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$root/composition/chance-breakdown?roleKey=player&participantId=$pid").cookie(admin))
+                .andExpect(status().isConflict)
+            val candidates = read("$root/composition/candidates?roleKey=player").get("candidates")
+            assertEquals(pid.toString(), candidates.single().get("participantId").asText())
+            assertTrue(candidates.single().path("chancePercent").isNull)
+            assertTrue(candidates.single().path("pastSelectionCount").isNull)
+            assignSlot(admin, seasonId, activity, "player", 0, pid)
+            validateComposition(activity)
+            val summary = read("$root/availability/summary?includeChances=true")
+            val selected = summary.get("roles").first { it.get("roleKey").asText() == "player" }.get("candidates").single()
+            assertTrue(selected.path("chancePercent").isNull)
+            assertTrue(selected.path("publishedAssignment").asBoolean())
+            assertEquals("pending", selected.path("participationStatus").asText())
+            assertTrue(summary.path("chanceSource").isNull)
+            assertEquals(null, slotRepository.findByEventId(activity).single().selectionChancePercent)
+            assertTrue(roleChanceBaselineRepository.findByIdEventId(activity).isEmpty())
+            assertTrue(drawChanceSnapshotRepository.findByIdEventId(activity).isEmpty())
+            assertEquals(before, read(showSummary))
+            assertEquals(beforeStats, read(stats))
+        }
+    }
 
     @Test
     fun `draw returns current avatar for candidate and null for candidate without one`() {

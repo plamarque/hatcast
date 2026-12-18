@@ -2659,6 +2659,26 @@ describe('EventEquipeTab', () => {
     ).not.toBeNull()
   })
 
+  it('keeps manual selection available without draw or probability controls', async () => {
+    fixture.componentRef.setInput('event', ev({ drawAllowed: false, eventNature: 'STAGE' }))
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const el = fixture.nativeElement as HTMLElement
+    expect(el.querySelector('[data-action="draw"]')).toBeNull()
+    expect(el.querySelector('[data-testid="composition-action-draw"]')).toBeNull()
+    expect(el.querySelector('[data-testid="composition-role-pool-trigger"]')).toBeNull()
+    expect(el.querySelector('[data-testid="composition-draw-formula-menu"]')).toBeNull()
+    expect(getEffectiveDrawPolicy).not.toHaveBeenCalled()
+    const slot = el.querySelector<HTMLButtonElement>('[data-slot-key="player:0"]')
+    expect(slot).not.toBeNull()
+    expect(slot?.disabled).toBe(false)
+    slot?.click()
+    await vi.waitFor(() => expect(getCompositionCandidates).toHaveBeenCalled())
+    expect(drawComposition).not.toHaveBeenCalled()
+  })
+
   it('uses Material filled button for empty composition draw primary', async () => {
     fixture.componentRef.setInput('canManageComposition', true)
     fixture.detectChanges()
@@ -3562,6 +3582,12 @@ describe('EventEquipeTab', () => {
       ).toBeTruthy()
     })
     expect(dialogOpen).not.toHaveBeenCalled()
+    fixture.componentRef.setInput('event', ev({ drawAllowed: false }))
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('[data-testid="composition-pool-preview"]')).toBeNull()
+    fixture.componentRef.setInput('event', ev())
+    fixture.detectChanges()
+
 
     const rowHit = fixture.nativeElement.querySelector(
       '.event-equipe-tab__row-hit',
