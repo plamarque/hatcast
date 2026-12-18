@@ -386,6 +386,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Expected behavior:** Reset the member's daily and bonus answers for that day together, so both can be replayed.
 - **Cause:** The replay endpoint explicitly rejected the daily reset when a bonus answer existed.
 
+### BUG-191 — Production instances terminate while Advent loads
+
+- **Status:** Production mitigation applied; durable fix under validation. **Severity:** High. **Affected area:** Production Advent and requests sharing the same Cloud Run instances.
+- **Observed behavior:** On 18 December 2026, the Advent quiz displays “Le lutin est indisponible”. Cloud Run revision `hatcast-v2-00039-mnd` repeatedly exceeded its 1024 MiB memory limit and was terminated; Advent door and ranking portrait requests returned 503 during instance termination.
+- **Expected behavior:** Advent opens without the service exhausting its memory limit or interrupting requests.
+- **Context:** Production logs confirm memory exhaustion; the precise cause of the memory consumption remains under investigation. Concurrent ranking portrait requests are observed when some instances terminate, but causality has not been established. Revision `hatcast-v2-00040-lrf` was raised to 2 GiB on 18 December with approval. The local fix preserves that limit in the deploy workflow, bounds concurrent race portrait processing, reuses the storage client and supports private precomputed thumbnails tied to each avatar generation. Thirty-seven thumbnails covering all 29 distinct production race references were published privately with creation-only preconditions and verified on 18 December. The code is not yet deployed; production validation remains necessary.
+
 ### BUG-139 — Advent preview returns 403 in staging
 
 - **Status:** Staging configuration corrected on 23 November 2026; signed-in retest pending. **Affected area:** Advent access and direct day links.

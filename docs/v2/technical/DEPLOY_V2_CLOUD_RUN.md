@@ -216,7 +216,7 @@ Spring Boot + Nginx dans la même image peuvent dépasser **512 Mi** au cold sta
 
 Recommandation **production / development** : **1 Gi** RAM minimum. **Staging** : **2 Gi** (cold start Spring + Flyway + Nginx — 1 Gi peut OOM au démarrage).
 
-Le workflow CI applique `--memory 2Gi` sur **staging** et `--memory 1Gi` sur **development** / **production** (`--cpu 1` partout) — voir [`.github/workflows/deploy-v2-cloud-run.yml`](../../.github/workflows/deploy-v2-cloud-run.yml).
+Le workflow CI applique `--memory 2Gi` sur **development**, **staging** et **production** (`--cpu 1` partout) — voir [`.github/workflows/deploy-v2-cloud-run.yml`](../../.github/workflows/deploy-v2-cloud-run.yml). La production a été portée à 2 Gio le 18 décembre 2026 après des arrêts pour dépassement mémoire pendant le chargement de l’Avent (BUG-191).
 
 Ajustement manuel **hors CI** (écrasé au prochain deploy workflow) :
 
