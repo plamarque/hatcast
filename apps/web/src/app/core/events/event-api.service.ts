@@ -31,6 +31,13 @@ export interface ThumbnailLibrary {
   defaultId: string | null
 }
 
+export interface EventSchedule {
+  startDate: string
+  startTime: string | null
+  endDate: string | null
+  endTime: string | null
+}
+
 export interface EventResponse {
   id: string
   seasonId: string
@@ -40,6 +47,7 @@ export interface EventResponse {
   bookingUrl?: string | null
   location: string | null
   startsAt: string
+  schedule?: EventSchedule | null
   archived: boolean
   templateType: string
   roleSlots: Record<string, number>
@@ -73,7 +81,8 @@ export interface PagedEventsResponse {
 
 export interface CreateEventBody {
   title: string
-  startsAt: string
+  startsAt?: string
+  schedule?: EventSchedule
   description?: string | null
   bookingUrl?: string | null
   location?: string | null
@@ -86,6 +95,7 @@ export interface CreateEventBody {
 export interface UpdateEventBody {
   title?: string | null
   startsAt?: string | null
+  schedule?: EventSchedule
   description?: string | null
   bookingUrl?: string | null
   location?: string | null

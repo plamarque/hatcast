@@ -23,7 +23,7 @@ export class AgendaEventCard {
   readonly availabilityClick = output<void>()
   readonly participationClick = output<void>()
   protected readonly date = computed(() => formatEventDateParts(this.item().startsAt))
-  protected readonly time = computed(() => new Intl.DateTimeFormat('fr-FR', {
+  protected readonly time = computed(() => this.item().startTimeKnown === false ? null : new Intl.DateTimeFormat('fr-FR', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris',
   }).format(new Date(this.item().startsAt)))
   protected readonly isEventDraft = isEventDraft

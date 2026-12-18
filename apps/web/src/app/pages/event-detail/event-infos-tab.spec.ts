@@ -473,6 +473,19 @@ describe('EventInfosTab', () => {
     )
   })
 
+  it('explains when a date cannot be represented in an external calendar', () => {
+    fixture.componentRef.setInput('event', ev({
+      startsAt: '9999-12-30T23:00:00Z',
+      schedule: { startDate: '9999-12-31', startTime: null, endDate: '9999-12-31', endTime: null },
+    }))
+    fixture.detectChanges()
+    tab().exportToGoogleCalendar()
+    expect(windowOpenSpy).not.toHaveBeenCalled()
+    expect(snackOpen).toHaveBeenCalledWith(
+      CALENDAR_SNACKBAR_MESSAGES.dateOutOfRange, 'OK', expect.objectContaining({ duration: expect.any(Number) }),
+    )
+  })
+
   it('shows calendar error snackbar when export throws', () => {
     const instance = fixture.componentInstance as unknown as {
       openExternalUrl: (url: string) => Window | null

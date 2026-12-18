@@ -9,6 +9,8 @@ import com.hatcast.api.composition.EventCompositionRepository
 import com.hatcast.api.composition.EventCompositionSlotEntity
 import com.hatcast.api.composition.EventCompositionSlotRepository
 import com.hatcast.api.composition.SlotParticipationStatus
+import com.hatcast.api.organizer.SeasonOrganizerEntity
+import com.hatcast.api.organizer.SeasonOrganizerRepository
 import com.hatcast.api.participant.SeasonParticipantEntity
 import com.hatcast.api.participant.SeasonParticipantRepository
 import com.hatcast.api.season.SeasonRepository
@@ -26,6 +28,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.mock.mockito.MockBean
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.ActiveProfiles
@@ -38,6 +41,8 @@ import org.hamcrest.Matchers.nullValue
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 @SpringBootTest
@@ -73,6 +78,12 @@ class EventControllerIntegrationTest {
 
     @Autowired
     private lateinit var auditEventRepository: AuditEventRepository
+
+    @Autowired
+    private lateinit var seasonOrganizerRepository: SeasonOrganizerRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private val seedTroupeId: UUID = UUID.fromString("a0000001-0000-4000-8000-000000000001")
     private val seedSeasonId: UUID = UUID.fromString("b0000001-0000-4000-8000-000000000001")
@@ -670,6 +681,117 @@ class EventControllerIntegrationTest {
         patchAs(memberCookie, eventId, format).andExpect(status().isForbidden)
         patchAs(adminCookie, eventId, """{"title":"Admin edit","templateType":"cabaret"}""")
             .andExpect(status().isOk).andExpect(jsonPath("$.title").value("Admin edit"))
+    }
+
+    @Test
+    fun `season organizer can create dated drafts and edit all events only in their season`() {
+        val admin = memberCookie("schedule-admin")
+        val ownSeason = createSeasonForEventsTests(admin)
+        val otherSeason = createSeasonForEventsTests(admin)
+        val sub = "schedule-organizer"
+        val organizer = TestAuthSupport.memberSessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, sub)
+        val user = userRepository.findByGoogleSub(sub) ?: error("Missing test user")
+        seasonOrganizerRepository.save(
+            SeasonOrganizerEntity(
+                season = seasonRepository.findById(ownSeason).orElseThrow(),
+                user = user,
+                grantedBy = null,
+            ),
+        )
+
+        fun create(cookie: jakarta.servlet.http.Cookie, season: UUID, body: String) =
+            mockMvc.perform(post("/v1/seasons/$season/events").cookie(cookie)
+                .contentType(MediaType.APPLICATION_JSON).content(body).with(csrf()))
+        fun patchAsOrganizer(url: String, body: String) =
+            mockMvc.perform(patch(url).cookie(organizer)
+                .contentType(MediaType.APPLICATION_JSON).content(body).with(csrf()))
+        fun id(response: org.springframework.test.web.servlet.ResultActions) =
+            mapper.readTree(response.andExpect(status().isOk).andReturn().response.contentAsString)["id"].asText()
+
+        val dateOnly = """{"title":"Week-end","schedule":{"startDate":"2032-06-01"}}"""
+        val draft = create(organizer, ownSeason, dateOnly)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.startsAt").value("2032-05-31T22:00:00Z"))
+            .andExpect(jsonPath("$.schedule.endDate").value("2032-06-01"))
+            .andExpect(jsonPath("$.schedule.startTime").value(nullValue()))
+            .andExpect(jsonPath("$.availabilityOpenedAt").value(nullValue()))
+            .andExpect(jsonPath("$.publicListing").value(nullValue()))
+        val draftId = id(draft)
+        create(organizer, otherSeason, dateOnly).andExpect(status().isForbidden)
+        create(organizer, ownSeason, dateOnly.replace("Week-end", "舞台"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.slug").value("evenement"))
+
+        val legacy = """{"title":"Créé par l’admin","startsAt":"2032-05-31T22:00:00Z"}"""
+        val adminId = id(create(admin, ownSeason, legacy).andExpect(jsonPath("$.schedule").value(nullValue())))
+        val outsideId = id(create(admin, otherSeason, legacy))
+        val url = "/v1/seasons/$ownSeason/events/$adminId"
+        val calendar = """{"startDate":"2032-06-01","startTime":"00:00","endDate":"2032-06-03","endTime":"18:00"}"""
+        patchAsOrganizer(url, """{"title":"Modifié","schedule":$calendar}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.title").value("Modifié"))
+            .andExpect(jsonPath("$.schedule.startTime").value("00:00:00"))
+            .andExpect(jsonPath("$.schedule.endDate").value("2032-06-03"))
+        patchAsOrganizer(url, """{"title":"Ancienne PWA","startsAt":"2032-05-31T22:00:00Z"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.schedule.endDate").value("2032-06-03"))
+        patchAsOrganizer(url, """{"title":"À rejeter","startsAt":"2032-06-04T22:00:00Z"}""")
+            .andExpect(status().isConflict)
+        patchAsOrganizer("/v1/seasons/$otherSeason/events/$outsideId", """{"title":"Interdit","schedule":$calendar}""")
+            .andExpect(status().isForbidden)
+        patchAsOrganizer("/v1/seasons/$otherSeason/events/$adminId", """{"schedule":$calendar}""")
+            .andExpect(status().isNotFound)
+        mockMvc.perform(post("$url/actions/archive").cookie(organizer).with(csrf()))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(get(url).cookie(admin))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.title").value("Ancienne PWA"))
+            .andExpect(jsonPath("$.schedule.startTime").value("00:00:00"))
+            .andExpect(jsonPath("$.schedule.endDate").value("2032-06-03"))
+
+        // Check the SQL civil values independently of Hibernate's round trip.
+        jdbcTemplate.queryForObject(
+            "SELECT schedule_start_date, schedule_start_time, schedule_end_time FROM events WHERE id = ?",
+            { row, _ ->
+                assertEquals(LocalDate.parse("2032-06-01"), row.getObject(1, LocalDate::class.java))
+                assertEquals(LocalTime.MIDNIGHT, row.getObject(2, LocalTime::class.java))
+                assertEquals(LocalTime.of(18, 0), row.getObject(3, LocalTime::class.java))
+            },
+            UUID.fromString(adminId),
+        )
+
+        val records = auditEventRepository.findAll()
+        assertEquals(true, records.any {
+            it.eventId.toString() == draftId && it.actionType == AuditActionType.EVENT_CREATED &&
+                it.actorUserId == user.id
+        })
+        assertEquals(true, records.any {
+            it.eventId.toString() == adminId && it.actionType == AuditActionType.EVENT_UPDATED &&
+                it.actorUserId == user.id && it.afterJson?.get("scheduleEndDate") == "2032-06-03"
+        })
+    }
+
+    @Test
+    fun `schedule rejects invalid limits and Paris clock gaps`() {
+        val cookie = memberCookie("schedule-validation")
+        val season = createSeasonForEventsTests(cookie)
+        val invalid = listOf(
+            """{"startDate":"2030-06-12","endDate":"2030-06-11"}""",
+            """{"startDate":"2030-06-12","startTime":"21:00","endTime":"20:00"}""",
+            """{"startDate":"2030-03-31","startTime":"02:30"}""",
+            """{"startDate":"2030-06-31"}""",
+            """{"startDate":"0000-01-01"}""",
+            """{"startTime":"20:00"}""",
+        ).map { """{"title":"Valide","schedule":$it}""" } + listOf(
+            """{"title":" ","schedule":{"startDate":"2030-06-01"}}""",
+            """{"title":"${"a".repeat(256)}","schedule":{"startDate":"2030-06-01"}}""",
+            """{"title":"Valide"}""",
+        )
+        invalid.forEach { body ->
+            mockMvc.perform(post("/v1/seasons/$season/events").cookie(cookie)
+                .contentType(MediaType.APPLICATION_JSON).content(body).with(csrf()))
+                .andExpect(status().isBadRequest)
+        }
     }
 
     @Test

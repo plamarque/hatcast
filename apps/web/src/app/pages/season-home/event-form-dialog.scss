@@ -69,10 +69,48 @@
   }
 }
 
+/* Internal labels need room for the optional qualifier. */
+.datetime-row__internal-time {
+  --mat-form-field-container-vertical-padding: 0px;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.internal-time-input {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding-top: 0.375rem;
+}
+
+@media (max-width: 480px) {
+  .datetime-row {
+    flex-direction: column;
+  }
+
+  .datetime-row > mat-form-field {
+    flex: none;
+    max-width: none;
+    width: 100%;
+  }
+}
+
+mat-dialog-actions {
+  --mdc-text-button-container-height: 48px;
+}
+
+mat-dialog-actions button {
+  min-height: 48px;
+}
+
 .form-error {
   margin: 0;
   font-size: 0.875rem;
   color: var(--mat-sys-error);
+}
+
+.form-error--footer {
+  flex: 0 0 100%;
+  margin-bottom: 0.5rem;
 }
 
 .form-organizers { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }

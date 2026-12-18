@@ -206,8 +206,18 @@ class EventService(
             seasonRepository
                 .findById(seasonId)
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
-        troupeAccess.requireCanManageTroupe(principal, season.troupe.id)
+        if (organizerAccess.isSeasonOrganizer(seasonId, principal)) {
+            troupeAccess.requireActiveMember(principal, season.troupe.id)
+        } else {
+            troupeAccess.requireCanManageTroupe(principal, season.troupe.id)
+        }
+        if ((body.startsAt == null) == (body.schedule == null)) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Renseigne soit la date de début, soit startsAt.")
+        }
         val titleTrim = body.title.trim()
+        if (titleTrim.isEmpty() || titleTrim.length > 255) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le titre doit contenir de 1 à 255 caractères.")
+        }
         val templateType = body.templateType?.trim()?.takeIf { it.isNotEmpty() } ?: EventTypes.DEFAULT_CREATE
         EventTypes.requireValid(templateType)
         val roleSlots =
@@ -218,6 +228,7 @@ class EventService(
             }
         val slugBase =
             body.slug?.trim()?.takeIf { it.isNotEmpty() }?.also { EventSlugGenerator.requireValidExplicitSlug(it) }
+                ?: body.schedule?.let { EventSlugGenerator.forDraftTitle(titleTrim) }
                 ?: EventSlugGenerator.slugify(titleTrim).also { base ->
                     if (base.isEmpty()) {
                         throw ResponseStatusException(
@@ -238,7 +249,7 @@ class EventService(
                 description = body.description?.trim()?.takeIf { it.isNotEmpty() },
                 bookingUrl = normalizeBookingUrl(body.bookingUrl),
                 location = body.location?.trim()?.takeIf { it.isNotEmpty() },
-                startsAt = body.startsAt,
+                startsAt = body.schedule?.validatedStart() ?: requireNotNull(body.startsAt),
                 archived = false,
                 templateType = templateType,
                 roleSlots = roleSlots,
@@ -246,6 +257,7 @@ class EventService(
                 createdAt = now,
                 updatedAt = now,
             )
+        body.schedule?.storeOn(entity)
         val saved = eventRepository.save(entity)
         season.eventCount += 1
         season.updatedAt = now
@@ -281,15 +293,19 @@ class EventService(
     ): EventResponseDto {
         val e = loadEventForPublicationUpdate(seasonId, eventId)
         if (!troupeAccess.isTroupeAdmin(principal, e.season.troupe.id)) {
-            val changesDetails = body.title.isPresent || body.startsAt.isPresent ||
+            val seasonOrganizer = organizerAccess.isSeasonOrganizer(seasonId, principal)
+            val changesDetails = body.title.isPresent || body.startsAt.isPresent || body.schedule.isPresent ||
                 body.description.isPresent || body.location.isPresent ||
                 body.slug.isPresent || body.category.isPresent
             val changesFormat = body.templateType.isPresent || body.roleSlots.isPresent
             val changesBooking = body.bookingUrl.isPresent
-            if (changesDetails || (!changesFormat && !changesBooking) ||
+            if (seasonOrganizer && (changesDetails || changesBooking)) {
+                troupeAccess.requireActiveMember(principal, e.season.troupe.id)
+            }
+            if ((changesDetails && !seasonOrganizer) || (!changesDetails && !changesFormat && !changesBooking) ||
                 (changesFormat && !organizerAccess.canManageComposition(eventId, seasonId, principal)) ||
-                (changesBooking && !organizerAccess.isSeasonOrganizer(seasonId, principal) &&
-                    !organizerAccess.isEventOrganizer(eventId, principal))
+                (changesBooking && !seasonOrganizer &&
+                    !organizerAccess.canManageComposition(eventId, seasonId, principal))
             ) {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
@@ -302,6 +318,7 @@ class EventService(
             e.bookingUrl = normalizeBookingUrl(body.bookingUrl.get())
         }
         val beforeStartsAt = e.startsAt
+        val beforeTimeKnown = e.scheduleStartDate == null || e.scheduleStartTime != null
         val beforeLocation = e.location
         val beforeTemplateType = e.templateType
         if (body.title.isPresent) {
@@ -318,6 +335,27 @@ class EventService(
             }
             e.title = t
         }
+        if (body.schedule.isPresent) {
+            if (body.startsAt.isPresent) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Modifie soit le calendrier interne, soit startsAt.")
+            }
+            val schedule = body.schedule.get()
+                ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La date de début ne peut pas être effacée.")
+            val projectedStart = schedule.validatedStart()
+            val historicalStart = e.startsAt.atZone(AGENDA_ZONE)
+            val unchangedStart = if (e.scheduleStartDate == null) {
+                schedule.startDate == historicalStart.toLocalDate() &&
+                    schedule.startTime == historicalStart.toLocalTime().truncatedTo(ChronoUnit.MINUTES)
+            } else {
+                schedule.startDate == e.scheduleStartDate && schedule.startTime == e.scheduleStartTime
+            }
+            if (unchangedStart) {
+                schedule.validatedStart(e.startsAt)
+            } else {
+                e.startsAt = projectedStart
+            }
+            schedule.storeOn(e)
+        }
         if (body.startsAt.isPresent) {
             val rawStartsAt = body.startsAt.get()
             if (rawStartsAt == null) {
@@ -325,6 +363,9 @@ class EventService(
                     HttpStatus.BAD_REQUEST,
                     "La date de début ne peut pas être effacée.",
                 )
+            }
+            if (e.scheduleStartDate != null && rawStartsAt != e.startsAt) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Actualise HatCast pour modifier le calendrier de cet événement.")
             }
             e.startsAt = rawStartsAt
         }
@@ -421,6 +462,7 @@ class EventService(
             seasonId = seasonId,
             actorUserId = principal.userId,
             beforeStartsAt = beforeStartsAt,
+            beforeTimeKnown = beforeTimeKnown,
             beforeLocation = beforeLocation,
             beforeTemplateType = beforeTemplateType,
         )
@@ -441,15 +483,17 @@ class EventService(
         seasonId: UUID,
         actorUserId: UUID,
         beforeStartsAt: Instant,
+        beforeTimeKnown: Boolean,
         beforeLocation: String?,
         beforeTemplateType: String,
     ) {
         if (!saved.isAvailabilityOpen() || saved.archived) {
             return
         }
+        val afterTimeKnown = saved.scheduleStartDate == null || saved.scheduleStartTime != null
         val startsAtChange =
-            if (saved.startsAt != beforeStartsAt) {
-                EventDetailsChangeSummary.StartsAtChange(beforeStartsAt, saved.startsAt)
+            if (saved.startsAt != beforeStartsAt || beforeTimeKnown != afterTimeKnown) {
+                EventDetailsChangeSummary.StartsAtChange(beforeStartsAt, saved.startsAt, beforeTimeKnown, afterTimeKnown)
             } else {
                 null
             }

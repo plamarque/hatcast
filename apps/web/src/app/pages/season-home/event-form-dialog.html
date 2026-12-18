@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>
-  {{ data.mode === 'create' ? 'Nouveau spectacle' : 'Modifier le spectacle' }}
+  {{ data.mode === 'create' ? 'Nouvel événement' : 'Modifier le spectacle' }}
 </h2>
 <mat-dialog-content>
   <form [formGroup]="form" class="form">
@@ -11,25 +11,26 @@
       <input matInput formControlName="title" />
       @if (form.controls.title.touched && form.controls.title.errors?.['required']) {
         <mat-error>Obligatoire</mat-error>
+      } @else if (form.controls.title.hasError('maxlength')) {
+        <mat-error>255 caractères maximum</mat-error>
       }
     </mat-form-field>
-
-    @if (formError) {
-      <p class="form-error" role="alert">{{ formError }}</p>
-    }
 
     <fieldset class="datetime-section">
       <legend class="datetime-section__legend">Date et heure de début</legend>
       <div class="datetime-row">
         <mat-form-field appearance="outline" class="datetime-row__date">
-          <mat-label>Date</mat-label>
+          <mat-label>Date de début</mat-label>
           <input matInput [matDatepicker]="pickerStart" formControlName="startDate" />
-          <mat-datepicker-toggle matIconSuffix [for]="pickerStart" />
+          <mat-datepicker-toggle matIconSuffix [for]="pickerStart" aria-label="Choisir la date de début" />
           <mat-datepicker #pickerStart />
           @if (form.controls.startDate.touched && form.controls.startDate.errors?.['required']) {
             <mat-error>Obligatoire</mat-error>
+          } @else if (form.controls.startDate.hasError('matDatepickerParse')) {
+            <mat-error>Date invalide</mat-error>
           }
         </mat-form-field>
+        @if (data.publicListing) {
         <mat-form-field appearance="outline" class="datetime-row__time">
           <mat-label>Heure</mat-label>
           <input
@@ -47,17 +48,56 @@
             <mat-error>Heure invalide</mat-error>
           }
         </mat-form-field>
+        } @else {
+          <mat-form-field appearance="outline" floatLabel="always" class="datetime-row__internal-time">
+            <mat-label>Heure de début (facultative)</mat-label>
+            <input matInput type="time" class="internal-time-input" formControlName="startTime" />
+            <mat-error>Heure invalide</mat-error>
+          </mat-form-field>
+        }
       </div>
     </fieldset>
+
+    @if (!data.publicListing) {
+      <fieldset class="datetime-section">
+        <legend class="datetime-section__legend">Date et heure de fin</legend>
+        <div class="datetime-row">
+          <mat-form-field appearance="outline" class="datetime-row__date">
+            <mat-label>Date de fin (facultative)</mat-label>
+            <input matInput [matDatepicker]="pickerEnd" formControlName="endDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="pickerEnd" aria-label="Choisir la date de fin" />
+            <mat-datepicker #pickerEnd />
+            <mat-hint>Par défaut, le jour du début.</mat-hint>
+            <mat-error>Date invalide</mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline" floatLabel="always" class="datetime-row__internal-time">
+            <mat-label>Heure de fin (facultative)</mat-label>
+            <input matInput type="time" class="internal-time-input" formControlName="endTime" />
+            <mat-error>Heure invalide</mat-error>
+          </mat-form-field>
+        </div>
+      </fieldset>
+      <p class="form-hint">Horaires en heure de Paris.</p>
+    }
 
     <mat-form-field appearance="outline" class="full">
       <mat-label>{{ data.publicListing ? 'Lieu' : 'Lieu (optionnel)' }}</mat-label>
       <input matInput formControlName="location" />
+      @if (form.controls.location.hasError('maxlength')) {
+        <mat-error>512 caractères maximum</mat-error>
+      } @else if (form.controls.location.hasError('required')) {
+        <mat-error>Indique le lieu public.</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full">
       <mat-label>{{ data.publicListing ? 'Description publique' : 'Description (optionnel)' }}</mat-label>
       <textarea matInput formControlName="description" rows="3"></textarea>
+      @if (form.controls.description.hasError('maxlength')) {
+        <mat-error>4 000 caractères maximum</mat-error>
+      } @else if (form.controls.description.hasError('required')) {
+        <mat-error>Indique la description publique.</mat-error>
+      }
     </mat-form-field>
 
     @if (canEditBooking) {
@@ -162,7 +202,10 @@
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button type="button" mat-button mat-dialog-close [disabled]="saving || organizerSaving">Annuler</button>
+  @if (formError) {
+    <p class="form-error form-error--footer" role="alert">{{ formError }}</p>
+  }
+  <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" [disabled]="saving || organizerSaving" />
   <button
     type="button"
     mat-flat-button

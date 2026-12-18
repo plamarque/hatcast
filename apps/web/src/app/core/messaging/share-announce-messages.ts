@@ -53,15 +53,15 @@ export function buildRoleListText(lines: RoleAssignmentLine[]): string[] {
   return result
 }
 
-export function formatShareEventDate(iso: string): string {
+export function formatShareEventDate(iso: string, timeKnown?: boolean | null): string {
   try {
     return new Intl.DateTimeFormat('fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...(timeKnown === false ? {} : { hour: '2-digit', minute: '2-digit' }),
+      timeZone: 'Europe/Paris',
     }).format(new Date(iso))
   } catch {
     return iso
@@ -142,9 +142,10 @@ export function buildDefaultShareMessage(params: {
   eventSlug: string
   eventTitle: string
   eventDateIso: string
+  eventTimeKnown?: boolean | null
   roleLines: RoleAssignmentLine[]
 }): string {
-  const eventDate = formatShareEventDate(params.eventDateIso)
+  const eventDate = formatShareEventDate(params.eventDateIso, params.eventTimeKnown)
   const { eventUrl, confirmUrl } = buildEventUrls(
     params.origin,
     params.troupeSlug,

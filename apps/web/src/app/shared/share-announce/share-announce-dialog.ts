@@ -38,6 +38,7 @@ export interface ShareAnnounceDialogData {
   eventSlug: string
   eventTitle: string
   eventDateIso: string
+  eventTimeKnown?: boolean | null
   roleLines: RoleAssignmentLine[]
   availabilityOpenedAt?: string | null
   compositionValidatedAt?: string | null
@@ -113,7 +114,7 @@ export class ShareAnnounceDialog {
           ? 'Message pour inviter à indiquer les dispos :'
           : 'Message à partager (modifiable) :'
 
-  protected readonly subtitleDate = formatShareEventDate(this.data.eventDateIso)
+  protected readonly subtitleDate = formatShareEventDate(this.data.eventDateIso, this.data.eventTimeKnown)
 
   protected messageText = buildDefaultShareMessage({
     intent: this.data.intent,
@@ -123,6 +124,7 @@ export class ShareAnnounceDialog {
     eventSlug: this.data.eventSlug,
     eventTitle: this.data.eventTitle,
     eventDateIso: this.data.eventDateIso,
+    eventTimeKnown: this.data.eventTimeKnown,
     roleLines: this.data.roleLines,
   })
 

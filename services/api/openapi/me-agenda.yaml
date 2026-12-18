@@ -184,6 +184,10 @@ components:
         startsAt:
           type: string
           format: date-time
+        startTimeKnown:
+          type: boolean
+          nullable: true
+          description: False pour une heure inconnue, true pour une heure connue, null pour les événements historiques.
         location:
           type: string
           nullable: true

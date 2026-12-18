@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationContext
 import com.fasterxml.jackson.databind.JsonDeserializer
 import com.fasterxml.jackson.databind.JsonMappingException
 import com.fasterxml.jackson.databind.JsonNode
+import com.hatcast.api.event.EventSchedule
 import org.openapitools.jackson.nullable.JsonNullable
 import java.time.Instant
 import java.time.format.DateTimeParseException
@@ -25,6 +26,11 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
         return UpdateEventRequest(
             title = stringField(p, node, "title"),
             startsAt = instantField(p, node, "startsAt"),
+            schedule = when {
+                !node.has("schedule") -> JsonNullable.undefined()
+                node["schedule"].isNull -> JsonNullable.of(null)
+                else -> JsonNullable.of(p.codec.treeToValue(node["schedule"], EventSchedule::class.java))
+            },
             description = stringField(p, node, "description"),
             bookingUrl = stringField(p, node, "bookingUrl"),
             location = stringField(p, node, "location"),

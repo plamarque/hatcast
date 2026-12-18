@@ -6,6 +6,17 @@ import { AgendaEventCard } from './agenda-event-card'
 const item = { eventId: 'e', eventSlug: 'e', title: 'Cabaret', startsAt: '2030-01-01T18:00:00Z', location: 'Salle', description: 'Description', seasonId: 's', seasonSlug: 's', seasonTitle: 'Saison', troupeId: 't', troupeSlug: 't', troupeName: 'Troupe', myAvailabilityStatus: 'unknown' }
 
 describe('AgendaEventCard', () => {
+  it('distinguishes an unknown time from a known midnight', async () => {
+    await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
+    const fixture = TestBed.createComponent(AgendaEventCard)
+    fixture.componentRef.setInput('item', { ...item, startsAt: '2030-06-14T22:00:00Z', startTimeKnown: false })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.agenda-card__time')).toBeNull()
+    fixture.componentRef.setInput('item', { ...item, startsAt: '2030-06-14T22:00:00Z', startTimeKnown: true })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.agenda-card__time').textContent).toContain('00:00')
+  })
+
   it.each([false, true])('preserves metadata and separates badge action from body navigation (featured=%s)', async featured => {
     await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
     const fixture = TestBed.createComponent(AgendaEventCard)

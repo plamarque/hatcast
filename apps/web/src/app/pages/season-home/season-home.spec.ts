@@ -387,8 +387,8 @@ describe('SeasonHome', () => {
       }>
     }
     const items = cmp.seasonAdminItems()
-    expect(items.map((i) => i.label)).toEqual(['Participants', 'Organisateur·ices', 'Exporter'])
-    expect(items[0]?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
+    expect(items.map((i) => i.label)).toEqual(['Nouveau spectacle', 'Participants', 'Organisateur·ices', 'Exporter'])
+    expect(items.find((i) => i.label === 'Participants')?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
 
     const trigger = fixture.nativeElement.querySelector(
       '.scope-admin-menu__trigger',
@@ -398,7 +398,7 @@ describe('SeasonHome', () => {
     expect(fixture.nativeElement.querySelector('.scope-admin-bar')).toBeNull()
   })
 
-  it("affiche Exporter pour un organisateur saison sans droits d'administration troupe", () => {
+  it("affiche Nouveau spectacle et Exporter pour un organisateur de saison", () => {
     const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
       seasonAdminItems: () => Array<{ label: string }>
     }
@@ -419,7 +419,7 @@ describe('SeasonHome', () => {
     })
     fixture.detectChanges()
 
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Exporter'])
+    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouveau spectacle', 'Exporter'])
     expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
   })
 

@@ -30,7 +30,12 @@ data class EventDetailsChangeSummary(
     val locationChange: LocationChange? = null,
     val templateTypeChange: TemplateTypeChange? = null,
 ) {
-    data class StartsAtChange(val oldValue: Instant, val newValue: Instant)
+    data class StartsAtChange(
+        val oldValue: Instant,
+        val newValue: Instant,
+        val oldTimeKnown: Boolean = true,
+        val newTimeKnown: Boolean = true,
+    )
     data class LocationChange(val oldValue: String?, val newValue: String?)
     data class TemplateTypeChange(val oldValue: String, val newValue: String)
 }

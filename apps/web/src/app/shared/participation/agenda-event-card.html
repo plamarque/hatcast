@@ -6,7 +6,7 @@
     <div class="agenda-card__date">
       <span class="agenda-card__day">{{ date().dayNumber }}</span>
       <span class="agenda-card__weekday">{{ date().dayName }}</span>
-      <span class="agenda-card__time">{{ time() }}</span>
+      @if (time(); as time) { <span class="agenda-card__time">{{ time }}</span> }
     </div>
     <div class="agenda-card__body">
       @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }

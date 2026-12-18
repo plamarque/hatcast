@@ -10,7 +10,12 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.DynamicUpdate
+import org.hibernate.annotations.JdbcType
+import org.hibernate.type.descriptor.jdbc.LocalDateJdbcType
+import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 @Entity
@@ -62,4 +67,16 @@ class EventEntity(
     var publicStartsAt: Instant? = null,
     @Column(name = "public_ends_at")
     var publicEndsAt: Instant? = null,
+    @JdbcType(LocalDateJdbcType::class)
+    @Column(name = "schedule_start_date")
+    var scheduleStartDate: LocalDate? = null,
+    @JdbcType(LocalTimeJdbcType::class)
+    @Column(name = "schedule_start_time")
+    var scheduleStartTime: LocalTime? = null,
+    @JdbcType(LocalDateJdbcType::class)
+    @Column(name = "schedule_end_date")
+    var scheduleEndDate: LocalDate? = null,
+    @JdbcType(LocalTimeJdbcType::class)
+    @Column(name = "schedule_end_time")
+    var scheduleEndTime: LocalTime? = null,
 )

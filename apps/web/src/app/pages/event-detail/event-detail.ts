@@ -31,7 +31,7 @@ import {
   type MySeasonPermissions,
   type OrganizerResponse,
 } from '../../core/permissions/organizer-api.service'
-import { canManageComposition as canManageCompositionForEvent, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
+import { canEditSeasonEvents, canManageComposition as canManageCompositionForEvent, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
 import { canShowDisposExplainability } from '../../core/composition/composition-explainability'
 import { TroupeSeasonResolverService } from '../../core/troupes/troupe-season-resolver.service'
 import type { TroupeCategory } from '../../core/troupes/troupe-api.service'
@@ -469,7 +469,7 @@ export class EventDetail implements OnDestroy, OnInit {
           seasonId,
           event: ev,
           canManagePublication: this.canManageComposition(),
-          canManageEvents: this.canManageEvents(),
+          canManageEvents: canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() }),
           canManageBooking: this.canManageBookingFor(ev.id),
           canManageComposition: this.canManageComposition() && !this.compositionInteractionBlocked(),
           troupeId: this.troupeId(),

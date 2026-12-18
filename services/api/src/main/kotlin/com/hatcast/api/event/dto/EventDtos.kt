@@ -3,10 +3,11 @@ package com.hatcast.api.event.dto
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import com.hatcast.api.event.EventEntity
+import com.hatcast.api.event.EventSchedule
+import com.hatcast.api.event.schedule
 import com.hatcast.api.event.RoleTemplates
 import com.hatcast.api.event.publicListing
 import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.openapitools.jackson.nullable.JsonNullable
 import com.hatcast.api.composition.CompositionLifecycleView
@@ -40,6 +41,7 @@ data class EventResponseDto(
     val availabilityOpenedAt: Instant? = null,
     val publicListingEligible: Boolean = false,
     val publicListing: PublicListingDto? = null,
+    val schedule: EventSchedule? = null,
 ) {
     companion object {
         fun from(
@@ -59,6 +61,7 @@ data class EventResponseDto(
                 bookingUrl = e.bookingUrl,
                 location = e.location,
                 startsAt = e.startsAt,
+                schedule = e.schedule(),
                 archived = e.archived,
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
@@ -107,8 +110,7 @@ data class CreateEventRequest(
     @field:NotBlank
     @field:Size(max = 255)
     val title: String,
-    @field:NotNull
-    val startsAt: Instant,
+    val startsAt: Instant? = null,
     @field:Size(max = 4000)
     val description: String? = null,
     val bookingUrl: String? = null,
@@ -120,6 +122,7 @@ data class CreateEventRequest(
     val slug: String? = null,
     @field:Size(max = 64)
     val category: String? = null,
+    val schedule: EventSchedule? = null,
 )
 
 @JsonDeserialize(using = UpdateEventRequestDeserializer::class)
@@ -145,4 +148,5 @@ data class UpdateEventRequest(
     val slug: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = effacer (compartiment principal). */
     val category: JsonNullable<String> = JsonNullable.undefined(),
+    val schedule: JsonNullable<EventSchedule> = JsonNullable.undefined(),
 )

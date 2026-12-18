@@ -29,6 +29,8 @@ interface UserAgendaRow {
   val eventSlug: String
   val title: String
   val startsAt: Instant
+  val scheduleStartDate: java.time.LocalDate?
+  val scheduleStartTime: java.time.LocalTime?
   val location: String?
   val description: String?
   val troupeId: UUID
@@ -114,6 +116,8 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.slug AS eventSlug,
       e.title AS title,
       e.startsAt AS startsAt,
+      e.scheduleStartDate AS scheduleStartDate,
+      e.scheduleStartTime AS scheduleStartTime,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,
@@ -166,6 +170,8 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.slug AS eventSlug,
       e.title AS title,
       e.startsAt AS startsAt,
+      e.scheduleStartDate AS scheduleStartDate,
+      e.scheduleStartTime AS scheduleStartTime,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,

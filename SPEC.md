@@ -66,11 +66,15 @@ The feed is ordered by public start and ID, with a bounded date window and page 
 
 Members can share an upcoming public show from its event card. The preview uses the public artwork, title, troupe, start time and venue. The device share sheet can send the card as an image with a text message. The message includes the public booking URL when available. The preview offers message copying and image download.
 
+## Season event drafts (V2)
+
+A troupe administrator, platform administrator or organizer of the target season can create a draft with a title and a start date. The end date defaults to the start date and can be later. Both times, venue and description are optional. Dates and times in the internal form use Europe/Paris. An unknown time is distinct from a known midnight. Drafts follow the existing visibility rules. Public listing requires a separate opt-in and its own confirmed metadata.
+
 ## Event detail (V2)
 
 The show title remains in the app bar. A card above the tabs groups status, visibility and management actions at the top. The thumbnail sits beside the show title, date, time and calendar export. The format is available in the expanded details. The venue and details action share the bottom of the card. An inline expandable section retains description, organizers, category, and troupe and season navigation; role needs remain available in Équipe. Dispos and Équipe remain available; Activité retains its existing permission checks. Old Infos links open a valid remaining tab while preserving the other link flags.
 
-Authorized users open a unified edit form from the event information banner. A draft event is identified in that banner; authorized users can publish it after confirmation from the card. General fields and category retain troupe-management authorization. Organizer and category administration actions retain their separate existing permissions in that form; organizer additions and removals are saved immediately and are not undone by cancelling other form changes. A composition manager may change only the format and template role slots for the event they manage; mixed requests containing fields outside that scope are rejected. Assigned people outside the new role model remain available for reconciliation.
+Authorized users open a unified edit form from the event information banner. A draft event is identified in that banner; authorized users can publish it after confirmation from the card. Administrators and organizers of the event’s season can edit general fields and assign an existing category across that season. Archiving remains a separate permission. Organizer and category administration actions retain their separate existing permissions in that form; organizer additions and removals are saved immediately and are not undone by cancelling other form changes. A composition manager can change the format and template role slots for the event they manage. Mixed requests are checked field by field against the actor’s permissions. Assigned people outside the new role model remain available for reconciliation.
 
 ## Flexible event composition (V2 target)
 

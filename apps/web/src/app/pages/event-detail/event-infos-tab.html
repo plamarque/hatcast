@@ -86,7 +86,7 @@
                 <mat-icon aria-hidden="true">event</mat-icon>
                 <span class="event-infos__date-line">
                   <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
-                  @if (date.time !== '00:00') {
+                  @if (date.time) {
                     <span class="event-infos__time">· {{ date.time }}</span>
                   }
                 </span>
@@ -100,12 +100,15 @@
             } @else {
               <span class="event-infos__date-line">
                 <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
-                @if (date.time !== '00:00') {
+                @if (date.time) {
                   <span class="event-infos__time">· {{ date.time }}</span>
                 }
               </span>
             }
           </time>
+          @if (date.end) {
+            <p class="event-infos__time">Fin {{ date.end }}</p>
+          }
         } @else {
           <span class="event-infos__empty">Date invalide</span>
         }

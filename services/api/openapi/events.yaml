@@ -415,7 +415,7 @@ paths:
           description: Utilisateur non membre actif de la troupe de la saison
     post:
       tags: [Événements]
-      summary: Créer un spectacle
+      summary: Créer un brouillon dans la saison
       security:
         - cookieAuth: []
       requestBody:
@@ -436,7 +436,7 @@ paths:
         '401':
           description: Non authentifié
         '403':
-          description: Gestion refusée (hors règle provisoire seed/admin)
+          description: Gestion refusée pour cette saison ou ces champs
 
   /seasons/{seasonId}/events/by-slug/{slug}:
     get:
@@ -571,9 +571,11 @@ paths:
         '401':
           description: Non authentifié
         '403':
-          description: Gestion refusée (hors règle provisoire seed/admin)
+          description: Gestion refusée pour cette saison ou ces champs
         '404':
           description: Événement ou saison inconnue
+        '409':
+          description: Une ancienne requête startsAt tente de modifier un calendrier interne déjà enregistré.
 
   /seasons/{seasonId}/events/{eventId}/page:
     get:
@@ -903,6 +905,13 @@ components:
         startsAt:
           type: string
           format: date-time
+        schedule:
+          description: Calendrier interne. Null pour un événement à l’ancien format. La réponse résout la date de fin au jour du début si absente.
+          oneOf:
+            - $ref: '#/components/schemas/EventSchedule'
+            - type: object
+              nullable: true
+              enum: [null]
         archived:
           type: boolean
         templateType:
@@ -971,15 +980,47 @@ components:
           type: string
           description: Libellé court pour l’agenda
 
+    EventSchedule:
+      type: object
+      required: [startDate]
+      description: Calendrier interne en Europe/Paris. Une heure absente ou nulle est inconnue. Un minuit explicite est une heure connue.
+      properties:
+        startDate:
+          type: string
+          format: date
+        startTime:
+          type: string
+          nullable: true
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'
+          example: '00:00'
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          description: Le jour du début par défaut. Ne peut pas précéder startDate.
+        endTime:
+          type: string
+          nullable: true
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'
+          example: '18:30'
+
     CreateEventRequest:
       type: object
-      required: [title, startsAt]
+      required: [title]
+      oneOf:
+        - required: [schedule]
+        - required: [startsAt]
       properties:
         title:
           type: string
+          minLength: 1
+          maxLength: 255
+        schedule:
+          $ref: '#/components/schemas/EventSchedule'
         startsAt:
           type: string
           format: date-time
+          description: Alternative historique à schedule. Conservée pour les anciennes PWA.
         description:
           type: string
         bookingUrl:
@@ -1011,9 +1052,17 @@ components:
 
     UpdateEventRequest:
       type: object
+      description: >
+        PATCH partiel. Si schedule est fourni, il remplace le calendrier interne en entier.
+        Ne pas envoyer startsAt avec schedule. Si le calendrier est déjà enregistré,
+        une écriture historique de startsAt doit répéter l’instant existant.
       properties:
         title:
           type: string
+          minLength: 1
+          maxLength: 255
+        schedule:
+          $ref: '#/components/schemas/EventSchedule'
         startsAt:
           type: string
           format: date-time

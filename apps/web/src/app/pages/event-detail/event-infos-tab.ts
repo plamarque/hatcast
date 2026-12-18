@@ -27,6 +27,7 @@ import {
   buildOutlookCalendarUrl,
   CALENDAR_SNACKBAR_DURATION_MS,
   CALENDAR_SNACKBAR_MESSAGES,
+  CalendarDateOutOfRangeError,
   isCalendarStartsAtValid,
   isEventPastForCalendar,
   sanitizeIcsFilename,
@@ -267,24 +268,38 @@ export class EventInfosTab {
     const time = new Intl.DateTimeFormat('fr-FR', {
       hour: '2-digit', minute: '2-digit', timeZone: AGENDA_TIME_ZONE,
     }).format(date)
+    const schedule = this.event().schedule
+    const hasTime = schedule ? schedule.startTime !== null : time !== '00:00'
     return new Intl.DateTimeFormat('fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-      ...(time === '00:00' ? {} : { hour: '2-digit', minute: '2-digit' }),
+      ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : {}),
       timeZone: AGENDA_TIME_ZONE,
     }).format(date)
   }
 
   protected readonly dateParts = computed(() => {
-    const date = new Date(this.event().startsAt)
+    const event = this.event()
+    const date = new Date(event.startsAt)
     if (Number.isNaN(date.getTime())) return null
+    const time = new Intl.DateTimeFormat('fr-FR', {
+      hour: '2-digit', minute: '2-digit', timeZone: AGENDA_TIME_ZONE,
+    }).format(date)
+    const schedule = event.schedule
+    const endDate = schedule?.endDate
+    const lastDay = endDate && endDate !== schedule?.startDate
+      ? new Intl.DateTimeFormat('fr-FR', {
+        dateStyle: 'medium', timeZone: 'UTC',
+      }).format(new Date(endDate))
+      : null
     return {
       day: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', timeZone: AGENDA_TIME_ZONE }).format(date),
       weekday: new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: AGENDA_TIME_ZONE }).format(date),
       monthYear: new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric', timeZone: AGENDA_TIME_ZONE }).format(date),
-      time: new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: AGENDA_TIME_ZONE }).format(date),
+      time: (schedule ? schedule.startTime !== null : time !== '00:00') ? time : null,
+      end: [lastDay, schedule?.endTime?.slice(0, 5)].filter(Boolean).join(' · '),
     }
   })
 
@@ -536,8 +551,10 @@ export class EventInfosTab {
         }
       }
       this.showCalendarSuccess(result.successMessage)
-    } catch {
-      this.snack.open(CALENDAR_SNACKBAR_MESSAGES.error, 'OK', {
+    } catch (error) {
+      this.snack.open(error instanceof CalendarDateOutOfRangeError
+        ? CALENDAR_SNACKBAR_MESSAGES.dateOutOfRange
+        : CALENDAR_SNACKBAR_MESSAGES.error, 'OK', {
         duration: CALENDAR_SNACKBAR_DURATION_MS,
       })
     }

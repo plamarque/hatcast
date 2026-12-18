@@ -52,7 +52,7 @@ import {
   OrganizerApiService,
   type MySeasonPermissions,
 } from '../../core/permissions/organizer-api.service'
-import { canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
+import { canEditSeasonEvents, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
 import {
   ParticipantApiService,
   type ParticipantSelector,
@@ -390,7 +390,7 @@ export class SeasonHome implements OnDestroy, OnInit {
         action: () => this.openEditSeason(),
       })
     }
-    if (this.canManageEvents()) {
+    if (canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
       items.push({
         label: 'Nouveau spectacle',
         icon: 'add',
@@ -1190,7 +1190,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     if (!s) {
       return
     }
-    if (!this.canManageEvents()) {
+    if (!canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
       this.snack.open('Vous ne pouvez pas créer de spectacle dans cette saison.', 'OK', { duration: 5000 })
       return
     }

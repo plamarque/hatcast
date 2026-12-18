@@ -353,6 +353,29 @@ class UserAgendaIntegrationTest {
   }
 
   @Test
+  fun `agenda projects unknown and explicit midnight`() {
+    val admin = signInAdmin("agenda-hours", "agenda-hours@example.com", "Agenda Hours")
+    val season = createSeason(admin.cookie, "Agenda hours")
+    syncSeasonParticipants(admin.cookie, season)
+    fun create(title: String, startTime: String): String {
+      val result = mockMvc.perform(post("/v1/seasons/$season/events").cookie(admin.cookie)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""{"title":"$title","schedule":{"startDate":"2030-06-15","startTime":$startTime}}""")
+        .with(csrf())).andExpect(status().isOk).andReturn()
+      val id = mapper.readTree(result.response.contentAsString).path("id").asText()
+      openEventAvailability(admin.cookie, season, UUID.fromString(id))
+      return id
+    }
+    val unknown = create("Unknown hour", "null")
+    val midnight = create("Known midnight", "\"00:00\"")
+    val response = mockMvc.perform(get("/v1/me/agenda").cookie(admin.cookie))
+      .andExpect(status().isOk).andReturn()
+    val items = mapper.readTree(response.response.contentAsString).path("content")
+    org.junit.jupiter.api.Assertions.assertFalse(items.first { it.path("eventId").asText() == unknown }.path("startTimeKnown").asBoolean())
+    org.junit.jupiter.api.Assertions.assertTrue(items.first { it.path("eventId").asText() == midnight }.path("startTimeKnown").asBoolean())
+  }
+
+  @Test
   fun `default list returns upcoming events with league and troupe context`() {
     val admin = signInAdmin("agenda-admin-list", "agenda-admin-list@example.com", "Agenda Admin List")
     val seasonId = createSeason(admin.cookie, "Agenda list season")

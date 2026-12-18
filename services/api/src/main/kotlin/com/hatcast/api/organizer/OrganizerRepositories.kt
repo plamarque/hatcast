@@ -44,14 +44,17 @@ interface SeasonOrganizerRepository : JpaRepository<SeasonOrganizerEntity, Seaso
               AND tm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
               AND tm.baselineRole = com.hatcast.api.troupe.TroupeBaselineRole.TROUPE_ADMIN
           )
-          OR EXISTS (
+          OR (EXISTS (
+            SELECT 1 FROM TroupeMembershipEntity tm
+            WHERE tm.troupe.id = :troupeId AND tm.user.id = :userId
+              AND tm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+          ) AND (EXISTS (
             SELECT 1 FROM SeasonOrganizerEntity so
             WHERE so.season.id = :seasonId AND so.user.id = :userId
-          )
-          OR EXISTS (
+          ) OR EXISTS (
             SELECT 1 FROM EventOrganizerEntity eo
-            WHERE eo.event.id = :eventId AND eo.user.id = :userId
-          )
+            WHERE eo.event.id = :eventId AND eo.event.season.id = :seasonId AND eo.user.id = :userId
+          )))
         THEN true ELSE false END
         FROM SeasonEntity s
         WHERE s.id = :seasonId

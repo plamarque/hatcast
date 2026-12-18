@@ -10,6 +10,43 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-192 — Perte de précision d’un début historique lors de la modification de sa fin
+
+- **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Formulaire de modification d’événement et calendrier interne.
+- **Observed behavior:** La conversion d’un événement historique en calendrier interne reconstruit le début à la minute et choisit la première occurrence d’une heure répétée. Modifier uniquement la fin peut ainsi modifier l’instant historique, notamment ses secondes ou la seconde occurrence du changement d’heure.
+- **Expected behavior:** Préserver exactement le début historique lorsque seul le calendrier de fin change.
+
+### BUG-193 — Limites de dates et fuseaux de l’export calendrier
+
+- **Status:** Corrigé localement pour les dates représentables ; limite explicitement signalée pour les bornes hors années 1–9999. **Affected area:** Export ICS, Google et Outlook.
+- **Observed behavior:** Le calendrier interne accepte les années 1 à 9999, mais l’export suppose des décalages de Paris de une ou deux heures et calcule incorrectement le lendemain du 31 décembre 9999. Certaines dates acceptées ne peuvent donc pas être exportées correctement.
+- **Expected behavior:** Exporter les dates acceptées en respectant les règles historiques du fuseau et les limites de représentation.
+
+### BUG-194 — Heure inconnue et préremplissage dans les parcours existants
+
+- **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Agenda personnel, accueil et confirmation de fiche publique.
+- **Observed behavior:** Des projections existantes utilisent uniquement l’instant de début et ne transportent pas le statut de l’horaire. Le préremplissage public utilise le fuseau du navigateur, ce qui peut diverger du calendrier civil Europe/Paris.
+- **Expected behavior:** Conserver la distinction entre heure inconnue et minuit dans les parcours concernés et respecter le calendrier civil lors du préremplissage.
+
+### BUG-195 — Délégation de composition sans contrôle d’adhésion active
+
+- **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Autorisation de gestion de composition et publication.
+- **Observed behavior:** La requête `canManageCompositionForUser` accepte des délégations de saison ou d’événement sans vérifier l’adhésion active correspondante. Les mutations de format et de publication réutilisent ce contrôle.
+- **Expected behavior:** Appliquer les droits de délégation seulement lorsque l’accès correspondant reste valide.
+
+### BUG-191 — Export calendrier ignore le calendrier interne d’un événement
+
+- **Status:** Corrigé localement, tests ciblés réussis. **Affected area:** Export Google, Outlook et ICS depuis le détail d’événement.
+- **Observed behavior:** L’export utilise uniquement `startsAt` et ajoute quatre heures. Pour un événement avec horaire inconnu, il exporte le minuit technique comme horaire réel ; pour un événement de plusieurs jours, il ignore la date de fin interne.
+- **Expected behavior:** L’export représente fidèlement les dates et les horaires connus, sans inventer une heure pour un événement dont elle est absente.
+- **Notes/context:** Constat lors de la revue locale de la story 23.10. L’export utilise les dates internes et les heures connues. Une plage dont une heure manque est exportée sur journée entière avec les heures connues dans la description.
+
+### BUG-196 — Le bouton d’administration de saison chevauche le sélecteur à 320 px
+
+- **Status:** Ouvert. **Affected area:** En-tête de saison, volet agenda sur écran étroit.
+- **Observed behavior:** Sur la pile locale hors ligne, sous Chromium avec un écran tactile simulé de 320 × 640, la cible tactile du sélecteur de contexte intercepte le clic au centre du bouton « Administration de la saison ». Sélectionner le bouton au clavier puis appuyer sur Entrée ouvre le menu.
+- **Expected behavior:** Les deux commandes restent accessibles au toucher sans chevauchement.
+
 ### BUG-189 — Échecs des tests API sur la candidate 2.11.1
 
 - **Status:** Correctifs locaux validés par la suite API complète : 1479 tests, aucun échec, 19 ignorés. **Severity:** Moyenne (gate de release). **Affected area:** Fixtures Avent, identité simulée et résumé des disponibilités.

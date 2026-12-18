@@ -1,4 +1,5 @@
-import { Component, inject, OnDestroy, OnInit, output } from '@angular/core'
+import { parisInstant } from '../../core/events/paris-civil-time'
+import { Component, inject, Injectable, OnDestroy, OnInit, output } from '@angular/core'
 import { Subscription } from 'rxjs'
 import {
   type AbstractControl,
@@ -19,6 +20,8 @@ import {
   MatDialogModule,
   MatDialogRef,
 } from '@angular/material/dialog'
+import { DateAdapter, NativeDateAdapter } from '@angular/material/core'
+import { HatcastDialogDismiss } from '../../shared/dialog-chrome/hatcast-dialog-dismiss'
 import { MatDatepickerModule } from '@angular/material/datepicker'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
@@ -36,6 +39,8 @@ import {
 
 import {
   type EventResponse,
+  type EventSchedule,
+  type UpdateEventBody,
   EventApiService,
 } from '../../core/events/event-api.service'
 import {
@@ -70,9 +75,61 @@ export function parseStartsAt(iso: string): { date: Date; hour: number; minute: 
   return { date, hour: d.getHours(), minute: d.getMinutes() }
 }
 
-function localDateTimeInput(iso: string): string {
-  const instant = new Date(iso)
-  return new Date(instant.getTime() - instant.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+function civilDateForPicker(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number)
+  const date = new Date(0)
+  date.setFullYear(year, month - 1, day)
+  date.setHours(12, 0, 0, 0)
+  return date
+}
+
+function civilDate(date: Date): string {
+  return [
+    String(date.getFullYear()).padStart(4, '0'),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
+}
+
+function legacyParisStart(iso: string): { date: Date; time: string } {
+  const parts = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(iso))
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)!.value
+  return {
+    date: civilDateForPicker([part('year'), part('month'), part('day')].join('-')),
+    time: formatStartTime(Number(part('hour')), Number(part('minute'))),
+  }
+}
+
+/** Parse the same French civil dates as the datepicker displays. */
+@Injectable()
+class EventFormDateAdapter extends NativeDateAdapter {
+  override parse(value: unknown): Date | null {
+    if (typeof value !== 'string') return super.parse(value)
+    const input = value.trim()
+    if (!input) return null
+
+    const french = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(input)
+    const iso = french
+      ? [french[3], french[2].padStart(2, '0'), french[1].padStart(2, '0')].join('-')
+      : input
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return this.invalid()
+    const date = civilDateForPicker(iso)
+    return date.getFullYear() > 0 && civilDate(date) === iso ? date : this.invalid()
+  }
+}
+
+function parisDateTimeInput(iso: string): string {
+  const value = legacyParisStart(iso)
+  return `${civilDate(value.date)}T${value.time}`
+}
+
+/** Resolve a Paris civil minute, choosing the first occurrence at a DST overlap. */
+function parisDateTimeIso(date: Date, time: string): string | null {
+  return parisInstant(civilDate(date), time)?.toISOString() ?? null
 }
 
 /** Date locale + heure/minute → instant ISO. */
@@ -141,8 +198,10 @@ function bookingUrlValidator(control: AbstractControl<string>): ValidationErrors
 
 @Component({
   selector: 'app-event-form-dialog',
+  providers: [{ provide: DateAdapter, useClass: EventFormDateAdapter }],
   imports: [
     ReactiveFormsModule,
+    HatcastDialogDismiss,
     MatButtonModule,
     MatChipsModule,
     MatSlideToggleModule,
@@ -162,6 +221,9 @@ function bookingUrlValidator(control: AbstractControl<string>): ValidationErrors
 export class EventFormDialog implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder)
   private formChangeSub?: Subscription
+  private initialSchedule?: EventSchedule
+  private initialPublicStart?: string
+  private initialPublicEnd?: string
   private readonly api = inject(EventApiService)
   private readonly troupeApi = inject(TroupeApiService)
   private readonly organizerApi = inject(OrganizerApiService)
@@ -217,11 +279,13 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.data.canManagePublication === true
 
   protected readonly form = this.fb.nonNullable.group({
-    title: ['', [Validators.required]],
+    title: ['', [Validators.required, Validators.maxLength(255)]],
     startDate: [null as Date | null, [Validators.required]],
     startTime: ['', [startTimeValidator()]],
-    location: [''],
-    description: [''],
+    endDate: [null as Date | null],
+    endTime: ['', [startTimeValidator()]],
+    location: ['', [Validators.maxLength(512)]],
+    description: ['', [Validators.maxLength(4000)]],
     publicEnd: [''],
     bookingUrl: ['', [bookingUrlValidator]],
   })
@@ -240,21 +304,31 @@ export class EventFormDialog implements OnInit, OnDestroy {
       }
       if (this.data.troupeId) void this.loadCategories(this.data.troupeId)
       const listing = this.data.publicListing ? e.publicListing : null
-      const { date, hour, minute } = parseStartsAt(listing?.startsAt ?? e.startsAt)
+      const schedule = !this.data.publicListing ? e.schedule : null
+      const legacyStart = legacyParisStart(listing?.startsAt ?? e.startsAt)
       if (this.data.publicListing) {
-        this.form.controls.location.addValidators([Validators.required, Validators.maxLength(512)])
-        this.form.controls.title.addValidators(Validators.maxLength(255))
-        this.form.controls.description.addValidators([Validators.required, Validators.maxLength(4000)])
+        this.form.controls.location.addValidators(Validators.required)
+        this.form.controls.description.addValidators(Validators.required)
       }
       this.form.patchValue({
         title: listing?.title ?? e.title,
-        startDate: date,
-        startTime: startTimeForForm(hour, minute),
+        startDate: schedule ? civilDateForPicker(schedule.startDate) : legacyStart.date,
+        startTime: schedule ? schedule.startTime?.slice(0, 5) ?? '' :
+          !listing && e.schedule?.startTime === null ? '' : legacyStart.time,
+        endDate: schedule?.endDate && schedule.endDate !== schedule.startDate ?
+          civilDateForPicker(schedule.endDate) : null,
+        endTime: schedule?.endTime?.slice(0, 5) ?? '',
         location: listing?.location ?? e.location ?? '',
         description: this.data.publicListing ? listing?.description ?? '' : e.description ?? '',
-        publicEnd: listing?.endsAt ? localDateTimeInput(listing.endsAt) : '',
+        publicEnd: listing?.endsAt ? parisDateTimeInput(listing.endsAt) : '',
         bookingUrl: this.data.publicListing ? '' : e.bookingUrl ?? '',
       })
+      const initial = this.form.getRawValue()
+      this.initialSchedule = this.scheduleFromForm(initial.startDate!, initial)
+      if (listing) {
+        this.initialPublicStart = `${civilDate(initial.startDate!)}T${initial.startTime}`
+        this.initialPublicEnd = initial.publicEnd
+      }
     }
 
     if (!this.canEditDetails) {
@@ -268,6 +342,18 @@ export class EventFormDialog implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.formChangeSub?.unsubscribe()
+  }
+
+  private scheduleFromForm(
+    start: Date,
+    value: { startTime: string; endDate: Date | null; endTime: string },
+  ): EventSchedule {
+    return {
+      startDate: civilDate(start),
+      startTime: value.startTime.trim() || null,
+      endDate: value.endDate ? civilDate(value.endDate) : null,
+      endTime: value.endTime.trim() || null,
+    }
   }
 
   protected async submit(): Promise<void> {
@@ -285,21 +371,30 @@ export class EventFormDialog implements OnInit, OnDestroy {
       this.form.markAllAsTouched()
       return
     }
-    const timeParts = resolveStartTimeParts(v.startTime)
-    const startsAt = buildStartsAtIso(v.startDate, timeParts.hour, timeParts.minute)
     const details = {
       title: v.title.trim(),
-      startsAt,
       location: v.location.trim() || null,
       description: v.description.trim() || null,
     }
     if (this.data.publicListing) {
-      const endsAt = v.publicEnd ? new Date(v.publicEnd) : null
+      const publicStart = `${civilDate(v.startDate)}T${v.startTime}`
+      const startsAt = this.data.event?.publicListing && publicStart === this.initialPublicStart
+        ? this.data.event.publicListing.startsAt
+        : parisDateTimeIso(v.startDate, v.startTime)
+      const endParts = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(v.publicEnd)
+      const endIso = this.data.event?.publicListing?.endsAt && v.publicEnd === this.initialPublicEnd
+        ? this.data.event.publicListing.endsAt
+        : endParts ? parisDateTimeIso(civilDateForPicker(endParts[1]), endParts[2]) : null
+      const endsAt = endIso ? new Date(endIso) : null
       if (!details.title || !details.location || !details.description || !v.startTime.trim()) {
         this.formError = 'Renseigne le titre, le lieu, la description publique et l’heure de début.'
         return
       }
-      if (endsAt && (!Number.isFinite(endsAt.getTime()) || endsAt.getTime() <= Date.parse(startsAt))) {
+      if (!startsAt || (v.publicEnd && !endsAt)) {
+        this.formError = 'Cette date ou heure n’existe pas en heure de Paris.'
+        return
+      }
+      if (endsAt && endsAt.getTime() <= Date.parse(startsAt)) {
         this.formError = 'L’heure de fin publique doit être après l’heure de début.'
         return
       }
@@ -312,7 +407,19 @@ export class EventFormDialog implements OnInit, OnDestroy {
       })
       return
     }
-    const payload = this.canEditDetails ? { ...details } : {}
+    const schedule = this.scheduleFromForm(v.startDate, v)
+    if (this.canEditDetails && !details.title) {
+      this.formError = 'Renseigne le titre.'
+      return
+    }
+    if (this.canEditDetails && schedule.endDate && schedule.endDate < schedule.startDate) {
+      this.formError = 'La date de fin doit être le jour du début ou après.'
+      return
+    }
+    const payload: UpdateEventBody = this.canEditDetails ? { ...details } : {}
+    if (this.canEditDetails && JSON.stringify(schedule) !== JSON.stringify(this.initialSchedule)) {
+      payload.schedule = schedule
+    }
     const bookingUrl = v.bookingUrl.trim() || null
     if (this.canEditBooking && this.data.mode === 'edit' &&
         bookingUrl !== (this.data.event?.bookingUrl ?? null)) {
@@ -323,7 +430,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.saving = true
     try {
       if (this.data.mode === 'create') {
-        const r = await this.api.createEvent(this.data.seasonId, bookingUrl ? { ...details, bookingUrl } : details)
+        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(bookingUrl ? { bookingUrl } : {}) })
         if (!r.ok) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

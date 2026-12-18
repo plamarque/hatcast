@@ -80,7 +80,6 @@ async function setup(
 
 const CREATE_START_DATE = new Date(2030, 5, 15, 12, 0, 0, 0)
 const CREATE_START_TIME = formatStartTime(20, 0)
-const CREATE_STARTS_AT_ISO = buildStartsAtIso(CREATE_START_DATE, 20, 0)
 
 /** Accès test aux membres protected du dialog. */
 function dialogHarness(fixture: ComponentFixture<EventFormDialog>): {
@@ -111,24 +110,39 @@ describe('EventFormDialog datetime pickers', () => {
     expect(fixture.nativeElement.querySelector('[formcontrolname="startsAtLocal"]')).toBeNull()
   })
 
-  it('renders Material datepicker and ngx-mat-timepicker (24h dial)', async () => {
+  it('renders Material datepickers and editable optional time fields', async () => {
     const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' })
     expect(fixture.nativeElement.querySelector('mat-datepicker')).not.toBeNull()
     expect(fixture.nativeElement.querySelector('[formcontrolname="startDate"]')).not.toBeNull()
     expect(fixture.nativeElement.querySelector('[formcontrolname="startTime"]')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('ngx-mat-timepicker')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('ngx-mat-timepicker-toggle')).not.toBeNull()
+    expect(fixture.nativeElement.querySelector('[formcontrolname="endDate"]')).not.toBeNull()
+    expect(fixture.nativeElement.querySelector('[formcontrolname="endTime"]').type).toBe('time')
+    expect(fixture.nativeElement.querySelector('[formcontrolname="startTime"]').readOnly).toBe(false)
     expect(fixture.nativeElement.querySelector('[formcontrolname="startHour"]')).toBeNull()
     expect(fixture.nativeElement.querySelector('[formcontrolname="startMinute"]')).toBeNull()
   })
 
-  it('createEvent sends startsAt ISO from local date and time', async () => {
+  it('parses French dates entered from the keyboard', async () => {
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' })
+    const form = dialogHarness(fixture).form
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('[formcontrolname="startDate"]')
+    input.value = '15/06/2030'
+    input.dispatchEvent(new Event('input'))
+    expect(form.controls['startDate'].value).toEqual(CREATE_START_DATE)
+
+    input.value = '31/06/2030'
+    input.dispatchEvent(new Event('input'))
+    expect(form.controls['startDate'].invalid).toBe(true)
+  })
+
+  it('createEvent sends civil dates and time without converting them in the browser zone', async () => {
     const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
     const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
     fillRequiredCreateFields(fixture)
     await dialogHarness(fixture).submit()
-    const body = createEvent.mock.calls[0]?.[1] as { startsAt: string }
-    expect(body.startsAt).toBe(CREATE_STARTS_AT_ISO)
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      schedule: { startDate: '2030-06-15', startTime: '20:00', endDate: null, endTime: null },
+    }))
   })
 
   it('edit mode initializes startTime from event.startsAt', async () => {
@@ -138,27 +152,23 @@ describe('EventFormDialog datetime pickers', () => {
       seasonId: 'season-1',
       event: { ...event('ev-1'), startsAt: iso },
     })
-    const expected = parseStartsAt(iso)
     const { controls } = dialogHarness(fixture).form
-    expect(controls['startTime'].value).toBe(formatStartTime(expected.hour, expected.minute))
-    const date = controls['startDate'].value as Date | null
-    expect(date?.getFullYear()).toBe(expected.date.getFullYear())
-    expect(date?.getMonth()).toBe(expected.date.getMonth())
-    expect(date?.getDate()).toBe(expected.date.getDate())
+    expect(controls['startTime'].value).toBe('20:00')
+    expect(controls['startDate'].value).toEqual(CREATE_START_DATE)
   })
 
-  it('updateEvent sends new startsAt when time changes', async () => {
+  it('updateEvent sends calendar when time changes', async () => {
     const updateEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-1') })
     const { fixture } = await setup(
       { mode: 'edit', seasonId: 'season-1', event: event('ev-1') },
       { updateEvent },
     )
     const harness = dialogHarness(fixture)
-    const date = harness.form.controls['startDate'].value as Date
     harness.form.patchValue({ startTime: '21:30' })
     await harness.submit()
-    const body = updateEvent.mock.calls[0]?.[2] as { startsAt: string }
-    expect(body.startsAt).toBe(buildStartsAtIso(date, 21, 30))
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({
+      schedule: { startDate: '2030-06-15', startTime: '21:30', endDate: null, endTime: null },
+    }))
   })
 
   it('stays invalid without start date on submit', async () => {
@@ -204,9 +214,7 @@ describe('parseStartsAt / buildStartsAtIso / parseStartTime', () => {
 })
 
 describe('EventFormDialog optional start time', () => {
-  const dateOnlyStartsAtIso = buildStartsAtIso(CREATE_START_DATE, 0, 0)
-
-  it('createEvent uses midnight when startTime is empty', async () => {
+  it('creates a draft without an hour', async () => {
     const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
     const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
     dialogHarness(fixture).form.patchValue({
@@ -215,18 +223,51 @@ describe('EventFormDialog optional start time', () => {
       startTime: '',
     })
     await dialogHarness(fixture).submit()
-    const body = createEvent.mock.calls[0]?.[1] as { startsAt: string }
-    expect(body.startsAt).toBe(dateOnlyStartsAtIso)
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      schedule: { startDate: '2030-06-15', startTime: null, endDate: null, endTime: null },
+    }))
   })
 
-  it('edit mode shows empty startTime when event is at midnight (unspecified)', async () => {
-    const iso = buildStartsAtIso(CREATE_START_DATE, 0, 0)
+  it('keeps the original Paris midnight visible when editing a historical event', async () => {
+    const iso = '2030-06-14T22:00:00Z'
     const { fixture } = await setup({
       mode: 'edit',
       seasonId: 'season-1',
       event: { ...event('ev-1'), startsAt: iso },
     })
-    expect(dialogHarness(fixture).form.controls['startTime'].value).toBe('')
+    expect(dialogHarness(fixture).form.controls['startTime'].value).toBe('00:00')
+  })
+
+  it('keeps explicit midnight and a later end date after a failed save', async () => {
+    const original = {
+      ...event('ev-1'),
+      schedule: { startDate: '2030-06-15', startTime: '00:00:00', endDate: '2030-06-16', endTime: null },
+    }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: false, errorMessage: 'Erreur de test' })
+    const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: original }, { updateEvent })
+    const harness = dialogHarness(fixture)
+    expect(harness.form.controls['startTime'].value).toBe('00:00')
+    harness.form.patchValue({ endTime: '14:30' })
+    await harness.submit()
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({
+      schedule: { startDate: '2030-06-15', startTime: '00:00', endDate: '2030-06-16', endTime: '14:30' },
+    }))
+    expect(harness.form.controls['endTime'].value).toBe('14:30')
+    expect(harness.formError).toBe('Erreur de test')
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('rejects an earlier end date and keeps the selected values', async () => {
+    const createEvent = vi.fn()
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    const harness = dialogHarness(fixture)
+    const endDate = new Date(2030, 5, 14)
+    harness.form.patchValue({ endDate })
+    await harness.submit()
+    expect(createEvent).not.toHaveBeenCalled()
+    expect(harness.formError).toContain('date de fin')
+    expect(harness.form.controls['endDate'].value).toBe(endDate)
   })
 
   it('does not submit with invalid startTime', async () => {
@@ -426,6 +467,40 @@ describe('EventFormDialog slug field regression', () => {
 
 
 describe('EventFormDialog public listing', () => {
+  it('converts historical public times using the Paris offset including seconds', async () => {
+    const original = { ...event('ev-1'), location: 'Salle' }
+    const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: original, publicListing: true })
+    const form = dialogHarness(fixture)
+    form.form.patchValue({ startDate: new Date(1900, 0, 1, 12), startTime: '12:00', publicEnd: '1900-01-01T13:00', description: 'Public' })
+    await form.submit()
+    expect(close).toHaveBeenCalledWith(expect.objectContaining({ startsAt: '1900-01-01T11:50:39.000Z', endsAt: '1900-01-01T12:50:39.000Z' }))
+  })
+
+  it('preserves the second occurrence of a public clock overlap when unchanged', async () => {
+    const listing = { title: 'Public', description: 'Public', location: 'Salle', startsAt: '2030-10-27T01:30:12Z', endsAt: '2030-10-27T02:30:12Z' }
+    const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: { ...event('ev-1'), publicListing: listing }, publicListing: true })
+    const harness = dialogHarness(fixture)
+    expect(harness.form.controls['startTime'].value).toBe('02:30')
+    await harness.submit()
+    expect(close).toHaveBeenCalledWith(expect.objectContaining({ startsAt: listing.startsAt, endsAt: '2030-10-27T02:30:12.000Z' }))
+  })
+
+  it('prefills the Paris civil hour and preserves unknown time', async () => {
+    const scheduled = { ...event('ev-1'), startsAt: '2030-06-15T18:00:00Z', schedule: { startDate: '2030-06-15', startTime: '20:00', endDate: '2030-06-15', endTime: null } }
+    const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: scheduled, publicListing: true })
+    const harness = dialogHarness(fixture)
+    expect(harness.form.controls['startTime'].value).toBe('20:00')
+    harness.form.patchValue({ location: 'Salle', description: 'Public' })
+    await harness.submit()
+    expect(close).toHaveBeenCalledWith(expect.objectContaining({ startsAt: '2030-06-15T18:00:00.000Z' }))
+  })
+
+  it('does not prefill a synthetic midnight for an unknown time', async () => {
+    const scheduled = { ...event('ev-1'), startsAt: '2030-06-14T22:00:00Z', schedule: { startDate: '2030-06-15', startTime: null, endDate: '2030-06-15', endTime: null } }
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: scheduled, publicListing: true })
+    expect(dialogHarness(fixture).form.controls['startTime'].value).toBe('')
+  })
+
   it('uses the existing form fields without copying the internal description', async () => {
     const original = { ...event('ev-1'), location: 'Salle', description: 'Note interne' }
     const updateEvent = vi.fn()
