@@ -5,7 +5,7 @@ baseline_commit: 30ae4bd92e7b27e13b35e57c8967ea32876634ca
 
 # Story 23.10 : Créer un événement de saison avec ses dates
 
-Status: review
+Status: done
 
 ## Story
 
@@ -65,8 +65,8 @@ Codex (GPT-6.2-sol).
 - Cadrage préparé sur la branche dédiée avant implémentation.
 - Le calendrier interne s’enregistre avec des dates civiles Europe/Paris et deux heures facultatives. La date de fin reprend celle du début si absente. La lecture historique conserve son instant et la migration ne requalifie pas les minuits. Lors d’une reprise explicite dans le formulaire, l’heure historique est montrée à l’organisateur.
 - La création et les champs généraux sont accessibles aux administrateurs et aux organisateurs actifs de la saison. Le PATCH vérifie chacun des droits applicables sur l’événement verrouillé et journalise les nouveaux champs. L’administration des catégories et des organisateurs, l’archivage, la lecture et la publication utilisent leurs autorisations existantes.
-- La création n’active ni la collecte ni l’opt-in public. Le calendrier confirmé de la fiche publique et ses liens restent distincts. Un PATCH historique qui répète l’ancien instant ou omet le calendrier le préserve. Un déplacement via l’ancien champ seul est rejeté en 409.
-- La migration V107 et le retour arrière sont documentés dans `docs/v2/migration/event-schedule-v107.md`. V107 a été exercée sur H2 et sur PostgreSQL 16 isolé avec une table d’événements représentative. Les identifiants, slugs, formats, métadonnées publiques et minuits historiques fictifs restent identiques. Les valeurs civiles restent identiques sous un autre fuseau SQL. Répétition sur une copie de l’environnement cible et validation du retour arrière à effectuer avant migration réelle.
+- La création n’active ni la collecte ni l’opt-in public. Les dates confirmées de la fiche publique et ses liens restent distincts ; sa description est celle de l’événement. Un PATCH historique qui répète l’ancien instant ou omet le calendrier le préserve. Un déplacement via l’ancien champ seul est rejeté en 409.
+- La migration V107 et le retour arrière sont documentés dans `docs/v2/migration/event-schedule-v107.md`. Son SQL a été exercé sous son ancien numéro V106 sur H2 et sur PostgreSQL 16 isolé avec une table d’événements représentative ; la version renumérotée V107 est vérifiée avec la suite H2 après réconciliation. Les identifiants, slugs, formats, métadonnées publiques et minuits historiques fictifs restent identiques. Les valeurs civiles restent identiques sous un autre fuseau SQL. Répétition sur une copie de l’environnement cible et validation du retour arrière à effectuer avant migration réelle.
 - Vérification finale ciblée : 43 tests API, dont stockage SQL des valeurs civiles, ancien PATCH, compatibilité publique, refus intersaison et archivage. Les 190 tests Angular des écrans touchés ont été vérifiés. La suite Angular complète sur Node 20 compte 2 390 tests réussis après les corrections de revue. La suite API complète finale sur Java 21 compte 1 492 tests, aucun échec et 19 tests ignorés.
 - Les bornes des listes et compteurs restent celles du parcours actuel jusqu’à la prise en compte des plages dans l’exposition à l’agenda (23.11 / A2). La fiche détail affiche les dates et heures internes enregistrées.
 - M3 : réutilisation de MatDialog, du bouton Annuler partagé, des champs Material et des tokens du thème. Recette avec Chromium 320 × 640 et 1280 × 900 et WebKit 390 × 844. Saisie et sauvegarde clavier, date de fin trop tôt, saisie conservée, création sans heure et édition à minuit vérifiées. Cibles de 48 px mesurées pour les heures, les boutons des calendriers et les actions du formulaire. Aucun débordement horizontal du dialogue. Navigation, onglets et palette globale hors périmètre. À 320 px, ouverture du dialogue au clavier à cause du chevauchement de l’en-tête de saison (BUG-196).
@@ -144,3 +144,7 @@ Codex (GPT-6.2-sol).
 - 2026-12-18 : vérification visuelle partielle de Google Calendar avec des URL de recette fictives construites selon les paramètres de l’export. La plage du 15 au 16 juin 2032 apparaît « toute la journée » ; la plage du 15 juin à 00 h au 16 juin à 18 h apparaît avec les horaires attendus. Aucun événement n’a été enregistré. La vérification de bout en bout depuis HatCast reste à faire. Outlook demande une connexion Microsoft et son formulaire reste à vérifier.
 
 - 2026-12-18 : Patrice accepte de poursuivre sans recette visuelle Outlook, faute de compte Microsoft. Les paramètres Outlook restent couverts par les tests automatisés. La vérification Google a utilisé des URL fictives construites selon les paramètres d’export, sans tester le parcours complet depuis HatCast. La story reste en revue locale.
+
+- 2026-12-18 : réconciliation locale avec v2 ; migrations V106 et V107 répétées dans cet ordre sur PostgreSQL 16 isolé avec descriptions publiques et privées fictives, données conservées. Suite Angular réconciliée : 2 390 tests réussis.
+
+- 2026-12-18 : réconciliation locale vérifiée, suite API complète réussie et clôture locale demandée. Outlook accepté sans recette visuelle par Patrice.

@@ -310,6 +310,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
         this.form.controls.location.addValidators(Validators.required)
         this.form.controls.description.addValidators(Validators.required)
       }
+      if (!this.data.publicListing && e.publicListing) this.form.controls.description.addValidators([Validators.required, Validators.maxLength(4000)])
       this.form.patchValue({
         title: listing?.title ?? e.title,
         startDate: schedule ? civilDateForPicker(schedule.startDate) : legacyStart.date,
@@ -319,7 +320,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
           civilDateForPicker(schedule.endDate) : null,
         endTime: schedule?.endTime?.slice(0, 5) ?? '',
         location: listing?.location ?? e.location ?? '',
-        description: this.data.publicListing ? listing?.description ?? '' : e.description ?? '',
+        description: e.description ?? '',
         publicEnd: listing?.endsAt ? parisDateTimeInput(listing.endsAt) : '',
         bookingUrl: this.data.publicListing ? '' : e.bookingUrl ?? '',
       })
@@ -387,7 +388,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
         : endParts ? parisDateTimeIso(civilDateForPicker(endParts[1]), endParts[2]) : null
       const endsAt = endIso ? new Date(endIso) : null
       if (!details.title || !details.location || !details.description || !v.startTime.trim()) {
-        this.formError = 'Renseigne le titre, le lieu, la description publique et l’heure de début.'
+        this.formError = 'Renseigne le titre, le lieu, la description et l’heure de début.'
         return
       }
       if (!startsAt || (v.publicEnd && !endsAt)) {

@@ -32,12 +32,12 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
 
     @Query(
         """
-        SELECT new com.hatcast.api.event.PublicAgendaRow(e.id, e.publicTitle, e.publicDescription, e.publicLocation, e.publicStartsAt, e.publicEndsAt, e.bookingUrl)
+        SELECT new com.hatcast.api.event.PublicAgendaRow(e.id, e.publicTitle, e.description, e.publicLocation, e.publicStartsAt, e.publicEndsAt, e.bookingUrl)
         FROM EventEntity e
         WHERE e.season.troupe.id = :troupeId
           AND e.season.troupe.listedInDirectory = true AND e.season.troupe.isDemo = false
           AND e.archived = false AND e.availabilityOpenedAt IS NOT NULL AND e.templateType IN :showTypes
-          AND TRIM(e.publicTitle) <> '' AND TRIM(e.publicDescription) <> '' AND TRIM(e.publicLocation) <> ''
+          AND TRIM(e.publicTitle) <> '' AND TRIM(e.description) <> '' AND TRIM(e.publicLocation) <> ''
           AND e.publicStartsAt >= :fromInclusive AND e.publicStartsAt < :toExclusive
           AND e.publicStartsAt > :now
           AND (e.publicStartsAt > :afterStart

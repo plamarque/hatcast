@@ -255,7 +255,7 @@ class PublicAgendaThumbnailIntegrationTest {
             startsAt = now,
             availabilityOpenedAt = now,
             publicTitle = "Spectacle fictif",
-            publicDescription = "Description publique",
+            description = "Description publique",
             publicLocation = "Salle fictive",
             publicStartsAt = now.plusSeconds(86400),
         ))

@@ -46,6 +46,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Status:** Ouvert. **Affected area:** En-tête de saison, volet agenda sur écran étroit.
 - **Observed behavior:** Sur la pile locale hors ligne, sous Chromium avec un écran tactile simulé de 320 × 640, la cible tactile du sélecteur de contexte intercepte le clic au centre du bouton « Administration de la saison ». Sélectionner le bouton au clavier puis appuyer sur Entrée ouvre le menu.
 - **Expected behavior:** Les deux commandes restent accessibles au toucher sans chevauchement.
+### BUG-190 — Description du spectacle différente de celle diffusée
+
+- **Status:** Clos localement après validation par Patrice de la description renvoyée par l’API ; déploiement à faire. La cause de la valeur initiale reste à établir. **Severity:** Élevée. **Affected area:** Édition des spectacles et agenda public.
+- **Observed behavior:** Pour le spectacle de la salle Capranie, Patrice a constaté sur le site une description provenant du spectacle contre l'Abîme, absente du formulaire de modification du spectacle ; le champ rencontré lors de la publication paraissait vide et optionnel. Le flux public consulté le 17 décembre 2026 renvoie une description de la rencontre contre Solycate ; il ne permet pas de retrouver la valeur antérieure.
+- **Expected behavior:** Une seule description du spectacle est éditable et diffusée par l'API ; la publication ne présente pas une deuxième description indépendante.
+- **Notes/context:** Le code conserve actuellement `description` et `public_description` séparément ; le formulaire de modification lit la première, le flux public la seconde. La source exacte du texte précédent et le décalage entre le champ observé et le formulaire public requis par le code restent à vérifier.
 
 ### BUG-189 — Échecs des tests API sur la candidate 2.11.1
 

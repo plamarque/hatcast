@@ -16,7 +16,7 @@ internal object PublicListingScope {
 
 internal fun EventEntity.publicListing(): PublicListingDto? {
     val publicTitle = publicTitle?.takeIf(String::isNotBlank) ?: return null
-    val publicDescription = publicDescription?.takeIf(String::isNotBlank) ?: return null
+    val publicDescription = description?.takeIf(String::isNotBlank) ?: return null
     val publicLocation = publicLocation?.takeIf(String::isNotBlank) ?: return null
     val publicStart = publicStartsAt ?: return null
     return PublicListingDto(publicTitle, publicDescription, publicLocation, publicStart, publicEndsAt)
@@ -24,7 +24,7 @@ internal fun EventEntity.publicListing(): PublicListingDto? {
 
 internal fun EventEntity.setPublicListing(listing: PublicListingDto?) {
     publicTitle = listing?.title?.trim()
-    publicDescription = listing?.description?.trim()
+    if (listing != null) description = listing.description.trim()
     publicLocation = listing?.location?.trim()
     publicStartsAt = listing?.startsAt?.truncatedTo(ChronoUnit.MICROS)
     publicEndsAt = listing?.endsAt?.truncatedTo(ChronoUnit.MICROS)

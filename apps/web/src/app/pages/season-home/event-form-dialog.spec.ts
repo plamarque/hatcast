@@ -478,7 +478,7 @@ describe('EventFormDialog public listing', () => {
 
   it('preserves the second occurrence of a public clock overlap when unchanged', async () => {
     const listing = { title: 'Public', description: 'Public', location: 'Salle', startsAt: '2030-10-27T01:30:12Z', endsAt: '2030-10-27T02:30:12Z' }
-    const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: { ...event('ev-1'), publicListing: listing }, publicListing: true })
+    const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: { ...event('ev-1'), description: 'Public', publicListing: listing }, publicListing: true })
     const harness = dialogHarness(fixture)
     expect(harness.form.controls['startTime'].value).toBe('02:30')
     await harness.submit()
@@ -501,14 +501,15 @@ describe('EventFormDialog public listing', () => {
     expect(dialogHarness(fixture).form.controls['startTime'].value).toBe('')
   })
 
-  it('uses the existing form fields without copying the internal description', async () => {
+  it('uses the same description when preparing publication', async () => {
     const original = { ...event('ev-1'), location: 'Salle', description: 'Note interne' }
     const updateEvent = vi.fn()
     const { fixture, close } = await setup({
       mode: 'edit', seasonId: 'season-1', event: original, publicListing: true,
     }, { updateEvent })
     const form = dialogHarness(fixture)
-    expect(form.form.getRawValue()).toMatchObject({ title: original.title, location: 'Salle', description: '' })
+    expect(form.form.getRawValue()).toMatchObject({ title: original.title, location: 'Salle', description: 'Note interne' })
+    form.form.patchValue({ description: '' })
     await form.submit()
     expect(close).not.toHaveBeenCalled()
 
