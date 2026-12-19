@@ -16,6 +16,8 @@ import com.hatcast.api.participant.SeasonParticipantRepository
 import com.hatcast.api.season.SeasonRepository
 import com.hatcast.api.support.TestAuthSupport
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.hatcast.api.role.GroupRoleCatalog
+import com.hatcast.api.role.GroupRoleCatalogJsonConverter
 import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipRepository
 import com.hatcast.api.user.UserRepository
@@ -673,6 +675,116 @@ class EventControllerIntegrationTest {
             .andExpect(jsonPath("$.roleSlots.player").value(5))
             .andExpect(jsonPath("$.roleSlots.mc").value(0))
             .andExpect(jsonPath("$.title").value("Avant patch"))
+    }
+
+    @Test
+    fun `catalog isolation and activation boundary preserve existing archived offers`() {
+        val googleSub = "catalog-boundary-${UUID.randomUUID()}"
+        val cookie = memberCookie(googleSub)
+        val group = mockMvc.perform(post("/v1/troupes").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"name":"Groupe catalogue ${UUID.randomUUID()}"}"""))
+            .andExpect(status().isCreated).andReturn()
+        val groupId = UUID.fromString(mapper.readTree(group.response.contentAsString).get("id").asText())
+        val season = mockMvc.perform(post("/v1/troupes/$groupId/seasons").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"title":"Saison catalogue"}"""))
+            .andExpect(status().isOk).andReturn()
+        val seasonId = UUID.fromString(mapper.readTree(season.response.contentAsString).get("id").asText())
+        val otherSeasonId = createSeasonForEventsTests(cookie)
+        val url = "/v1/seasons/$seasonId/events"
+        val created = mockMvc.perform(post(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Offre existante","startsAt":"2030-06-15T18:00:00Z","roleSlots":{"player":2}}"""))
+            .andExpect(status().isOk).andReturn()
+        val eventId = mapper.readTree(created.response.contentAsString).get("id").asText()
+        val defaults = GroupRoleCatalog.historicalDefaults()
+        val player = defaults.resolve("player")!!
+        val prepared = GroupRoleCatalog(defaults.definitions + ("player" to player.copy(archived = true)) +
+            ("workshop" to player.copy(label = "Atelier")))
+        jdbcTemplate.update("UPDATE troupes SET role_catalog = ? WHERE id = ?",
+            GroupRoleCatalogJsonConverter().convertToDatabaseColumn(prepared), groupId)
+        val newNeeds = """{"title":"Nouvelle offre","startsAt":"2030-06-16T18:00:00Z","roleSlots":{"workshop":1}}"""
+        for (target in listOf(url, "/v1/seasons/$otherSeasonId/events")) {
+            mockMvc.perform(post(target).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(newNeeds))
+                .andExpect(status().isBadRequest)
+        }
+        mockMvc.perform(post(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(newNeeds.replace("workshop", "player"))).andExpect(status().isBadRequest)
+        mockMvc.perform(post("/v1/seasons/$otherSeasonId/events").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(newNeeds.replace("workshop", "player"))).andExpect(status().isOk)
+        val implicitNeeds = """{"title":"Besoins du type","startsAt":"2030-06-16T18:00:00Z","templateType":"cabaret"}"""
+        mockMvc.perform(post(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(implicitNeeds))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(post("/v1/seasons/$otherSeasonId/events").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(implicitNeeds)).andExpect(status().isOk)
+        val foreignAdmin = memberCookie("foreign-catalog-admin-${UUID.randomUUID()}")
+        mockMvc.perform(post(url).cookie(foreignAdmin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(implicitNeeds))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(patch("$url/$eventId").cookie(foreignAdmin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"player":1}}""")).andExpect(status().isForbidden)
+        mockMvc.perform(patch("$url/$eventId").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"workshop":1}}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(patch("$url/$eventId").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"player":3}}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(patch("$url/$eventId").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"player":2}}""")).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleSlots.player").value(2))
+        mockMvc.perform(get("$url/$eventId").cookie(cookie)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleSlots.player").value(2))
+        mockMvc.perform(patch("$url/$eventId").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"player":1}}""")).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleSlots.player").value(1))
+        mockMvc.perform(post("$url/$eventId/actions/open-availability").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk)
+        seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(seasonId).orElseThrow())
+        val user = userRepository.findByGoogleSub(googleSub)!!
+        val membership = membershipRepository.findByTroupe_IdAndUser_Id(groupId, user.id)!!
+        val participant = seasonParticipantRepository.findBySeason_IdAndTroupeMembership_Id(seasonId, membership.id)!!
+        mockMvc.perform(put("$url/$eventId/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["workshop"]}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put("$url/$eventId/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["player"]}""")).andExpect(status().isOk)
+        mockMvc.perform(put("$url/$eventId/composition/slots/workshop/0").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"participantId":"${participant.id}"}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(put("$url/$eventId/composition/slots/player/0").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"participantId":"${participant.id}"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.slots[0].participantId").value(participant.id.toString()))
+        mockMvc.perform(patch("/v1/me/preferences").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"preferredRoleKeys":["workshop"]}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put("/v1/troupes/$groupId/memberships/me/preferred-roles").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"preferredRoleKeys":["workshop"]}"""))
+            .andExpect(status().isBadRequest)
+
+        // Simulate an incomplete snapshot, never achievable through the current public API.
+        // Existing references are readable, but new role references must be resolved in this group.
+        val incomplete = GroupRoleCatalog(prepared.definitions - "player")
+        jdbcTemplate.update("UPDATE troupes SET role_catalog = ? WHERE id = ?",
+            GroupRoleCatalogJsonConverter().convertToDatabaseColumn(incomplete), groupId)
+        mockMvc.perform(get("$url/$eventId").cookie(cookie)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleSlots.player").value(1))
+        mockMvc.perform(post(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(newNeeds.replace("workshop", "mc"))).andExpect(status().isBadRequest)
+        mockMvc.perform(patch("$url/$eventId").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"mc":1}}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put("$url/$eventId/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["player"]}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put("$url/$eventId/availability/participants/${participant.id}").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available","roleKeys":["player"]}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(get("$url/$eventId/composition/candidates").cookie(cookie).param("roleKey", "player"))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(put("$url/$eventId/composition/slots/player/0").cookie(cookie).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"participantId":"${participant.id}"}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(post("$url/$eventId/composition/draw").cookie(cookie).with(csrf()))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(patch("/v1/me/preferences").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"preferredRoleKeys":["player"]}""")).andExpect(status().isBadRequest)
+        // Information and simple availability use no catalog roles, as before V110.
+        for ((nature, mode) in listOf("ANNOUNCEMENT" to "INFORMATION", "TRAINING" to "AVAILABILITY")) {
+            mockMvc.perform(post(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Sans rôles $mode","startsAt":"2030-06-16T18:00:00Z","eventNature":"$nature","participationMode":"$mode","roleSlots":{"obsolete":0}}"""))
+                .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.player").value(0))
+        }
     }
 
     @Test

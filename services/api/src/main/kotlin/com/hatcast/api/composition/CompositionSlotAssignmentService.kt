@@ -107,6 +107,7 @@ class CompositionSlotAssignmentService(
         if (requiredCount <= 0) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
         }
+        event.season.troupe.roleCatalog.requireHistoricalRole(roleKey)
 
         seasonParticipantService.ensureMembershipParticipants(event.season)
         val eligible =
@@ -232,6 +233,7 @@ class CompositionSlotAssignmentService(
         if (slotIndex !in 0 until requiredCount) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Index de slot invalide")
         }
+        event.season.troupe.roleCatalog.requireHistoricalRole(roleKey)
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElse(null)

@@ -121,6 +121,7 @@ class CompositionParticipationService(
         if (assigneeId !in viewerIds && !canManageComposition) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
+        event.season.troupe.roleCatalog.requireHistoricalRole(roleKey)
 
         val now = Instant.now()
         val beforeStatus = slotEntity.participationStatus

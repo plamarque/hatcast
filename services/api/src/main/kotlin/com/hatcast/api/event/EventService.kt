@@ -245,6 +245,9 @@ class EventService(
             } else {
                 RoleTemplates.slotsFor(templateType)
             }
+        if (!information && !simpleAvailability) {
+            season.troupe.roleCatalog.validateHistoricalNeeds(roleSlots)
+        }
         val slugBase =
             body.slug?.trim()?.takeIf { it.isNotEmpty() }?.also { EventSlugGenerator.requireValidExplicitSlug(it) }
                 ?: body.schedule?.let { EventSlugGenerator.forDraftTitle(titleTrim) }
@@ -442,7 +445,9 @@ class EventService(
                     "roleSlots doit être un objet.",
                 )
             }
-            e.roleSlots = RoleTemplates.normalize(raw)
+            val normalized = RoleTemplates.normalize(raw)
+            e.season.troupe.roleCatalog.validateHistoricalNeeds(normalized, e.roleSlots)
+            e.roleSlots = normalized
         }
         if (body.slug.isPresent) {
             val rawSlug = body.slug.get()

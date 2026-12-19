@@ -98,6 +98,7 @@ class CompositionDrawService(
         val mode = parseDrawMode(body?.mode)
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
         val requiredRoles = AvailabilityRoleRules.rolesRequiredForEvent(normalizedSlots)
+        requiredRoles.forEach { event.season.troupe.roleCatalog.requireHistoricalRole(it) }
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElse(null)

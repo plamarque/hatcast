@@ -83,6 +83,7 @@ class CompositionDeclineRestoreService(
                     "Aucun créneau vide pour ce rôle",
                 )
 
+        event.season.troupe.roleCatalog.requireHistoricalRole(decline.roleKey)
         val declineParticipantId =
             decline.seasonParticipantId ?: decline.eventParticipantId
                 ?: throw ResponseStatusException(HttpStatus.CONFLICT, "Retrait sans participant")

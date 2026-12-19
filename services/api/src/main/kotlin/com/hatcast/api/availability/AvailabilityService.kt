@@ -895,6 +895,7 @@ class AvailabilityService(
         if (roles.isEmpty() && AvailabilityRoleRules.rolesRequiredForEvent(event.roleSlots).isNotEmpty()) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis au moins un rôle pour cet événement.")
         }
+        roles.forEach { event.season.troupe.roleCatalog.requireHistoricalRole(it) }
         return roles
     }
 
