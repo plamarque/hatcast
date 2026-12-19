@@ -101,14 +101,14 @@ Les associations configurent leurs rôles, types, règles et vocabulaire, recuei
 L’agenda de saison rassemble aussi les annonces, rendez-vous ouverts,
 entraînements et stages. L’epic couvre CAP-1 à CAP-7, CAP-9 et CAP-10.
 
-### Couverture à raffiner pour l’agenda et les stages
+### Couverture à raffiner pour l’agenda, les stages et les ateliers
 
 | Repère | Résultat et critères à reprendre |
 |---|---|
 | A1 | Un admin ou organisateur de la saison crée un brouillon dans l’éditeur existant avec titre et date. La fin reprend la date de début par défaut. Les horaires inconnus restent vides et les renseignements peuvent suivre. Refuser les écritures hors périmètre et préserver formats, slugs et fiches publiques existants. |
 | A2 | Un membre voit l’annonce publiée dans la timeline, encore visible au second jour. Un brouillon garde sa visibilité actuelle. L’API refuse les réponses et aucun rappel de dispo ne part. La publication publique garde son opt-in et ses champs requis. |
 | A3 | Le bureau estime les présences. Réutiliser le parcours de sondage sans imposer son format. Compter une fois par personne, avec trois états distincts et les mêmes règles pour soi et par proxy. Accueil, agenda et détail concordent. Aucune affectation, confirmation ni alerte d’équipe incomplète. |
-| B1 | L’organisateur réutilise le catalogue du groupe en respectant la frontière d’activation de 23.3a et 23.3. Les paramètres du type restent des valeurs initiales. Conserver les souhaits et affectations après renommage et refuser les clés d’un autre groupe. |
+| B1 | L’organisateur réutilise le catalogue du groupe en respectant la frontière d’activation de 23.3a et 23.3. Les paramètres du type restent des valeurs initiales. Conserver les souhaits et affectations après renommage et refuser les clés d’un autre groupe. Un stage ou un atelier peut proposer plusieurs créneaux comme rôles, recueillir les souhaits et rester un sondage sans sélection. |
 | B2 | Pour un rôle offrant 12 places, accepter 20 souhaits et valider à 9. Refuser la 13e affectation même en concurrence. Un rôle sans plafond permet de sélectionner dès le premier souhait. Masquer les chances dans les listes de candidats, réponses et snapshots. |
 | B3 | Les personnes retenues confirment, refusent ou sont remplacées selon les règles actuelles. Préserver les confirmations à la revalidation et vérifier audit, libellés, préférences et absence de doublons. Les places inutilisées ne déclenchent aucun rappel de vacance. |
 
@@ -400,7 +400,7 @@ En tant que membre, je veux indiquer si je suis disponible, afin que le bureau e
 
 ### Story 23.13 : Proposer des rôles pour un stage
 
-En tant qu’organisateur, je veux proposer des rôles du catalogue de mon groupe, afin que les membres expriment leurs souhaits pour un stage.
+En tant qu’organisateur, je veux proposer des rôles du catalogue de mon groupe, afin que les membres expriment leurs souhaits pour un stage ou un atelier, notamment leurs disponibilités sur plusieurs créneaux.
 
 **Références :** CAP-4, CAP-5, CAP-10, AD-2, AD-3, AD-5, AD-14 à AD-16, Correct Course B1, UX-DR11. **Prérequis :** 23.12, 23.3a, 23.3 et les valeurs initiales pertinentes de 23.5.
 
@@ -409,6 +409,9 @@ En tant qu’organisateur, je veux proposer des rôles du catalogue de mon group
 1. **Étant donné** le catalogue du groupe, **lorsque** l’organisateur propose des rôles, **alors** leurs besoins peuvent être adaptés à l’événement et toute référence à un autre groupe est refusée.
 2. **Étant donné** un rôle proposé, **lorsqu’il** est renommé, **alors** ses souhaits et affectations sont conservés. Une modification des valeurs par défaut ne réinitialise pas silencieusement les besoins existants.
 3. **Étant donné** un rôle de l’événement, **lorsque** l’organisateur définit ses besoins, **alors** il peut lui associer une capacité facultative propre à cet événement.
+4. **Étant donné** un atelier proposant les rôles personnalisés « Groupe 18 h 20 » et « Groupe 20 h 30 », **lorsqu’un** membre ou un proxy autorisé répond, **alors** il peut cocher l’un ou les deux créneaux, choisir « Pas dispo » (sans créneau) ou effacer sa réponse (Non renseigné). Le parcours conserve les trois états, et les créneaux sont des libellés de rôles, sans imposer un calendrier distinct par rôle.
+5. **Étant donné** un atelier ou stage à plusieurs créneaux, **lorsque** le bureau consulte les réponses, **alors** il voit les effectifs par créneau et le total des personnes disponibles, comptées une seule fois même si elles ont choisi plusieurs créneaux. Accueil, agenda et détail conservent le même état personnel. Les souhaits n’engagent aucune place.
+6. **Étant donné** un atelier ou stage pour lequel l’organisateur souhaite seulement un sondage, **lorsque** les réponses sont collectées, **alors** aucune composition ou validation de sélection n’est obligatoire. Le parcours de sondage peut rester autonome jusqu’à la fin de l’événement, sans affectation, demande de confirmation, tâche d’équipe incomplète ni rappel de vacance. L’organisateur peut choisir explicitement de passer à la sélection manuelle selon les règles de 23.14 et 23.15 ; aucun tirage ni calcul de chances n’est proposé.
 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile et libellés longs ; documenter les points non applicables ou dérogations.
 

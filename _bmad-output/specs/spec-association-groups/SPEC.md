@@ -100,8 +100,13 @@ while preserving existing theatre use, data and access.
     season, including events created by others. Both times, venue and other details can be supplied later. Published
     events remain visible in the season timeline through their end date.
     An announcement asks nothing. An open gathering counts **Dispo**, **Pas dispo**
-    and **Non renseigné** separately, once per member. A workshop can instead use
-    manual selection with group roles and optional limits per role.
+    and **Non renseigné** separately, once per member. A workshop or training
+    activity can offer group roles as several session choices (for example 18:20
+    or 20:30). Members may choose one or several sessions, explicitly decline,
+    or leave their answer unanswered. The organizer sees counts per session and
+    one distinct total of available people, and may stop at the survey or start
+    manual selection with optional limits per role. No assignment, confirmation
+    or incomplete-team alert is produced by a survey alone.
 
 ## Constraints
 

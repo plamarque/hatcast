@@ -18,11 +18,11 @@ category administration remain subject to their existing permissions.
 |---|---|---|
 | Information | Infos only, no response action, task or availability reminder | Publish internally without opening availability. Reject response writes. |
 | Simple availability | Infos and Dispos. Members and authorized proxies use the same response rules. | Count each eligible person once by current answer. Missing answers remain distinct from refusals. No selection, confirmation or incomplete-team alert. |
-| Selection | Infos, Dispos and Équipe. A wish for a role does not reserve a place. | Offer group catalog roles with event-specific needs. Limited workshops require manual selection and participant confirmation, refusal and replacement rules. |
+| Role wishes / selection | Infos and Dispos. Offer one or several role choices, unavailable or unanswered. Équipe is applicable when a selection is undertaken. A wish does not reserve a place. | Offer group catalog roles with event-specific needs, including multiple training session choices. Per-role counts and a unique count of people are available. For workshops and training, the organizer may stop at the survey or explicitly proceed to manual selection; confirmation, refusal and replacement rules apply to actual selections. |
 
 Home, agenda and event details agree on actions and counts. Keep existing
 notification triggers, preferences and audit rules. No invitation rights change.
-Member publication alone never authorizes public listing.
+Member publication alone never authorizes public listing. An event that only collects role wishes must not create assignments, confirmation tasks or incomplete-team alerts. Session names are role labels; they do not establish independent calendar start times.
 
 For a workshop role with 12 places, 20 wishes are valid and the organizer can
 validate 9 assignments. Reject a thirteenth assignment even under concurrent

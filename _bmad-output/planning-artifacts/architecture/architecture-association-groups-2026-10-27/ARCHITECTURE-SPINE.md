@@ -171,6 +171,13 @@ PWA préservent les nouveaux champs déjà enregistrés.
   et confirmation. Les tâches et notifications existantes s’appliquent aux
   actions permises. Information exclut les rappels de disponibilité et
   disponibilité simple exclut les alertes d’équipe incomplète.
+- Les stages et ateliers peuvent proposer plusieurs créneaux à travers les
+  identités du catalogue de groupe. Une personne peut exprimer plusieurs souhaits,
+  un refus explicite ou aucune réponse ; les compteurs par rôle et le total
+  distinct utilisent la même réponse, y compris par proxy. Le sondage peut rester
+  autonome, sans affectation, confirmation, tâche d’équipe incomplète ni rappel de
+  vacance. La sélection manuelle est déclenchée explicitement si nécessaire ; le
+  libellé de créneau ne porte pas de calendrier indépendant.
 - La sélection conserve les identités du catalogue de groupe. Les capacités
   facultatives appartiennent aux rôles offerts par l’événement. Le serveur
   vérifie le plafond dans la transaction d’affectation, y compris en concurrence.
