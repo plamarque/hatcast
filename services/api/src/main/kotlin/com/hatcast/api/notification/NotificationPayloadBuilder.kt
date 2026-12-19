@@ -29,7 +29,7 @@ class NotificationPayloadBuilder {
         val eventDate = formatEventDate(event)
         val roleLabel =
             roleKey?.let { key ->
-                RoleLabels.label(key, MemberGender.effective(recipientGender))
+                RoleLabels.label(key, MemberGender.effective(recipientGender), catalog = event.season.troupe.roleCatalog)
             }
 
         return when (intent) {
@@ -239,7 +239,7 @@ class NotificationPayloadBuilder {
         val eventDate = formatEventDate(event)
         val roleLabel =
             roleKey?.let { key ->
-                RoleLabels.label(key, MemberGender.effective(recipientGender))
+                RoleLabels.label(key, MemberGender.effective(recipientGender), catalog = event.season.troupe.roleCatalog)
             }
         return when (intent) {
             NotificationIntent.AVAILABILITY_OPENED ->

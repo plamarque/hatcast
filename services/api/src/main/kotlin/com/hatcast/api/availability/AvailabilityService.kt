@@ -522,6 +522,7 @@ class AvailabilityService(
             participants = participants,
             roles = roles,
             chanceSource = chanceSource,
+            roleCatalog = event.season.troupe.roleCatalog.definitions,
         )
     }
 
@@ -609,6 +610,7 @@ class AvailabilityService(
         validateComment(body.comment)
         val normalizedComment = normalizeComment(body.comment)
         val existing = findRowForUser(event.id, user.id)
+        requireRoleCatalogAware(event, body, existing)
         if (stored == null) {
             if (existing != null) {
                 val beforeSnapshot = AuditSnapshots.availability(existing)
@@ -695,7 +697,7 @@ class AvailabilityService(
         if (recordedByUserId == null || actorUserId == user.id) {
             return
         }
-        val change = ProxyNotificationLabels.buildAvailabilityChangeFromAudit(beforeSnapshot, afterSnapshot)
+        val change = ProxyNotificationLabels.buildAvailabilityChangeFromAudit(beforeSnapshot, afterSnapshot, event.season.troupe.roleCatalog)
         if (ProxyNotificationLabels.shouldDeferProxyAvailabilityNotification(change)) {
             return
         }
@@ -780,6 +782,7 @@ class AvailabilityService(
         displayName: String? = null,
         recordedByUserId: UUID,
     ): MyAvailabilityResponse {
+        requireRoleCatalogAware(event, body, existing)
         validateComment(body.comment)
         val normalizedComment = normalizeComment(body.comment)
         if (stored == null) {
@@ -882,6 +885,14 @@ class AvailabilityService(
         return AvailabilityStatusMapper.toStored(apiStatus)
     }
 
+    private fun requireRoleCatalogAware(event: EventEntity, body: SetMyAvailabilityRequest, existing: EventAvailabilityEntity?) {
+        val customOffered = event.roleSlots.any { (key, count) -> count > 0 && com.hatcast.api.event.RoleKeys.isCustom(key) }
+        val customResponse = existing?.roleKeys.orEmpty().any(com.hatcast.api.event.RoleKeys::isCustom)
+        if (!body.roleCatalogAware && (customOffered || customResponse)) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Actualise HatCast avant de modifier cette disponibilité.")
+        }
+    }
+
     private fun roleKeysForWrite(
         event: EventEntity,
         stored: StoredAvailabilityStatus,
@@ -895,7 +906,7 @@ class AvailabilityService(
         if (roles.isEmpty() && AvailabilityRoleRules.rolesRequiredForEvent(event.roleSlots).isNotEmpty()) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis au moins un rôle pour cet événement.")
         }
-        roles.forEach { event.season.troupe.roleCatalog.requireHistoricalRole(it) }
+        roles.forEach { event.season.troupe.roleCatalog.requireRole(it) }
         return roles
     }
 

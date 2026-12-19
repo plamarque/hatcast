@@ -92,6 +92,7 @@ class EventParticipantFocusService(
                 return@associateWith ParticipantFocusSummaryDto(
                     availabilityStatus = availability,
                     compositionRoleKey = decline.roleKey,
+                    roleDefinition = season.troupe.roleCatalog.resolve(decline.roleKey),
                     inTeam = false,
                     slotParticipationStatus = SlotParticipationStatus.DECLINED.name.lowercase(),
                 )
@@ -118,6 +119,7 @@ class EventParticipantFocusService(
             ParticipantFocusSummaryDto(
                 availabilityStatus = availability,
                 compositionRoleKey = matchingSlot?.roleKey,
+                roleDefinition = matchingSlot?.let { season.troupe.roleCatalog.resolve(it.roleKey) },
                 inTeam = inTeam,
                 slotParticipationStatus =
                     matchingSlot?.participationStatus?.name?.lowercase(),
@@ -138,7 +140,7 @@ class EventParticipantFocusService(
         if (matching.isEmpty()) {
             return null
         }
-        for (roleKey in RoleKeys.PRIORITY_ORDER) {
+        for (roleKey in RoleKeys.PRIORITY_ORDER + matching.map { it.roleKey }.filter(RoleKeys::isCustom).distinct().sorted()) {
             val roleSlots = matching.filter { it.roleKey == roleKey }.sortedBy { it.slotIndex }
             val confirmed = roleSlots.firstOrNull { it.participationStatus == SlotParticipationStatus.CONFIRMED }
             if (confirmed != null) {
@@ -157,7 +159,7 @@ class EventParticipantFocusService(
         if (declines.isEmpty()) {
             return null
         }
-        for (roleKey in ROLE_DISPLAY_ORDER) {
+        for (roleKey in ROLE_DISPLAY_ORDER + declines.map { it.roleKey }.filter(RoleKeys::isCustom).distinct().sorted()) {
             val roleDeclines = declines.filter { it.roleKey == roleKey }.sortedBy { it.slotIndex }
             if (roleDeclines.isNotEmpty()) {
                 return roleDeclines.first()

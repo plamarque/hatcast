@@ -16,6 +16,7 @@ export class RoleSlotChipSet {
   readonly counts = input.required<Readonly<Record<string, number>>>()
   readonly roleKeys = input<readonly RoleKey[]>(orderedRoleKeys())
   readonly maxCount = input(ROLE_COUNT_MAX)
+  readonly catalog = input<import('../../../core/events/event-types').GroupRoleCatalog>()
   readonly gender = input<MemberGender>('non_specified')
   readonly disabled = input(false)
   readonly ariaLabel = input('Effectifs par rôle')
@@ -27,7 +28,7 @@ export class RoleSlotChipSet {
   }
 
   protected labelFor(key: RoleKey): string {
-    return getRoleLabel(key, this.gender())
+    return getRoleLabel(key, this.gender(), false, this.catalog())
   }
 
   protected countFor(key: RoleKey): number {

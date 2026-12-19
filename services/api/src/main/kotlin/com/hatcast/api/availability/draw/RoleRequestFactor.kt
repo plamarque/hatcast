@@ -24,7 +24,7 @@ class RoleRequestFactor(
 
     override fun adjustmentLabel(context: DrawWeightContext): String {
         val n = context.unfulfilledRoleRequestCount
-        val roleLabel = RoleLabels.label(context.roleKey, context.participantGender)
+        val roleLabel = RoleLabels.label(context.roleKey, context.participantGender, catalog = context.roleCatalog)
         return if (n > 0) {
             "$roleLabel demandé $n fois sans l’obtenir"
         } else {

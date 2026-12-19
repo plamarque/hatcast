@@ -57,6 +57,7 @@ export interface SummaryRole {
 export type ChanceSource = 'live' | 'snapshot' | 'estimated' | 'baseline'
 
 export interface EventAvailabilitySummary {
+  roleCatalog?: import('../events/event-types').GroupRoleCatalog
   participationReadOnly?: boolean
   eventId: string
   roleSlots: Record<string, number>
@@ -119,7 +120,7 @@ export class AvailabilityApiService {
             'Content-Type': 'application/json',
             ...csrfHeaders(),
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, roleCatalogAware: true }),
         },
       )
       if (!res.ok) {
@@ -147,7 +148,7 @@ export class AvailabilityApiService {
             'Content-Type': 'application/json',
             ...csrfHeaders(),
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, roleCatalogAware: true }),
         },
       )
       if (!res.ok) {

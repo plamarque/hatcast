@@ -19,6 +19,7 @@ export interface CompositionParticipationDialogData {
   eventTitle: string
   eventDate: string
   roleKey: RoleKey
+  roleCatalog?: import('../../core/events/event-types').GroupRoleCatalog
   roleGender?: MemberGender
   currentStatus: 'pending' | 'confirmed' | 'declined'
   mode?: 'self' | 'proxy'

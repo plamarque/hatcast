@@ -16,7 +16,31 @@ export const ROLE_KEYS = [
   'stage_manager',
 ] as const
 
-export type RoleKey = (typeof ROLE_KEYS)[number]
+export type HistoricalRoleKey = (typeof ROLE_KEYS)[number]
+export type RoleKey = HistoricalRoleKey | `role_${string}`
+
+export interface GroupRoleDefinition {
+  position: number
+  label: string
+  masculineLabel: string
+  feminineLabel: string
+  pluralLabel: string
+  masculinePluralLabel: string
+  femininePluralLabel: string
+  archived: boolean
+}
+
+export type GroupRoleCatalog = Record<string, GroupRoleDefinition>
+export type GroupRoleLabels = Omit<GroupRoleDefinition, 'position' | 'archived'>
+
+export function isCustomRoleKey(key: string): key is `role_${string}` {
+  return /^role_[0-9]{10}_[a-f0-9]{32}$/.test(key)
+}
+
+export function groupRoleKeys(catalog?: GroupRoleCatalog): RoleKey[] {
+  if (!catalog) return [...ROLE_KEYS]
+  return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position).filter((key): key is RoleKey => (ROLE_KEYS as readonly string[]).includes(key) || isCustomRoleKey(key))
+}
 
 export type EventTypeId =
   | 'cabaret'
@@ -225,7 +249,7 @@ export const ROLE_COUNT_MAX = 100
 export function normalizeRoleSlots(raw: RoleSlots | null | undefined): RoleSlots {
   const base = emptyRoleSlots()
   if (!raw) return base
-  for (const key of ROLE_KEYS) {
+  for (const key of [...ROLE_KEYS, ...Object.keys(raw).filter(isCustomRoleKey)]) {
     const v = raw[key]
     if (typeof v === 'number' && Number.isFinite(v)) {
       base[key] = clampRoleCount(v)
@@ -243,8 +267,18 @@ export function applyTemplate(typeId: EventTypeId): RoleSlots {
   return normalizeRoleSlots(ROLE_TEMPLATES[typeId])
 }
 
+/** Apply historical format defaults without reoffering archived or losing custom needs. */
+export function applyGroupRoleTemplate(typeId: EventTypeId, existing: RoleSlots, catalog?: GroupRoleCatalog): RoleSlots {
+  const preset = applyTemplate(typeId)
+  for (const key of Object.keys(existing).filter(isCustomRoleKey)) preset[key] = existing[key]
+  for (const key of ROLE_KEYS) {
+    if (catalog?.[key]?.archived) preset[key] = Math.min(preset[key] ?? 0, existing[key] ?? 0)
+  }
+  return preset
+}
+
 export function roleSlotsEqual(a: RoleSlots, b: RoleSlots): boolean {
-  return ROLE_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0))
+  return [...new Set([...Object.keys(a), ...Object.keys(b), ...ROLE_KEYS])].every((k) => (a[k] ?? 0) === (b[k] ?? 0))
 }
 
 export function detectTemplateFromRoles(slots: RoleSlots): EventTypeId {
@@ -257,7 +291,7 @@ export function detectTemplateFromRoles(slots: RoleSlots): EventTypeId {
 }
 
 export function rolesWithSlots(roleSlots: RoleSlots): RoleKey[] {
-  return ROLE_PRIORITY_ORDER.filter((k) => (roleSlots[k] ?? 0) > 0)
+  return [...ROLE_PRIORITY_ORDER, ...Object.keys(roleSlots).filter(isCustomRoleKey).sort()].filter((k) => (roleSlots[k] ?? 0) > 0)
 }
 
 export function rolesRequiredForEvent(roleSlots: RoleSlots): RoleKey[] {

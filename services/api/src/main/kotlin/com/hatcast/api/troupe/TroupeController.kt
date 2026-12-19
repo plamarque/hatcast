@@ -55,6 +55,7 @@ class TroupeController(
     private val troupeAccess: TroupeAccessService,
     private val troupeLogoService: TroupeLogoService,
     private val publicTroupeService: PublicTroupeService,
+    private val roleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
 ) {
     /** Troupe(s) où l'utilisateur courant a une adhésion active. */
     @GetMapping
@@ -147,6 +148,34 @@ class TroupeController(
         val membership = membershipService.selfJoin(principal.userId, troupeId)
         return MembershipSummaryDto.from(membership)
     }
+
+    @GetMapping("/{troupeId}/roles")
+    fun listRoles(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = roleCatalogService.list(troupeId, principal)
+
+    @PostMapping("/{troupeId}/roles")
+    fun createRole(
+        @PathVariable troupeId: UUID,
+        @RequestBody body: com.hatcast.api.role.GroupRoleLabelsRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = ResponseEntity.status(HttpStatus.CREATED).body(roleCatalogService.create(troupeId, body, principal))
+
+    @PatchMapping("/{troupeId}/roles/{roleKey}")
+    fun renameRole(
+        @PathVariable troupeId: UUID,
+        @PathVariable roleKey: String,
+        @RequestBody body: com.hatcast.api.role.GroupRoleLabelsRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = roleCatalogService.rename(troupeId, roleKey, body, principal)
+
+    @PostMapping("/{troupeId}/roles/{roleKey}/archive")
+    fun archiveRole(
+        @PathVariable troupeId: UUID,
+        @PathVariable roleKey: String,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = roleCatalogService.archive(troupeId, roleKey, principal)
 
     @GetMapping("/{troupeId}/categories")
     fun listCategories(

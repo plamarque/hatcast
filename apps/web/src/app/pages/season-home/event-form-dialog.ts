@@ -27,7 +27,7 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSelectModule } from '@angular/material/select'
 import { TroupeApiService, type TroupeCategory } from '../../core/troupes/troupe-api.service'
-import { ACTIVITY_PRESENTATION, applyTemplate, detectTemplateFromRoles, EVENT_TYPE_IDS, getEventTypeIcon, getEventTypeLabel, normalizeRoleSlots, roleSlotsEqual, rolesWithSlots, TEMPLATE_DISPLAY_ORDER, type EventTypeId } from '../../core/events/event-types'
+import { ACTIVITY_PRESENTATION, applyGroupRoleTemplate, detectTemplateFromRoles, EVENT_TYPE_IDS, getEventTypeIcon, getEventTypeLabel, normalizeRoleSlots, roleSlotsEqual, rolesWithSlots, TEMPLATE_DISPLAY_ORDER, type EventTypeId } from '../../core/events/event-types'
 import { getRoleLabel } from '../../shared/event-roles/event-roles'
 import { buildEventCategoryOptions } from '../event-detail/event-category.constants'
 import { MatInputModule } from '@angular/material/input'
@@ -268,11 +268,14 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected get canEditFormat(): boolean { return this.data.canManageComposition === true }
   protected get formatChanged(): boolean { return this.selectedTemplate !== this.initialTemplate }
   protected get formatWarning(): boolean {
-    return this.formatChanged && !!this.data.event && !roleSlotsEqual(normalizeRoleSlots(this.data.event.roleSlots), applyTemplate(this.selectedTemplate))
+    return this.formatChanged && !!this.data.event && !roleSlotsEqual(normalizeRoleSlots(this.data.event.roleSlots), this.formatPreset)
+  }
+  private get formatPreset() {
+    return applyGroupRoleTemplate(this.selectedTemplate, this.data.event?.roleSlots ?? {}, this.data.event?.roleCatalog)
   }
   protected get presetSummary(): string {
-    const slots = applyTemplate(this.selectedTemplate)
-    return rolesWithSlots(slots).map((role) => `${getRoleLabel(role, null, slots[role] > 1)} : ${slots[role]}`).join(', ')
+    const slots = this.formatPreset
+    return rolesWithSlots(slots).map((role) => `${getRoleLabel(role, null, slots[role] > 1, this.data.event?.roleCatalog)} : ${slots[role]}`).join(', ')
   }
   protected saving = false
   protected formError = ''
@@ -441,7 +444,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
       Object.assign(payload, { bookingUrl })
     }
     if (this.data.mode === 'edit' && this.canEditDetails && this.data.troupeId && this.selectedCategory !== (this.data.event?.category ?? null)) Object.assign(payload, { category: this.selectedCategory })
-    if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, roleSlots: normalizeRoleSlots(applyTemplate(this.selectedTemplate)) })
+    if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, roleSlots: normalizeRoleSlots(this.formatPreset) })
     this.saving = true
     try {
       if (this.data.mode === 'create') {

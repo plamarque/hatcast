@@ -15,6 +15,7 @@
       class="composition-participation__role-chip-set"
       ariaLabel="Rôle assigné"
       [items]="[{ key: data.roleKey }]"
+      [catalog]="data.roleCatalog"
       [gender]="data.roleGender ?? 'non_specified'"
     />
   </div>

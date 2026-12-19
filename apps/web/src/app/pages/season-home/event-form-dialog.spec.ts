@@ -761,6 +761,23 @@ describe('EventFormDialog unified editing permissions', () => {
     expect(fixture.nativeElement.textContent).not.toContain('volunteer :')
   })
 
+  it('previews and saves the same archived-safe preset with retained custom roles', async () => {
+    const custom = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const role = (label: string, position: number, archived = false) => ({ label, position, archived, pluralLabel: label, masculineLabel: label, feminineLabel: label, masculinePluralLabel: label, femininePluralLabel: label })
+    const ev = { ...event('ev-1'), roleSlots: {player: 1, [custom]: 2}, roleCatalog: { player: role('Jeu', 0, true), volunteer: role('Aide', 1, true), [custom]: role('Photo', 9, true) } }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: ev })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: ev, canManageEvents: false, canManageComposition: true }, { updateEvent })
+    const [format] = await TestbedHarnessEnvironment.loader(fixture).getAllHarnesses(MatSelectHarness)
+    await format.open()
+    await format.clickOptions({ text: /Match/ })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Jeu : 1')
+    expect(fixture.nativeElement.textContent).toContain('Photo : 2')
+    expect(fixture.nativeElement.textContent).not.toContain('Aide :')
+    await dialogHarness(fixture).submit()
+    expect(updateEvent.mock.calls[0][2].roleSlots).toMatchObject({player:1,volunteer:0,[custom]:2})
+  })
+
   it('lets a composition manager change the format without sending general details', async () => {
     const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-1') })
     const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: event('ev-1'), canManageEvents: false, canManageComposition: true }, { updateEvent })

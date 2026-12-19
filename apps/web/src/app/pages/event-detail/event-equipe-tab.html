@@ -61,6 +61,7 @@
       <app-role-action-chip
         density="equipe"
         [roleKey]="row.roleKey"
+        [catalog]="event().roleCatalog"
         [gender]="row.slot?.participantGender"
         [hasAssignee]="!!row.slot?.participantId"
         [interactive]="canOpenRolePoolPreview()"
@@ -83,6 +84,7 @@
             roleChipDisplayText(row.roleKey, {
               gender: row.slot?.participantGender,
               hasAssignee: !!row.slot?.participantId,
+              catalog: event().roleCatalog,
             })
           "
         >
@@ -166,10 +168,10 @@
       [attr.aria-labelledby]="showCompositionDraftZone() ? 'composition-draft-zone-label' : null"
     >
       <mat-menu #provisionalRoleMenu="matMenu">
-        @for (roleKey of roleKeys; track roleKey) {
+        @for (roleKey of roleKeys(); track roleKey) {
           <button type="button" mat-menu-item (click)="chooseProvisionalRole(roleKey)">
-            <span aria-hidden="true">{{ roleEmojis[roleKey] }}&nbsp;</span>
-            <span>{{ roleLabels[roleKey] }}</span>
+            <span aria-hidden="true">{{ roleEmoji(roleKey) }}&nbsp;</span>
+            <span>{{ roleLabel(roleKey) }}</span>
           </button>
         }
       </mat-menu>
@@ -380,6 +382,7 @@
                   <app-role-action-chip
                     density="equipe"
                     [roleKey]="decline.roleKey"
+                    [catalog]="event().roleCatalog"
                     [gender]="decline.participantGender"
                     [hasAssignee]="true"
                   />

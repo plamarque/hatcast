@@ -8,7 +8,7 @@ export {
   type RoleKey,
 } from '../../core/events/event-types'
 
-import { ROLE_DISPLAY_ORDER, ROLE_EMOJIS, type RoleKey } from '../../core/events/event-types'
+import { ROLE_DISPLAY_ORDER, ROLE_EMOJIS, isCustomRoleKey, type RoleKey } from '../../core/events/event-types'
 import { effectiveMemberGender, type MemberGender } from '../../core/account/member-gender'
 
 export const ROLE_LABELS_SINGULAR: Record<RoleKey, string> = {
@@ -89,8 +89,15 @@ export function getRoleLabel(
   roleKey: RoleKey,
   gender?: MemberGender | unknown,
   plural = false,
+  catalog?: import('../../core/events/event-types').GroupRoleCatalog,
 ): string {
   const resolved = effectiveMemberGender(gender)
+  const role = catalog?.[roleKey]
+  if (role) {
+    if (resolved === 'male') return plural ? role.masculinePluralLabel : role.masculineLabel
+    if (resolved === 'female') return plural ? role.femininePluralLabel : role.feminineLabel
+    return plural ? role.pluralLabel : role.label
+  }
   const tables = plural ? ROLE_LABELS_PLURAL_BY_GENDER : ROLE_LABELS_BY_GENDER
   return tables[resolved][roleKey] ?? ROLE_LABELS_SINGULAR[roleKey] ?? roleKey
 }
@@ -100,7 +107,7 @@ export function roleLabelSingular(roleKey: RoleKey): string {
 }
 
 export function roleEmoji(roleKey: RoleKey): string {
-  return ROLE_EMOJIS[roleKey] ?? '❓'
+  return ROLE_EMOJIS[roleKey] ?? (isCustomRoleKey(roleKey) ? '•' : '❓')
 }
 
 /** V1 parity — volunteer cannot be disabled in preferred roles config. */

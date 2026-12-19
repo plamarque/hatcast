@@ -249,6 +249,8 @@ components:
             compositionRoleKey:
               type: string
               nullable: true
+            roleDefinition:
+              $ref: './roles.yaml#/components/schemas/GroupRoleDefinition'
             inTeam:
               type: boolean
             slotParticipationStatus:

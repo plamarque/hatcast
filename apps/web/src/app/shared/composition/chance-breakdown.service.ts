@@ -82,7 +82,7 @@ export class ChanceBreakdownService {
         seasonId: context.seasonId,
         eventId: context.eventId,
         roleKey: context.roleKey,
-        roleHeaderLabel: this.roleHeaderLabel(context.roleKey),
+        roleHeaderLabel: result.data.roleDefinition ? `${ROLE_EMOJIS[context.roleKey as RoleKey] ?? '•'} ${result.data.roleDefinition.label}` : this.roleHeaderLabel(context.roleKey),
         stepBanner: context.stepBanner ?? null,
         breakdown: result.data,
         isDesktop,

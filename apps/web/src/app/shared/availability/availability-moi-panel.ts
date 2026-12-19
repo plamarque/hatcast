@@ -16,6 +16,7 @@ export class AvailabilityMoiPanel {
   readonly eventId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly roleSlots = input.required<RoleSlots>()
+  readonly roleCatalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
   readonly subject = input.required<SummaryParticipant>()
   readonly readOnly = input(false)
   readonly proxyMode = input(false)

@@ -148,6 +148,7 @@ class TroupeMembershipServiceTest {
                 eq(userId),
                 any(),
                 any(),
+                any(),
             ),
         ).thenReturn(listOf(TestTroupeUpcomingEventCountRow(troupeId, 2L)))
 

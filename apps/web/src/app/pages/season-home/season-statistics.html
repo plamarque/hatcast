@@ -207,3 +207,24 @@
     </div>
   }
 </div>
+
+@if (roleColumns().length > 0 && rows().length > 0 && !loading()) {
+  <h3>Participation par rôle</h3>
+  <div class="season-statistics__scroll" role="region" aria-label="Participation par rôle">
+    <table class="season-statistics__table" aria-label="Participation par rôle et total des activités">
+      <thead><tr><th class="season-statistics__sticky" scope="col">Participant</th>
+        @for (column of roleColumns(); track column.key) { <th>{{ column.label }}</th> }
+        <th>Total des activités</th></tr></thead>
+      <tbody>
+      @for (row of rows(); track row.participantId) {
+        <tr><th class="season-statistics__sticky" scope="row">{{ row.displayName }}</th>
+          @for (column of roleColumns(); track column.key) {
+            <td><app-stat-ratio-display [counts]="row.roleCounts?.[column.key]" /></td>
+          }
+          <td>{{ formatActivityTotal(row.activityTotal) }}</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div>
+}

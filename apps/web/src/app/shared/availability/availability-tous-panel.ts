@@ -18,10 +18,11 @@ import { ChanceBreakdownService } from '../composition/chance-breakdown.service'
 import { UserAvatarComponent } from '../user-avatar/user-avatar'
 import {
   ROLE_EMOJIS,
-  ROLE_LABELS,
   totalSlots,
   type RoleKey,
 } from '../../core/events/event-types'
+
+import { getRoleLabel } from '../event-roles/event-roles'
 
 @Component({
   selector: 'app-availability-tous-panel',
@@ -79,7 +80,7 @@ export class AvailabilityTousPanel {
   }
 
   protected roleLabel(roleKey: string): string {
-    return ROLE_LABELS[roleKey as RoleKey] ?? roleKey
+    return getRoleLabel(roleKey as RoleKey, undefined, false, this.summary().roleCatalog)
   }
 
   protected roleEmoji(roleKey: string): string {

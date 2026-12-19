@@ -58,13 +58,12 @@ import { EventApiService, type EventResponse } from '../../core/events/event-api
 import { isEventDraft } from '../../core/events/event-draft'
 import {
   normalizeRoleSlots,
-  ROLE_KEYS,
+  groupRoleKeys,
   ROLE_EMOJIS,
-  ROLE_LABELS,
   rolesWithSlots,
   type RoleKey,
 } from '../../core/events/event-types'
-import { getRoleLabel } from '../../shared/event-roles/event-roles'
+import { getRoleLabel, roleEmoji } from '../../shared/event-roles/event-roles'
 import { roleActionChipDisplayText } from '../../shared/event-roles/role-action-chip/role-action-chip-label'
 import { RoleActionChip } from '../../shared/event-roles/role-action-chip/role-action-chip'
 import { ChanceBreakdownService } from '../../shared/composition/chance-breakdown.service'
@@ -149,9 +148,9 @@ interface SlotRow {
 })
 export class EventEquipeTab {
   protected readonly roleChipDisplayText = roleActionChipDisplayText
-  protected readonly roleKeys = ROLE_KEYS
-  protected readonly roleLabels = ROLE_LABELS
-  protected readonly roleEmojis = ROLE_EMOJIS
+  protected readonly roleKeys = computed(() => groupRoleKeys(this.event().roleCatalog).filter(key => !this.event().roleCatalog?.[key]?.archived))
+  protected roleLabel(key: RoleKey): string { return getRoleLabel(key, undefined, false, this.event().roleCatalog) }
+  protected readonly roleEmoji = roleEmoji
 
   private readonly destroyRef = inject(DestroyRef)
   private readonly compositionApi = inject(CompositionApiService)
@@ -518,7 +517,7 @@ export class EventEquipeTab {
       ...[...reconciliationByRole.keys()].filter((roleKey) => !requiredRoleKeys.includes(roleKey)),
     ]) {
       const count = roleSlots[roleKey] ?? 0
-      const label = ROLE_LABELS[roleKey as RoleKey] ?? roleKey
+      const label = getRoleLabel(roleKey as RoleKey, undefined, false, this.event().roleCatalog)
       const emoji = ROLE_EMOJIS[roleKey as RoleKey] ?? '•'
       for (let index = 0; index < count; index++) {
         rows.push({
@@ -667,6 +666,7 @@ export class EventEquipeTab {
         eventId: ev.id,
         templateType: ev.templateType,
         roleSlots: ev.roleSlots,
+        roleCatalog: ev.roleCatalog,
       },
       width: 'min(100vw - 2rem, 32rem)',
     })
@@ -787,6 +787,7 @@ export class EventEquipeTab {
     const role = roleActionChipDisplayText(row.roleKey, {
       gender: row.slot?.participantGender,
       hasAssignee: !!row.slot?.participantId,
+      catalog: this.event().roleCatalog,
     })
     const name = row.slot?.participantDisplayName
     if (this.isParticipationSlotTappable(row)) {
@@ -827,6 +828,7 @@ export class EventEquipeTab {
       warning,
       name,
       row.slot?.participantGender,
+      this.event().roleCatalog,
     )
   }
 
@@ -926,6 +928,7 @@ export class EventEquipeTab {
       roleKey: roleKey as RoleKey,
       displayNames,
       participantGenders: gendersByRole.get(roleKey),
+      roleDefinition: this.event().roleCatalog?.[roleKey],
     }))
   }
 
@@ -1000,6 +1003,7 @@ export class EventEquipeTab {
         eventTitle: ev.title,
         eventDate: ev.startsAt,
         roleKey: row.roleKey as RoleKey,
+        roleCatalog: this.event().roleCatalog,
         roleGender,
         currentStatus: slot.participationStatus,
         mode: options.mode,
@@ -1356,6 +1360,7 @@ export class EventEquipeTab {
     const role = roleActionChipDisplayText(row.roleKey, {
       gender: row.slot?.participantGender,
       hasAssignee: !!row.slot?.participantId,
+      catalog: this.event().roleCatalog,
     })
     return this.isRolePoolPreviewOpen(row)
       ? `Masquer le pool du tirage pour ${role}`
@@ -1445,7 +1450,7 @@ export class EventEquipeTab {
       participantId: event.participantId,
       formulaId: this.activeDrawFormulaId(),
       viewerParticipantIds: [...this.viewerParticipantIds()],
-      stepBanner: `Étape ${this.drawStepIndex() + 1}/${this.drawSteps().length} — ${getRoleLabel(step.roleKey as RoleKey)}`,
+      stepBanner: `Étape ${this.drawStepIndex() + 1}/${this.drawSteps().length} — ${getRoleLabel(step.roleKey as RoleKey, undefined, false, this.event().roleCatalog)}`,
       analyticsContext: this.analyticsContext(),
       entryPoint: 'equipe_draw_step',
     })
@@ -1504,6 +1509,8 @@ export class EventEquipeTab {
         roleLabel: getRoleLabel(
           row.roleKey as RoleKey,
           row.slot?.participantGender,
+          false,
+          this.event().roleCatalog,
         ),
         roleKey: row.roleKey,
         seasonId,

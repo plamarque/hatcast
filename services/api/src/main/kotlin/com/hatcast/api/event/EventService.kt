@@ -50,6 +50,7 @@ class EventService(
     private val organizerAccess: OrganizerAccessService,
     private val eventPublisher: ApplicationEventPublisher,
     private val guestInvitationAccess: GuestInvitationAccessService,
+    private val groupRoleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
 ) {
     companion object {
         /** Fuseau pour la borne « début du jour civil » (liste à venir / agenda). */
@@ -238,15 +239,17 @@ class EventService(
         }
         val templateType = requestedType ?: if (information || simpleAvailability) EventTypes.DEFAULT_LEGACY else EventTypes.DEFAULT_CREATE
         EventTypes.requireValid(templateType)
-        val roleSlots =
-            if (information || simpleAvailability) RoleTemplates.emptySlots()
-            else if (body.roleSlots != null) {
-                RoleTemplates.normalize(body.roleSlots)
-            } else {
-                RoleTemplates.slotsFor(templateType)
+        val roleSlots = if (information || simpleAvailability) {
+            RoleTemplates.emptySlots()
+        } else {
+            val catalog = groupRoleCatalogService.lockCatalogForEvent(season.troupe)
+            val requested = if (body.roleSlots != null) RoleTemplates.normalize(body.roleSlots) else {
+                RoleTemplates.slotsFor(templateType).mapValues { (key, count) ->
+                    if (catalog.requireRole(key).archived) 0 else count
+                }
             }
-        if (!information && !simpleAvailability) {
-            season.troupe.roleCatalog.validateHistoricalNeeds(roleSlots)
+            catalog.validateNeeds(requested)
+            requested
         }
         val slugBase =
             body.slug?.trim()?.takeIf { it.isNotEmpty() }?.also { EventSlugGenerator.requireValidExplicitSlug(it) }
@@ -445,8 +448,11 @@ class EventService(
                     "roleSlots doit être un objet.",
                 )
             }
-            val normalized = RoleTemplates.normalize(raw)
-            e.season.troupe.roleCatalog.validateHistoricalNeeds(normalized, e.roleSlots)
+            // Older clients submit only the historical slot keys. A custom role is
+            // removed explicitly by sending its key with a zero count.
+            val existingCustomSlots = e.roleSlots.filterKeys(RoleKeys::isCustom)
+            val normalized = RoleTemplates.normalize(existingCustomSlots + raw)
+            groupRoleCatalogService.lockCatalogForEvent(e.season.troupe).validateNeeds(normalized, e.roleSlots)
             e.roleSlots = normalized
         }
         if (body.slug.isPresent) {

@@ -72,7 +72,7 @@ class NotificationEmailBodyBuilder(
         val eventDate = payloadBuilder.formattedEventDate(event)
         val roleLabel =
             roleKey?.let { key ->
-                RoleLabels.label(key, MemberGender.effective(recipientGender))
+                RoleLabels.label(key, MemberGender.effective(recipientGender), catalog = event.season.troupe.roleCatalog)
             }
         val actor = actorDisplayName?.trim()?.takeIf { it.isNotEmpty() } ?: "Un orga"
         val troupeName = event.season.troupe.name

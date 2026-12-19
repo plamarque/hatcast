@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { MatTooltipModule } from '@angular/material/tooltip'
 
+import { groupRoleKeys } from '../../core/events/event-types'
 import { MemberProfileService } from '../../core/member-profile/member-profile.service'
 import type {
   ParticipantStatisticsRow,
@@ -13,7 +14,7 @@ import type {
 import { ParticipationEventCell } from '../../shared/participation/participation-event-cell'
 import { UserAvatarComponent } from '../../shared/user-avatar/user-avatar'
 import { StatRatioDisplay } from './stat-ratio-display'
-import { genderStatisticsEventCell, monthLabel } from './season-statistics.utils'
+import { genderStatisticsEventCell, monthLabel, formatActivityTotal } from './season-statistics.utils'
 
 export type StatisticsColumnVisibility = {
   showJeuDetails: boolean
@@ -52,6 +53,11 @@ export class SeasonStatistics {
   protected readonly benevoleExpanded = signal(false)
   protected readonly expandedMonths = signal<Set<string>>(new Set())
 
+  protected readonly formatActivityTotal = formatActivityTotal
+  protected readonly roleColumns = computed(() => {
+    const catalog = this.data()?.roleCatalog
+    return catalog ? groupRoleKeys(catalog).map(key => ({ key, label: catalog[key].label })) : []
+  })
   protected readonly rows = computed(() => this.data()?.rows ?? [])
   protected readonly monthKeys = computed(() => this.data()?.monthKeys ?? [])
   protected readonly events = computed(() => this.data()?.events ?? [])
@@ -126,7 +132,7 @@ export class SeasonStatistics {
   ): StatisticsEventCell {
     const detail = row.eventCellDetails?.[eventId]
     if (detail) {
-      return genderStatisticsEventCell(detail, row.gender ?? null)
+      return genderStatisticsEventCell(detail, row.gender ?? null, this.data()?.roleCatalog)
     }
     const legacy = row.eventCells[eventId] ?? '—'
     return {

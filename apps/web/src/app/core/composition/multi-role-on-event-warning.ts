@@ -11,8 +11,9 @@ export const MULTI_ROLE_ON_EVENT_WARNING_SHORT_LABEL = 'Deux rôles le même soi
 function formatOtherRoleLabels(
   otherRoleKeys: string[],
   assigneeGender?: MemberGender | unknown,
+  catalog?: import('../events/event-types').GroupRoleCatalog,
 ): string[] {
-  return otherRoleKeys.map((key) => getRoleLabel(key as RoleKey, assigneeGender))
+  return otherRoleKeys.map((key) => getRoleLabel(key as RoleKey, assigneeGender, false, catalog))
 }
 
 /** Full detail for tooltip / aria-label on tap. */
@@ -20,9 +21,10 @@ export function formatMultiRoleOnEventWarningTooltip(
   warning: MultiRoleOnEventWarning,
   participantDisplayName: string,
   assigneeGender?: MemberGender | unknown,
+  catalog?: import('../events/event-types').GroupRoleCatalog,
 ): string {
   const name = participantDisplayName.trim() || 'Cette personne'
-  const labels = formatOtherRoleLabels(warning.otherRoleKeys, assigneeGender)
+  const labels = formatOtherRoleLabels(warning.otherRoleKeys, assigneeGender, catalog)
   if (labels.length === 0) {
     return `${name} occupe plusieurs rôles dans cette compo.`
   }
@@ -38,8 +40,9 @@ export function formatMultiRoleOnEventWarningTooltip(
 export function formatMultiRoleOnEventWarningMessage(
   warning: MultiRoleOnEventWarning,
   assigneeGender?: MemberGender | unknown,
+  catalog?: import('../events/event-types').GroupRoleCatalog,
 ): string {
-  const labels = formatOtherRoleLabels(warning.otherRoleKeys, assigneeGender)
+  const labels = formatOtherRoleLabels(warning.otherRoleKeys, assigneeGender, catalog)
   if (labels.length === 1) {
     return `Attention : cette personne est aussi composée comme ${labels[0]}.`
   }

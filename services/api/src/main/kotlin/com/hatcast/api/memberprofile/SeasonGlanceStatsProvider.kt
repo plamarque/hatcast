@@ -198,7 +198,9 @@ class SeasonGlanceStatsProvider(
                     )
                 } ?: neutralChartBlock(event)
 
-            blocksByMonth.getOrPut(monthKey) { mutableListOf() }.add(block)
+            blocksByMonth.getOrPut(monthKey) { mutableListOf() }.add(
+                block.copy(roleDefinition = block.roleKey?.let { event.season.troupe.roleCatalog.resolve(it) }),
+            )
         }
 
         return blocksByMonth.entries.sortedBy { it.key }.map { (monthKey, blocks) ->
@@ -255,6 +257,7 @@ class SeasonGlanceStatsProvider(
         val declinesByEvent = declineRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
 
         val counts = mutableMapOf<String, Int>()
+        val definitions = mutableMapOf<String, MutableSet<com.hatcast.api.role.GroupRoleDefinition>>()
         for (event in events) {
             val participantIds = scopedEvents.first { it.event.id == event.id }.participantIds
             val composition = compositions[event.id]
@@ -275,10 +278,13 @@ class SeasonGlanceStatsProvider(
                     continue
                 }
                 counts[slot.roleKey] = (counts[slot.roleKey] ?: 0) + 1
+                event.season.troupe.roleCatalog.resolve(slot.roleKey)?.let {
+                    definitions.getOrPut(slot.roleKey) { mutableSetOf() }.add(it)
+                }
             }
         }
         return counts.entries.sortedByDescending { it.value }.map { (roleKey, count) ->
-            FavoriteRoleCountDto(roleKey = roleKey, count = count)
+            FavoriteRoleCountDto(roleKey = roleKey, count = count, roleDefinition = definitions[roleKey]?.singleOrNull())
         }
     }
 

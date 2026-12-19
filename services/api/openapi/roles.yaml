@@ -1,0 +1,112 @@
+openapi: 3.0.3
+info:
+  title: HatCast API — Rôles du groupe
+  version: 1.0.0
+servers:
+  - url: /v1
+security:
+  - cookieAuth: []
+paths:
+  /troupes/{troupeId}/roles:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+    get:
+      summary: Catalogue du groupe (membre actif)
+      responses:
+        '200':
+          $ref: '#/components/responses/Catalog'
+        '403':
+          description: Accès refusé
+    post:
+      summary: Créer un rôle (administrateur du groupe ou plateforme)
+      requestBody:
+        $ref: '#/components/requestBodies/Labels'
+      responses:
+        '201':
+          $ref: '#/components/responses/Catalog'
+        '400':
+          description: Libellé invalide
+        '403':
+          description: Accès refusé
+  /troupes/{troupeId}/roles/{roleKey}:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/RoleKey'
+    patch:
+      summary: Renommer un rôle sans changer sa clé ou son ordre
+      requestBody:
+        $ref: '#/components/requestBodies/Labels'
+      responses:
+        '200':
+          $ref: '#/components/responses/Catalog'
+        '400':
+          description: Libellé invalide ou rôle inconnu du groupe
+        '403':
+          description: Accès refusé
+  /troupes/{troupeId}/roles/{roleKey}/archive:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/RoleKey'
+    post:
+      summary: Archiver un rôle en conservant ses références et offres existantes
+      responses:
+        '200':
+          $ref: '#/components/responses/Catalog'
+        '400':
+          description: Rôle inconnu du groupe
+        '403':
+          description: Accès refusé
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: HATCAST_SESSION
+  parameters:
+    TroupeId:
+      name: troupeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RoleKey:
+      name: roleKey
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Catalog:
+      description: Catalogue complet du groupe après l’opération
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GroupRoleCatalog'
+  requestBodies:
+    Labels:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/GroupRoleLabels'
+  schemas:
+    GroupRoleCatalog:
+      type: object
+      additionalProperties:
+        $ref: '#/components/schemas/GroupRoleDefinition'
+    GroupRoleLabels:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 128 }
+        pluralLabel: { type: string, minLength: 1, maxLength: 128 }
+        masculineLabel: { type: string, minLength: 1, maxLength: 128 }
+        feminineLabel: { type: string, minLength: 1, maxLength: 128 }
+        masculinePluralLabel: { type: string, minLength: 1, maxLength: 128 }
+        femininePluralLabel: { type: string, minLength: 1, maxLength: 128 }
+    GroupRoleDefinition:
+      allOf:
+        - $ref: '#/components/schemas/GroupRoleLabels'
+        - type: object
+          required: [position, archived, pluralLabel, masculineLabel, feminineLabel, masculinePluralLabel, femininePluralLabel]
+          properties:
+            position: { type: integer, minimum: 0 }
+            archived: { type: boolean }

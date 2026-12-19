@@ -5,6 +5,7 @@ import { roleLabelSingular, type RoleKey } from '../../shared/event-roles/event-
 export interface ParticipantFocusSummary {
   availabilityStatus: AvailabilityStatus
   compositionRoleKey?: string | null
+  roleDefinition?: import('../../core/events/event-types').GroupRoleDefinition | null
   inTeam: boolean
   slotParticipationStatus?: 'pending' | 'confirmed' | 'declined' | null
 }
@@ -17,11 +18,11 @@ export function isDeclinedParticipationFocus(focus: ParticipantFocusSummary): bo
 /** Pill Historique (UX-DR19 — ex. « Comédien·ne · dans l'équipe »). */
 export function formatParticipantFocusLabel(focus: ParticipantFocusSummary): string {
   if (isDeclinedParticipationFocus(focus)) {
-    const role = roleLabelSingular(focus.compositionRoleKey as RoleKey)
+    const role = focus.roleDefinition?.label ?? roleLabelSingular(focus.compositionRoleKey as RoleKey)
     return `${role} · Retrait`
   }
   if (focus.inTeam && focus.compositionRoleKey) {
-    const role = roleLabelSingular(focus.compositionRoleKey as RoleKey)
+    const role = focus.roleDefinition?.label ?? roleLabelSingular(focus.compositionRoleKey as RoleKey)
     return `${role} · dans l'équipe`
   }
   const dispo = availabilityBadgeLabel(focus.availabilityStatus)

@@ -1813,6 +1813,8 @@ components:
         roleKey:
           type: string
           nullable: true
+        roleDefinition:
+          $ref: './roles.yaml#/components/schemas/GroupRoleDefinition'
 
     MemberProfileMonth:
       type: object
@@ -1829,6 +1831,8 @@ components:
       properties:
         roleKey:
           type: string
+        roleDefinition:
+          $ref: './roles.yaml#/components/schemas/GroupRoleDefinition'
         count:
           type: integer
 
@@ -2094,6 +2098,12 @@ components:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/StatCounts'
+        roleCounts:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/StatCounts'
+        activityTotal:
+          $ref: '#/components/schemas/StatCounts'
         monthSummary:
           type: object
           additionalProperties:
@@ -2135,6 +2145,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ParticipantStatisticsRow'
+        roleCatalog:
+          $ref: './roles.yaml#/components/schemas/GroupRoleCatalog'
         confirmedCompositionsCount:
           type: integer
           description: >

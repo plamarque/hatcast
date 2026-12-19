@@ -10,6 +10,49 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-220 — Mock de comptage des événements à venir invalide
+
+- **Status:** Corrigé et vérifié localement (6 tests de la classe réussis). **Severity:** Low. **Affected area:** V2, suite API de gestion des adhésions.
+- **Observed behavior:** La suite complète échouait dans `TroupeMembershipServiceTest` en construisant l'argument `fromDate` par défaut avec `any()` renvoyant `null`, puis dans le test suivant à cause des matchers Mockito résiduels. Le test et la méthode étaient identiques au commit de base 23.3.
+- **Expected behavior:** Vérifier le comptage agrégé sans échec de préparation du mock.
+- **Fix:** Fournir explicitement les quatre arguments du mock, sans changer le code de production.
+
+### BUG-214 — Besoins d'événement et rôles archivés lors d'un changement de type
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** High. **Affected area:** V2, formulaires événement et équipe.
+- **Observed behavior:** Un formulaire pouvait reproposer un rôle historique archivé, tandis que l'autre pouvait ramener un rôle personnalisé déjà offert à zéro lors d'un changement de type.
+- **Expected behavior:** Préserver les besoins personnalisés existants, ne pas augmenter un besoin archivé, présenter les valeurs effectives avant enregistrement.
+
+### BUG-215 — Anciennes PWA bloquées après suppression des besoins personnalisés
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, disponibilités.
+- **Observed behavior:** La présence d'une clé personnalisée à zéro pouvait bloquer indéfiniment une ancienne PWA.
+- **Expected behavior:** Protéger les offres et réponses personnalisées sans bloquer une écriture compatible après leur retrait.
+
+### BUG-216 — Instantané de catalogue périmé lors d'une écriture événement
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, catalogue, événements et audit.
+- **Observed behavior:** Une validation pouvait lire le catalogue sous verrou alors que l'entité du groupe utilisée pour la réponse et l'audit conservait un instantané chargé auparavant.
+- **Expected behavior:** La validation, la réponse et l'audit utilisent des définitions cohérentes dans la transaction.
+
+### BUG-217 — Libellés et décompte des rapports par rôle
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, statistiques et exports.
+- **Observed behavior:** Les abréviations historiques pouvaient masquer les renommages et un retrait pouvait exclure une autre affectation au même rôle. Le ratio global pouvait déduire un retrait partiel d'une disponibilité distincte.
+- **Expected behavior:** Afficher les libellés courants, préserver les affectations survivantes, décompter une seule fois les événements dans chaque total distinct.
+
+### BUG-218 — Interprétation en formule des libellés exportés
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** High. **Affected area:** V2, exports CSV.
+- **Observed behavior:** Un libellé de rôle commençant par un préfixe de formule pouvait être interprété comme une formule dans un tableur.
+- **Expected behavior:** Les cellules textuelles contenant des libellés restent du texte.
+
+### BUG-219 — Renommage des formes grammaticales d'un rôle
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, paramètres des rôles.
+- **Observed behavior:** La modification du libellé neutre pouvait remplacer une forme grammaticale explicitement conservée par l'administrateur.
+- **Expected behavior:** Les valeurs explicitement fournies restent inchangées.
+
 ### BUG-211 — Références historiques de rôle insuffisamment vérifiées dans le catalogue du groupe
 
 - **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Medium. **Affected area:** V2, préparation du catalogue et participation.

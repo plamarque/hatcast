@@ -10,6 +10,7 @@ export interface AvailabilityDialogData {
   initialStatus: AvailabilityStatus
   troupeId: string
   roleSlots: RoleSlots
+  roleCatalog?: import('../../core/events/event-types').GroupRoleCatalog
   noRequiredRoles?: boolean
   initialRoleKeys?: string[] | null
   initialComment?: string | null

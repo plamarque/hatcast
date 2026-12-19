@@ -485,7 +485,21 @@ class CompositionDrawIntegrationTest {
             assertTrue(roleChanceBaselineRepository.findByIdEventId(activity).isEmpty())
             assertTrue(drawChanceSnapshotRepository.findByIdEventId(activity).isEmpty())
             assertEquals(before, read(showSummary))
-            assertEquals(beforeStats, read(stats))
+            val currentStats = read(stats)
+            // Theatre rows remain strictly identical while the general activity report grows.
+            for (field in listOf("participants", "monthKeys", "events", "confirmedCompositionsCount")) {
+                assertEquals(beforeStats.get(field), currentStats.get(field))
+            }
+            for (row in beforeStats.get("rows")) {
+                val current = currentStats.get("rows").single { it.get("participantId") == row.get("participantId") }
+                for (field in listOf("annual", "monthSummary", "byMonth", "eventCells", "eventCellDetails")) {
+                    assertEquals(row.get(field), current.get(field))
+                }
+            }
+            val currentMember = currentStats.get("rows").single { it.get("participantId").asText() == pid.toString() }
+            val expectedActivityCount = if (nature == "STAGE") 1 else 2
+            assertEquals(expectedActivityCount, currentMember.get("roleCounts").get("player").get("selections").asInt())
+            assertEquals(expectedActivityCount, currentMember.get("activityTotal").get("selections").asInt())
         }
     }
 

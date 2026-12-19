@@ -98,6 +98,7 @@ export interface ChanceBreakdownPeer {
 }
 
 export interface ChanceBreakdown {
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
   currentEstimateAfterCapture?: boolean
   availableForRoleAfterCapture?: boolean
   participantId: string

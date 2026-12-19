@@ -24,7 +24,7 @@ export function agendaParticipationStatusFromFocus(
 ): AgendaParticipationStatusView {
   if (isDeclinedParticipationFocus(focus)) {
     const roleKey = focus.compositionRoleKey as RoleKey
-    const roleLabel = getRoleLabel(roleKey, gender)
+    const roleLabel = getRoleLabel(roleKey, gender, false, focus.roleDefinition ? { [roleKey]: focus.roleDefinition } : undefined)
     return {
       cell: {
         status: 'declined',
@@ -39,7 +39,7 @@ export function agendaParticipationStatusFromFocus(
 
   if (focus.inTeam && focus.compositionRoleKey) {
     const roleKey = focus.compositionRoleKey as RoleKey
-    const roleLabel = getRoleLabel(roleKey, gender)
+    const roleLabel = getRoleLabel(roleKey, gender, false, focus.roleDefinition ? { [roleKey]: focus.roleDefinition } : undefined)
     const participationEditable = canConfirmParticipation
     if (focus.slotParticipationStatus === 'pending') {
       return {

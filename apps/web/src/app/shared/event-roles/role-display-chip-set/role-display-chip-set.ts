@@ -13,6 +13,7 @@ import type { RoleDisplayChipItem } from './role-display-chip-item'
 })
 export class RoleDisplayChipSet {
   readonly items = input.required<readonly RoleDisplayChipItem[]>()
+  readonly catalog = input<import('../../../core/events/event-types').GroupRoleCatalog>()
   readonly gender = input<MemberGender>('non_specified')
   readonly ariaLabel = input('Rôles')
   readonly emptyMessage = input<string | null>(null)
@@ -22,6 +23,6 @@ export class RoleDisplayChipSet {
   }
 
   protected labelFor(key: RoleKey): string {
-    return getRoleLabel(key, this.gender())
+    return getRoleLabel(key, this.gender(), false, this.catalog())
   }
 }

@@ -57,6 +57,7 @@ data class ChanceBreakdownDto(
     val recordedSource: String? = null,
     val currentEstimateAfterCapture: Boolean = false,
     val availableForRoleAfterCapture: Boolean = false,
+    val roleDefinition: com.hatcast.api.role.GroupRoleDefinition? = null,
 )
 
 data class CompositionPoolPreviewSegmentDto(

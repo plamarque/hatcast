@@ -1,5 +1,5 @@
 import type { CompositionResponse, CompositionSlot } from './composition-api.service'
-import { ROLE_DISPLAY_ORDER } from '../events/event-types'
+import { ROLE_DISPLAY_ORDER, isCustomRoleKey } from '../events/event-types'
 
 export type CompositionLifecycle =
   | 'preparing'
@@ -57,7 +57,7 @@ function teamStatusBadgeFromLifecycle(lifecycle: CompositionLifecycle): TeamStat
 
 function requiredPositions(roleSlots: Record<string, number>): Array<{ roleKey: string; slotIndex: number }> {
   const keys: Array<{ roleKey: string; slotIndex: number }> = []
-  for (const roleKey of ROLE_DISPLAY_ORDER) {
+  for (const roleKey of [...ROLE_DISPLAY_ORDER, ...Object.keys(roleSlots).filter(isCustomRoleKey).sort()]) {
     const count = roleSlots[roleKey] ?? 0
     for (let slotIndex = 0; slotIndex < count; slotIndex++) {
       keys.push({ roleKey, slotIndex })

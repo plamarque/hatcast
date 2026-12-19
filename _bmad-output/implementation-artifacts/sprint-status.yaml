@@ -275,11 +275,11 @@ development_status:
   11-5-observabilite-installation-pwa-posthog: done
   11-7-observabilite-des-panneaux-de-chances-posthog: done  # Manual closure: BUG-BMAD-001 accent mismatch prevents BMad planner transition
 
-  epic-23: backlog
+  epic-23: in-progress
   23-1-employer-un-vocabulaire-commun-aux-associations: backlog
   23-2-reconnaître-son-groupe-dans-la-navigation: backlog
   23-3a-préparer-les-catalogues-de-rôles-par-groupe: done
-  23-3-gérer-les-rôles-de-son-groupe: backlog
+  23-3-gérer-les-rôles-de-son-groupe: review
   23-4-choisir-ses-rôles-préférés-pour-chaque-groupe: backlog
   23-5-définir-les-types-d-événements-de-son-groupe: backlog
   23-6-organiser-une-sélection-sans-tirage-et-régler-la-priorité-de: backlog

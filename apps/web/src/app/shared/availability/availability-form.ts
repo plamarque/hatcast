@@ -63,6 +63,7 @@ export class AvailabilityForm {
   readonly eventId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly roleSlots = input.required<RoleSlots>()
+  readonly roleCatalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
   readonly subjectDisplayName = input.required<string>()
   readonly subjectParticipantId = input<string | null>(null)
   readonly subjectGender = input<MemberGender | unknown>('non_specified')
@@ -191,7 +192,7 @@ export class AvailabilityForm {
   }
 
   protected roleLabel(key: RoleKey): string {
-    return getRoleLabel(key, this.roleSelectionGender())
+    return getRoleLabel(key, this.roleSelectionGender(), false, this.roleCatalog())
   }
 
   protected toggleRole(roleKey: RoleKey, checked: boolean): void {

@@ -62,6 +62,7 @@ export class AgendaEventActionsService {
         eventStartsAt: item.startsAt,
         troupeId: item.troupeId,
         roleSlots: normalizeRoleSlots(event.data.roleSlots),
+        roleCatalog: event.data.roleCatalog,
         templateType: event.data.templateType,
         participationMode: event.data.participationMode,
         subjectDisplayName: this.troupes.currentUserDisplayLabel(this.auth.sessionUser()),
@@ -88,6 +89,7 @@ export class AgendaEventActionsService {
         eventTitle: item.title,
         eventStartsAt: item.startsAt,
         roleKey: focus.compositionRoleKey!,
+        roleDefinition: focus.roleDefinition,
         currentStatus: focus.slotParticipationStatus ?? 'pending',
         viewerGender,
       })

@@ -27,6 +27,8 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
@@ -49,6 +51,15 @@ class TroupeCreationIntegrationTest {
 
     @Autowired
     private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired
+    private lateinit var catalogService: com.hatcast.api.role.GroupRoleCatalogService
+
+    @Autowired
+    private lateinit var seasonRepository: com.hatcast.api.season.SeasonRepository
+
+    @Autowired
+    private lateinit var seasonParticipantService: com.hatcast.api.participant.SeasonParticipantService
 
     @MockBean
     private lateinit var googleIdTokenService: GoogleIdTokenService
@@ -131,6 +142,146 @@ class TroupeCreationIntegrationTest {
         val persisted = troupeRepository.findById(id).orElseThrow()
         assertEquals("After", persisted.name)
         assertEquals(changed, persisted.roleCatalog)
+    }
+
+    @Test
+    fun `event owner lock refreshes a catalog loaded before concurrent rename`() {
+        val id = UUID.randomUUID()
+        troupeRepository.saveAndFlush(TroupeEntity(id = id, name = "Before", slug = "catalog-refresh-$id"))
+        val original = GroupRoleCatalog.historicalDefaults()
+        val changed = GroupRoleCatalog(original.definitions + ("player" to original.resolve("player")!!.copy(label = "Interprète")))
+        val independentWriter = TransactionTemplate(transactionManager).apply {
+            propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+        }
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            val stale = troupeRepository.findById(id).orElseThrow()
+            assertEquals(original, stale.roleCatalog)
+            independentWriter.executeWithoutResult {
+                jdbcTemplate.update("UPDATE troupes SET role_catalog = ? WHERE id = ?",
+                    GroupRoleCatalogJsonConverter().convertToDatabaseColumn(changed), id)
+            }
+            assertEquals(changed, catalogService.lockCatalogForEvent(stale))
+            assertEquals(changed, stale.roleCatalog)
+        }
+    }
+
+    @Test
+    fun `custom role belongs to one group and archived offers remain writable`() {
+        val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-catalog-owner")
+        val outsider = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-catalog-outsider")
+        fun createGroup(name: String): String = mapper.readTree(mockMvc.perform(
+            post("/v1/troupes").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"name":"$name"}"""),
+        ).andExpect(status().isCreated).andReturn().response.contentAsString).get("id").asText()
+        fun createSeason(groupId: String): String = mapper.readTree(mockMvc.perform(
+            post("/v1/troupes/$groupId/seasons").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Role catalog test season"}"""),
+        ).andExpect(status().isOk).andReturn().response.contentAsString).get("id").asText()
+        val groupA = createGroup("Group catalog A")
+        val groupB = createGroup("Group catalog B")
+        val catalogA = "/v1/troupes/$groupA/roles"
+        val catalogB = "/v1/troupes/$groupB/roles"
+        val label = """{"label":"Photographe"}"""
+        mockMvc.perform(post(catalogA).cookie(outsider).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(label))
+            .andExpect(status().isForbidden)
+        val created = mapper.readTree(mockMvc.perform(post(catalogA).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(label))
+            .andExpect(status().isCreated).andReturn().response.contentAsString)
+        val key = created.fieldNames().asSequence().single { it.startsWith("role_") }
+        assertEquals("Photographe", created.get(key).get("label").asText())
+        mockMvc.perform(get(catalogB).cookie(cookie)).andExpect(status().isOk).andExpect(jsonPath("$.$key").doesNotExist())
+        mockMvc.perform(patch("$catalogB/$key").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(label))
+            .andExpect(status().isBadRequest)
+        val seasonA = createSeason(groupA)
+        val seasonB = createSeason(groupB)
+        seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(UUID.fromString(seasonA)).orElseThrow())
+        val eventBody = """{"title":"Catalog event","startsAt":"2035-01-01T10:00:00Z","roleSlots":{"$key":1}}"""
+        mockMvc.perform(post("/v1/seasons/$seasonB/events").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(eventBody))
+            .andExpect(status().isBadRequest)
+        val event = mapper.readTree(mockMvc.perform(post("/v1/seasons/$seasonA/events").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(eventBody))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        val eventPath = "/v1/seasons/$seasonA/events/${event.get("id").asText()}"
+        val legacyEvent = mapper.readTree(mockMvc.perform(post("/v1/seasons/$seasonA/events").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(eventBody.replace("Catalog event", "Legacy writer event")))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        val legacyPath = "/v1/seasons/$seasonA/events/${legacyEvent.get("id").asText()}"
+        mockMvc.perform(post("$legacyPath/actions/open-availability").cookie(cookie).with(csrf())).andExpect(status().isOk)
+        mockMvc.perform(put("$legacyPath/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["$key"],"roleCatalogAware":true}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(patch(legacyPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleSlots":{"player":1,"$key":0}}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(put("$legacyPath/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["player"]}"""))
+            .andExpect(status().isConflict)
+        mockMvc.perform(put("$legacyPath/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"unknown","roleCatalogAware":true}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(put("$legacyPath/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["player"]}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(patch("$catalogA/$key").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"label":"Photo"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.$key.label").value("Photo"))
+        mockMvc.perform(post("$catalogA/$key/archive").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.$key.archived").value(true))
+        mockMvc.perform(get(eventPath).cookie(cookie)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleCatalog.$key.label").value("Photo"))
+            .andExpect(jsonPath("$.roleSlots.$key").value(1))
+        mockMvc.perform(patch(eventPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"roleSlots":{"$key":2}}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(patch(eventPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"roleSlots":{"player":1}}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.$key").value(1))
+        mockMvc.perform(post("$eventPath/actions/open-availability").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk)
+        mockMvc.perform(put("$eventPath/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["$key"],"roleCatalogAware":true}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleKeys[0]").value(key))
+        mockMvc.perform(put("$eventPath/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"status":"available","roleKeys":["player"]}"""))
+            .andExpect(status().isConflict)
+        mockMvc.perform(get("$eventPath/availability/me").cookie(cookie)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleKeys[0]").value(key))
+        // A custom role uses the event candidate pool and can be assigned and drawn after archiving.
+        val summary = mapper.readTree(mockMvc.perform(get("$eventPath/availability/summary").cookie(cookie))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        val customCandidates = summary.get("roles").single { it.get("roleKey").asText() == key }.get("candidates")
+        val participantId = customCandidates.single { it.get("isCandidate").asBoolean() }.get("participantId").asText()
+        mockMvc.perform(put("$eventPath/composition/slots/$key/0").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"participantId":"$participantId"}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(patch(eventPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"roleSlots":{"player":0,"$key":1}}"""))
+            .andExpect(status().isOk)
+        val draw = mapper.readTree(mockMvc.perform(post("$eventPath/composition/draw").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"mode":"full"}"""))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        assertEquals(key, draw.get("steps").single().get("roleKey").asText())
+        assertEquals(participantId, draw.get("steps").single().get("selectedParticipantId").asText())
+        mockMvc.perform(post("$eventPath/composition/validate").cookie(cookie).with(csrf())).andExpect(status().isOk)
+        val statistics = mapper.readTree(mockMvc.perform(get("/v1/seasons/$seasonA/statistics").cookie(cookie))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        val row = statistics.get("rows").single { it.get("participantId").asText() == participantId }
+        assertEquals("Photo", statistics.get("roleCatalog").get(key).get("label").asText())
+        assertEquals(1, row.get("roleCounts").get(key).get("dispos").asInt())
+        assertEquals(1, row.get("roleCounts").get(key).get("selections").asInt())
+        assertEquals(1, row.get("activityTotal").get("selections").asInt())
+        assertEquals(0, row.get("annual").get("totalJeu").get("selections").asInt())
+        val auditCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM audit_events WHERE troupe_id = ? AND action_type LIKE 'TROUPE_ROLE_%'", Int::class.java, UUID.fromString(groupA))
+        assertEquals(3, auditCount)
+        val eventId = UUID.fromString(event.get("id").asText())
+        fun auditedLabel(action: String): String {
+            val metadata = jdbcTemplate.queryForObject(
+                "SELECT metadata_json FROM audit_events WHERE event_id = ? AND action_type = ?",
+                String::class.java, eventId, action,
+            )
+            return mapper.readTree(metadata).get("roleLabels").get(key).asText()
+        }
+        assertEquals("Photographe", auditedLabel("EVENT_CREATED"))
+        assertEquals("Photo", auditedLabel("COMPOSITION_DRAW_COMPLETED"))
+        mockMvc.perform(patch("$catalogA/$key").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"label":"Image"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.$key.label").value("Image"))
+        assertEquals("Photographe", auditedLabel("EVENT_CREATED"))
+        assertEquals("Photo", auditedLabel("COMPOSITION_DRAW_COMPLETED"))
     }
 
     @Test

@@ -61,6 +61,10 @@ object RoleKeys {
             "volunteer",
         )
 
+    private val customKeyPattern = Regex("role_[0-9]{10}_[a-f0-9]{32}")
+
+    fun isCustom(roleKey: String): Boolean = customKeyPattern.matches(roleKey)
+
     const val MIN_COUNT = 0
     /**
      * Sanity cap for persisted slot counts (abuse / typo guard only).
@@ -131,7 +135,7 @@ object RoleTemplates {
 
     fun validate(raw: Map<String, Int>) {
         for ((key, count) in raw) {
-            if (key !in RoleKeys.ALL) {
+            if (key !in RoleKeys.ALL && !RoleKeys.isCustom(key)) {
                 throw ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Clé de rôle inconnue : $key",
@@ -147,7 +151,8 @@ object RoleTemplates {
     }
 
     fun rolesWithSlots(slots: Map<String, Int>): List<String> =
-        RoleKeys.PRIORITY_ORDER.filter { (slots[it] ?: 0) > 0 }
+        (RoleKeys.PRIORITY_ORDER + slots.keys.filter(RoleKeys::isCustom).sorted())
+            .filter { (slots[it] ?: 0) > 0 }
 
     fun isDeplacement(templateType: String): Boolean = templateType == "deplacement"
 }

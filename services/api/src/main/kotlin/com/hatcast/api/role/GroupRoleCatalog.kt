@@ -22,28 +22,22 @@ data class GroupRoleDefinition(
 data class GroupRoleCatalog(val definitions: Map<String, GroupRoleDefinition>) {
     fun resolve(roleKey: String): GroupRoleDefinition? = definitions[roleKey]
 
-    /** Historical participation references remain valid even after the definition is archived. */
-    fun requireHistoricalRole(roleKey: String): GroupRoleDefinition {
-        return resolve(roleKey)?.takeIf { roleKey in RoleKeys.ALL }
-            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu dans ce groupe : $roleKey")
-    }
+    fun requireRole(roleKey: String): GroupRoleDefinition =
+        resolve(roleKey) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu dans ce groupe : $roleKey")
 
-    /**
-     * Validate event needs after authorization, using the catalog of the event's season.
-     * Until every participation consumer supports custom roles, the historical allowlist
-     * remains mandatory, even if a custom definition already exists in storage.
-     */
-    fun validateHistoricalNeeds(
-        requested: Map<String, Int>,
-        previous: Map<String, Int> = emptyMap(),
-    ) {
+    fun validateNeeds(requested: Map<String, Int>, previous: Map<String, Int> = emptyMap()) {
         RoleTemplates.validate(requested)
         for ((key, count) in requested) {
-            val definition = requireHistoricalRole(key)
-            if (definition.archived && count > (previous[key] ?: 0)) {
+            if (requireRole(key).archived && count > (previous[key] ?: 0)) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle archivé dans ce groupe : $key")
             }
         }
+    }
+
+    /** Global historical account preferences remain limited to the original roles. */
+    fun requireHistoricalRole(roleKey: String): GroupRoleDefinition {
+        return resolve(roleKey)?.takeIf { roleKey in RoleKeys.ALL }
+            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu dans ce groupe : $roleKey")
     }
 
     companion object {

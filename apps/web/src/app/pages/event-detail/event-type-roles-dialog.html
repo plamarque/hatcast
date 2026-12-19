@@ -16,12 +16,18 @@
     </mat-select>
   </mat-form-field>
 
+  @for (key of editableRoles; track key) {
+    <mat-form-field appearance="outline" class="type-roles-dialog__full">
+      <mat-label>{{ roleLabel(key) }} @if (data.roleCatalog?.[key]?.archived) { (archivé) }</mat-label>
+      <input matInput type="number" min="0" [max]="roleMax(key)" [value]="roleSlots[key] ?? 0" (input)="setRoleCount(key, $any($event.target).value)" />
+    </mat-form-field>
+  }
   @if (shouldWarnAboutTemplateNeeds) {
     <div class="template-confirm" role="alert">
       <p class="template-confirm__title">Changement de format</p>
       <p class="template-confirm__text">
         Les rôles actuels diffèrent du format « {{ getEventTypeLabel(selectedTemplateType) }} ».
-        Appliquer ce format remplacera les besoins actuels.
+        Appliquer ce format remplacera les besoins historiques selon le modèle ; les rôles propres au groupe sont conservés.
       </p>
     </div>
   }

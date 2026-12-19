@@ -518,6 +518,9 @@ class SeasonGlanceStatsProviderTest {
         slots: List<EventCompositionSlotEntity>,
         declines: List<EventCompositionDeclineEntity>,
     ) {
+        whenever(participant.season.troupe).thenReturn(
+            com.hatcast.api.troupe.TroupeEntity(UUID.randomUUID(), "Group", "group"),
+        )
         whenever(
             seasonParticipantRepository.findActiveForSeasonLinkedToUser(
                 seasonId = eq(seasonId),

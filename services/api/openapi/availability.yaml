@@ -65,6 +65,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyAvailabilityResponse'
+        '409':
+          description: Actualisation de l’application requise si besoin positif ou réponse existante personnalisés sans roleCatalogAware
         '400':
           description: status invalide, commentaire invalide, roleKeys hors des rôles requis ou vides pour available sur un événement proposant des rôles
         '401':
@@ -108,6 +110,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyAvailabilityResponse'
+        '409':
+          description: Actualisation de l’application requise si besoin positif ou réponse existante personnalisés sans roleCatalogAware
         '400':
           description: status invalide, commentaire invalide, roleKeys hors des rôles requis ou vides pour available sur un événement proposant des rôles
         '401':
@@ -231,6 +235,10 @@ components:
       type: object
       required: [status]
       properties:
+        roleCatalogAware:
+          type: boolean
+          default: false
+          description: Capacité à modifier les choix personnalisés ; requise pour un besoin personnalisé positif ou une réponse existante personnalisée.
         status:
           $ref: '#/components/schemas/AvailabilityStatus'
         roleKeys:
@@ -347,6 +355,8 @@ components:
       type: object
       required: [eventId, roleSlots, participants, roles]
       properties:
+        roleCatalog:
+          $ref: './roles.yaml#/components/schemas/GroupRoleCatalog'
         eventId:
           type: string
           format: uuid

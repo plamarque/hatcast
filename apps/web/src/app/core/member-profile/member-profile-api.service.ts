@@ -22,6 +22,7 @@ export interface MemberProfileChartBlock {
   eventTitle: string
   eventDate: string
   roleKey?: string | null
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
 }
 
 export interface MemberProfileMonth {
@@ -32,6 +33,7 @@ export interface MemberProfileMonth {
 export interface FavoriteRoleCount {
   roleKey: string
   count: number
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
 }
 
 export interface MemberProfileSummary {

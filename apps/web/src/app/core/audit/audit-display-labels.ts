@@ -93,17 +93,27 @@ export function auditAvailabilityStatusLabel(status: string): string {
   return status
 }
 
-export function auditRoleDisplay(roleKey: string): string {
+export function auditRoleDisplay(roleKey: string, snapshotLabels?: Record<string, string>): string {
   const key = roleKey as RoleKey
-  return `${roleEmoji(key)} ${roleLabelSingular(key)}`
+  return `${roleEmoji(key)} ${snapshotLabels?.[roleKey] ?? roleLabelSingular(key)}`
+}
+
+export function auditSnapshotRoleLabels(metadata: Record<string, unknown> | null): Record<string, string> | undefined {
+  const raw = metadata?.['roleLabels']
+  if (!raw || typeof raw !== 'object') return undefined
+  return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
 }
 
 /** Preferred roles on an availability row — emoji + French label, stable order. */
-export function auditRoleKeysList(roleKeys: string[]): string {
+export function auditRoleTexts(roleKeys: string[], snapshotLabels?: Record<string, string>): string[] {
   const set = new Set(roleKeys)
   const ordered = ROLE_DISPLAY_ORDER.filter((key) => set.has(key))
   const extras = roleKeys.filter((key) => !ROLE_DISPLAY_ORDER.includes(key as RoleKey))
-  return [...ordered, ...extras].map((key) => auditRoleDisplay(key)).join(', ')
+  return [...ordered, ...extras].map((key) => auditRoleDisplay(key, snapshotLabels))
+}
+
+export function auditRoleKeysList(roleKeys: string[], snapshotLabels?: Record<string, string>): string {
+  return auditRoleTexts(roleKeys, snapshotLabels).join(', ')
 }
 
 export function auditTransition(before: string, after: string): string {

@@ -26,6 +26,7 @@ export interface UserAgendaItem {
   participantFocus?: {
     availabilityStatus: AvailabilityStatus
     compositionRoleKey?: string | null
+    roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
     inTeam: boolean
     slotParticipationStatus?: 'pending' | 'confirmed' | 'declined' | null
   } | null

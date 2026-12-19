@@ -25,10 +25,10 @@ class ImmediateReplayFactor(
 
     override fun adjustmentLabel(context: DrawWeightContext): String {
         return if (context.playedSameRoleOnImmediatePredecessor) {
-            val roleLabel = RoleLabels.label(context.roleKey, context.participantGender)
+            val roleLabel = RoleLabels.label(context.roleKey, context.participantGender, catalog = context.roleCatalog)
             "$roleLabel au spectacle précédent"
         } else {
-            val roleLabel = RoleLabels.label(context.roleKey)
+            val roleLabel = RoleLabels.label(context.roleKey, catalog = context.roleCatalog)
             val role = if (roleLabel.all { it.isUpperCase() }) roleLabel else roleLabel.replaceFirstChar { it.lowercaseChar() }
             "Un autre candidat était $role au spectacle précédent"
         }

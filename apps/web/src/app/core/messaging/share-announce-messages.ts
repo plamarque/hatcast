@@ -10,6 +10,7 @@ export interface RoleAssignmentLine {
   roleKey: RoleKey
   displayNames: string[]
   participantGenders?: (MemberGender | unknown | undefined)[]
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition
 }
 
 function resolvePluralGender(
@@ -33,7 +34,7 @@ function resolvePluralGender(
 export function buildRoleListText(lines: RoleAssignmentLine[]): string[] {
   const result: string[] = []
   const byRole = new Map(lines.map((l) => [l.roleKey, l]))
-  for (const roleKey of ROLE_DISPLAY_ORDER) {
+  for (const roleKey of [...ROLE_DISPLAY_ORDER, ...lines.filter(line => !ROLE_DISPLAY_ORDER.includes(line.roleKey)).map(line => line.roleKey).sort()]) {
     const line = byRole.get(roleKey)
     const rawNames = line?.displayNames ?? []
     const rawGenders = line?.participantGenders
@@ -47,7 +48,7 @@ export function buildRoleListText(lines: RoleAssignmentLine[]): string[] {
       paired.map((entry) => entry.gender),
       names.length,
     )
-    const label = getRoleLabel(roleKey, gender, names.length > 1)
+    const label = getRoleLabel(roleKey, gender, names.length > 1, line?.roleDefinition ? { [roleKey]: line.roleDefinition } : undefined)
     result.push(`${emoji} ${label} : ${names.join(', ')}`)
   }
   return result

@@ -54,6 +54,9 @@ export class MemberProfilePanel implements AfterViewChecked {
   protected readonly hasFavoriteCounts = computed(
     () => (this.profile().favoriteRoleCounts?.length ?? 0) > 0,
   )
+  protected readonly favoriteRoleCatalog = computed(() => Object.fromEntries(
+    (this.profile().favoriteRoleCounts ?? []).filter(item => item.roleDefinition).map(item => [item.roleKey, item.roleDefinition!]),
+  ))
   protected readonly favoriteRoleChipItems = computed(() =>
     roleDisplayChipItems(
       (this.profile().favoriteRoleCounts ?? []).map((item) => item.roleKey as RoleKey),
@@ -91,10 +94,6 @@ export class MemberProfilePanel implements AfterViewChecked {
     'NOV',
     'DEC',
   ]
-
-  protected roleLabel(key: RoleKey): string {
-    return getRoleLabel(key, this.profile().gender)
-  }
 
   protected roleEmoji(key: RoleKey): string {
     return roleEmoji(key)
@@ -155,7 +154,7 @@ export class MemberProfilePanel implements AfterViewChecked {
   protected chartBlockStatusLabel(block: MemberProfileChartBlock): string {
     const status = this.chartBlockResolvedStatus(block)
     if (block.roleKey && status !== 'unavailable' && status !== 'available') {
-      const role = this.roleLabel(block.roleKey as RoleKey)
+      const role = getRoleLabel(block.roleKey as RoleKey, this.profile().gender, false, block.roleDefinition ? { [block.roleKey]: block.roleDefinition } : undefined)
       if (status === 'declined') {
         return `${role} — Retrait`
       }

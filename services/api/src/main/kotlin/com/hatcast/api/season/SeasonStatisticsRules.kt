@@ -131,6 +131,38 @@ object SeasonStatisticsRules {
         }
     }
 
+    /** General event participation counts, independent of the historical theatre columns. */
+    fun accumulateRoleCounts(
+        roleCounts: Map<String, StatCountBucket>,
+        total: StatCountBucket,
+        event: EventEntity,
+        participantId: UUID,
+        available: Boolean,
+        requestedRoles: List<String>,
+        validated: Boolean,
+        slots: List<EventCompositionSlotEntity>,
+        declines: List<EventCompositionDeclineEntity>,
+    ) {
+        val offered = event.roleSlots.filter { (_, count) -> count > 0 }.keys.intersect(roleCounts.keys)
+        val availableRoles = if (available) offered.filter { requestedRoles.isEmpty() || it in requestedRoles } else emptyList()
+        val participantSlots = slots.filter { it.assignedParticipantId() == participantId }
+        val withdrawals = declines.filter { it.seasonParticipantId == participantId || it.eventParticipantId == participantId }
+        val withdrawnSlots = withdrawals.map { it.roleKey to it.slotIndex }.toSet()
+        val withdrawnRoles = if (validated) (
+            withdrawals.map { it.roleKey } +
+                participantSlots.filter { it.participationStatus == SlotParticipationStatus.DECLINED }.map { it.roleKey }
+            ).toSet().intersect(roleCounts.keys) else emptySet()
+        val selectedRoles = if (validated) participantSlots.filter {
+            it.participationStatus != SlotParticipationStatus.DECLINED && (it.roleKey to it.slotIndex) !in withdrawnSlots
+        }.map { it.roleKey }.toSet().intersect(offered) else emptySet()
+        availableRoles.forEach { roleCounts.getValue(it).dispos++ }
+        selectedRoles.forEach { roleCounts.getValue(it).selections++ }
+        withdrawnRoles.forEach { roleCounts.getValue(it).declines++ }
+        if (availableRoles.isNotEmpty()) total.dispos++
+        if (selectedRoles.isNotEmpty()) total.selections++
+        if (withdrawnRoles.isNotEmpty()) total.declines++
+    }
+
     fun effectiveDispos(
         dispos: Int,
         declines: Int,
