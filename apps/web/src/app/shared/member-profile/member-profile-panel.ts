@@ -120,11 +120,12 @@ export class MemberProfilePanel implements AfterViewChecked {
     if (target) chart.scrollLeft = Math.max(0, target.offsetLeft - (chart.clientWidth - target.clientWidth) / 2)
   }
 
-  protected chartBlockRoleEmoji(roleKey: string | null | undefined): string | null {
+  protected chartBlockRoleEmoji(block: MemberProfileChartBlock): string | null {
+    const roleKey = block.roleKey
     if (!roleKey) {
       return null
     }
-    return roleEmoji(roleKey as RoleKey)
+    return roleEmoji(roleKey as RoleKey, block.roleDefinition ? { [roleKey]: block.roleDefinition } : undefined)
   }
 
   protected chartBlockResolvedStatus(block: MemberProfileChartBlock): ParticipationChartStatus {

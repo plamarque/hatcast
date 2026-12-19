@@ -16,12 +16,12 @@ export function resolveRoleActionChipLabel(
   const key = roleKey as RoleKey
   if (options.hasAssignee) {
     return {
-      emoji: roleEmoji(key),
+      emoji: roleEmoji(key, options.catalog),
       label: getRoleLabel(key, options.gender, false, options.catalog),
     }
   }
   return {
-    emoji: roleEmoji(key),
+    emoji: roleEmoji(key, options.catalog),
     label: getRoleLabel(key, undefined, false, options.catalog),
   }
 }

@@ -19,7 +19,7 @@ export class RoleDisplayChipSet {
   readonly emptyMessage = input<string | null>(null)
 
   protected emojiFor(key: RoleKey): string {
-    return roleEmoji(key)
+    return roleEmoji(key, this.catalog())
   }
 
   protected labelFor(key: RoleKey): string {

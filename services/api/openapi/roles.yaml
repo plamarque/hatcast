@@ -97,6 +97,7 @@ components:
       required: [label]
       properties:
         label: { type: string, minLength: 1, maxLength: 128 }
+        emoji: { type: string, nullable: true, maxLength: 32, description: "Custom role emoji (one Unicode grapheme). Omitting it on update preserves the current emoji." }
         pluralLabel: { type: string, minLength: 1, maxLength: 128 }
         masculineLabel: { type: string, minLength: 1, maxLength: 128 }
         feminineLabel: { type: string, minLength: 1, maxLength: 128 }

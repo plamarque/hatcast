@@ -4,6 +4,7 @@ import com.hatcast.api.audit.AuditActionType
 import com.hatcast.api.audit.AuditEventRecorder
 import com.hatcast.api.audit.AuditRecordRequest
 import com.hatcast.api.auth.SessionUserPrincipal
+import com.hatcast.api.event.RoleKeys
 import com.hatcast.api.troupe.TroupeAccessService
 import com.hatcast.api.troupe.TroupeRepository
 import org.springframework.http.HttpStatus
@@ -21,14 +22,27 @@ data class GroupRoleLabelsRequest(
     val pluralLabel: String = label,
     val masculinePluralLabel: String = pluralLabel,
     val femininePluralLabel: String = pluralLabel,
+    val emoji: String? = null,
 ) {
-    fun definition(position: Int, archived: Boolean = false): GroupRoleDefinition {
+    fun definition(position: Int, archived: Boolean = false, roleEmoji: String? = null): GroupRoleDefinition {
         val labels = listOf(label, masculineLabel, feminineLabel, pluralLabel, masculinePluralLabel, femininePluralLabel).map(String::trim)
         if (labels.any { it.isEmpty() || it.length > 128 }) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les libellés doivent contenir entre 1 et 128 caractères.")
         }
-        return GroupRoleDefinition(position, labels[0], labels[1], labels[2], labels[3], labels[4], labels[5], archived)
+        return GroupRoleDefinition(position, labels[0], labels[1], labels[2], labels[3], labels[4], labels[5], archived, roleEmoji)
     }
+
+    /** A single Unicode emoji grapheme, including flags and joined emoji sequences. */
+    fun customEmoji(previous: String? = null): String {
+        val value = emoji?.trim()?.takeIf(String::isNotEmpty) ?: previous ?: DEFAULT_CUSTOM_ROLE_EMOJI
+        val hasEmoji = value.codePoints().anyMatch { it > 127 && Character.isEmoji(it) } || value.endsWith("\u20E3")
+        if (value.length > 32 || !value.matches(Regex("\\X")) || !hasEmoji) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis un seul emoji pour ce rôle.")
+        }
+        return value
+    }
+
+    companion object { const val DEFAULT_CUSTOM_ROLE_EMOJI = "🏷️" }
 }
 
 @Service
@@ -67,7 +81,7 @@ class GroupRoleCatalogService(
         val catalog = lockCatalog(troupeId)
         val position = (catalog.definitions.values.maxOfOrNull { it.position } ?: -1) + 1
         val key = "role_${position.toString().padStart(10, '0')}_${UUID.randomUUID().toString().replace("-", "")}"
-        return save(troupeId, principal, catalog, key, request.definition(position), AuditActionType.TROUPE_ROLE_CREATED)
+        return save(troupeId, principal, catalog, key, request.definition(position, roleEmoji = request.customEmoji()), AuditActionType.TROUPE_ROLE_CREATED)
     }
 
     @Transactional
@@ -75,7 +89,8 @@ class GroupRoleCatalogService(
         access.requireCanManageTroupe(principal, troupeId)
         val catalog = lockCatalog(troupeId)
         val previous = catalog.requireRole(key)
-        return save(troupeId, principal, catalog, key, request.definition(previous.position, previous.archived), AuditActionType.TROUPE_ROLE_RENAMED)
+        val roleEmoji = if (RoleKeys.isCustom(key)) request.customEmoji(previous.emoji) else previous.emoji
+        return save(troupeId, principal, catalog, key, request.definition(previous.position, previous.archived, roleEmoji), AuditActionType.TROUPE_ROLE_RENAMED)
     }
 
     @Transactional

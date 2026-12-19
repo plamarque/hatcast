@@ -27,7 +27,7 @@ import {
 } from '../../core/events/event-types'
 
 import { MatInputModule } from '@angular/material/input'
-import { getRoleLabel } from '../../shared/event-roles/event-roles'
+import { getRoleLabel, roleEmoji } from '../../shared/event-roles/event-roles'
 
 export const FORMAT_AND_ROLES_HELP =
   'Le format applique son modèle de besoins à la composition.'
@@ -95,6 +95,7 @@ export class EventTypeRolesDialog implements OnInit {
     return groupRoleKeys(this.data.roleCatalog).filter(key => !this.data.roleCatalog![key].archived || (this.data.roleSlots[key] ?? 0) > 0)
   }
 
+  protected customRoleEmoji(key: RoleKey): string | null { return isCustomRoleKey(key) ? roleEmoji(key, this.data.roleCatalog) : null }
   protected roleLabel(key: RoleKey): string { return getRoleLabel(key, undefined, false, this.data.roleCatalog) }
   protected roleMax(key: RoleKey): number { return this.data.roleCatalog?.[key]?.archived ? this.data.roleSlots[key] ?? 0 : ROLE_COUNT_MAX }
   protected setRoleCount(key: RoleKey, value: string): void {

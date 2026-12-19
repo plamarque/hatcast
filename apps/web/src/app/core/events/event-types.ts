@@ -28,6 +28,7 @@ export interface GroupRoleDefinition {
   masculinePluralLabel: string
   femininePluralLabel: string
   archived: boolean
+  emoji?: string | null
 }
 
 export type GroupRoleCatalog = Record<string, GroupRoleDefinition>

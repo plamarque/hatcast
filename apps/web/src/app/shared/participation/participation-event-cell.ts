@@ -20,6 +20,7 @@ import { roleEmoji, type RoleKey } from '../event-roles/event-roles'
 })
 export class ParticipationEventCell {
   readonly cell = input.required<StatisticsEventCell>()
+  readonly catalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
   /** Fixed square size for agenda cards (inherits --agenda-participation-cell-size). */
   readonly square = input(false)
 
@@ -43,7 +44,8 @@ export class ParticipationEventCell {
     }
     const roleKey = this.cell().roleKey
     if (roleKey && (status === 'selected' || status === 'declined')) {
-      return roleEmoji(roleKey as RoleKey)
+      const definition = this.cell().roleDefinition
+      return roleEmoji(roleKey as RoleKey, definition ? { [roleKey]: definition } : this.catalog())
     }
     return null
   })

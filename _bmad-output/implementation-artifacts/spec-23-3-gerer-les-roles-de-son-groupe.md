@@ -74,6 +74,8 @@ context:
 
 ## Implementation Notes
 
+- PO amendment (2026-12-19): allow an admin to select or enter one emoji per custom role, default 🏷️. Preserve the field across old-client renames, keep archived role metadata, and use the owning catalog in event, availability, selection, chance, member-profile and reporting icons. Historic emojis and past audit rendering stay unchanged. No schema migration. Verification: 12 API tests, 152 targeted Angular tests and 59 role resolver tests passed; production build succeeded. In a 375 px Chromium viewport, choosing 📸 for the archived Reporter persisted the emoji, retained its archive flag and displayed the emoji on an existing team slot; the other group remained isolated.
+
 - V110 is reused; SQL catalog-only mutations are serialized and audited. Old slot-map updates preserve omitted custom keys. Availability updates require the new client marker on custom-role events.
 - Custom role keys encode an immutable creation position and unique identity; historical draw ordering precedes that stable suffix.
 - Targeted API runs: 46 tests (custom role draw, assignment, role stats and historical scope), 39 complementary tests, 30 tests including wildcard/multirole totals, historical audit snapshots and no-role mode compatibility. Angular full Node 22 run: 2,418 passed; supplementary targeted tests passed (25, 46, 12). Production build passed. Final API verification results are recorded below.

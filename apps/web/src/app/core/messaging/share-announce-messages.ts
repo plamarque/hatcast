@@ -43,7 +43,7 @@ export function buildRoleListText(lines: RoleAssignmentLine[]): string[] {
       .filter((entry) => Boolean(entry.name))
     const names = paired.map((entry) => entry.name as string)
     if (names.length === 0) continue
-    const emoji = roleEmoji(roleKey)
+    const emoji = roleEmoji(roleKey, line?.roleDefinition ? { [roleKey]: line.roleDefinition } : undefined)
     const gender = resolvePluralGender(
       paired.map((entry) => entry.gender),
       names.length,

@@ -1,5 +1,6 @@
 package com.hatcast.api.role
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.hatcast.api.event.RoleKeys
 import com.hatcast.api.event.RoleTemplates
 import com.hatcast.api.user.MemberGender
@@ -16,6 +17,8 @@ data class GroupRoleDefinition(
     val masculinePluralLabel: String,
     val femininePluralLabel: String,
     val archived: Boolean = false,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL)
+    val emoji: String? = null,
 )
 
 /** Persisted snapshot owned by one group. Resolve even archived definitions for historical references. */

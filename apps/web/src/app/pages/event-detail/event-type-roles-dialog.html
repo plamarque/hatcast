@@ -18,7 +18,7 @@
 
   @for (key of editableRoles; track key) {
     <mat-form-field appearance="outline" class="type-roles-dialog__full">
-      <mat-label>{{ roleLabel(key) }} @if (data.roleCatalog?.[key]?.archived) { (archivé) }</mat-label>
+      <mat-label>@if (customRoleEmoji(key); as emoji) { <span aria-hidden="true">{{ emoji }} </span> }{{ roleLabel(key) }} @if (data.roleCatalog?.[key]?.archived) { (archivé) }</mat-label>
       <input matInput type="number" min="0" [max]="roleMax(key)" [value]="roleSlots[key] ?? 0" (input)="setRoleCount(key, $any($event.target).value)" />
     </mat-form-field>
   }

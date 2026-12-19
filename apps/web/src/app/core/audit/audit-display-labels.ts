@@ -3,7 +3,7 @@ import {
   type AvailabilityStatus,
 } from '../availability/availability-status'
 import type { RoleKey } from '../events/event-types'
-import { ROLE_DISPLAY_ORDER } from '../events/event-types'
+import { ROLE_DISPLAY_ORDER, isCustomRoleKey } from '../events/event-types'
 import { roleEmoji, roleLabelSingular } from '../../shared/event-roles/event-roles'
 
 export type AuditPillTone =
@@ -95,7 +95,7 @@ export function auditAvailabilityStatusLabel(status: string): string {
 
 export function auditRoleDisplay(roleKey: string, snapshotLabels?: Record<string, string>): string {
   const key = roleKey as RoleKey
-  return `${roleEmoji(key)} ${snapshotLabels?.[roleKey] ?? roleLabelSingular(key)}`
+  return `${isCustomRoleKey(key) ? '•' : roleEmoji(key)} ${snapshotLabels?.[roleKey] ?? roleLabelSingular(key)}`
 }
 
 export function auditSnapshotRoleLabels(metadata: Record<string, unknown> | null): Record<string, string> | undefined {

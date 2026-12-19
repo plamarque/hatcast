@@ -59,7 +59,6 @@ import { isEventDraft } from '../../core/events/event-draft'
 import {
   normalizeRoleSlots,
   groupRoleKeys,
-  ROLE_EMOJIS,
   rolesWithSlots,
   type RoleKey,
 } from '../../core/events/event-types'
@@ -150,7 +149,7 @@ export class EventEquipeTab {
   protected readonly roleChipDisplayText = roleActionChipDisplayText
   protected readonly roleKeys = computed(() => groupRoleKeys(this.event().roleCatalog).filter(key => !this.event().roleCatalog?.[key]?.archived))
   protected roleLabel(key: RoleKey): string { return getRoleLabel(key, undefined, false, this.event().roleCatalog) }
-  protected readonly roleEmoji = roleEmoji
+  protected roleEmoji(key: RoleKey): string { return roleEmoji(key, this.event().roleCatalog) }
 
   private readonly destroyRef = inject(DestroyRef)
   private readonly compositionApi = inject(CompositionApiService)
@@ -518,7 +517,7 @@ export class EventEquipeTab {
     ]) {
       const count = roleSlots[roleKey] ?? 0
       const label = getRoleLabel(roleKey as RoleKey, undefined, false, this.event().roleCatalog)
-      const emoji = ROLE_EMOJIS[roleKey as RoleKey] ?? '•'
+      const emoji = this.roleEmoji(roleKey as RoleKey)
       for (let index = 0; index < count; index++) {
         rows.push({
           roleKey,

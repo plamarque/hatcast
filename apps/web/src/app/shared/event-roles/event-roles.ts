@@ -106,8 +106,10 @@ export function roleLabelSingular(roleKey: RoleKey): string {
   return getRoleLabel(roleKey, 'non_specified')
 }
 
-export function roleEmoji(roleKey: RoleKey): string {
-  return ROLE_EMOJIS[roleKey] ?? (isCustomRoleKey(roleKey) ? '•' : '❓')
+export const DEFAULT_CUSTOM_ROLE_EMOJI = '🏷️'
+
+export function roleEmoji(roleKey: RoleKey, catalog?: import('../../core/events/event-types').GroupRoleCatalog): string {
+  return ROLE_EMOJIS[roleKey] ?? (isCustomRoleKey(roleKey) ? catalog?.[roleKey]?.emoji || DEFAULT_CUSTOM_ROLE_EMOJI : '❓')
 }
 
 /** V1 parity — volunteer cannot be disabled in preferred roles config. */

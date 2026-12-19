@@ -24,7 +24,7 @@ export class RoleSlotChipSet {
   readonly countChange = output<RoleSlotCountChange>()
 
   protected emojiFor(key: RoleKey): string {
-    return roleEmoji(key)
+    return roleEmoji(key, this.catalog())
   }
 
   protected labelFor(key: RoleKey): string {

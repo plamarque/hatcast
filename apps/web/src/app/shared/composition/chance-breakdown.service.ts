@@ -11,7 +11,8 @@ import type {
   Fr47EventContext,
 } from '../../core/analytics/fr47-event-names'
 import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
-import { ROLE_EMOJIS, ROLE_LABELS, type RoleKey } from '../../core/events/event-types'
+import { ROLE_LABELS, type RoleKey } from '../../core/events/event-types'
+import { roleEmoji } from '../event-roles/event-roles'
 import { CHANCE_BREAKDOWN_DESKTOP_MEDIA_QUERY } from './chance-breakdown.constants'
 import {
   ChanceBreakdownSheet,
@@ -51,7 +52,7 @@ export class ChanceBreakdownService {
 
   roleHeaderLabel(roleKey: string): string {
     const key = roleKey as RoleKey
-    const emoji = ROLE_EMOJIS[key] ?? '•'
+    const emoji = roleEmoji(key)
     const label = ROLE_LABELS[key] ?? roleKey
     return `${emoji} ${label}`
   }
@@ -82,7 +83,7 @@ export class ChanceBreakdownService {
         seasonId: context.seasonId,
         eventId: context.eventId,
         roleKey: context.roleKey,
-        roleHeaderLabel: result.data.roleDefinition ? `${ROLE_EMOJIS[context.roleKey as RoleKey] ?? '•'} ${result.data.roleDefinition.label}` : this.roleHeaderLabel(context.roleKey),
+        roleHeaderLabel: result.data.roleDefinition ? `${roleEmoji(context.roleKey as RoleKey, { [context.roleKey]: result.data.roleDefinition })} ${result.data.roleDefinition.label}` : this.roleHeaderLabel(context.roleKey),
         stepBanner: context.stepBanner ?? null,
         breakdown: result.data,
         isDesktop,

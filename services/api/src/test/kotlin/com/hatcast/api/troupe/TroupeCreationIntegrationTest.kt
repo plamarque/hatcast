@@ -181,13 +181,17 @@ class TroupeCreationIntegrationTest {
         val groupB = createGroup("Group catalog B")
         val catalogA = "/v1/troupes/$groupA/roles"
         val catalogB = "/v1/troupes/$groupB/roles"
-        val label = """{"label":"Photographe"}"""
+        val label = """{"label":"Photographe","emoji":"📸"}"""
         mockMvc.perform(post(catalogA).cookie(outsider).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(label))
             .andExpect(status().isForbidden)
         val created = mapper.readTree(mockMvc.perform(post(catalogA).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(label))
             .andExpect(status().isCreated).andReturn().response.contentAsString)
         val key = created.fieldNames().asSequence().single { it.startsWith("role_") }
         assertEquals("Photographe", created.get(key).get("label").asText())
+        assertEquals("📸", created.get(key).get("emoji").asText())
+        mockMvc.perform(patch("$catalogA/$key").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"label":"Photographe","emoji":"abc"}"""))
+            .andExpect(status().isBadRequest)
         mockMvc.perform(get(catalogB).cookie(cookie)).andExpect(status().isOk).andExpect(jsonPath("$.$key").doesNotExist())
         mockMvc.perform(patch("$catalogB/$key").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(label))
             .andExpect(status().isBadRequest)
@@ -226,6 +230,7 @@ class TroupeCreationIntegrationTest {
             .andExpect(status().isOk).andExpect(jsonPath("$.$key.archived").value(true))
         mockMvc.perform(get(eventPath).cookie(cookie)).andExpect(status().isOk)
             .andExpect(jsonPath("$.roleCatalog.$key.label").value("Photo"))
+            .andExpect(jsonPath("$.roleCatalog.$key.emoji").value("📸"))
             .andExpect(jsonPath("$.roleSlots.$key").value(1))
         mockMvc.perform(patch(eventPath).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"roleSlots":{"$key":2}}"""))
             .andExpect(status().isBadRequest)
@@ -278,8 +283,11 @@ class TroupeCreationIntegrationTest {
         assertEquals("Photographe", auditedLabel("EVENT_CREATED"))
         assertEquals("Photo", auditedLabel("COMPOSITION_DRAW_COMPLETED"))
         mockMvc.perform(patch("$catalogA/$key").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-            .content("""{"label":"Image"}"""))
+            .content("""{"label":"Image","emoji":"🎥"}"""))
             .andExpect(status().isOk).andExpect(jsonPath("$.$key.label").value("Image"))
+            .andExpect(jsonPath("$.$key.emoji").value("🎥"))
+        mockMvc.perform(get(eventPath).cookie(cookie)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleCatalog.$key.emoji").value("🎥"))
         assertEquals("Photographe", auditedLabel("EVENT_CREATED"))
         assertEquals("Photo", auditedLabel("COMPOSITION_DRAW_COMPLETED"))
     }

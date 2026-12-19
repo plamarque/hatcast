@@ -32,7 +32,6 @@ import {
   type MemberGender,
 } from '../../core/account/member-gender'
 import {
-  ROLE_EMOJIS,
   totalSlots,
   type RoleKey,
   type RoleSlots,
@@ -208,7 +207,7 @@ export class AvailabilityPoll {
   }
 
   protected roleEmojiFor(roleKey: string): string {
-    return ROLE_EMOJIS[roleKey as RoleKey] ?? roleEmoji(roleKey as RoleKey)
+    return roleEmoji(roleKey as RoleKey, this.roleCatalog())
   }
 
   protected isUnavailableChecked(): boolean {

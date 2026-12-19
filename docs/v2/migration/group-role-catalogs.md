@@ -97,3 +97,5 @@ Le rollback avant activation de rôles personnalisés consiste à revenir au bin
 Le test `GroupRoleCatalogMigrationTest` applique V109 puis V110 au vrai schéma et compare les données historiques. Il utilise H2 par défaut. Une recette supplémentaire peut utiliser un PostgreSQL local jetable (`GROUP_ROLE_CATALOG_TEST_PG_URL=jdbc:postgresql://127.0.0.1:<port>/fixture`, base neuve réservée au test, utilisateur `postgres`, mot de passe de fixture `fixture-only`). Ne jamais le lancer sur une base persistante.
 
 Aucune exécution sur Neon ni sur une base distante dans cette story.
+
+Les définitions personnalisées peuvent porter un champ JSON optionnel `emoji`. Les entrées existantes sans champ utilisent le symbole 🏷️ ; le renommage par un ancien client qui ne fournit pas le champ conserve la valeur. Les neuf rôles historiques conservent leurs symboles.

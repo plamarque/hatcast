@@ -27,8 +27,8 @@ import {
   effectiveMemberGender,
   type MemberGender,
 } from '../../core/account/member-gender'
-import { type RoleKey, type RoleSlots } from '../../core/events/event-types'
-import { getRoleLabel } from '../event-roles/event-roles'
+import { isCustomRoleKey, type RoleKey, type RoleSlots } from '../../core/events/event-types'
+import { getRoleLabel, roleEmoji } from '../event-roles/event-roles'
 
 export const AVAILABILITY_COMMENT_MAX_LENGTH = 500
 
@@ -189,6 +189,10 @@ export class AvailabilityForm {
     this.selected.set(status)
     if (status === 'available') this.selectedRoleKeys.set(normalizeCandidateRoleKeys(this.roleSlots(), this.selectedRoleKeys()))
     this.error.set(null)
+  }
+
+  protected customRoleEmoji(key: RoleKey): string | null {
+    return isCustomRoleKey(key) ? roleEmoji(key, this.roleCatalog()) : null
   }
 
   protected roleLabel(key: RoleKey): string {

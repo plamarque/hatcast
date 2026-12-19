@@ -1,13 +1,24 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
+import { MatAutocompleteModule } from '@angular/material/autocomplete'
 import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { groupRoleKeys, type GroupRoleCatalog, type GroupRoleLabels } from '../../core/events/event-types'
+import { groupRoleKeys, isCustomRoleKey, type GroupRoleCatalog, type GroupRoleLabels, type RoleKey } from '../../core/events/event-types'
 import { TroupeApiService } from '../../core/troupes/troupe-api.service'
 
-const LABEL_FIELDS: ReadonlyArray<{key: keyof GroupRoleLabels; title: string}> = [
+import { DEFAULT_CUSTOM_ROLE_EMOJI, roleEmoji } from '../../shared/event-roles/event-roles'
+
+const EMOJI_SUGGESTIONS = [
+  { emoji: '🏷️', label: 'Rôle' }, { emoji: '📸', label: 'Photo' }, { emoji: '🎥', label: 'Vidéo' },
+  { emoji: '🎤', label: 'Micro' }, { emoji: '🎧', label: 'Son' }, { emoji: '💡', label: 'Lumière' },
+  { emoji: '🎭', label: 'Théâtre' }, { emoji: '🎨', label: 'Création' }, { emoji: '🛠️', label: 'Technique' },
+  { emoji: '🤝', label: 'Accueil' }, { emoji: '🎟️', label: 'Billetterie' }, { emoji: '🏒', label: 'Hockey' },
+  { emoji: '🏃', label: 'Sport' }, { emoji: '🥅', label: 'Gardien' }, { emoji: '📋', label: 'Organisation' },
+]
+
+const LABEL_FIELDS: ReadonlyArray<{key: Exclude<keyof GroupRoleLabels, 'emoji'>; title: string}> = [
   { key: 'label', title: 'Libellé' },
   { key: 'pluralLabel', title: 'Pluriel' },
   { key: 'masculineLabel', title: 'Masculin' },
@@ -18,7 +29,7 @@ const LABEL_FIELDS: ReadonlyArray<{key: keyof GroupRoleLabels; title: string}> =
 
 @Component({
   selector: 'app-troupe-roles-tab',
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
     <div class="roles">
       @if (loading()) { <p role="status">Chargement…</p> }
@@ -29,7 +40,7 @@ const LABEL_FIELDS: ReadonlyArray<{key: keyof GroupRoleLabels; title: string}> =
           <button mat-flat-button (click)="edit('')">Ajouter un rôle</button>
           @for (key of keys(); track key) {
             <div class="role">
-              <span>{{ catalog()[key].label }} @if (catalog()[key].archived) { (archivé) }</span>
+              <span><span aria-hidden="true">{{ emojiFor(key) }} </span>{{ catalog()[key].label }} @if (catalog()[key].archived) { (archivé) }</span>
               <div class="actions">
                 <button mat-button [attr.aria-label]="'Renommer ' + catalog()[key].label" (click)="edit(key)">Renommer</button>
                 @if (!catalog()[key].archived) {
@@ -40,6 +51,18 @@ const LABEL_FIELDS: ReadonlyArray<{key: keyof GroupRoleLabels; title: string}> =
           }
         } @else {
           <form (ngSubmit)="save()" class="role-form">
+            @if (editing() === '' || isCustomRoleKey(editing() ?? '')) {
+              <mat-form-field appearance="outline">
+                <mat-label>Emoji</mat-label>
+                <input matInput name="emoji" [(ngModel)]="draft.emoji" [matAutocomplete]="emojiPicker" maxlength="32" />
+                <mat-hint>Choisis un emoji ou saisis le tien.</mat-hint>
+                <mat-autocomplete #emojiPicker="matAutocomplete">
+                  @for (option of emojiSuggestions; track option.emoji) {
+                    <mat-option [value]="option.emoji">{{ option.emoji }} {{ option.label }}</mat-option>
+                  }
+                </mat-autocomplete>
+              </mat-form-field>
+            }
             @for (field of fields; track field.key) {
               <mat-form-field appearance="outline">
                 <mat-label>{{ field.title }}</mat-label>
@@ -85,12 +108,15 @@ export class TroupeRolesTab {
   protected readonly editing = signal<string | null>(null)
   protected readonly confirmArchive = signal<string | null>(null)
   protected readonly fields = LABEL_FIELDS
+  protected readonly emojiSuggestions = EMOJI_SUGGESTIONS
+  protected readonly isCustomRoleKey = isCustomRoleKey
+  protected emojiFor(key: RoleKey): string { return roleEmoji(key, this.catalog()) }
   protected draft: GroupRoleLabels = this.emptyDraft()
 
   constructor() { effect(() => { this.troupeId(); void this.load() }) }
 
   private emptyDraft(): GroupRoleLabels {
-    return { label: '', pluralLabel: '', masculineLabel: '', feminineLabel: '', masculinePluralLabel: '', femininePluralLabel: '' }
+    return { emoji: DEFAULT_CUSTOM_ROLE_EMOJI, label: '', pluralLabel: '', masculineLabel: '', feminineLabel: '', masculinePluralLabel: '', femininePluralLabel: '' }
   }
 
   protected async load(): Promise<void> {
@@ -107,7 +133,7 @@ export class TroupeRolesTab {
 
   protected edit(key: string): void {
     this.confirmArchive.set(null)
-    this.draft = key ? { ...this.catalog()[key] } : this.emptyDraft()
+    this.draft = key ? { ...this.catalog()[key], emoji: roleEmoji(key as RoleKey, this.catalog()) } : this.emptyDraft()
     this.editing.set(key)
   }
 
@@ -118,6 +144,7 @@ export class TroupeRolesTab {
     const pluralLabel = this.draft.pluralLabel.trim() || label
     const labels: GroupRoleLabels = {
       label,
+      ...(key === '' || isCustomRoleKey(key) ? { emoji: this.draft.emoji?.trim() || DEFAULT_CUSTOM_ROLE_EMOJI } : {}),
       pluralLabel,
       masculineLabel: this.draft.masculineLabel.trim() || label,
       feminineLabel: this.draft.feminineLabel.trim() || label,

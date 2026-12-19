@@ -188,7 +188,7 @@
                   </td>
                   @for (ev of monthEvents(mk); track ev.id) {
                     <td class="season-statistics__event-cell">
-                      <app-participation-event-cell [cell]="eventCellDetail(row, ev.id)" />
+                      <app-participation-event-cell [cell]="eventCellDetail(row, ev.id)" [catalog]="roleCatalog()" />
                     </td>
                   }
                 } @else {
@@ -213,7 +213,7 @@
   <div class="season-statistics__scroll" role="region" aria-label="Participation par rôle">
     <table class="season-statistics__table" aria-label="Participation par rôle et total des activités">
       <thead><tr><th class="season-statistics__sticky" scope="col">Participant</th>
-        @for (column of roleColumns(); track column.key) { <th>{{ column.label }}</th> }
+        @for (column of roleColumns(); track column.key) { <th>@if (column.emoji) { <span aria-hidden="true">{{ column.emoji }} </span> }{{ column.label }}</th> }
         <th>Total des activités</th></tr></thead>
       <tbody>
       @for (row of rows(); track row.participantId) {

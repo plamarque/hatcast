@@ -33,4 +33,29 @@ describe('TroupeRolesTab', () => {
       label:'Photographe', pluralLabel:'Photographes', masculineLabel:'Photo', feminineLabel:'Photographe', masculinePluralLabel:'Photographes', femininePluralLabel:'Photo',
     })
   })
+  it('creates a custom role with its chosen emoji and renders it', async () => {
+    const key = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const role = { position: 9, archived: false, label: 'Photo', pluralLabel: 'Photo', masculineLabel: 'Photo', feminineLabel: 'Photo', masculinePluralLabel: 'Photo', femininePluralLabel: 'Photo', emoji: '📸' }
+    const createRole = vi.fn().mockResolvedValue({ ok: true, data: { [key]: role } })
+    await TestBed.configureTestingModule({
+      imports: [TroupeRolesTab, NoopAnimationsModule],
+      providers: [
+        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: TroupeApiService, useValue: { listRoles: vi.fn().mockResolvedValue({ ok: true, data: {} }), createRole } },
+      ],
+    }).compileComponents()
+    const fixture = TestBed.createComponent(TroupeRolesTab)
+    fixture.componentRef.setInput('troupeId', 'group')
+    fixture.detectChanges()
+    await fixture.whenStable()
+    const tab = fixture.componentInstance as unknown as { edit: (key:string)=>void; save:()=>Promise<void>; draft:GroupRoleLabels }
+    tab.edit('')
+    tab.draft.label = 'Photo'
+    tab.draft.emoji = '📸'
+    await tab.save()
+    fixture.detectChanges()
+    expect(createRole).toHaveBeenCalledWith('group', expect.objectContaining({ label: 'Photo', emoji: '📸' }))
+    expect(fixture.nativeElement.textContent).toContain('📸 Photo')
+  })
+
 })

@@ -14,6 +14,7 @@ export interface StatisticsEventCell {
   status: ParticipationChartStatus
   label: string
   roleKey?: string | null
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
   tooltip?: string | null
 }
 
