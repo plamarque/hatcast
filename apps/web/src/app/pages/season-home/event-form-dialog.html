@@ -16,6 +16,27 @@
       }
     </mat-form-field>
 
+    @if (data.mode === 'create' && !data.publicListing) {
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Nature de l’événement</mat-label>
+        <mat-select [value]="selectedNature" (selectionChange)="onNatureChange($event.value)">
+          <mat-option value="SHOW">Spectacle</mat-option>
+          <mat-option value="ANNOUNCEMENT">{{ activityPresentation.ANNOUNCEMENT.icon }} {{ activityPresentation.ANNOUNCEMENT.label }}</mat-option>
+          <mat-option value="STAGE">{{ activityPresentation.STAGE.icon }} {{ activityPresentation.STAGE.label }}</mat-option>
+          <mat-option value="TRAINING">{{ activityPresentation.TRAINING.icon }} {{ activityPresentation.TRAINING.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (selectedNature !== 'SHOW') {
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Participation</mat-label>
+          <mat-select [value]="selectedParticipationMode" (selectionChange)="selectedParticipationMode = $event.value">
+            <mat-option value="INFORMATION">Information (aucune réponse)</mat-option>
+            <mat-option value="AVAILABILITY">Disponibilité simple</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+    }
+
     <fieldset class="datetime-section">
       <legend class="datetime-section__legend">Date et heure de début</legend>
       <div class="datetime-row">
@@ -118,26 +139,6 @@
         <mat-label>Date et heure de fin (optionnel)</mat-label>
         <input matInput type="datetime-local" formControlName="publicEnd" />
       </mat-form-field>
-    }
-    @if (data.mode === 'create' && !data.publicListing) {
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>Nature de l’événement</mat-label>
-        <mat-select [value]="selectedNature" (selectionChange)="selectedNature = $event.value">
-          <mat-option value="SHOW">Spectacle</mat-option>
-          <mat-option value="ANNOUNCEMENT">{{ activityPresentation.ANNOUNCEMENT.icon }} {{ activityPresentation.ANNOUNCEMENT.label }}</mat-option>
-          <mat-option value="STAGE">{{ activityPresentation.STAGE.icon }} {{ activityPresentation.STAGE.label }}</mat-option>
-          <mat-option value="TRAINING">{{ activityPresentation.TRAINING.icon }} {{ activityPresentation.TRAINING.label }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-      @if (selectedNature !== 'SHOW') {
-        <mat-form-field appearance="outline" class="full">
-          <mat-label>Participation</mat-label>
-          <mat-select [value]="selectedParticipationMode" (selectionChange)="selectedParticipationMode = $event.value">
-            <mat-option value="INFORMATION">Information (aucune réponse)</mat-option>
-            <mat-option value="AVAILABILITY">Disponibilité simple</mat-option>
-          </mat-select>
-        </mat-form-field>
-      }
     }
     @if (data.mode === 'edit' && !data.publicListing) {
       @if (data.event?.participationMode !== 'INFORMATION' && (data.event?.participationMode !== 'AVAILABILITY' || data.event?.eventNature === 'SHOW')) {

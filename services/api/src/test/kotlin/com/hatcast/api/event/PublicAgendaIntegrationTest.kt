@@ -96,6 +96,20 @@ class PublicAgendaIntegrationTest {
     }
 
     @Test
+    fun `public activity remains listed without exposing a legacy booking URL`() {
+        whenever(clock.instant()).thenReturn(now)
+        val troupe = troupes.save(TroupeEntity(id = UUID.randomUUID(), name = "Troupe fictive A", slug = "fictive-a"))
+        val event = save(season(troupe, "home"), "atelier", "2032-01-04T19:00:00Z", bookingUrl = "https://example.test/tickets")
+        event.eventNature = "TRAINING"
+        event.participationMode = "AVAILABILITY"
+        events.save(event)
+        mvc.perform(get(route))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.events[0].id").value(event.id.toString()))
+            .andExpect(jsonPath("$.events[0].bookingUrl").doesNotExist())
+    }
+
+    @Test
     fun `invalid parameters fail and a successful empty response has no cursor`() {
         whenever(clock.instant()).thenReturn(now)
         troupes.save(TroupeEntity(id = UUID.randomUUID(), name = "Troupe fictive A", slug = "fictive-a"))

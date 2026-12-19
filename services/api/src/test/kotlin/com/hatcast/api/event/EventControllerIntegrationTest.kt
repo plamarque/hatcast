@@ -538,6 +538,40 @@ class EventControllerIntegrationTest {
     }
 
     @Test
+    fun `booking is limited to shows and existing non-show links are preserved but hidden`() {
+        val admin = memberCookie("sub-event-booking-nature")
+        val seasonId = createSeasonForEventsTests(admin)
+        val base = "/v1/seasons/$seasonId/events"
+        val link = "https://example.test/tickets"
+        mockMvc.perform(post(base).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Spectacle avec billetterie","startsAt":"2030-06-15T18:00:00Z","bookingUrl":"$link"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.bookingUrl").value(link))
+        for (nature in listOf("ANNOUNCEMENT", "STAGE", "TRAINING")) {
+            val body = """{"title":"Activité $nature","startsAt":"2030-06-16T18:00:00Z","eventNature":"$nature","participationMode":"AVAILABILITY"}"""
+            mockMvc.perform(post(base).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(body.dropLast(1) + ""","bookingUrl":"$link"}"""))
+                .andExpect(status().isBadRequest)
+            val created = mockMvc.perform(post(base).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk).andReturn()
+            val id = mapper.readTree(created.response.contentAsString).get("id").asText()
+            val url = "$base/$id"
+            mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"bookingUrl":"$link"}"""))
+                .andExpect(status().isBadRequest)
+            eventRepository.findById(UUID.fromString(id)).orElseThrow().also {
+                it.bookingUrl = link
+                eventRepository.save(it)
+            }
+            mockMvc.perform(get(url).cookie(admin)).andExpect(status().isOk)
+                .andExpect(jsonPath("$.bookingUrl").value(nullValue()))
+            mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"description":"Informations corrigées"}"""))
+                .andExpect(status().isOk).andExpect(jsonPath("$.bookingUrl").value(nullValue()))
+            assertEquals(link, eventRepository.findById(UUID.fromString(id)).orElseThrow().bookingUrl)
+        }
+    }
+
+    @Test
     fun `create event rejects invalid format`() {
         val cookie = memberCookie("sub-event-5")
         val seasonId = createSeasonForEventsTests(cookie)

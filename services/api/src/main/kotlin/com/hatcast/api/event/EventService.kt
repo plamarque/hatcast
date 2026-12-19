@@ -266,7 +266,7 @@ class EventService(
                 title = titleTrim,
                 slug = uniqueSlug,
                 description = body.description?.trim()?.takeIf { it.isNotEmpty() },
-                bookingUrl = normalizeBookingUrl(body.bookingUrl),
+                bookingUrl = normalizeBookingUrl(body.bookingUrl, nature),
                 location = body.location?.trim()?.takeIf { it.isNotEmpty() },
                 startsAt = body.schedule?.validatedStart() ?: requireNotNull(body.startsAt),
                 archived = false,
@@ -342,7 +342,7 @@ class EventService(
             if (e.archived) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le spectacle est archivé.")
             }
-            e.bookingUrl = normalizeBookingUrl(body.bookingUrl.get())
+            e.bookingUrl = normalizeBookingUrl(body.bookingUrl.get(), e.eventNature)
         }
         val beforeStartsAt = e.startsAt
         val beforeTimeKnown = e.scheduleStartDate == null || e.scheduleStartTime != null
@@ -499,8 +499,11 @@ class EventService(
         return eventResponse(saved)
     }
 
-    private fun normalizeBookingUrl(raw: String?): String? {
+    private fun normalizeBookingUrl(raw: String?, eventNature: String): String? {
         val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (eventNature != "SHOW") {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La billetterie est réservée aux spectacles.")
+        }
         val uri = runCatching { java.net.URI(value) }.getOrNull()
         if (uri?.host.isNullOrEmpty() || uri?.scheme?.lowercase() !in setOf("http", "https")) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le lien de billetterie doit être une URL HTTP ou HTTPS valide.")

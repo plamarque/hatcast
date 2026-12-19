@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-210 — Champ de billetterie proposé pour les activités hors spectacle
+
+- **Status:** Corrigé localement. **Severity:** Medium. **Affected area:** V2, éditeur, fiche, partage et agenda public.
+- **Observed behavior:** La billetterie restait proposée pour une annonce, un stage ou un entraînement. Le serveur acceptait et pouvait exposer des liens non applicables à ces activités.
+- **Expected behavior:** Le champ et le lien sont réservés aux spectacles, indépendamment du mode de participation. Un champ masqué ne bloque pas la création et sa valeur n’est pas envoyée.
+- **Fix:** Choix de la nature en tête du formulaire et contrôle conditionnel de la billetterie, validation serveur pour toute écriture non vide et masquage des liens historiques hors spectacle sans suppression de données.
+
 ### BUG-209 — Erreur transactionnelle dans le journal lors de la lecture des dispos d’un brouillon
 
 - **Status:** Corrigé localement (recette 23.12). **Severity:** Low. **Affected area:** V2, bootstrap de la fiche en brouillon.

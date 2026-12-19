@@ -326,6 +326,16 @@ describe('EventInfosTab', () => {
     expect(host.querySelector(selector)).toBeNull()
   })
 
+  it('keeps a legacy booking link hidden for an activity', () => {
+    fixture.componentRef.setInput('event', ev({ eventNature: 'TRAINING', participationMode: 'AVAILABILITY', bookingUrl: 'https://example.test/tickets' }))
+    fixture.detectChanges()
+    const host: HTMLElement = fixture.nativeElement
+    const toggle = host.querySelector<HTMLButtonElement>('.event-infos__details-action')!
+    if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click()
+    fixture.detectChanges()
+    expect(host.querySelector('a.event-infos__booking-link')).toBeNull()
+  })
+
   it('hides description block when empty', () => {
     expect(document.querySelector('.event-infos__field--description')).toBeNull()
     expect(fixture.nativeElement.textContent).not.toContain('Non renseignée')

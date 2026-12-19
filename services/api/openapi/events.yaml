@@ -99,7 +99,7 @@ paths:
                         bookingUrl:
                           type: string
                           format: uri
-                          description: Optional HTTP or HTTPS booking URL for the show.
+                          description: Optional HTTP or HTTPS booking URL, only for SHOW events.
                         thumbnailUrl:
                           type: string
                           format: uri
@@ -899,6 +899,7 @@ components:
           type: string
           format: uri
           nullable: true
+          description: Booking URL applies only to SHOW events.
         location:
           type: string
           nullable: true
@@ -1053,6 +1054,7 @@ components:
           type: string
           format: uri
           nullable: true
+          description: Booking URL applies only to SHOW events.
         location:
           type: string
         templateType:
@@ -1098,7 +1100,7 @@ components:
           type: string
           format: uri
           nullable: true
-          description: Omit to keep the current URL. Send null to clear it.
+          description: Only SHOW events accept a non-null booking URL. Omit to keep the current URL. Send null to clear it.
         location:
           type: string
         templateType:

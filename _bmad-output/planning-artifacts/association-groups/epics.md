@@ -232,6 +232,7 @@ En tant qu’administrateur de groupe, je veux gérer des types d’événements
 5. **Étant donné** un événement existant, **lorsque** les besoins par défaut de son type changent ou que je change son type, **alors** ses besoins ne sont pas réinitialisés silencieusement.
 6. **Étant donné** un type archivé, **lorsque** je crée un événement, **alors** il n’est plus proposé ; les événements qui le référencent restent lisibles et utilisables. Les clés et comportements historiques, notamment ceux de `deplacement`, sont préservés.
 7. **Étant donné** plusieurs groupes, **lorsqu’un** type est modifié dans l’un, **alors** les autres catalogues restent inchangés et l’API refuse toute référence hors du groupe autorisé.
+8. **Étant donné** une nature et un type d’événement, **lorsque** l’organisateur ouvre l’éditeur, **alors** seuls les champs applicables sont proposés. La billetterie est réservée aux spectacles, indépendamment du nom du type personnalisé ; le changement de contexte ne rend pas un champ masqué obligatoire et n’envoie pas sa valeur.
 
 Le choix de confirmation associé au type est introduit avec le parcours de confirmation facultative, sans changement rétroactif des événements existants.
 

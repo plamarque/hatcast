@@ -177,7 +177,7 @@
   }
 
 
-  @if (event().bookingUrl; as bookingUrl) {
+  @if ((event().eventNature ?? 'SHOW') === 'SHOW' ? event().bookingUrl : null; as bookingUrl) {
     <div class="event-infos__field">
       <span class="event-infos__label">Billetterie</span>
       <a mat-button class="event-infos__booking-link" [href]="bookingUrl"

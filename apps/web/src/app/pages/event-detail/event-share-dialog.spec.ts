@@ -58,6 +58,12 @@ describe('EventShareDialog', () => {
     expect(element.textContent).not.toContain('Réserver')
   })
 
+  it('does not append a legacy ticket link to a public activity share', async () => {
+    const element = await open({ publicListing: listing, archived: false, eventNature: 'STAGE', bookingUrl: 'https://example.org/billetterie' }, 503)
+    expect(element.querySelector('.message')?.textContent).toContain('Salle publique')
+    expect(element.textContent).not.toContain('Réserver')
+  })
+
   it('withholds the message after public access to the artwork is withdrawn', async () => {
     const element = await open({ publicListing: listing, archived: false }, 404)
     expect(element.querySelector('.message')).toBeNull()

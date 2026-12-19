@@ -252,7 +252,18 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected selectedCategoryMissing = false
   protected get canEditDetails(): boolean { return this.data.mode === 'create' || this.data.canManageEvents !== false }
   protected get canEditBooking(): boolean {
-    return !this.data.publicListing && (this.canEditDetails || this.data.canManageBooking === true)
+    const nature = this.data.mode === 'create' ? this.selectedNature : this.data.event?.eventNature ?? 'SHOW'
+    return nature === 'SHOW' && !this.data.publicListing && (this.canEditDetails || this.data.canManageBooking === true)
+  }
+  protected onNatureChange(nature: string): void {
+    this.selectedNature = nature
+    this.syncBookingControl()
+    this.formError = ''
+  }
+  private syncBookingControl(): void {
+    const control = this.form.controls.bookingUrl
+    if (this.canEditBooking) control.enable({ emitEvent: false })
+    else control.disable({ emitEvent: false })
   }
   protected get canEditFormat(): boolean { return this.data.canManageComposition === true }
   protected get formatChanged(): boolean { return this.selectedTemplate !== this.initialTemplate }
@@ -325,7 +336,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
         location: listing?.location ?? e.location ?? '',
         description: e.description ?? '',
         publicEnd: listing?.endsAt ? parisDateTimeInput(listing.endsAt) : '',
-        bookingUrl: this.data.publicListing ? '' : e.bookingUrl ?? '',
+        bookingUrl: this.canEditBooking ? e.bookingUrl ?? '' : '',
       })
       const initial = this.form.getRawValue()
       this.initialSchedule = this.scheduleFromForm(initial.startDate!, initial)
@@ -337,8 +348,8 @@ export class EventFormDialog implements OnInit, OnDestroy {
 
     if (!this.canEditDetails) {
       this.form.disable()
-      if (this.canEditBooking) this.form.controls.bookingUrl.enable()
     }
+    this.syncBookingControl()
     this.formChangeSub = this.form.valueChanges.subscribe(() => {
       this.formError = ''
     })
@@ -424,7 +435,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     if (this.canEditDetails && JSON.stringify(schedule) !== JSON.stringify(this.initialSchedule)) {
       payload.schedule = schedule
     }
-    const bookingUrl = v.bookingUrl.trim() || null
+    const bookingUrl = this.canEditBooking ? v.bookingUrl.trim() || null : null
     if (this.canEditBooking && this.data.mode === 'edit' &&
         bookingUrl !== (this.data.event?.bookingUrl ?? null)) {
       Object.assign(payload, { bookingUrl })

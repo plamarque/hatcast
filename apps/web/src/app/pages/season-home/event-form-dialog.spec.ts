@@ -85,12 +85,12 @@ const CREATE_START_TIME = formatStartTime(20, 0)
 
 /** Accès test aux membres protected du dialog. */
 function dialogHarness(fixture: ComponentFixture<EventFormDialog>): {
-  form: { getRawValue: () => Record<string, unknown>; patchValue: (v: Record<string, unknown>) => void; controls: Record<string, { value: unknown; invalid: boolean }> }
+  form: { getRawValue: () => Record<string, unknown>; patchValue: (v: Record<string, unknown>) => void; controls: Record<string, { value: unknown; invalid: boolean; disabled: boolean }> }
   submit: () => Promise<void>
   formError: string
 } {
   return fixture.componentInstance as unknown as {
-    form: { getRawValue: () => Record<string, unknown>; patchValue: (v: Record<string, unknown>) => void; controls: Record<string, { value: unknown; invalid: boolean }> }
+    form: { getRawValue: () => Record<string, unknown>; patchValue: (v: Record<string, unknown>) => void; controls: Record<string, { value: unknown; invalid: boolean; disabled: boolean }> }
     submit: () => Promise<void>
     formError: string
   }
@@ -320,6 +320,39 @@ describe('EventFormDialog optional start time', () => {
 })
 
 describe('EventFormDialog booking URL', () => {
+  it.each(['ANNOUNCEMENT', 'STAGE', 'TRAINING'])('hides the booking field and omits its value for %s', async nature => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    const control = dialogHarness(fixture).form.controls['bookingUrl']
+    expect(fixture.nativeElement.querySelector('[formControlName="bookingUrl"]')).not.toBeNull()
+    dialogHarness(fixture).form.patchValue({ bookingUrl: 'ftp://example.test/tickets' })
+    const select = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    select.options.find(item => item.value === nature)!._selectViaInteraction()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('[formControlName="bookingUrl"]')).toBeNull()
+    expect(control.disabled).toBe(true)
+    select.options.find(item => item.value === 'SHOW')!._selectViaInteraction()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('[formControlName="bookingUrl"]')).not.toBeNull()
+    expect(control.invalid).toBe(true)
+    select.options.find(item => item.value === nature)!._selectViaInteraction()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledOnce()
+    expect(createEvent.mock.calls[0][1]).not.toHaveProperty('bookingUrl')
+  })
+
+  it('does not expose or resend a legacy booking link when editing an activity', async () => {
+    const saved = { ...event('ev-1'), eventNature: 'TRAINING', participationMode: 'AVAILABILITY', bookingUrl: 'https://example.test/tickets' }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: saved })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: saved }, { updateEvent })
+    expect(fixture.nativeElement.querySelector('[formControlName="bookingUrl"]')).toBeNull()
+    await dialogHarness(fixture).submit()
+    expect(updateEvent).toHaveBeenCalledOnce()
+    expect(updateEvent.mock.calls[0][2]).not.toHaveProperty('bookingUrl')
+  })
+
   it('lets an organizer clear the saved link without sending protected fields', async () => {
     const saved = { ...event('ev-1'), bookingUrl: 'https://example.test/tickets' }
     const updateEvent = vi.fn().mockResolvedValue({

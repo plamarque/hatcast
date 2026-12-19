@@ -8,7 +8,7 @@ architecture companion.
 
 Nature is independent of type, equity category and response mode. Use the same
 event editor and timeline without requiring a custom type or role for information
-or simple availability. Keep creation within the authorized season. Unknown times
+or simple availability. Editor fields must be applicable to the selected nature and type. Ticketing is restricted to shows, independent of the participation mode. Hidden fields cannot require input or submit stale values. Keep creation within the authorized season. Unknown times
 stay unspecified. Lists and counts include ongoing events through their end date.
 Season organizers can edit general event details throughout their own season,
 including events created by others. Archive, organizer administration and

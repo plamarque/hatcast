@@ -65,7 +65,7 @@ data class EventResponseDto(
                 category = e.category,
                 title = e.title,
                 description = e.description,
-                bookingUrl = e.bookingUrl,
+                bookingUrl = e.bookingUrl.takeIf { e.eventNature == "SHOW" },
                 location = e.location,
                 startsAt = e.startsAt,
                 schedule = e.schedule(),
