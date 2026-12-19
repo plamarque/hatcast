@@ -57,12 +57,14 @@ export interface EventResponse {
   participationMode?: string
   availabilityCounts?: AvailabilityCounts | null
   roleSlots: Record<string, number>
+  roleCatalog?: import('./event-types').GroupRoleCatalog
   createdAt: string
   updatedAt: string
   myAvailabilityStatus?: AvailabilityStatus
   participantFocus?: {
     availabilityStatus: AvailabilityStatus
     compositionRoleKey?: string | null
+    roleDefinition?: import('./event-types').GroupRoleDefinition | null
     inTeam: boolean
     slotParticipationStatus?: 'pending' | 'confirmed' | 'declined' | null
   }

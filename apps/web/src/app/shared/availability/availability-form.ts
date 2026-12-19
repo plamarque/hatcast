@@ -27,8 +27,8 @@ import {
   effectiveMemberGender,
   type MemberGender,
 } from '../../core/account/member-gender'
-import { type RoleKey, type RoleSlots } from '../../core/events/event-types'
-import { getRoleLabel } from '../event-roles/event-roles'
+import { isCustomRoleKey, type RoleKey, type RoleSlots } from '../../core/events/event-types'
+import { getRoleLabel, roleEmoji } from '../event-roles/event-roles'
 
 export const AVAILABILITY_COMMENT_MAX_LENGTH = 500
 
@@ -63,6 +63,7 @@ export class AvailabilityForm {
   readonly eventId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly roleSlots = input.required<RoleSlots>()
+  readonly roleCatalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
   readonly subjectDisplayName = input.required<string>()
   readonly subjectParticipantId = input<string | null>(null)
   readonly subjectGender = input<MemberGender | unknown>('non_specified')
@@ -190,8 +191,12 @@ export class AvailabilityForm {
     this.error.set(null)
   }
 
+  protected customRoleEmoji(key: RoleKey): string | null {
+    return isCustomRoleKey(key) ? roleEmoji(key, this.roleCatalog()) : null
+  }
+
   protected roleLabel(key: RoleKey): string {
-    return getRoleLabel(key, this.roleSelectionGender())
+    return getRoleLabel(key, this.roleSelectionGender(), false, this.roleCatalog())
   }
 
   protected toggleRole(roleKey: RoleKey, checked: boolean): void {

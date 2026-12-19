@@ -14,6 +14,7 @@ export interface StatisticsEventCell {
   status: ParticipationChartStatus
   label: string
   roleKey?: string | null
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
   tooltip?: string | null
 }
 
@@ -40,6 +41,8 @@ export interface ParticipantStatisticsRow {
   byMonth: Record<string, Record<string, StatCounts>>
   eventCells: Record<string, string>
   eventCellDetails: Record<string, StatisticsEventCell>
+  roleCounts?: Record<string, StatCounts>
+  activityTotal?: StatCounts
 }
 
 export interface SeasonStatisticsResponse {
@@ -49,6 +52,7 @@ export interface SeasonStatisticsResponse {
   rows: ParticipantStatisticsRow[]
   /** Spectacles dont l'équipe est complète et confirmée (badge « Confirmé »). */
   confirmedCompositionsCount?: number
+  roleCatalog?: import('../events/event-types').GroupRoleCatalog
 }
 
 export type CategoryFilterQuery = 'all' | string[]

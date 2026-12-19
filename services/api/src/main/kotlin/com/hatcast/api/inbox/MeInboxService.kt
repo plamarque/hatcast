@@ -144,7 +144,7 @@ class MeInboxService(
         if (assigneeId !in viewerIds) {
           return@mapNotNull null
         }
-        val roleLabel = RoleLabels.label(slot.roleKey, viewerGender)
+        val roleLabel = RoleLabels.label(slot.roleKey, viewerGender, catalog = event.season.troupe.roleCatalog)
         InboxActionDto.compositionConfirmPending(row, slot.roleKey, roleLabel)
       }
 

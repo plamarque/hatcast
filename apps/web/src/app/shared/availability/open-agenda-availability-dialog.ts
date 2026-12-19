@@ -17,6 +17,7 @@ export interface OpenAgendaAvailabilityDialogParams {
   eventStartsAt: string
   troupeId: string
   roleSlots: RoleSlots
+  roleCatalog?: import('../../core/events/event-types').GroupRoleCatalog
   templateType?: string
   participationMode?: string
   subjectDisplayName: string
@@ -54,6 +55,7 @@ export async function openAgendaAvailabilityDialog(
         initialStatus,
         troupeId: params.troupeId,
         roleSlots: params.roleSlots,
+        roleCatalog: params.roleCatalog,
         initialRoleKeys,
         initialComment,
         availabilityOpenedAt: params.availabilityOpenedAt ?? null,

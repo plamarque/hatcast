@@ -32,6 +32,7 @@ export interface OpenAgendaParticipationDialogParams {
   eventTitle: string
   eventStartsAt: string
   roleKey: string
+  roleDefinition?: import('../../core/events/event-types').GroupRoleDefinition | null
   currentStatus: 'pending' | 'confirmed' | 'declined'
   viewerGender?: MemberGender
 }
@@ -86,6 +87,7 @@ export async function openAgendaParticipationDialog(
       eventTitle: params.eventTitle,
       eventDate: params.eventStartsAt,
       roleKey,
+      roleCatalog: params.roleDefinition ? { [roleKey]: params.roleDefinition } : undefined,
       roleGender,
       currentStatus: slot.participationStatus,
       mode: 'self',

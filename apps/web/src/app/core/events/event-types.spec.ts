@@ -10,6 +10,15 @@ import {
 } from './event-types'
 
 describe('event-types', () => {
+  it('round-trips custom counts in stable order after historical roles', () => {
+    const first = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const second = 'role_0000000010_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    const normalized = normalizeRoleSlots({ [second]: 2, mc: 1, [first]: 1 })
+    expect(normalized[first]).toBe(1)
+    expect(normalized[second]).toBe(2)
+    expect(rolesRequiredForEvent(normalized)).toEqual(['mc', first, second])
+    expect(detectTemplateFromRoles({ ...ROLE_TEMPLATES.cabaret, [first]: 1 })).toBe('custom')
+  })
   it('applyTemplate returns match defaults including coach', () => {
     const slots = applyTemplate('match')
     expect(slots['coach']).toBe(1)

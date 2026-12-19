@@ -17,11 +17,11 @@ import { CompositionPoolPreview } from '../composition/composition-pool-preview'
 import { ChanceBreakdownService } from '../composition/chance-breakdown.service'
 import { UserAvatarComponent } from '../user-avatar/user-avatar'
 import {
-  ROLE_EMOJIS,
-  ROLE_LABELS,
   totalSlots,
   type RoleKey,
 } from '../../core/events/event-types'
+
+import { getRoleLabel, roleEmoji as resolveRoleEmoji } from '../event-roles/event-roles'
 
 @Component({
   selector: 'app-availability-tous-panel',
@@ -79,11 +79,11 @@ export class AvailabilityTousPanel {
   }
 
   protected roleLabel(roleKey: string): string {
-    return ROLE_LABELS[roleKey as RoleKey] ?? roleKey
+    return getRoleLabel(roleKey as RoleKey, undefined, false, this.summary().roleCatalog)
   }
 
   protected roleEmoji(roleKey: string): string {
-    return ROLE_EMOJIS[roleKey as RoleKey] ?? '•'
+    return resolveRoleEmoji(roleKey as RoleKey, this.summary().roleCatalog)
   }
 
   protected readonly partialRoleTooltip =

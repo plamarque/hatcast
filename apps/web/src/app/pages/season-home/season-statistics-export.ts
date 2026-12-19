@@ -4,7 +4,7 @@ import type {
   StatisticsEvent,
 } from '../../core/seasons/season-statistics-api.service'
 import type { StatisticsColumnVisibility } from './season-statistics'
-import { formatStatExportValue } from './season-statistics.utils'
+import { formatStatExportValue, formatActivityTotal } from './season-statistics.utils'
 
 type ColumnDef = { key: string; label: string }
 
@@ -41,6 +41,11 @@ function csvEscape(value: string): string {
     return `"${value.replace(/"/g, '""')}"`
   }
   return value
+}
+
+function csvText(value: string): string {
+  // Spreadsheet readers interpret leading formula markers even in quoted CSV cells.
+  return csvEscape(value !== '-' && /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value)
 }
 
 function statCell(row: ParticipantStatisticsRow, columnKey: string): string {
@@ -95,7 +100,10 @@ export function buildStatisticsCsv(
   if (options.groupsLabel) {
     lines.push(csvEscape(`Catégories: ${options.groupsLabel}`))
   }
+  const catalog = data.roleCatalog ?? {}
+  const generalRoles = Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position)
   const headers = ['Participant', ...annualCols.map((c) => c.label)]
+  if (generalRoles.length) headers.push(...generalRoles.map(key => `Rôle : ${catalog[key].label}`), 'Total des activités')
 
   for (const monthKey of data.monthKeys) {
     headers.push(monthLabelForExport(monthKey))
@@ -104,17 +112,23 @@ export function buildStatisticsCsv(
     headers.push(`${ev.title} (${ev.startsAt.slice(0, 10)})`)
   }
 
-  lines.push(headers.map(csvEscape).join(','))
+  lines.push(headers.map(csvText).join(','))
   for (const row of data.rows) {
-    const cells = [csvEscape(row.displayName)]
+    const cells = [csvText(row.displayName)]
     for (const col of annualCols) {
       cells.push(csvEscape(statCell(row, col.key)))
+    }
+    if (generalRoles.length) {
+      for (const counts of generalRoles.map(key => row.roleCounts?.[key])) {
+        cells.push(csvEscape(counts ? formatStatExportValue(counts.selections, counts.dispos, counts.declines) : ''))
+      }
+      cells.push(csvEscape(formatActivityTotal(row.activityTotal)))
     }
     for (const monthKey of data.monthKeys) {
       cells.push(csvEscape(monthSummaryCell(row, monthKey)))
     }
     for (const ev of exportEvents) {
-      cells.push(csvEscape(row.eventCells[ev.id] ?? ''))
+      cells.push(csvText(row.eventCells[ev.id] ?? ''))
     }
     lines.push(cells.join(','))
   }

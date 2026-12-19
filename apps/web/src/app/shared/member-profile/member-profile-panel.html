@@ -68,7 +68,7 @@
                         matTooltipPosition="above"
                         [attr.aria-label]="chartBlockTooltip(block)"
                       >
-                        @if (chartBlockRoleEmoji(block.roleKey); as roleEmoji) {
+                        @if (chartBlockRoleEmoji(block); as roleEmoji) {
                           <span class="member-profile__chart-role" aria-hidden="true">{{ roleEmoji }}</span>
                         }
                       </span>
@@ -101,6 +101,7 @@
           class="member-profile__favorite-roles"
           ariaLabel="Rôles favoris"
           [items]="favoriteRoleChipItems()"
+          [catalog]="favoriteRoleCatalog()"
           [gender]="profile().gender ?? 'non_specified'"
         />
       </section>

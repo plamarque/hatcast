@@ -712,7 +712,7 @@ class EventControllerIntegrationTest {
             .content(newNeeds.replace("workshop", "player"))).andExpect(status().isOk)
         val implicitNeeds = """{"title":"Besoins du type","startsAt":"2030-06-16T18:00:00Z","templateType":"cabaret"}"""
         mockMvc.perform(post(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(implicitNeeds))
-            .andExpect(status().isBadRequest)
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.player").value(0))
         mockMvc.perform(post("/v1/seasons/$otherSeasonId/events").cookie(cookie).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content(implicitNeeds)).andExpect(status().isOk)
         val foreignAdmin = memberCookie("foreign-catalog-admin-${UUID.randomUUID()}")

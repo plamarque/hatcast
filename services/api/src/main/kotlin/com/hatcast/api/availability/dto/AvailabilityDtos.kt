@@ -14,6 +14,7 @@ data class SetMyAvailabilityRequest(
     val applyVolunteerRule: Boolean? = null,
     @field:Size(max = 500, message = "Le commentaire ne peut pas dépasser 500 caractères")
     val comment: String? = null,
+    val roleCatalogAware: Boolean = false,
 )
 
 data class MyAvailabilityResponse(
@@ -65,4 +66,5 @@ data class EventAvailabilitySummaryResponse(
     val roles: List<SummaryRoleDto>,
     /** `live` = operational recalc; `snapshot` = draw-time freeze; `estimated` = retrospective without snapshot. */
     val chanceSource: String? = null,
+    val roleCatalog: Map<String, com.hatcast.api.role.GroupRoleDefinition> = emptyMap(),
 )

@@ -42,6 +42,7 @@ object ChanceBreakdownCalculator {
         immediatePredecessorStartsAt: java.time.Instant? = null,
         unfulfilledRoleRequestCountByParticipant: Map<UUID, Int> = emptyMap(),
         historyCategoryLabel: String? = null,
+        roleCatalog: com.hatcast.api.role.GroupRoleCatalog? = null,
     ): Result? {
         if (candidates.isEmpty()) {
             return null
@@ -110,6 +111,7 @@ object ChanceBreakdownCalculator {
                     immediatePredecessorStartsAt = immediatePredecessorStartsAt,
                     unfulfilledRoleRequestCount = unfulfilledCount,
                     historyCategoryLabel = historyCategoryLabel,
+                    roleCatalog = roleCatalog,
                 )
             val multiplier = factor.multiplier(context)
             val label =

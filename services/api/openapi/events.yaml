@@ -942,7 +942,9 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
-            maximum: 20
+            maximum: 100
+        roleCatalog:
+          $ref: './roles.yaml#/components/schemas/GroupRoleCatalog'
         createdAt:
           type: string
           format: date-time
@@ -963,6 +965,8 @@ components:
             compositionRoleKey:
               type: string
               nullable: true
+            roleDefinition:
+              $ref: './roles.yaml#/components/schemas/GroupRoleDefinition'
             inTeam:
               type: boolean
             slotParticipationStatus:
@@ -1066,8 +1070,8 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
-            maximum: 20
-          description: Défaut = slots du format (`templateType`)
+            maximum: 100
+          description: Défaut = slots du format (`templateType`). Les clés appartiennent au groupe ; les rôles archivés ne peuvent pas être nouvellement offerts.
         slug:
           type: string
           maxLength: 128
@@ -1112,8 +1116,8 @@ components:
           additionalProperties:
             type: integer
             minimum: 0
-            maximum: 20
-          description: Remplacement complet si présent (PATCH)
+            maximum: 100
+          description: Remplacement des besoins historiques si présent ; une clé personnalisée omise reste inchangée. Envoyer zéro pour retirer son besoin. L’augmentation d’un rôle archivé est refusée.
         slug:
           type: string
           maxLength: 128

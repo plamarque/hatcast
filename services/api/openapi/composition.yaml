@@ -901,6 +901,8 @@ components:
           format: uuid
         roleKey:
           type: string
+        roleDefinition:
+          $ref: './roles.yaml#/components/schemas/GroupRoleDefinition'
         displayName:
           type: string
         chancePercent:

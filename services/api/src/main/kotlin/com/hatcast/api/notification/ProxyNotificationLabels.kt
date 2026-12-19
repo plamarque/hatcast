@@ -68,20 +68,21 @@ object ProxyNotificationLabels {
             change.roleKeysSummary.isNullOrBlank() &&
             change.commentSnippet.isNullOrBlank()
 
-    fun roleKeysSummary(roleKeys: List<String>): String? {
+    fun roleKeysSummary(roleKeys: List<String>, catalog: com.hatcast.api.role.GroupRoleCatalog? = null): String? {
         if (roleKeys.isEmpty()) {
             return null
         }
-        return roleKeys.joinToString(", ") { RoleLabels.label(it) }
+        return roleKeys.joinToString(", ") { RoleLabels.label(it, catalog = catalog) }
     }
 
     fun buildAvailabilityChangeFromAudit(
         before: Map<String, Any?>?,
         after: Map<String, Any?>?,
+        catalog: com.hatcast.api.role.GroupRoleCatalog? = null,
     ): ProxyAvailabilityChange {
         val beforeSnap = auditAvailabilitySnapshot(before)
         val afterSnap = auditAvailabilitySnapshot(after)
-        return buildAvailabilityChangeFromSnapshots(beforeSnap, afterSnap)
+        return buildAvailabilityChangeFromSnapshots(beforeSnap, afterSnap, catalog)
     }
 
     fun buildAvailabilityChange(
@@ -90,16 +91,17 @@ object ProxyNotificationLabels {
     ): ProxyAvailabilityChange {
         val beforeSnap = availabilitySnapshot(before)
         val afterSnap = availabilitySnapshot(after)
-        return buildAvailabilityChangeFromSnapshots(beforeSnap, afterSnap)
+        return buildAvailabilityChangeFromSnapshots(beforeSnap, afterSnap, after?.event?.season?.troupe?.roleCatalog)
     }
 
     private fun buildAvailabilityChangeFromSnapshots(
         beforeSnap: AvailabilitySnapshot,
         afterSnap: AvailabilitySnapshot,
+        catalog: com.hatcast.api.role.GroupRoleCatalog? = null,
     ): ProxyAvailabilityChange {
         val roleKeysSummary =
             if (beforeSnap.roleKeys != afterSnap.roleKeys) {
-                roleKeysSummary(afterSnap.roleKeys).takeIf { afterSnap.status == AvailabilityStatusMapper.AVAILABLE }
+                roleKeysSummary(afterSnap.roleKeys, catalog).takeIf { afterSnap.status == AvailabilityStatusMapper.AVAILABLE }
             } else {
                 null
             }

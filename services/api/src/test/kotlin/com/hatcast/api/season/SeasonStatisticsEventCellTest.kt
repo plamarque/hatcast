@@ -185,6 +185,16 @@ class SeasonStatisticsEventCellTest {
     }
 
     @Test
+    fun `renamed historical role uses current label in event cell and export`() {
+        val defaults = com.hatcast.api.role.GroupRoleCatalog.historicalDefaults()
+        val catalog = com.hatcast.api.role.GroupRoleCatalog(defaults.definitions + ("player" to defaults.resolve("player")!!.copy(label = "Interprète")))
+        val cell = service.buildEventCell(sampleEvent(), true, emptyList(), participantId,
+            listOf("player", "mc"), false, null, catalog = catalog)
+        assertEquals("Dispo (Interprète, MC)", cell.label)
+        assertEquals(cell.label, service.eventCellExportLabel(cell))
+    }
+
+    @Test
     fun `buildEventCell maps availability and unavailable and neutral`() {
         val event = sampleEvent()
         val available =
@@ -230,7 +240,10 @@ class SeasonStatisticsEventCellTest {
 
     @Test
     fun `loadStatistics exposes eventCellDetails aligned with eventCells export`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)

@@ -50,6 +50,19 @@ describe('audit-display-labels', () => {
 })
 
 describe('audit-line-formatter', () => {
+  it('uses the captured role label instead of the current role key and retains legacy fallback', () => {
+    const custom = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const row: AuditEventRow = {
+      id: 'snapshot', occurredAt: '2026-12-19T17:00:00Z', actionType: 'SLOT_ASSIGNED', actionLabel: 'Affectation',
+      actor: null, subject: null, scope: { troupeId: 't', seasonId: 's', eventId: 'e' },
+      before: null, after: { roleKey: custom }, metadata: { roleLabels: { [custom]: 'Photographe' } },
+    }
+    expect(buildAuditLineViewModel(row).pills).toContainEqual({ text: '• Photographe', tone: 'role' })
+    const historical = { ...row, after: { roleKey: 'player' }, metadata: null }
+    expect(buildAuditLineViewModel(historical).pills).toContainEqual({ text: '🎭 Comédien·ne', tone: 'role' })
+    const draw = { ...row, actionType: 'COMPOSITION_DRAW_COMPLETED' as const, after: { assignmentsByRole: { [custom]: [{ slotIndex: 0, participantId: 'p' }] } } }
+    expect(expandDrawAuditLines(draw)[1].pills).toContainEqual({ text: '• Photographe (1)', tone: 'role' })
+  })
   it('formats system lifecycle row without actor', () => {
     const row: AuditEventRow = {
       id: '1',

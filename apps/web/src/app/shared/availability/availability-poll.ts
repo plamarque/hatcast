@@ -32,7 +32,6 @@ import {
   type MemberGender,
 } from '../../core/account/member-gender'
 import {
-  ROLE_EMOJIS,
   totalSlots,
   type RoleKey,
   type RoleSlots,
@@ -87,6 +86,7 @@ export class AvailabilityPoll {
   readonly eventId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly roleSlots = input.required<RoleSlots>()
+  readonly roleCatalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
   readonly summary = input.required<EventAvailabilitySummary>()
   readonly subject = input.required<SummaryParticipant>()
   readonly readOnly = input(false)
@@ -203,11 +203,11 @@ export class AvailabilityPoll {
   }
 
   protected roleLabel(roleKey: string): string {
-    return getRoleLabel(roleKey as RoleKey, this.subjectGender())
+    return getRoleLabel(roleKey as RoleKey, this.subjectGender(), false, this.roleCatalog())
   }
 
   protected roleEmojiFor(roleKey: string): string {
-    return ROLE_EMOJIS[roleKey as RoleKey] ?? roleEmoji(roleKey as RoleKey)
+    return roleEmoji(roleKey as RoleKey, this.roleCatalog())
   }
 
   protected isUnavailableChecked(): boolean {

@@ -89,11 +89,11 @@ components:
         monthlyChart:
           type: array
           items:
-            type: object
+            $ref: './seasons.yaml#/components/schemas/MemberProfileMonth'
         favoriteRoleCounts:
           type: array
           items:
-            type: object
+            $ref: './seasons.yaml#/components/schemas/FavoriteRoleCount'
         preferredRoleKeys:
           type: array
           items:

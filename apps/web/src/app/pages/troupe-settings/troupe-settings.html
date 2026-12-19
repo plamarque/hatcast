@@ -43,6 +43,9 @@
         <mat-tab label="Formules de tirage">
           <app-troupe-draw-formulas-tab [troupeId]="troupeId()!" />
         </mat-tab>
+        <mat-tab label="Rôles">
+          <ng-template matTabContent><app-troupe-roles-tab [troupeId]="troupeId()!" /></ng-template>
+        </mat-tab>
       </mat-tab-group>
     </div>
   }

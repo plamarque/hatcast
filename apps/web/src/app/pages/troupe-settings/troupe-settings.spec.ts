@@ -89,7 +89,10 @@ describe('TroupeSettings', () => {
         },
         {
           provide: TroupeApiService,
-          useValue: { listCategories: vi.fn().mockResolvedValue({ ok: true, status: 200, data: [] }) },
+          useValue: {
+            listCategories: vi.fn().mockResolvedValue({ ok: true, status: 200, data: [] }),
+            listRoles: vi.fn().mockResolvedValue({ ok: true, status: 200, data: {} }),
+          },
         },
       ],
     })
@@ -161,7 +164,7 @@ describe('TroupeSettings', () => {
     const tabLabels = Array.from(
       fixture.nativeElement.querySelectorAll('.mdc-tab__text-label') as NodeListOf<HTMLElement>,
     ).map((el) => el.textContent?.trim())
-    expect(tabLabels).toEqual(['Catégories', 'Formules de tirage'])
+    expect(tabLabels).toEqual(['Catégories', 'Formules de tirage', 'Rôles'])
   })
 
   it('defaults to categories tab without query param', async () => {

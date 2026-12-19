@@ -50,6 +50,7 @@ class EventServiceUpdateTest {
     private val organizerAccess = mock<OrganizerAccessService>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val guestInvitationAccess = mock<GuestInvitationAccessService>()
+    private val groupRoleCatalogService = mock<com.hatcast.api.role.GroupRoleCatalogService>()
     private val troupeId = UUID.fromString("a0000001-0000-4000-8000-000000000001")
     private val seasonId = UUID.fromString("22222222-2222-2222-2222-222222222222")
     private val eventId = UUID.fromString("33333333-3333-3333-3333-333333333333")
@@ -69,12 +70,14 @@ class EventServiceUpdateTest {
             organizerAccess,
             eventPublisher,
             guestInvitationAccess,
+            groupRoleCatalogService,
         )
 
     private val principal = TestAuthSupport.testPrincipal()
 
     @BeforeEach
     fun setup() {
+        whenever(groupRoleCatalogService.lockCatalogForEvent(any())).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
         doNothing().whenever(troupeAccess).requireCanManageTroupe(any(), any())
         whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(true)
         whenever(eventRepository.save(any())).thenAnswer { it.getArgument(0) }

@@ -48,6 +48,7 @@ data class EventResponseDto(
     val eventNature: String = "SHOW",
     val participationMode: String = "SELECTION",
     val availabilityCounts: AvailabilityCountsDto? = null,
+    val roleCatalog: Map<String, com.hatcast.api.role.GroupRoleDefinition> = emptyMap(),
 ) {
     companion object {
         fun from(
@@ -76,6 +77,7 @@ data class EventResponseDto(
                 archived = e.archived,
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
+                roleCatalog = e.season.troupe.roleCatalog.definitions,
                 createdAt = e.createdAt,
                 updatedAt = e.updatedAt,
                 myAvailabilityStatus = myAvailabilityStatus.takeUnless { e.participationMode == "INFORMATION" },
@@ -106,6 +108,7 @@ data class ParticipantFocusSummaryDto(
     val compositionRoleKey: String? = null,
     val inTeam: Boolean = false,
     val slotParticipationStatus: String? = null,
+    val roleDefinition: com.hatcast.api.role.GroupRoleDefinition? = null,
 )
 
 data class PagedEventsResponse(

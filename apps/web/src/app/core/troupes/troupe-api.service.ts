@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core'
 
 import type { MemberGender } from '../account/member-gender'
+import type { GroupRoleCatalog, GroupRoleLabels } from '../events/event-types'
 import { csrfHeaders } from '../http/hatcast-csrf'
 
 export type TroupeMembershipStatus = 'ACTIVE' | 'INACTIVE'
@@ -213,6 +214,37 @@ export class TroupeApiService {
     this.troupesCacheGeneration++
     this.troupesCache = null
     this.troupesInFlight = null
+  }
+
+  listRoles(troupeId: string): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, '', 'GET')
+  }
+
+  createRole(troupeId: string, labels: GroupRoleLabels): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, '', 'POST', labels)
+  }
+
+  renameRole(troupeId: string, roleKey: string, labels: GroupRoleLabels): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, `/${encodeURIComponent(roleKey)}`, 'PATCH', labels)
+  }
+
+  archiveRole(troupeId: string, roleKey: string): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, `/${encodeURIComponent(roleKey)}/archive`, 'POST')
+  }
+
+  private async roleCatalogRequest(troupeId: string, suffix: string, method: 'GET' | 'POST' | 'PATCH', labels?: GroupRoleLabels): ApiResult<GroupRoleCatalog> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/roles${suffix}`, {
+        method,
+        credentials: 'include',
+        ...(method !== 'GET' ? { headers: { 'Content-Type': 'application/json', ...csrfHeaders() } } : {}),
+        ...(labels ? { body: JSON.stringify(labels) } : {}),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: (await res.json()) as GroupRoleCatalog }
+    } catch {
+      return { ok: false, status: 0 }
+    }
   }
 
   async listCategories(troupeId: string): ApiResult<TroupeCategory[]> {

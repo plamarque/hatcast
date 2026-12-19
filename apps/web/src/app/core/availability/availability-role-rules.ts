@@ -1,5 +1,6 @@
 import {
   normalizeRoleSlots,
+  isCustomRoleKey,
   ROLE_KEYS,
   rolesRequiredForEvent,
   type RoleKey,
@@ -49,5 +50,5 @@ export function preferredRoleIntersection(
 }
 
 function isRoleKey(value: string): value is RoleKey {
-  return (ROLE_KEYS as readonly string[]).includes(value)
+  return (ROLE_KEYS as readonly string[]).includes(value) || isCustomRoleKey(value)
 }

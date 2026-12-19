@@ -2,6 +2,7 @@
 
 .troupe-settings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-width: 56rem;
   margin: 0 auto;
@@ -35,6 +36,7 @@
 
 .troupe-settings__content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -52,11 +54,18 @@
 
 .troupe-settings__tabs {
   margin-top: 0.25rem;
+  min-width: 0;
 
   @include pill-tabs.group($centered: false);
 }
 
 @media (max-width: 480px) {
+  .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: 0.5rem;
+  }
+
   .troupe-settings__mobile-context {
     display: block;
     padding: 0 0 0.5rem;

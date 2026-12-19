@@ -11,6 +11,7 @@ import java.util.UUID
 class ProxyWorkflowNotificationAdapter(
     private val dispatcher: NotificationDispatcher,
     private val userRepository: UserRepository,
+    private val troupeRepository: com.hatcast.api.troupe.TroupeRepository,
 ) : ProxyNotificationPort {
     override fun notifyProxyAvailabilityRecorded(
         eventId: UUID,
@@ -60,7 +61,7 @@ class ProxyWorkflowNotificationAdapter(
             MemberGender.effective(
                 userRepository.findById(subjectUserId).orElse(null)?.gender,
             )
-        val roleLabel = RoleLabels.label(roleKey, subjectGender)
+        val roleLabel = RoleLabels.label(roleKey, subjectGender, catalog = troupeRepository.findById(troupeId).orElse(null)?.roleCatalog)
         dispatcher.dispatch(
             NotificationDispatchContext(
                 intent = NotificationIntent.PROXY_CONFIRMATION_RECORDED,

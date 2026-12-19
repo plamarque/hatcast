@@ -82,7 +82,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics resolves availability stored by user_id`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -155,7 +158,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics filters events by categories`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -225,7 +231,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics sorts participants with French accent-insensitive order`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -269,7 +278,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics exposes confirmed compositions count`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -369,7 +381,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics exposes slug and teamStatusBadge on events`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)

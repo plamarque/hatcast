@@ -24,12 +24,13 @@ export function agendaParticipationStatusFromFocus(
 ): AgendaParticipationStatusView {
   if (isDeclinedParticipationFocus(focus)) {
     const roleKey = focus.compositionRoleKey as RoleKey
-    const roleLabel = getRoleLabel(roleKey, gender)
+    const roleLabel = getRoleLabel(roleKey, gender, false, focus.roleDefinition ? { [roleKey]: focus.roleDefinition } : undefined)
     return {
       cell: {
         status: 'declined',
         label: roleLabel,
         roleKey,
+        ...(focus.roleDefinition ? { roleDefinition: focus.roleDefinition } : {}),
         tooltip: `${roleLabel} — Retrait`,
       },
       availabilityEditable: false,
@@ -39,7 +40,7 @@ export function agendaParticipationStatusFromFocus(
 
   if (focus.inTeam && focus.compositionRoleKey) {
     const roleKey = focus.compositionRoleKey as RoleKey
-    const roleLabel = getRoleLabel(roleKey, gender)
+    const roleLabel = getRoleLabel(roleKey, gender, false, focus.roleDefinition ? { [roleKey]: focus.roleDefinition } : undefined)
     const participationEditable = canConfirmParticipation
     if (focus.slotParticipationStatus === 'pending') {
       return {
@@ -58,6 +59,7 @@ export function agendaParticipationStatusFromFocus(
         status: 'selected',
         label: roleLabel,
         roleKey,
+        ...(focus.roleDefinition ? { roleDefinition: focus.roleDefinition } : {}),
         tooltip: roleLabel,
       },
       availabilityEditable: false,

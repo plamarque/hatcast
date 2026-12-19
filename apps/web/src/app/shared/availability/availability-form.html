@@ -54,7 +54,7 @@
           [checked]="selectedRoleKeys().includes(key)"
           [disabled]="saving() || readOnly() || archived() || key === 'volunteer'"
           (change)="toggleRole(key, $event.checked)"
-        ><span>{{ roleLabel(key) }}@if (key === 'volunteer' && selectedRoleKeys().includes(key)) { (obligatoire) }</span></mat-checkbox>
+        ><span>@if (customRoleEmoji(key); as emoji) { <span aria-hidden="true">{{ emoji }} </span> }{{ roleLabel(key) }}@if (key === 'volunteer' && selectedRoleKeys().includes(key)) { (obligatoire) }</span></mat-checkbox>
         @if (key === 'volunteer' && selectedRoleKeys().includes(key)) {
           <button class="availability-form__volunteer-help-button" mat-icon-button type="button" aria-label="Pourquoi bénévole est obligatoire"
             [attr.aria-expanded]="volunteerHelpOpen()" (click)="volunteerHelpOpen.set(!volunteerHelpOpen())">
