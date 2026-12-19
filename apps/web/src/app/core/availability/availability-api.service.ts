@@ -10,6 +10,7 @@ export interface MyAvailabilityResponse {
   updatedAt?: string | null
   roleKeys: string[]
   comment?: string | null
+  availabilityCounts?: import('../events/event-api.service').AvailabilityCounts | null
 }
 
 export interface SetMyAvailabilityBody {

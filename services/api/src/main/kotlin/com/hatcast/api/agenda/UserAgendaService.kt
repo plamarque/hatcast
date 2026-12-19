@@ -84,6 +84,7 @@ class UserAgendaService(
         principal = principal,
       )
 
+    val countsByEvent = availabilityService.simpleAvailabilityCountsByEvent(eventsById.values)
     return UserAgendaResponse(
       content =
         visibleRows.map { event ->
@@ -92,6 +93,7 @@ class UserAgendaService(
             myAvailabilityStatus = availabilityByEvent[event.eventId],
             teamStatusBadge = lifecycleByEvent[event.eventId]?.teamStatusBadge?.toDto(),
             participantFocus = focusByEvent[event.eventId],
+            availabilityCounts = countsByEvent[event.eventId],
           )
         },
       page = eventsPage.number,

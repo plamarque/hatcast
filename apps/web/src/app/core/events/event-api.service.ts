@@ -38,6 +38,8 @@ export interface EventSchedule {
   endTime: string | null
 }
 
+export type AvailabilityCounts = Record<AvailabilityStatus, number>
+
 export interface EventResponse {
   id: string
   seasonId: string
@@ -53,6 +55,7 @@ export interface EventResponse {
   drawAllowed?: boolean
   eventNature?: string
   participationMode?: string
+  availabilityCounts?: AvailabilityCounts | null
   roleSlots: Record<string, number>
   createdAt: string
   updatedAt: string

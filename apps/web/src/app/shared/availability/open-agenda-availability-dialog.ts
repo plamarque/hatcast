@@ -18,6 +18,7 @@ export interface OpenAgendaAvailabilityDialogParams {
   troupeId: string
   roleSlots: RoleSlots
   templateType?: string
+  participationMode?: string
   subjectDisplayName: string
   fallbackStatus: AvailabilityStatus
   availabilityOpenedAt?: string | null
@@ -28,7 +29,7 @@ export async function openAgendaAvailabilityDialog(
   availabilityApi: AvailabilityApiService,
   params: OpenAgendaAvailabilityDialogParams,
 ): Promise<AvailabilityDialogResult | undefined> {
-  if (params.templateType && params.templateType !== 'survey' && totalSlots(params.roleSlots) === 0) {
+  if (params.participationMode !== 'AVAILABILITY' && params.templateType && params.templateType !== 'survey' && totalSlots(params.roleSlots) === 0) {
     const ref = dialog.open(AvailabilityDialog, {
       data: { ...params, initialStatus: params.fallbackStatus, noRequiredRoles: true },
       width: 'min(100vw - 2rem, 26rem)',

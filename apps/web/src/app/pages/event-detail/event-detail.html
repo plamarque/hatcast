@@ -89,6 +89,7 @@
         }
       </mat-tab>
 
+      @if (ev.participationMode !== 'AVAILABILITY' || ev.eventNature === 'SHOW') {
       <mat-tab>
         <ng-template mat-tab-label>
           <mat-icon class="event-detail__tab-icon" aria-hidden="true">groups</mat-icon>
@@ -115,6 +116,7 @@
           />
         }
       </mat-tab>
+      }
 
       @if (showActiviteTab()) {
         <mat-tab>

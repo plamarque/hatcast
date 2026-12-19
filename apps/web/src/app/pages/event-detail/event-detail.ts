@@ -320,7 +320,7 @@ export class EventDetail implements OnDestroy, OnInit {
     )
   })
   protected readonly visibleTabs = computed((): EventDetailTab[] => {
-    const tabs: EventDetailTab[] = ['dispos', 'equipe']
+    const tabs: EventDetailTab[] = this.event()?.participationMode === 'AVAILABILITY' && this.event()?.eventNature !== 'SHOW' ? ['dispos'] : ['dispos', 'equipe']
     if (this.showActiviteTab()) {
       tabs.push('activite')
     }
@@ -1032,7 +1032,7 @@ export class EventDetail implements OnDestroy, OnInit {
   }
 
   private clampActiveTab(): void {
-    if (this.activeTab() === 'activite' && !this.showActiviteTab()) {
+    if (!this.visibleTabs().includes(this.activeTab())) {
       this.activeTab.set('dispos')
       void this.router.navigate([], {
         relativeTo: this.route,

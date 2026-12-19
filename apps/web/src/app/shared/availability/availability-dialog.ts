@@ -36,7 +36,8 @@ export class AvailabilityDialog {
   }
 
   protected onSaved(result: AvailabilityFormSavedPayload): void {
-    this.dialogRef.close({ status: result.status, roleKeys: result.roleKeys, comment: result.comment })
+    this.dialogRef.close({ status: result.status, roleKeys: result.roleKeys, comment: result.comment,
+      ...(result.availabilityCounts ? { availabilityCounts: result.availabilityCounts } : {}) })
   }
 
 }

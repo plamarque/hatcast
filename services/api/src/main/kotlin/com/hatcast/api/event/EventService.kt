@@ -179,6 +179,7 @@ class EventService(
             }
         val lifecycleByEvent =
             compositionLifecycleEnrichment.loadViewsByEventIds(p.content, season, principal)
+        val countsByEvent = availabilityService.simpleAvailabilityCountsByEvent(p.content)
         return PagedEventsResponse(
             content =
                 p.content.map { event ->
@@ -187,6 +188,7 @@ class EventService(
                         myAvailabilityStatus = availabilityByEvent[event.id],
                         participantFocus = focusByEvent[event.id],
                         compositionView = lifecycleByEvent[event.id],
+                        availabilityCounts = countsByEvent[event.id],
                     )
                 },
             page = p.number,
@@ -221,22 +223,23 @@ class EventService(
         val mode = body.participationMode ?: "SELECTION"
         val nature = body.eventNature ?: if (mode == "INFORMATION") "ANNOUNCEMENT" else "SHOW"
         if (nature !in setOf("SHOW", "ANNOUNCEMENT", "STAGE", "TRAINING") ||
-            (if (nature == "SHOW") mode != "SELECTION" else mode != "INFORMATION")
+            (if (nature == "SHOW") mode != "SELECTION" else mode !in setOf("INFORMATION", "AVAILABILITY"))
         ) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Nature ou mode de participation indisponible.")
         }
         val information = mode == "INFORMATION"
-        if (information && body.roleSlots.orEmpty().values.any { it != 0 }) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Une annonce ne peut pas proposer de rôles.")
+        val simpleAvailability = mode == "AVAILABILITY"
+        if ((information || simpleAvailability) && body.roleSlots.orEmpty().values.any { it != 0 }) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce mode de participation ne peut pas proposer de rôles.")
         }
         val requestedType = body.templateType?.trim()?.takeIf { it.isNotEmpty() }
-        if (information && requestedType != null && requestedType != EventTypes.DEFAULT_LEGACY) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Une annonce ne peut pas définir de format.")
+        if ((information || simpleAvailability) && requestedType != null && requestedType != EventTypes.DEFAULT_LEGACY) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce mode de participation ne peut pas définir de format.")
         }
-        val templateType = requestedType ?: if (information) EventTypes.DEFAULT_LEGACY else EventTypes.DEFAULT_CREATE
+        val templateType = requestedType ?: if (information || simpleAvailability) EventTypes.DEFAULT_LEGACY else EventTypes.DEFAULT_CREATE
         EventTypes.requireValid(templateType)
         val roleSlots =
-            if (information) RoleTemplates.emptySlots()
+            if (information || simpleAvailability) RoleTemplates.emptySlots()
             else if (body.roleSlots != null) {
                 RoleTemplates.normalize(body.roleSlots)
             } else {
@@ -271,7 +274,7 @@ class EventService(
                 roleSlots = roleSlots,
                 eventNature = nature,
                 participationMode = mode,
-                drawEnabled = !information,
+                drawEnabled = !information && !simpleAvailability,
                 category = category,
                 createdAt = now,
                 updatedAt = now,
@@ -329,10 +332,10 @@ class EventService(
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
         }
-        if (e.participationMode == "INFORMATION" &&
+        if ((e.participationMode == "INFORMATION" || e.participationMode == "AVAILABILITY") &&
             (body.roleSlots.isPresent || body.templateType.isPresent)
         ) {
-            throw ResponseStatusException(HttpStatus.CONFLICT, "Une annonce ne propose pas de format ni de rôles.")
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Ce mode de participation ne propose pas de format ni de rôles.")
         }
         val beforeSnapshot = AuditSnapshots.event(e)
         if (body.bookingUrl.isPresent) {
@@ -812,12 +815,14 @@ class EventService(
         myAvailabilityStatus: String? = null,
         participantFocus: ParticipantFocusSummaryDto? = null,
         compositionView: CompositionLifecycleView? = null,
+        availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = availabilityService.simpleAvailabilityCounts(event),
     ): EventResponseDto = EventResponseDto.from(
         event,
         myAvailabilityStatus,
         participantFocus,
         compositionView,
         PublicListingScope.eligible(event),
+        availabilityCounts,
     )
 
     private fun loadEventForPublicationUpdate(seasonId: UUID, eventId: UUID): EventEntity =

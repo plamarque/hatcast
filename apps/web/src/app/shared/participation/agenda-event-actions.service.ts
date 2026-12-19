@@ -63,11 +63,12 @@ export class AgendaEventActionsService {
         troupeId: item.troupeId,
         roleSlots: normalizeRoleSlots(event.data.roleSlots),
         templateType: event.data.templateType,
+        participationMode: event.data.participationMode,
         subjectDisplayName: this.troupes.currentUserDisplayLabel(this.auth.sessionUser()),
         fallbackStatus: item.myAvailabilityStatus ?? 'unknown',
         availabilityOpenedAt: event.data.availabilityOpenedAt ?? null,
       })
-      return result ? { kind: 'saved', item: applyAvailabilityUpdateToAgendaEvent(item, result.status) } : false
+      return result ? { kind: 'saved', item: applyAvailabilityUpdateToAgendaEvent(item, result.status, result.availabilityCounts) } : false
     } catch {
       this.snack.open('Impossible de charger la disponibilité. Réessaie dans un instant.', 'OK', { duration: 5000 })
       return false

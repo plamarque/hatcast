@@ -920,6 +920,15 @@ components:
         participationMode:
           type: string
           description: Mode de participation de l’événement.
+        availabilityCounts:
+          type: object
+          nullable: true
+          description: Counts of distinct eligible participants in simple availability mode.
+          required: [available, unavailable, unknown]
+          properties:
+            available: {type: integer, minimum: 0}
+            unavailable: {type: integer, minimum: 0}
+            unknown: {type: integer, minimum: 0}
         drawAllowed:
           type: boolean
           description: Éligibilité effective au tirage et aux aperçus de chances.
@@ -1026,8 +1035,8 @@ components:
           description: SHOW by default, ANNOUNCEMENT by default for information.
         participationMode:
           type: string
-          enum: [SELECTION, INFORMATION]
-          description: SELECTION for shows, INFORMATION for the other natures in this release.
+          enum: [SELECTION, INFORMATION, AVAILABILITY]
+          description: SELECTION for shows, INFORMATION or simple AVAILABILITY for the other natures.
         title:
           type: string
           minLength: 1

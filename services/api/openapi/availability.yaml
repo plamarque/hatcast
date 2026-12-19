@@ -217,6 +217,16 @@ components:
           maxLength: 500
           description: Commentaire optionnel sur la disponibilité (FR18).
 
+        availabilityCounts:
+          type: object
+          nullable: true
+          description: Updated eligible-participant totals after saving a simple response.
+          required: [available, unavailable, unknown]
+          properties:
+            available: {type: integer, minimum: 0}
+            unavailable: {type: integer, minimum: 0}
+            unknown: {type: integer, minimum: 0}
+
     SetMyAvailabilityRequest:
       type: object
       required: [status]

@@ -59,6 +59,16 @@ describe('applyAvailabilityUpdateToAgendaEvent', () => {
     expect(updated.participantFocus?.availabilityStatus).toBe('available')
   })
 
+  it('uses the server aggregate despite stale local focus and totals', () => {
+    const updated = applyAvailabilityUpdateToAgendaEvent({
+      myAvailabilityStatus: 'unknown',
+      participantFocus: { availabilityStatus: 'unknown', inTeam: false },
+      availabilityCounts: { available: 1, unavailable: 0, unknown: 4 },
+    }, 'available', { available: 3, unavailable: 1, unknown: 1 })
+    expect(updated.participantFocus?.availabilityStatus).toBe('available')
+    expect(updated.availabilityCounts).toEqual({ available: 3, unavailable: 1, unknown: 1 })
+  })
+
   it('updates only myAvailabilityStatus when participantFocus is absent', () => {
     const updated = applyAvailabilityUpdateToAgendaEvent(
       { myAvailabilityStatus: 'unknown', participantFocus: null },

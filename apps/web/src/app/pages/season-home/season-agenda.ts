@@ -94,6 +94,7 @@ export class SeasonAgenda {
     participationMode?: string
     dayNumber: number
     dayName: string
+    availabilityCounts?: import('../../core/events/event-api.service').AvailabilityCounts | null
     myAvailabilityStatus?: AvailabilityStatus | null
     participantFocus?: ParticipantFocusSummary | null
   }): string {
@@ -104,7 +105,9 @@ export class SeasonAgenda {
     const statusLabel = agendaParticipationStatusAriaLabel(
       agendaParticipationStatusFromEvent(ev, false),
     )
-    return `${ev.title}, ${ev.dayNumber} ${ev.dayName}, ${statusLabel}`
+    const counts = ev.availabilityCounts
+    const estimate = counts ? `, ${counts.available} Dispo, ${counts.unavailable} Pas dispo, ${counts.unknown} Non renseigné` : ''
+    return `${ev.title}, ${ev.dayNumber} ${ev.dayName}, ${statusLabel}${estimate}`
   }
 
   protected readonly activity = activityPresentation

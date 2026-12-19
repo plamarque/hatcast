@@ -399,3 +399,5 @@ Un jour peut comporter au plus une affectation bonus issue de la réserve privé
 ## Palmarès final de l’Avent
 
 Une palme distingue une performance calculée sur les réponses quotidiennes données à temps par les membres actifs classables. Les taux de découverte des anecdotes utilisent les répondants de chaque quiz. La plus forte progression compare les nombres de bonnes réponses des jours 1 à 12 et des jours 13 à 24. Dernière minute affiche le temps restant avant minuit pour la réponse gagnante. Ces deux palmes distinguent des joueurs extérieurs au podium. Les égalités partagent une palme et les distinctions sans données suffisantes ne sont pas attribuées.
+
+- **Simple availability (AVAILABILITY):** A participation mode independent of the historical event format. An eligible participant contributes one of three states to turnout estimates (Dispo, Pas dispo, Non renseigné). Self and authorized proxy use the same response record. No role, assignment or confirmation is associated with this mode.

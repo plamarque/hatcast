@@ -120,13 +120,19 @@ class AvailabilityService(
             userRepository.findById(principal.userId).orElseThrow {
                 ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur inconnu")
             }
-        return upsertForLinkedUser(
+        if (event.participationMode == "AVAILABILITY" &&
+            loadEligibleParticipants(seasonId, event.id, distinctUsers = true).none { it.userId == user.id }
+        ) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Participant non éligible à cet événement")
+        }
+        val response = upsertForLinkedUser(
             event = event,
             user = user,
             body = body,
             actorUserId = principal.userId,
             recordedByUserId = null,
         )
+        return response.copy(availabilityCounts = simpleAvailabilityCounts(event))
     }
 
     @Transactional
@@ -143,7 +149,7 @@ class AvailabilityService(
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
         }
         val subject = resolveEligibleSubject(seasonId, event, participantId)
-        return when (subject) {
+        val response = when (subject) {
             is AvailabilitySubject.LinkedUser ->
                 upsertForLinkedUser(
                     event = event,
@@ -169,6 +175,7 @@ class AvailabilityService(
                     recordedByUserId = principal.userId,
                 )
         }
+        return response.copy(availabilityCounts = simpleAvailabilityCounts(event))
     }
 
     @Transactional(readOnly = true)
@@ -271,7 +278,7 @@ class AvailabilityService(
             row.user?.id == principal.userId ||
                 (row.troupeMembership?.status == TroupeMembershipStatus.ACTIVE && row.troupeMembership?.user?.id == principal.userId)
         }
-        val eligible = loadEligibleParticipants(seasonId, event.id, seasonRows)
+        val eligible = loadEligibleParticipants(seasonId, event.id, seasonRows, distinctUsers = event.participationMode == "AVAILABILITY")
         val availabilityIndex =
             availabilityRepository
                 .findByEvent_IdWithAssociations(event.id)
@@ -899,10 +906,58 @@ class AvailabilityService(
         val gender: String,
     )
 
+    /** Same eligible roster and response lookup as the availability detail, in batches for list views. */
+    @Transactional(readOnly = true)
+    fun simpleAvailabilityCounts(event: EventEntity): com.hatcast.api.event.dto.AvailabilityCountsDto? =
+        simpleAvailabilityCountsByEvent(listOf(event))[event.id]
+
+    @Transactional(readOnly = true)
+    fun simpleAvailabilityCountsByEvent(events: Collection<EventEntity>): Map<UUID, com.hatcast.api.event.dto.AvailabilityCountsDto> {
+        val openEvents = events.filter { it.participationMode == "AVAILABILITY" && it.isAvailabilityOpen() }
+        if (openEvents.isEmpty()) return emptyMap()
+        val eventIds = openEvents.map { it.id }
+        val seasonIds = openEvents.map { it.season.id }.distinct()
+        val seasonRows = seasonIds.associateWith {
+            seasonParticipantRepository.findActiveForSeasonWithAssociations(it, ParticipantStatus.ACTIVE)
+        }
+        val removedUsers = seasonIds.associateWith {
+            seasonParticipantRepository.findRemovedUserIdsForSeason(it).toSet()
+        }
+        val exclusions = eventParticipantExclusionRepository.findByIdEventIdIn(eventIds).groupBy { it.id.eventId }
+        val eventRows = eventParticipantRepository.findActiveForEventsWithAssociations(eventIds, ParticipantStatus.ACTIVE).groupBy { it.event.id }
+        val responses = availabilityRepository.findByEvent_IdIn(eventIds).groupBy { it.event.id }
+        return openEvents.associate { event ->
+            val index = responses[event.id].orEmpty().toAvailabilityIndex()
+            val eligible = loadEligibleParticipants(
+                event.season.id, event.id, seasonRows.getValue(event.season.id), distinctUsers = true,
+                roster = SimpleRosterData(exclusions[event.id].orEmpty().map { it.id.seasonParticipantId }.toSet(),
+                    removedUsers.getValue(event.season.id), eventRows[event.id].orEmpty()), includePresentation = false,
+            )
+            val statuses = eligible.map { row ->
+                index.forParticipant(row.participantId, row.userId)?.let { AvailabilityStatusMapper.toApi(it.status) }
+                    ?: AvailabilityStatusMapper.UNKNOWN
+            }
+            event.id to com.hatcast.api.event.dto.AvailabilityCountsDto(
+                available = statuses.count { it == AvailabilityStatusMapper.AVAILABLE },
+                unavailable = statuses.count { it == AvailabilityStatusMapper.UNAVAILABLE },
+                unknown = statuses.count { it == AvailabilityStatusMapper.UNKNOWN },
+            )
+        }
+    }
+
+    private data class SimpleRosterData(
+        val excluded: Set<UUID>,
+        val removedUsers: Set<UUID>,
+        val eventRows: List<EventParticipantEntity>,
+    )
+
     private fun loadEligibleParticipants(
         seasonId: UUID,
         eventId: UUID,
         activeSeasonRows: List<SeasonParticipantEntity>? = null,
+        distinctUsers: Boolean = false,
+        roster: SimpleRosterData? = null,
+        includePresentation: Boolean = true,
     ): List<EligibleParticipantRow> {
         val seasonRows =
             (activeSeasonRows ?: seasonParticipantRepository
@@ -911,25 +966,28 @@ class AvailabilityService(
                     row.troupeMembership == null ||
                         row.troupeMembership?.status == TroupeMembershipStatus.ACTIVE
                 }
-        val excluded =
+        val excluded = roster?.excluded ?:
             eventParticipantExclusionRepository
                 .findByIdEventId(eventId)
                 .map { it.id.seasonParticipantId }
                 .toSet()
-        val removedSeasonUserIds = seasonParticipantRepository.findRemovedUserIdsForSeason(seasonId).toSet()
+        val removedSeasonUserIds = roster?.removedUsers ?: seasonParticipantRepository.findRemovedUserIdsForSeason(seasonId).toSet()
         val byId = linkedMapOf<UUID, EligibleParticipantRow>()
         val seenUserIds = mutableSetOf<UUID>()
+        val includedSeasonIds = mutableSetOf<UUID>()
 
         for (row in seasonRows) {
             if (row.id in excluded) {
                 continue
             }
-            byId[row.id] = toEligibleRow(row)
+            includedSeasonIds.add(row.id)
             val user = row.user ?: row.troupeMembership?.user
+            if (distinctUsers && user != null && user.id in seenUserIds) continue
+            byId[row.id] = toEligibleRow(row, includePresentation)
             user?.id?.let { seenUserIds.add(it) }
         }
 
-        val eventRows =
+        val eventRows = roster?.eventRows ?:
             eventParticipantRepository.findActiveForEventWithAssociations(
                 eventId,
                 ParticipantStatus.ACTIVE,
@@ -937,7 +995,7 @@ class AvailabilityService(
         for (row in eventRows) {
             val linkedSeasonId = row.seasonParticipant?.id
             // Skip only when the season row is already in the pool (not when excluded from this event).
-            if (linkedSeasonId != null && linkedSeasonId in byId) {
+            if (linkedSeasonId != null && linkedSeasonId in includedSeasonIds) {
                 continue
             }
             if (row.seasonParticipant?.status == ParticipantStatus.REMOVED) {
@@ -950,34 +1008,34 @@ class AvailabilityService(
             if (userId != null && userId in removedSeasonUserIds) {
                 continue
             }
-            byId[row.id] = toEligibleRow(row)
+            byId[row.id] = toEligibleRow(row, includePresentation)
             userId?.let { seenUserIds.add(it) }
         }
 
-        return byId.values.sortedByFrenchDisplayName { it.displayName }
+        return if (includePresentation) byId.values.sortedByFrenchDisplayName { it.displayName } else byId.values.toList()
     }
 
-    private fun toEligibleRow(row: SeasonParticipantEntity): EligibleParticipantRow {
+    private fun toEligibleRow(row: SeasonParticipantEntity, includePresentation: Boolean = true): EligibleParticipantRow {
         val user = row.user ?: row.troupeMembership?.user
-        val avatarUrl = ParticipantRowPresentation.avatarUrl(avatarService, user)
+        val avatarUrl = if (includePresentation) ParticipantRowPresentation.avatarUrl(avatarService, user) else null
         return EligibleParticipantRow(
             participantId = row.id,
             userId = user?.id,
             displayName = row.displayName,
             avatarUrl = avatarUrl,
-            gender = ParticipantRowPresentation.effectiveGenderWire(row),
+            gender = if (includePresentation) ParticipantRowPresentation.effectiveGenderWire(row) else "non_specified",
         )
     }
 
-    private fun toEligibleRow(row: EventParticipantEntity): EligibleParticipantRow {
+    private fun toEligibleRow(row: EventParticipantEntity, includePresentation: Boolean = true): EligibleParticipantRow {
         val user = row.user
-        val avatarUrl = ParticipantRowPresentation.avatarUrl(avatarService, user)
+        val avatarUrl = if (includePresentation) ParticipantRowPresentation.avatarUrl(avatarService, user) else null
         return EligibleParticipantRow(
             participantId = row.id,
             userId = user?.id,
             displayName = row.displayName,
             avatarUrl = avatarUrl,
-            gender = ParticipantRowPresentation.effectiveGenderWire(row),
+            gender = if (includePresentation) ParticipantRowPresentation.effectiveGenderWire(row) else "non_specified",
         )
     }
 
@@ -1008,7 +1066,7 @@ class AvailabilityService(
         if (event.participationMode == "INFORMATION") {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Cette annonce n’attend aucune réponse.")
         }
-        if (event.templateType != "survey" && AvailabilityRoleRules.rolesRequiredForEvent(event.roleSlots).isEmpty()) {
+        if (event.participationMode != "AVAILABILITY" && event.templateType != "survey" && AvailabilityRoleRules.rolesRequiredForEvent(event.roleSlots).isEmpty()) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Aucun rôle n’est recherché pour ce spectacle.")
         }
         if (event.isAvailabilityOpen()) {

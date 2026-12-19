@@ -308,14 +308,14 @@ export class EventInfosTab {
   protected confirmPublish(): void {
     const ev = this.event()
     if (!this.canManageComposition() || !this.isDraft() || this.publishing()) return
-    if (ev.publicListingEligible && ev.participationMode !== 'INFORMATION') {
+    if (ev.publicListingEligible && ev.participationMode !== 'INFORMATION' && (ev.eventNature == null || ev.eventNature === 'SHOW')) {
       this.confirmPublicListing(ev, true)
       return
     }
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
-        title: ev.participationMode === 'INFORMATION' ? 'Publier l’annonce' : 'Publier le spectacle',
-        message: ev.participationMode === 'INFORMATION' ? `Publier « ${ev.title} » dans l’agenda des membres ? Aucune réponse ne sera demandée.` : `Publier « ${ev.title} » ? Les membres verront le spectacle dans l’agenda et pourront déposer leurs disponibilités. Tu pourras ensuite l’annoncer (message, WhatsApp…).`,
+        title: ev.participationMode === 'INFORMATION' ? 'Publier l’annonce' : ev.eventNature && ev.eventNature !== 'SHOW' ? 'Publier l’événement' : 'Publier le spectacle',
+        message: ev.participationMode === 'INFORMATION' ? `Publier « ${ev.title} » dans l’agenda des membres ? Aucune réponse ne sera demandée.` : `Publier « ${ev.title} » ? Les membres verront l’événement dans l’agenda et pourront déposer leurs disponibilités. Tu pourras ensuite l’annoncer (message, WhatsApp…).`,
         confirmLabel: 'Publier',
       },
       width: 'min(100vw - 2rem, 28rem)',

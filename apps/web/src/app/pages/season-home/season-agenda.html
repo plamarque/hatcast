@@ -55,6 +55,9 @@
             <div class="agenda-card__body">
               <h2 class="agenda-card__title">{{ ev.title }}</h2>
               @if (endDateLabel(ev.schedule?.endDate, ev.startsAt); as end) { <p>Jusqu’au {{ end }}</p> }
+              @if (ev.availabilityCounts; as counts) {
+                <p>{{ counts.available }} Dispo · {{ counts.unavailable }} Pas dispo · {{ counts.unknown }} Non renseigné</p>
+              }
               <div class="agenda-card__badges">
                 @if (activity(ev.eventNature); as kind) {
                   <span class="agenda-card__type-icon" aria-hidden="true">{{ kind.icon }}</span>
@@ -62,6 +65,8 @@
                 }
                 @if (ev.participationMode === 'INFORMATION') {
                   <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Information' }}</span>
+                } @else if (ev.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW') {
+                  <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Disponibilité simple' }}</span>
                 } @else {
                   @if (!activity(ev.eventNature)) {
                     <span class="agenda-card__type-icon" aria-hidden="true">{{ typeIcon(ev.templateType) }}</span>

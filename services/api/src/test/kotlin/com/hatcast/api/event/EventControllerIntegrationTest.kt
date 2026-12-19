@@ -34,6 +34,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
@@ -1094,6 +1095,89 @@ class EventControllerIntegrationTest {
         val rangeStart = today.minusDays(2).atStartOfDay(EventService.AGENDA_ZONE).toInstant()
         val rangeEnd = today.plusDays(2).atStartOfDay(EventService.AGENDA_ZONE).toInstant()
         assertEquals(false, eventRepository.findPublishedEventsCollectingAvailability(rangeStart, rangeEnd).any { it.id == event.id })
+    }
+
+    @Test
+    fun `simple availability uses one response per person without selection or survey format`() {
+        val admin = memberCookie("sub-simple-admin")
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(
+            mockMvc, googleIdTokenService, "sub-simple-member",
+            email = "sub-simple-member@example.com", name = "Simple Member",
+        )
+        val seasonId = createSeasonForEventsTests(admin)
+        seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(seasonId).orElseThrow())
+        val proxyId = createSeasonParticipantForTests(seasonId, "Proxy simple")
+        val unknownId = createSeasonParticipantForTests(seasonId, "Sans réponse")
+        val day = LocalDate.now(EventService.AGENDA_ZONE).plusDays(1)
+        val collection = "/v1/seasons/$seasonId/events"
+        mockMvc.perform(post(collection).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Rôles interdits","eventNature":"TRAINING","participationMode":"AVAILABILITY","roleSlots":{"player":1},"schedule":{"startDate":"$day"}}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(post(collection).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Format interdit","eventNature":"TRAINING","participationMode":"AVAILABILITY","templateType":"survey","schedule":{"startDate":"$day"}}"""))
+            .andExpect(status().isBadRequest)
+        val create = mockMvc.perform(post(collection).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Entraînement ouvert","eventNature":"TRAINING","participationMode":"AVAILABILITY","schedule":{"startDate":"$day"}}"""))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.participationMode").value("AVAILABILITY"))
+            .andExpect(jsonPath("$.drawAllowed").value(false))
+            .andReturn()
+        val id = mapper.readTree(create.response.contentAsString).get("id").asText()
+        val stored = eventRepository.findById(UUID.fromString(id)).orElseThrow()
+        assertEquals(false, stored.templateType == "survey")
+        assertEquals(true, stored.roleSlots.values.all { it == 0 })
+        val url = "$collection/$id"
+        mockMvc.perform(put("$url/availability/me").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available"}"""))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(post("$url/actions/open-availability").cookie(admin).with(csrf()))
+            .andExpect(status().isOk)
+        mockMvc.perform(put("$url/availability/me").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available"}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(put("$url/availability/participants/$proxyId").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"unavailable"}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(put("$url/availability/participants/$proxyId").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available"}"""))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(get("$url/availability/summary").cookie(admin))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.participants[?(@.participantId == '$proxyId')].status").value("unavailable"))
+            .andExpect(jsonPath("$.participants[?(@.participantId == '$unknownId')].status").value("unknown"))
+        mockMvc.perform(get(url).cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.myAvailabilityStatus").value("available"))
+            .andExpect(jsonPath("$.availabilityCounts.available").value(1))
+            .andExpect(jsonPath("$.availabilityCounts.unavailable").value(1))
+            .andExpect(jsonPath("$.teamStatusBadge").value(nullValue()))
+        mockMvc.perform(get("/v1/me/agenda?seasonId=$seasonId").cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[?(@.eventId == '$id')].availabilityCounts.available").value(1))
+        mockMvc.perform(post("$url/composition/draw").cookie(admin).with(csrf()))
+            .andExpect(status().isConflict)
+        mockMvc.perform(put("$url/availability/me").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"unknown"}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(get(url).cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.availabilityCounts.available").value(0))
+        val memberUser = userRepository.findByGoogleSub("sub-simple-member")!!
+        val linked = seasonParticipantRepository.findActiveForSeasonLinkedToUser(
+            seasonId, com.hatcast.api.participant.ParticipantStatus.ACTIVE, memberUser.id,
+        ).single()
+        mockMvc.perform(delete("$url/participants/roster/season/${linked.id}").cookie(admin).with(csrf()))
+            .andExpect(status().isNoContent)
+        mockMvc.perform(put("$url/availability/me").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available"}"""))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(put("$url/availability/participants/${linked.id}").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available"}"""))
+            .andExpect(status().isNotFound)
+
     }
 
     @Test

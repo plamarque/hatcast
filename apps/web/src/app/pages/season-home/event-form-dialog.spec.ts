@@ -163,6 +163,22 @@ describe('EventFormDialog datetime pickers', () => {
     }))
   })
 
+  it('creates an open training without selecting a survey format', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    const nature = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    nature.options.find(item => item.value === 'TRAINING')!._selectViaInteraction()
+    fixture.detectChanges()
+    const mode = fixture.debugElement.queryAll(By.directive(MatSelect))[1].componentInstance as MatSelect
+    mode.options.find(item => item.value === 'AVAILABILITY')!._selectViaInteraction()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      eventNature: 'TRAINING', participationMode: 'AVAILABILITY',
+    }))
+  })
+
   it('edit mode initializes startTime from event.startsAt', async () => {
     const iso = '2030-06-15T18:00:00Z'
     const { fixture } = await setup({

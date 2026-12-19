@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>
-  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : 'Modifier le spectacle') }}
+  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : data.event?.participationMode === 'AVAILABILITY' && data.event?.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle') }}
 </h2>
 <mat-dialog-content>
   <form [formGroup]="form" class="form">
@@ -124,14 +124,23 @@
         <mat-label>Nature de l’événement</mat-label>
         <mat-select [value]="selectedNature" (selectionChange)="selectedNature = $event.value">
           <mat-option value="SHOW">Spectacle</mat-option>
-          <mat-option value="ANNOUNCEMENT">{{ activityPresentation.ANNOUNCEMENT.icon }} {{ activityPresentation.ANNOUNCEMENT.label }} informative</mat-option>
-          <mat-option value="STAGE">{{ activityPresentation.STAGE.icon }} {{ activityPresentation.STAGE.label }} (information)</mat-option>
-          <mat-option value="TRAINING">{{ activityPresentation.TRAINING.icon }} {{ activityPresentation.TRAINING.label }} (information)</mat-option>
+          <mat-option value="ANNOUNCEMENT">{{ activityPresentation.ANNOUNCEMENT.icon }} {{ activityPresentation.ANNOUNCEMENT.label }}</mat-option>
+          <mat-option value="STAGE">{{ activityPresentation.STAGE.icon }} {{ activityPresentation.STAGE.label }}</mat-option>
+          <mat-option value="TRAINING">{{ activityPresentation.TRAINING.icon }} {{ activityPresentation.TRAINING.label }}</mat-option>
         </mat-select>
       </mat-form-field>
+      @if (selectedNature !== 'SHOW') {
+        <mat-form-field appearance="outline" class="full">
+          <mat-label>Participation</mat-label>
+          <mat-select [value]="selectedParticipationMode" (selectionChange)="selectedParticipationMode = $event.value">
+            <mat-option value="INFORMATION">Information (aucune réponse)</mat-option>
+            <mat-option value="AVAILABILITY">Disponibilité simple</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
     }
     @if (data.mode === 'edit' && !data.publicListing) {
-      @if (data.event?.participationMode !== 'INFORMATION') {
+      @if (data.event?.participationMode !== 'INFORMATION' && (data.event?.participationMode !== 'AVAILABILITY' || data.event?.eventNature === 'SHOW')) {
       <mat-form-field appearance="outline" class="full">
         <mat-label>Format</mat-label>
         <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="selectedTemplate = $event.value">
@@ -203,7 +212,7 @@
         [checked]="publishDraft"
         (change)="publishDraft = $event.checked"
       >
-        {{ data.event?.participationMode === 'INFORMATION' ? 'Publier l’annonce dans l’agenda' : 'Publier le spectacle (ouvrir l’agenda et les disponibilités)' }}
+        {{ data.event?.participationMode === 'INFORMATION' ? 'Publier l’annonce dans l’agenda' : 'Publier l’événement (ouvrir l’agenda et les disponibilités)' }}
       </mat-slide-toggle>
     }
     @if (!data.publicListing && showRevertToDraftToggle()) {

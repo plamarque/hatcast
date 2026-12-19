@@ -242,6 +242,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected readonly getEventTypeLabel = getEventTypeLabel
   protected readonly activityPresentation = ACTIVITY_PRESENTATION
   protected selectedNature = "SHOW"
+  protected selectedParticipationMode = "INFORMATION"
   protected selectedTemplate!: EventTypeId
   protected initialTemplate!: EventTypeId
   protected selectedCategory: string | null = null
@@ -276,7 +277,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected readonly showPublishDraftToggle = (): boolean =>
     this.data.mode === 'edit' &&
     !this.data.event?.availabilityOpenedAt &&
-    (!this.data.event?.publicListingEligible || this.data.event?.participationMode === 'INFORMATION') &&
+    (!this.data.event?.publicListingEligible || this.data.event?.participationMode === 'INFORMATION' || (this.data.event?.eventNature != null && this.data.event.eventNature !== 'SHOW')) &&
     !(this.data.event?.templateType === 'survey' && this.selectedTemplate !== 'survey') &&
     this.data.canManagePublication === true
 
@@ -433,7 +434,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.saving = true
     try {
       if (this.data.mode === 'create') {
-        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: "INFORMATION" } : {}), ...(bookingUrl ? { bookingUrl } : {}) })
+        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(bookingUrl ? { bookingUrl } : {}) })
         if (!r.ok) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

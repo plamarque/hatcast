@@ -21,4 +21,5 @@ export interface AvailabilityDialogResult {
   status: AvailabilityStatus
   roleKeys: string[]
   comment?: string | null
+  availabilityCounts?: import('../../core/events/event-api.service').AvailabilityCounts | null
 }

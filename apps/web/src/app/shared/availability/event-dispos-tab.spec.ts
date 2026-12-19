@@ -151,6 +151,21 @@ async function setup(
 }
 
 describe('EventDisposTab', () => {
+  it('shows a closed draft notice without loading a protected availability roster', async () => {
+    const { fixture, getEventAvailabilitySummary } = await setup()
+    getEventAvailabilitySummary.mockClear()
+    fixture.componentRef.setInput('event', {
+      ...fixture.componentInstance.event(), id: 'draft-training', eventNature: 'TRAINING',
+      participationMode: 'AVAILABILITY', roleSlots: {}, availabilityOpenedAt: null,
+    })
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Cet événement est en brouillon')
+    expect(fixture.nativeElement.querySelector('app-availability-poll')).toBeNull()
+    expect(getEventAvailabilitySummary).not.toHaveBeenCalled()
+  })
+
   it('ferme la saisie pour un spectacle sans place tout en conservant le sondage simple', async () => {
     const { fixture } = await setup()
     const event = { id: 'event-1', title: 'Match', startsAt: '2030-06-15T18:00:00Z', templateType: 'match', roleSlots: {}, archived: false }
