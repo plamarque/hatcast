@@ -37,7 +37,7 @@ data class EventResponseDto(
     val compositionLifecycle: String? = null,
     val teamStatusBadge: TeamStatusBadgeDto? = null,
     val compositionPublishedAt: Instant? = null,
-    /** NULL = brouillon (dispos fermées). */
+    /** NULL = draft. A published INFORMATION event never accepts availability. */
     val availabilityOpenedAt: Instant? = null,
     val publicListingEligible: Boolean = false,
     val publicListing: PublicListingDto? = null,
@@ -73,8 +73,8 @@ data class EventResponseDto(
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
                 createdAt = e.createdAt,
                 updatedAt = e.updatedAt,
-                myAvailabilityStatus = myAvailabilityStatus,
-                participantFocus = participantFocus,
+                myAvailabilityStatus = myAvailabilityStatus.takeUnless { e.participationMode == "INFORMATION" },
+                participantFocus = participantFocus.takeUnless { e.participationMode == "INFORMATION" },
                 compositionLifecycle = compositionView?.compositionLifecycle?.toApiValue(),
                 teamStatusBadge = compositionView?.teamStatusBadge?.toDto(),
                 compositionPublishedAt = compositionView?.publishedAt,
@@ -129,6 +129,8 @@ data class CreateEventRequest(
     @field:Size(max = 64)
     val category: String? = null,
     val schedule: EventSchedule? = null,
+    val eventNature: String? = null,
+    val participationMode: String? = null,
 )
 
 @JsonDeserialize(using = UpdateEventRequestDeserializer::class)

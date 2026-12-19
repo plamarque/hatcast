@@ -27,7 +27,7 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSelectModule } from '@angular/material/select'
 import { TroupeApiService, type TroupeCategory } from '../../core/troupes/troupe-api.service'
-import { applyTemplate, detectTemplateFromRoles, EVENT_TYPE_IDS, getEventTypeIcon, getEventTypeLabel, normalizeRoleSlots, roleSlotsEqual, rolesWithSlots, TEMPLATE_DISPLAY_ORDER, type EventTypeId } from '../../core/events/event-types'
+import { ACTIVITY_PRESENTATION, applyTemplate, detectTemplateFromRoles, EVENT_TYPE_IDS, getEventTypeIcon, getEventTypeLabel, normalizeRoleSlots, roleSlotsEqual, rolesWithSlots, TEMPLATE_DISPLAY_ORDER, type EventTypeId } from '../../core/events/event-types'
 import { getRoleLabel } from '../../shared/event-roles/event-roles'
 import { buildEventCategoryOptions } from '../event-detail/event-category.constants'
 import { MatInputModule } from '@angular/material/input'
@@ -240,6 +240,8 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected readonly templateOrder = TEMPLATE_DISPLAY_ORDER
   protected readonly getEventTypeIcon = getEventTypeIcon
   protected readonly getEventTypeLabel = getEventTypeLabel
+  protected readonly activityPresentation = ACTIVITY_PRESENTATION
+  protected selectedNature = "SHOW"
   protected selectedTemplate!: EventTypeId
   protected initialTemplate!: EventTypeId
   protected selectedCategory: string | null = null
@@ -274,7 +276,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected readonly showPublishDraftToggle = (): boolean =>
     this.data.mode === 'edit' &&
     !this.data.event?.availabilityOpenedAt &&
-    !this.data.event?.publicListingEligible &&
+    (!this.data.event?.publicListingEligible || this.data.event?.participationMode === 'INFORMATION') &&
     !(this.data.event?.templateType === 'survey' && this.selectedTemplate !== 'survey') &&
     this.data.canManagePublication === true
 
@@ -431,7 +433,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.saving = true
     try {
       if (this.data.mode === 'create') {
-        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(bookingUrl ? { bookingUrl } : {}) })
+        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: "INFORMATION" } : {}), ...(bookingUrl ? { bookingUrl } : {}) })
         if (!r.ok) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

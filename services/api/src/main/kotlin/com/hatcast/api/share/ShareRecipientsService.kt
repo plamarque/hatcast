@@ -6,6 +6,7 @@ import com.hatcast.api.composition.EventCompositionRepository
 import com.hatcast.api.composition.EventCompositionSlotRepository
 import com.hatcast.api.composition.assignedParticipantId
 import com.hatcast.api.composition.hasAssignee
+import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.isAvailabilityOpen
 import com.hatcast.api.notification.ManualAvailabilityNudgeProperties
@@ -107,7 +108,10 @@ class ShareRecipientsService(
     ): ShareNotifyResponseDto {
         val intent = parseIntent(body.intent)
         requireCanManage(seasonId, eventId, principal)
-        loadAuthorizedEvent(seasonId, eventId, principal)
+        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        if (event.participationMode == "INFORMATION" && intent == ShareRecipientIntent.EVENT) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Une annonce informative ne demande aucune disponibilité.")
+        }
         validateIntentLifecycle(eventId, intent)
         val participantIds = resolveParticipantIds(seasonId, eventId, intent)
         validateAssigneePreconditions(intent, participantIds)
@@ -590,7 +594,7 @@ class ShareRecipientsService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
-    ) {
+    ): EventEntity {
         val season =
             seasonRepository
                 .findById(seasonId)
@@ -603,5 +607,6 @@ class ShareRecipientsService(
         if (event.season.id != seasonId) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         }
+        return event
     }
 }

@@ -1,7 +1,7 @@
 import { parisInstant } from './paris-civil-time'
 import type { EventSchedule } from './event-api.service'
 import { buildEventUrls } from '../messaging/event-urls'
-import { getEventTypeIcon, getEventTypeLabel } from './event-types'
+import { activityPresentation, getEventTypeIcon, getEventTypeLabel } from './event-types'
 
 /** Snackbar duration per UX spec (3500–4000 ms). */
 export const CALENDAR_SNACKBAR_DURATION_MS = 3750
@@ -26,6 +26,7 @@ export interface CalendarExportEvent {
   location: string | null
   startsAt: string
   templateType: string
+  eventNature?: string
   schedule?: EventSchedule | null
 }
 
@@ -116,8 +117,9 @@ export function buildCalendarDescription(
     context.seasonSlug,
     event.slug,
   )
-  const typeIcon = getEventTypeIcon(event.templateType)
-  const typeLabel = getEventTypeLabel(event.templateType)
+  const activity = activityPresentation(event.eventNature)
+  const typeIcon = activity?.icon ?? getEventTypeIcon(event.templateType)
+  const typeLabel = activity?.label ?? getEventTypeLabel(event.templateType)
   const parts: string[] = []
   if (event.description?.trim()) {
     parts.push(event.description.trim())

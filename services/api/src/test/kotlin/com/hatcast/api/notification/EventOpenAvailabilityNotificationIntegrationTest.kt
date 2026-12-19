@@ -201,6 +201,34 @@ class EventOpenAvailabilityNotificationIntegrationTest {
     }
 
     @Test
+    fun `information publication and direct notify never request availability`() {
+        val admin = adminCookie("sub-info-notify-admin")
+        memberCookie("sub-info-notify-member")
+        val seasonId = createSeason(admin)
+        ensureRoster(seasonId)
+        val result = mockMvc.perform(
+            post("/v1/seasons/$seasonId/events").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Annonce","startsAt":"2032-06-01T19:00:00Z","eventNature":"ANNOUNCEMENT","participationMode":"INFORMATION"}"""),
+        ).andExpect(status().isOk).andReturn()
+        val eventId = UUID.fromString(mapper.readTree(result.response.contentAsString).get("id").asText())
+        openAvailability(admin, seasonId, eventId)
+        for (intent in listOf("event", "availability_nudge")) {
+            mockMvc.perform(
+                post("/v1/seasons/$seasonId/events/$eventId/share-recipients/notify")
+                    .cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"intent":"$intent","messageText":"Répondez"}"""),
+            ).andExpect(status().isConflict)
+        }
+        verify(notificationDispatcher, never()).dispatch(argThat {
+            this.eventId == eventId && intent in setOf(
+                NotificationIntent.EVENT_DRAFT_CREATED, NotificationIntent.AVAILABILITY_OPENED,
+                NotificationIntent.MANUAL_AVAILABILITY_ANNOUNCE, NotificationIntent.MANUAL_AVAILABILITY_NUDGE,
+            )
+        })
+    }
+
+    @Test
     fun `idempotent re-open dispatches only once`() {
         val admin = adminCookie("sub-open-avail-admin-3")
         memberCookie("sub-open-avail-member-4")

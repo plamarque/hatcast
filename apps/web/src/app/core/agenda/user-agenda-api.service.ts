@@ -9,6 +9,9 @@ export interface UserAgendaItem {
   title: string
   startsAt: string
   startTimeKnown?: boolean | null
+  endDate?: string | null
+  participationMode?: string
+  eventNature?: string
   location: string | null
   description?: string | null
   troupeId: string

@@ -195,6 +195,43 @@ class PublicAgendaThumbnailIntegrationTest {
     }
 
     @Test
+    fun `each activity has a default standard artwork and all presets are selectable`() {
+        val troupe = troupes.saveAndFlush(TroupeEntity(id = firstTroupeId, slug = "fictive-activities", name = "Troupe fictive"))
+        addMembership(troupe)
+        val season = seasons.save(SeasonEntity(troupe = troupe, slug = "fictive", title = "Saison fictive"))
+        for (nature in listOf("ANNOUNCEMENT", "STAGE", "TRAINING")) {
+            val event = saveEvent(season).also {
+                it.eventNature = nature
+                it.participationMode = "INFORMATION"
+                it.templateType = "custom"
+                events.saveAndFlush(it)
+            }
+            whenever(organizerAccess.canManageComposition(event.id, season.id, principal)).thenReturn(true)
+            val endpoint = "/v1/seasons/${season.id}/events/${event.id}/public-listing/thumbnail"
+            val key = nature.lowercase()
+            val expected = javaClass.getResourceAsStream("/public-agenda/$key.jpg")!!.use { it.readBytes() }
+            mvc.perform(get("$endpoint/library").with(session))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.defaultId").value("format:$key"))
+                .andExpect(jsonPath("$.selectedId").value("format:$key"))
+            assertArrayEquals(expected, mvc.perform(get(endpoint).with(session))
+                .andExpect(status().isOk).andReturn().response.contentAsByteArray)
+            for (choice in listOf("announcement", "stage", "training")) {
+                mvc.perform(put("$endpoint/library/selection").contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"id":"format:$choice"}""").with(session).with(csrf()))
+                    .andExpect(status().isNoContent)
+                val image = javaClass.getResourceAsStream("/public-agenda/$choice.jpg")!!.use { it.readBytes() }
+                assertArrayEquals(image, mvc.perform(get(endpoint).with(session))
+                    .andExpect(status().isOk).andReturn().response.contentAsByteArray)
+            }
+            mvc.perform(put("$endpoint/library/selection").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"id":null}""").with(session).with(csrf())).andExpect(status().isNoContent)
+            assertArrayEquals(expected, mvc.perform(get(endpoint).with(session))
+                .andExpect(status().isOk).andReturn().response.contentAsByteArray)
+        }
+    }
+
+    @Test
     fun `packaged Aperock artwork is ready to select and used by the show`() {
         val troupe = troupes.saveAndFlush(TroupeEntity(id = firstTroupeId, slug = "fictive-aperock", name = "Troupe fictive"))
         addMembership(troupe)

@@ -25,7 +25,7 @@ interface TroupeListStatsRepository : JpaRepository<EventEntity, UUID> {
         JOIN s.troupe t
         WHERE e.archived = false
           AND s.archived = false
-          AND e.startsAt >= :fromInclusive
+          AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
           AND t.id IN :troupeIds
           AND (
             s.id IN (
@@ -46,6 +46,7 @@ interface TroupeListStatsRepository : JpaRepository<EventEntity, UUID> {
         @Param("userId") userId: UUID,
         @Param("troupeIds") troupeIds: Collection<UUID>,
         @Param("fromInclusive") fromInclusive: Instant,
+        @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(com.hatcast.api.event.EventService.AGENDA_ZONE).toLocalDate(),
     ): List<TroupeUpcomingEventCountRow>
 
     /** Troupe-wide upcoming event count for public directory cards (Story 4.1 — not user-scoped). */
@@ -57,7 +58,7 @@ interface TroupeListStatsRepository : JpaRepository<EventEntity, UUID> {
         JOIN s.troupe t
         WHERE e.archived = false
           AND s.archived = false
-          AND e.startsAt >= :fromInclusive
+          AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
           AND t.id IN :troupeIds
         GROUP BY t.id
         """,
@@ -65,5 +66,6 @@ interface TroupeListStatsRepository : JpaRepository<EventEntity, UUID> {
     fun countUpcomingEventsByTroupeIds(
         @Param("troupeIds") troupeIds: Collection<UUID>,
         @Param("fromInclusive") fromInclusive: Instant,
+        @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(com.hatcast.api.event.EventService.AGENDA_ZONE).toLocalDate(),
     ): List<TroupeUpcomingEventCountRow>
 }

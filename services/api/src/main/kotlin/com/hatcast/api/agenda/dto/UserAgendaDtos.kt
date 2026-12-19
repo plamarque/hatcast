@@ -12,6 +12,9 @@ data class UserAgendaItemDto(
   val title: String,
   val startsAt: Instant,
   val startTimeKnown: Boolean? = null,
+  val endDate: java.time.LocalDate? = null,
+  val participationMode: String = "SELECTION",
+  val eventNature: String = "SHOW",
   val location: String?,
   val description: String? = null,
   val troupeId: UUID,
@@ -37,6 +40,9 @@ data class UserAgendaItemDto(
         title = row.title,
         startsAt = row.startsAt,
         startTimeKnown = row.scheduleStartDate?.let { row.scheduleStartTime != null },
+        endDate = row.scheduleEndDate,
+        participationMode = row.participationMode,
+        eventNature = row.eventNature,
         location = row.location,
         description = row.description,
         troupeId = row.troupeId,
@@ -45,9 +51,9 @@ data class UserAgendaItemDto(
         seasonId = row.seasonId,
         seasonSlug = row.seasonSlug,
         seasonTitle = row.seasonTitle,
-        myAvailabilityStatus = myAvailabilityStatus,
+        myAvailabilityStatus = myAvailabilityStatus.takeUnless { row.participationMode == "INFORMATION" },
         teamStatusBadge = teamStatusBadge,
-        participantFocus = participantFocus,
+        participantFocus = participantFocus.takeUnless { row.participationMode == "INFORMATION" },
       )
     }
   }

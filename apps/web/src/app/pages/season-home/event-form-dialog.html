@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>
-  {{ data.mode === 'create' ? 'Nouvel événement' : 'Modifier le spectacle' }}
+  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : 'Modifier le spectacle') }}
 </h2>
 <mat-dialog-content>
   <form [formGroup]="form" class="form">
@@ -119,7 +119,19 @@
         <input matInput type="datetime-local" formControlName="publicEnd" />
       </mat-form-field>
     }
+    @if (data.mode === 'create' && !data.publicListing) {
+      <mat-form-field appearance="outline" class="full">
+        <mat-label>Nature de l’événement</mat-label>
+        <mat-select [value]="selectedNature" (selectionChange)="selectedNature = $event.value">
+          <mat-option value="SHOW">Spectacle</mat-option>
+          <mat-option value="ANNOUNCEMENT">{{ activityPresentation.ANNOUNCEMENT.icon }} {{ activityPresentation.ANNOUNCEMENT.label }} informative</mat-option>
+          <mat-option value="STAGE">{{ activityPresentation.STAGE.icon }} {{ activityPresentation.STAGE.label }} (information)</mat-option>
+          <mat-option value="TRAINING">{{ activityPresentation.TRAINING.icon }} {{ activityPresentation.TRAINING.label }} (information)</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
     @if (data.mode === 'edit' && !data.publicListing) {
+      @if (data.event?.participationMode !== 'INFORMATION') {
       <mat-form-field appearance="outline" class="full">
         <mat-label>Format</mat-label>
         <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="selectedTemplate = $event.value">
@@ -138,6 +150,7 @@
         } @else {
           <p class="format-summary">Modèle de besoins : {{ presetSummary }}</p>
         }
+      }
       }
       @if (data.troupeId) {
       <div class="category-section">
@@ -190,7 +203,7 @@
         [checked]="publishDraft"
         (change)="publishDraft = $event.checked"
       >
-        Publier le spectacle (ouvrir l’agenda et les disponibilités)
+        {{ data.event?.participationMode === 'INFORMATION' ? 'Publier l’annonce dans l’agenda' : 'Publier le spectacle (ouvrir l’agenda et les disponibilités)' }}
       </mat-slide-toggle>
     }
     @if (!data.publicListing && showRevertToDraftToggle()) {
@@ -199,7 +212,7 @@
         [checked]="revertToDraft"
         (change)="revertToDraft = $event.checked"
       >
-        Remettre en brouillon (masquer de l’agenda, fermer les dispos)
+        {{ data.event?.participationMode === 'INFORMATION' ? 'Remettre en brouillon (masquer de l’agenda)' : 'Remettre en brouillon (masquer de l’agenda, fermer les dispos)' }}
       </mat-slide-toggle>
     }
   </form>

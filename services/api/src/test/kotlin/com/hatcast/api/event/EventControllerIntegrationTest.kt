@@ -71,6 +71,9 @@ class EventControllerIntegrationTest {
     private lateinit var seasonParticipantRepository: SeasonParticipantRepository
 
     @Autowired
+    private lateinit var seasonParticipantService: com.hatcast.api.participant.SeasonParticipantService
+
+    @Autowired
     private lateinit var compositionRepository: EventCompositionRepository
 
     @Autowired
@@ -1003,6 +1006,94 @@ class EventControllerIntegrationTest {
                         """.trimIndent(),
                     ).with(csrf()),
             ).andExpect(status().isBadRequest)
+    }
+
+    @Autowired
+    private lateinit var eventRepository: EventRepository
+
+    @Test
+    fun `informational weekend publishes without opening availability and remains upcoming on day two`() {
+        val admin = memberCookie("sub-info-admin")
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(
+            mockMvc, googleIdTokenService, "sub-info-member",
+            email = "sub-info-member@example.com", name = "Information Member",
+        )
+        val seasonId = createSeasonForEventsTests(admin)
+        seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(seasonId).orElseThrow())
+        val today = LocalDate.now(EventService.AGENDA_ZONE)
+        val result = mockMvc.perform(
+            post("/v1/seasons/$seasonId/events").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Week-end associatif","eventNature":"ANNOUNCEMENT","participationMode":"INFORMATION","schedule":{"startDate":"${today.minusDays(1)}","endDate":"$today"}}"""),
+        ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.participationMode").value("INFORMATION"))
+            .andExpect(jsonPath("$.drawAllowed").value(false))
+            .andExpect(jsonPath("$.availabilityOpenedAt").value(nullValue()))
+            .andReturn()
+        val eventId = mapper.readTree(result.response.contentAsString).get("id").asText()
+        val url = "/v1/seasons/$seasonId/events/$eventId"
+        mockMvc.perform(get("/v1/seasons/$seasonId/events?scope=upcoming").cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[?(@.id == '$eventId')]").isEmpty)
+        mockMvc.perform(post("$url/actions/open-availability").cookie(member).with(csrf()))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(post("$url/actions/open-availability").cookie(admin).with(csrf()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.publicListing").value(nullValue()))
+        mockMvc.perform(get("/v1/seasons/$seasonId/events?scope=upcoming").cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[?(@.id == '$eventId')].id").value(eventId))
+        mockMvc.perform(get("/v1/seasons/$seasonId/events?scope=past").cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[?(@.id == '$eventId')]").isEmpty)
+        mockMvc.perform(get("/v1/me/agenda?seasonId=$seasonId").cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[?(@.eventId == '$eventId')].participationMode").value("INFORMATION"))
+            .andExpect(jsonPath("$.content[?(@.eventId == '$eventId')].endDate").value(today.toString()))
+        for (nature in listOf("STAGE", "TRAINING")) {
+            val futureInfo = mockMvc.perform(
+                post("/v1/seasons/$seasonId/events").cookie(admin).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"title":"Activité $nature","eventNature":"$nature","participationMode":"INFORMATION","schedule":{"startDate":"${today.plusDays(1)}"}}"""),
+            ).andExpect(status().isOk).andReturn()
+            val futureInfoId = mapper.readTree(futureInfo.response.contentAsString).get("id").asText()
+            val futureUrl = "/v1/seasons/$seasonId/events/$futureInfoId"
+            mockMvc.perform(post("$futureUrl/actions/open-availability").cookie(admin).with(csrf()))
+                .andExpect(status().isOk)
+            mockMvc.perform(post("$futureUrl/composition/draw").cookie(admin).with(csrf()))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$futureUrl/composition/pool-preview?roleKey=player").cookie(admin))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("/v1/me/inbox").cookie(member))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.actions[?(@.eventId == '$futureInfoId')]").isEmpty)
+        }
+        mockMvc.perform(put("$url/availability/me").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available"}"""))
+            .andExpect(status().isConflict)
+        mockMvc.perform(put("$url/public-listing").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Week-end","description":"","location":"","startsAt":"2030-01-01T14:00:00Z"}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(put("$url/public-listing").cookie(member).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Week-end","description":"Une annonce","location":"Salle","startsAt":"2030-01-01T14:00:00Z"}"""))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(put("$url/public-listing").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Week-end","description":"Une annonce","location":"Salle","startsAt":"2030-01-01T14:00:00Z"}"""))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.publicListing.title").value("Week-end"))
+        val proxyId = createSeasonParticipantForTests(seasonId, "Autre membre")
+        mockMvc.perform(put("$url/availability/participants/$proxyId").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"unavailable"}"""))
+            .andExpect(status().isConflict)
+        val event = eventRepository.findById(UUID.fromString(eventId)).orElseThrow()
+        assertEquals(true, event.isPublished())
+        assertEquals(false, event.isAvailabilityOpen())
+        val rangeStart = today.minusDays(2).atStartOfDay(EventService.AGENDA_ZONE).toInstant()
+        val rangeEnd = today.plusDays(2).atStartOfDay(EventService.AGENDA_ZONE).toInstant()
+        assertEquals(false, eventRepository.findPublishedEventsCollectingAvailability(rangeStart, rangeEnd).any { it.id == event.id })
     }
 
     @Test

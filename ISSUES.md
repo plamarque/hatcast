@@ -10,6 +10,28 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-200 — Sollicitation de disponibilité possible sur une annonce informative
+
+- **Status:** Corrigé localement (revue 23.11). **Severity:** High. **Affected area:** V2, publication et partage.
+- **Observed behavior:** L’intention historique de notification manuelle `event` pouvait solliciter des disponibilités malgré le mode INFORMATION. La notification de création de brouillon invitait également à ouvrir les dispos.
+- **Expected behavior:** Aucun envoi de demande de disponibilité ni rappel pour une annonce. Le partage informatif reste disponible.
+- **Fix:** Refus serveur de l’intention historique et suppression du déclencheur de brouillon spécifique aux spectacles, couverture intégrée avec vérification de non-dispatch.
+
+### BUG-201 — Les annonces consomment la limite de calcul des tâches de disponibilité
+
+- **Status:** Corrigé localement (revue 23.11). **Severity:** Medium. **Affected area:** V2, accueil membre.
+- **Observed behavior:** Une série d’annonces avant un spectacle pouvait repousser ce spectacle au-delà de la page de 50 événements et masquer sa tâche de disponibilité.
+- **Expected behavior:** L’accueil inclut les annonces dans ses prochains événements et calcule les réponses attendues sur les événements concernés.
+- **Fix:** Page complémentaire filtrée en amont lorsque des annonces occupent la page initiale.
+
+### BUG-202 — Date et état accessible incohérents pour une annonce plurijournalière
+
+- **Status:** Corrigé localement (revue 23.11). **Severity:** Low. **Affected area:** V2, filtre événement, historique et audit.
+- **Observed behavior:** Le sélecteur classait une annonce au second jour comme passée. L’historique annonçait une disponibilité non renseignée au lecteur d’écran et l’audit nommait une ouverture de disponibilités.
+- **Expected behavior:** La fin civile détermine le classement, et les libellés accessibles et d’audit décrivent la publication informative.
+- **Fix:** Fin civile du calendrier et libellés adaptés au mode, sans changer les identifiants historiques d’audit.
+
+
 ### BUG-197 — Chance de restauration non retrouvée après changement d’identité d’un participant invité
 
 - **Status:** Ouvert, anomalie antérieure à 23.6a. **Severity:** Low. **Affected area:** V2, restauration d’un retrait dans une composition de spectacle.

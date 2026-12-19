@@ -1,7 +1,9 @@
+import { formatAgendaEndDate } from '../../pages/season-home/season-events.utils'
 import { Component, computed, input, output } from '@angular/core'
 import { MatIconModule } from '@angular/material/icon'
 import type { UserAgendaItem } from '../../core/agenda/user-agenda-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
+import { activityPresentation } from '../../core/events/event-types'
 import { isEventDraft } from '../../core/events/event-draft'
 import { formatEventDateParts } from '../../pages/season-home/season-events.utils'
 import { CompositionStatusBadge } from '../composition/composition-status-badge'
@@ -22,6 +24,8 @@ export class AgendaEventCard {
   readonly openEvent = output<void>()
   readonly availabilityClick = output<void>()
   readonly participationClick = output<void>()
+  protected readonly activity = computed(() => activityPresentation(this.item().eventNature))
+  protected readonly endDateLabel = computed(() => formatAgendaEndDate(this.item().endDate, this.item().startsAt))
   protected readonly date = computed(() => formatEventDateParts(this.item().startsAt))
   protected readonly time = computed(() => this.item().startTimeKnown === false ? null : new Intl.DateTimeFormat('fr-FR', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris',

@@ -27,12 +27,14 @@ export class AgendaEventActionsService {
   private readonly opening = new Set<string>()
 
   canEditAvailability(item: UserAgendaItem): boolean {
+    if (item.participationMode === 'INFORMATION') return false
     const focus = participantFocusFromEvent(item)
     return this.troupes.activeTroupes().some(t => t.id === item.troupeId && t.membership.status === 'ACTIVE')
       && !focus.inTeam && !isDeclinedParticipationFocus(focus)
   }
 
   canConfirmParticipation(item: UserAgendaItem): boolean {
+    if (item.participationMode === 'INFORMATION') return false
     const focus = participantFocusFromEvent(item)
     return focus.inTeam && !!focus.compositionRoleKey
   }
@@ -43,6 +45,7 @@ export class AgendaEventActionsService {
     try {
       const event = await this.events.getEvent(item.seasonId, item.eventId)
       if (!event.ok || !event.data) throw new Error('event-load')
+      if (event.data.participationMode === 'INFORMATION') return false
       if (event.data.archived) {
         this.snack.open('Cet événement est archivé : la disponibilité ne peut plus être modifiée.', 'OK', { duration: 5000 })
         return false

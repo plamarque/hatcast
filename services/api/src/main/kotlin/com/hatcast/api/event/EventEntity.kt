@@ -54,7 +54,7 @@ class EventEntity(
     /** Catégorie spectacle ; NULL = principal. */
     @Column(name = "category", length = 64)
     var category: String? = null,
-    /** NULL = brouillon (dispos fermées) ; non-null = collecte ouverte (Story 3.21). */
+    /** Legacy publication marker. Information mode never opens availability. */
     @Column(name = "availability_opened_at")
     var availabilityOpenedAt: Instant? = null,
     @Column(name = "public_title", length = 255)

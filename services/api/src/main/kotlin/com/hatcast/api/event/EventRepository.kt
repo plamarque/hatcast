@@ -98,7 +98,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT e FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt >= :fromInclusive
+          AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
           AND $EVENT_LIST_VISIBILITY_JPQL
         ORDER BY e.startsAt ASC
         """,
@@ -107,7 +107,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT COUNT(e) FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt >= :fromInclusive
+          AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
           AND $EVENT_LIST_VISIBILITY_JPQL
         """,
     )
@@ -117,6 +117,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         @Param("viewerUserId") viewerUserId: UUID,
         @Param("applyDraftVisibility") applyDraftVisibility: Boolean,
         pageable: Pageable,
+        @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(EventService.AGENDA_ZONE).toLocalDate(),
     ): Page<EventEntity>
 
     @Query(
@@ -124,7 +125,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT e FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt < :beforeExclusive
+          AND e.startsAt < :beforeExclusive AND (COALESCE(e.scheduleEndDate, e.scheduleStartDate) IS NULL OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) < :beforeDate)
           AND $EVENT_LIST_VISIBILITY_JPQL
         ORDER BY e.startsAt DESC
         """,
@@ -133,7 +134,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT COUNT(e) FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt < :beforeExclusive
+          AND e.startsAt < :beforeExclusive AND (COALESCE(e.scheduleEndDate, e.scheduleStartDate) IS NULL OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) < :beforeDate)
           AND $EVENT_LIST_VISIBILITY_JPQL
         """,
     )
@@ -143,6 +144,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         @Param("viewerUserId") viewerUserId: UUID,
         @Param("applyDraftVisibility") applyDraftVisibility: Boolean,
         pageable: Pageable,
+        @Param("beforeDate") beforeDate: java.time.LocalDate = beforeExclusive.atZone(EventService.AGENDA_ZONE).toLocalDate(),
     ): Page<EventEntity>
 
     @Query(
@@ -150,7 +152,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT e FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt >= :fromInclusive
+          AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
           AND ${GuestEventAccessJpql.GUEST_ACCESSIBLE_EVENT}
           AND $EVENT_LIST_VISIBILITY_JPQL
         ORDER BY e.startsAt ASC
@@ -160,7 +162,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT COUNT(e) FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt >= :fromInclusive
+          AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
           AND ${GuestEventAccessJpql.GUEST_ACCESSIBLE_EVENT}
           AND $EVENT_LIST_VISIBILITY_JPQL
         """,
@@ -172,6 +174,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         @Param("viewerUserId") viewerUserId: UUID,
         @Param("applyDraftVisibility") applyDraftVisibility: Boolean,
         pageable: Pageable,
+        @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(EventService.AGENDA_ZONE).toLocalDate(),
     ): Page<EventEntity>
 
     @Query(
@@ -203,7 +206,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT e FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt < :beforeExclusive
+          AND e.startsAt < :beforeExclusive AND (COALESCE(e.scheduleEndDate, e.scheduleStartDate) IS NULL OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) < :beforeDate)
           AND ${GuestEventAccessJpql.GUEST_ACCESSIBLE_EVENT}
           AND $EVENT_LIST_VISIBILITY_JPQL
         ORDER BY e.startsAt DESC
@@ -213,7 +216,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT COUNT(e) FROM EventEntity e
         WHERE e.season.id = :seasonId
           AND e.archived = false
-          AND e.startsAt < :beforeExclusive
+          AND e.startsAt < :beforeExclusive AND (COALESCE(e.scheduleEndDate, e.scheduleStartDate) IS NULL OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) < :beforeDate)
           AND ${GuestEventAccessJpql.GUEST_ACCESSIBLE_EVENT}
           AND $EVENT_LIST_VISIBILITY_JPQL
         """,
@@ -225,6 +228,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         @Param("viewerUserId") viewerUserId: UUID,
         @Param("applyDraftVisibility") applyDraftVisibility: Boolean,
         pageable: Pageable,
+        @Param("beforeDate") beforeDate: java.time.LocalDate = beforeExclusive.atZone(EventService.AGENDA_ZONE).toLocalDate(),
     ): Page<EventEntity>
 
     fun countBySeason_IdAndArchivedFalse(seasonId: UUID): Long
@@ -293,6 +297,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         LEFT JOIN EventCompositionEntity c ON c.eventId = e.id
         WHERE e.archived = false
           AND e.availabilityOpenedAt IS NOT NULL
+          AND e.participationMode <> 'INFORMATION'
           AND (c IS NULL OR c.validatedAt IS NULL)
           AND e.startsAt >= :fromInclusive
           AND e.startsAt < :toExclusive
@@ -311,6 +316,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         JOIN FETCH s.troupe
         WHERE e.archived = false
           AND e.availabilityOpenedAt IS NULL
+          AND e.participationMode <> 'INFORMATION'
           AND e.startsAt >= :fromInclusive
           AND e.startsAt < :toExclusive
         ORDER BY e.startsAt ASC

@@ -1074,7 +1074,7 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected async openAvailability(payload: { eventId: string; status: AvailabilityStatus }): Promise<void> {
     const s = this.season()
     const ev = this.events().find((e) => e.id === payload.eventId)
-    if (!s || !ev || !this.canEditAvailability()) {
+    if (!s || !ev || ev.participationMode === 'INFORMATION' || !this.canEditAvailability()) {
       return
     }
     const result = await openAgendaAvailabilityDialog(this.dialog, this.availabilityApi, {
@@ -1105,7 +1105,7 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected async openParticipation(payload: { eventId: string }): Promise<void> {
     const s = this.season()
     const ev = this.events().find((e) => e.id === payload.eventId)
-    if (!s || !ev) {
+    if (!s || !ev || ev.participationMode === 'INFORMATION') {
       return
     }
     const focus = participantFocusFromEvent(ev)
@@ -1210,7 +1210,7 @@ export class SeasonHome implements OnDestroy, OnInit {
           saisonEventPath(this.routeTroupeSlug(), this.slug(), result.slug),
         )
       }
-      void this.reloadAfterMutation('Spectacle créé.')
+      void this.reloadAfterMutation(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Spectacle créé.')
     })
   }
 

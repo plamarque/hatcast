@@ -64,11 +64,23 @@ class MeInboxService(
         pageable = PageRequest.of(0, INBOX_UPCOMING_PAGE_SIZE),
       )
     val upcomingRows = upcomingPage.content
-    val rowsByEventId = upcomingRows.associateBy { it.eventId }
     val nextEventRow = upcomingRows.firstOrNull()
+    val actionRows = if (upcomingPage.hasNext() && upcomingRows.any { it.participationMode == "INFORMATION" }) {
+      userAgendaRepository.findUpcomingForUser(
+        userId = userId,
+        fromInclusive = from,
+        troupeId = null,
+        seasonId = null,
+        viewerUserId = userId,
+        applyDraftVisibility = draftVisibility.applyDraftVisibilityFilter(principal),
+        pageable = PageRequest.of(0, INBOX_UPCOMING_PAGE_SIZE),
+        includeInformational = false,
+      ).content
+    } else upcomingRows
+    val rowsByEventId = (upcomingRows + actionRows).associateBy { it.eventId }
 
     val horizonRows =
-      upcomingRows.filter { row ->
+      actionRows.filter { row ->
         AgendaTimeBoundary.isWithinCalendarDaysFromNow(
           row.startsAt,
           referenceNow,
@@ -86,7 +98,7 @@ class MeInboxService(
     val availabilityActions =
       horizonRows
         .filter { row ->
-          availabilityByEvent[row.eventId] == AvailabilityStatusMapper.UNKNOWN
+          row.participationMode != "INFORMATION" && availabilityByEvent[row.eventId] == AvailabilityStatusMapper.UNKNOWN
         }.map { InboxActionDto.availabilityUnknown(it) }
 
     val pendingSlots = meInboxRepository.findPendingConfirmationSlotsForUser(userId, from)

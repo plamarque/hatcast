@@ -83,6 +83,8 @@ export interface PagedEventsResponse {
 }
 
 export interface CreateEventBody {
+  eventNature?: string
+  participationMode?: string
   title: string
   startsAt?: string
   schedule?: EventSchedule

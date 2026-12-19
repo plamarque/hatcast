@@ -304,3 +304,17 @@ export function getEventTypeLabel(typeId: string): string {
   }
   return EVENT_TYPE_LABELS.custom
 }
+
+/** Visual identity of an activity; independent of role templates and participation mode. */
+export const ACTIVITY_PRESENTATION = {
+  ANNOUNCEMENT: { icon: '📣', label: 'Annonce' },
+  STAGE: { icon: '🎓', label: 'Stage' },
+  TRAINING: { icon: '🏃', label: 'Entraînement' },
+} as const
+
+export function activityPresentation(nature: string | null | undefined): { icon: string; label: string } | null {
+  if (nature && Object.hasOwn(ACTIVITY_PRESENTATION, nature)) {
+    return ACTIVITY_PRESENTATION[nature as keyof typeof ACTIVITY_PRESENTATION]
+  }
+  return null
+}

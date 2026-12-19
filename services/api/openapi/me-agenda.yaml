@@ -184,6 +184,16 @@ components:
         startsAt:
           type: string
           format: date-time
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        eventNature:
+          type: string
+          description: Nature used to label the activity independently of its participation mode.
+        participationMode:
+          type: string
+          description: INFORMATION identifies events without a response action.
         startTimeKnown:
           type: boolean
           nullable: true

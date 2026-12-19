@@ -279,7 +279,7 @@ export class EventDetail implements OnDestroy, OnInit {
       return false
     }
     const ev = this.event()
-    if (!ev || isEventDraft(ev) || ev.archived || ev.availabilityOpenedAt == null) {
+    if (!ev || ev.participationMode === 'INFORMATION' || isEventDraft(ev) || ev.archived || ev.availabilityOpenedAt == null) {
       return false
     }
     const summary = this.disposSummary()
@@ -1090,7 +1090,7 @@ export class EventDetail implements OnDestroy, OnInit {
       this.disposSummary.set(null)
       return
     }
-    if (isEventDraft(event) || event.archived || event.availabilityOpenedAt == null) {
+    if (event.participationMode === 'INFORMATION' || isEventDraft(event) || event.archived || event.availabilityOpenedAt == null) {
       this.disposSummary.set(null)
       this.hasUnknownAvailability.set(false)
       return

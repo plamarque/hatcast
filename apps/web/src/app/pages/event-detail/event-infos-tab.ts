@@ -36,6 +36,7 @@ import {
 } from '../../core/events/event-calendar-export'
 import { buildGoogleMapsSearchUrl, buildWazeUrl } from '../../core/events/event-maps'
 import {
+  activityPresentation,
   getEventTypeIcon,
   getEventTypeLabel,
   normalizeRoleSlots,
@@ -174,8 +175,9 @@ export class EventInfosTab {
 
   protected readonly troupeHubLink = computed(() => troupeHubPath(this.troupeSlug()))
 
-  protected readonly typeIcon = computed(() => getEventTypeIcon(this.event().templateType))
-  protected readonly typeLabel = computed(() => getEventTypeLabel(this.event().templateType))
+  protected readonly activity = computed(() => activityPresentation(this.event().eventNature))
+  protected readonly typeIcon = computed(() => this.activity()?.icon ?? getEventTypeIcon(this.event().templateType))
+  protected readonly typeLabel = computed(() => this.activity()?.label ?? getEventTypeLabel(this.event().templateType))
   protected readonly summaryRoleKeys = computed((): RoleKey[] =>
     rolesWithSlots(normalizeRoleSlots(this.event().roleSlots)),
   )
@@ -306,14 +308,14 @@ export class EventInfosTab {
   protected confirmPublish(): void {
     const ev = this.event()
     if (!this.canManageComposition() || !this.isDraft() || this.publishing()) return
-    if (ev.publicListingEligible) {
+    if (ev.publicListingEligible && ev.participationMode !== 'INFORMATION') {
       this.confirmPublicListing(ev, true)
       return
     }
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
-        title: 'Publier le spectacle',
-        message: `Publier « ${ev.title} » ? Les membres verront le spectacle dans l’agenda et pourront déposer leurs disponibilités. Tu pourras ensuite l’annoncer (message, WhatsApp…).`,
+        title: ev.participationMode === 'INFORMATION' ? 'Publier l’annonce' : 'Publier le spectacle',
+        message: ev.participationMode === 'INFORMATION' ? `Publier « ${ev.title} » dans l’agenda des membres ? Aucune réponse ne sera demandée.` : `Publier « ${ev.title} » ? Les membres verront le spectacle dans l’agenda et pourront déposer leurs disponibilités. Tu pourras ensuite l’annoncer (message, WhatsApp…).`,
         confirmLabel: 'Publier',
       },
       width: 'min(100vw - 2rem, 28rem)',
@@ -334,14 +336,14 @@ export class EventInfosTab {
         return
       }
       this.eventUpdated.emit(result.data)
-      this.snack.open('Spectacle publié.', 'OK', { duration: 4000 })
-      if (!listing) openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
+      this.snack.open(ev.participationMode === 'INFORMATION' ? 'Annonce publiée.' : 'Spectacle publié.', 'OK', { duration: 4000 })
+      if (!listing && ev.participationMode !== 'INFORMATION') openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
     } finally { this.publishing.set(false) }
   }
 
   protected managePublicThumbnail(): void {
     const ev = this.event()
-    if (!this.canManageComposition() || ev.archived || ev.templateType === 'survey') return
+    if (!this.canManageComposition() || ev.archived || ev.templateType === 'survey' || (this.activity() && !ev.publicListingEligible)) return
     openEventThumbnailDialog(this.dialog, this.seasonId(), ev.id).subscribe(changed => {
       if (changed) this.thumbnailRevision.update(revision => revision + 1)
     })
@@ -366,7 +368,7 @@ export class EventInfosTab {
           message: 'Les membres pourront saisir leurs disponibilités. La date sera publique et pourra être relayée sur vos canaux officiels.',
           confirmLabel: 'Publier',
         } : {
-          title: 'Rendre le spectacle public ?',
+          title: ev.participationMode === 'INFORMATION' ? 'Rendre l’annonce publique ?' : 'Rendre le spectacle public ?',
           message: 'La date sera publique et pourra être relayée sur vos canaux officiels.',
           confirmLabel: 'Rendre public',
         },
