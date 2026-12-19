@@ -215,6 +215,8 @@ interface SeasonParticipantRepository : JpaRepository<SeasonParticipantEntity, U
 interface EventParticipantExclusionRepository : JpaRepository<EventParticipantExclusionEntity, EventParticipantExclusionId> {
     fun findByIdEventId(eventId: UUID): List<EventParticipantExclusionEntity>
 
+    fun findByIdEventIdIn(eventIds: Collection<UUID>): List<EventParticipantExclusionEntity>
+
     fun existsByIdEventIdAndIdSeasonParticipantId(
         eventId: UUID,
         seasonParticipantId: UUID,
@@ -258,6 +260,20 @@ interface EventParticipantRepository : JpaRepository<EventParticipantEntity, UUI
         @Param("eventId") eventId: UUID,
         @Param("status") status: ParticipantStatus,
     ): List<EventParticipantEntity>
+
+    @Query(
+        """
+        SELECT p FROM EventParticipantEntity p
+        LEFT JOIN FETCH p.user
+        LEFT JOIN FETCH p.seasonParticipant sp
+        LEFT JOIN FETCH sp.user
+        LEFT JOIN FETCH sp.troupeMembership tm
+        LEFT JOIN FETCH tm.user
+        WHERE p.event.id IN :eventIds AND p.status = :status
+        ORDER BY p.displayName ASC
+        """,
+    )
+    fun findActiveForEventsWithAssociations(eventIds: Collection<UUID>, status: ParticipantStatus): List<EventParticipantEntity>
 
     @Query(
         """

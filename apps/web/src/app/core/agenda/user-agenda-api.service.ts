@@ -11,6 +11,7 @@ export interface UserAgendaItem {
   startTimeKnown?: boolean | null
   endDate?: string | null
   participationMode?: string
+  availabilityCounts?: import('../events/event-api.service').AvailabilityCounts | null
   eventNature?: string
   location: string | null
   description?: string | null

@@ -1,6 +1,6 @@
 <article class="agenda-card agenda-card--row" [class.agenda-card--featured]="featured()" [class.agenda-card--draft]="isEventDraft(item())">
   <div class="agenda-card__clickable" role="button" tabindex="0"
-    [attr.aria-label]="'Ouvrir ' + item().title + ' dans ' + item().seasonTitle + (activity() ? ', ' + activity()?.label : '')"
+    [attr.aria-label]="'Ouvrir ' + item().title + ' dans ' + item().seasonTitle + (activity() ? ', ' + activity()?.label : '') + (item().availabilityCounts ? ', ' + item().availabilityCounts?.available + ' Dispo, ' + item().availabilityCounts?.unavailable + ' Pas dispo, ' + item().availabilityCounts?.unknown + ' Non renseigné' : '')"
     (click)="openEvent.emit()" (keydown.enter)="openEvent.emit()"
     (keydown.space)="openEvent.emit(); $event.preventDefault()">
     <div class="agenda-card__date">
@@ -18,13 +18,18 @@
           <span>{{ kind.label }}</span>
           @if (item().participationMode === 'INFORMATION') {
             <span>· {{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</span>
+          } @else if (item().participationMode === 'AVAILABILITY') {
+            <span>· {{ isEventDraft(item()) ? 'Brouillon' : 'Disponibilité simple' }}</span>
           }
         </div>
       } @else if (item().participationMode === 'INFORMATION') {
         <p>{{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</p>
       }
-      @if (item().participationMode !== 'INFORMATION' && item().teamStatusBadge; as badge) {
+      @if (item().participationMode !== 'INFORMATION' && item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
         <div class="agenda-card__badges"><app-composition-status-badge [badge]="badge" /></div>
+      }
+      @if (item().availabilityCounts; as counts) {
+        <p>{{ counts.available }} Dispo · {{ counts.unavailable }} Pas dispo · {{ counts.unknown }} Non renseigné</p>
       }
       @if (item().description?.trim() || item().location?.trim()) {
         <div class="agenda-card__details">

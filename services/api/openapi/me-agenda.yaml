@@ -194,6 +194,15 @@ components:
         participationMode:
           type: string
           description: INFORMATION identifies events without a response action.
+        availabilityCounts:
+          type: object
+          nullable: true
+          description: Counts of distinct eligible participants in simple availability mode.
+          required: [available, unavailable, unknown]
+          properties:
+            available: {type: integer, minimum: 0}
+            unavailable: {type: integer, minimum: 0}
+            unknown: {type: integer, minimum: 0}
         startTimeKnown:
           type: boolean
           nullable: true

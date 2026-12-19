@@ -10,6 +10,55 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-209 — Erreur transactionnelle dans le journal lors de la lecture des dispos d’un brouillon
+
+- **Status:** Corrigé localement (recette 23.12). **Severity:** Low. **Affected area:** V2, bootstrap de la fiche en brouillon.
+- **Observed behavior:** Un membre ordinaire reçoit HTTP 403 à la lecture de `/page?tab=dispos` d’un brouillon. Une `UnexpectedRollbackException` est néanmoins enregistrée côté serveur. Reproduit en H2 aussi bien pour AVAILABILITY/TRAINING que pour SELECTION/SHOW.
+- **Expected behavior:** Le lien direct permet de consulter le bandeau de brouillon, sans données de disponibilités. L’accès direct au résumé reste refusé (403) et les listes membre restent filtrées.
+- **Fix:** Vérifier le droit de lecture des dispos avant d’appeler le service transactionnel. Le bootstrap agrégé retourne 200 sans résumé ni indication de relance, permettant le bandeau de brouillon prévu. La lecture directe du résumé reste à 403. Tests de non-régression par identifiant et slug pour les deux modes, et vérification du bandeau côté Angular.
+
+### BUG-208 — Libellé de création orienté spectacle pour les activités associatives
+
+- **Status:** Corrigé localement (recette 23.12). **Severity:** Low. **Affected area:** V2, menu de saison et retour de création.
+- **Observed behavior:** Le menu indique « Nouveau spectacle » et le retour de création peut afficher « Spectacle créé » pour un entraînement ouvert, alors que le formulaire et le détail identifient l’activité.
+- **Expected behavior:** Le menu et la confirmation de création emploient un libellé générique adapté aux activités associatives.
+- **Fix:** « Nouvel événement », « Événement créé » et message de refus générique. Test du menu et du retour de création.
+
+### BUG-203 — Estimation de présence dupliquée ou périmée après réponse
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** High. **Affected area:** V2, cartes d’agenda et accueil.
+- **Observed behavior:** Avec un lieu ou une description, la carte répétait les trois compteurs. Après une réponse depuis un dialogue ouvert sur une carte périmée, le client pouvait modifier le mauvais compteur.
+- **Expected behavior:** Afficher une seule estimation et utiliser les compteurs du serveur après l’écriture.
+- **Fix:** Les réponses d’écriture fournissent les trois agrégats autoritaires, repris par les cartes sans correction arithmétique locale. Tests du rendu et du remplacement d’un état périmé.
+
+### BUG-204 — Réponse personnelle hors roster pour une activité ouverte
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** High. **Affected area:** V2, droits de disponibilité simple.
+- **Observed behavior:** Un membre exclu de l’événement pouvait écrire une réponse personnelle alors que son identité était absente du décompte et que la saisie proxy était refusée.
+- **Expected behavior:** La réponse est enregistrée seulement pour une personne éligible.
+- **Fix:** Vérification du roster éligible avant l’écriture personnelle, circonscrite au mode AVAILABILITY explicite. Le test couvre aussi le refus proxy.
+
+### BUG-205 — Format inapplicable et affichage des anciens sondages
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** Medium. **Affected area:** V2, éditeur et agenda de saison.
+- **Observed behavior:** Un appel de création AVAILABILITY pouvait imposer un format interdit ensuite en modification. La carte d’un sondage historique perdait son icône de format et son badge.
+- **Expected behavior:** Le mode simple explicite utilise la valeur technique neutre et les cartes des sondages historiques gardent leur présentation.
+- **Fix:** Validation à la création et condition d’affichage limitée aux activités hors spectacle. Le marqueur de brouillon de l’agenda personnel reste disponible pour ces activités.
+
+### BUG-206 — Estimation de présence inaccessible au lecteur d’écran
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** Medium. **Affected area:** V2, cartes et historique.
+- **Observed behavior:** Le nom accessible explicite masquait le texte des compteurs incorporés à la carte.
+- **Expected behavior:** Les trois totaux sont annoncés avec les informations de la carte.
+- **Fix:** Libellés accessibles complétés et test du nom de la carte.
+
+### BUG-207 — Chargement répété du roster dans les listes d’activités
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** Medium. **Affected area:** V2, API agenda et liste de saison.
+- **Observed behavior:** Le calcul individuel pour chaque événement relisait le roster de saison et chargeait aussi les avatars et informations de présentation inutiles aux totaux.
+- **Expected behavior:** Charger les ensembles de données nécessaires en lots et réutiliser le roster par saison.
+- **Fix:** Lecture des exclusions, invités et réponses par lot. Les projections de décompte évitent les informations de présentation.
+
 ### BUG-200 — Sollicitation de disponibilité possible sur une annonce informative
 
 - **Status:** Corrigé localement (revue 23.11). **Severity:** High. **Affected area:** V2, publication et partage.

@@ -120,6 +120,17 @@ describe('AvailabilityDialog', () => {
     expect(close).toHaveBeenCalledExactlyOnceWith({ status: 'available', roleKeys: ['mc'], comment: 'Persisté' })
   })
 
+  it('returns the server totals after a simple availability submission', async () => {
+    const { fixture, close, setMyAvailability } = await setup({
+      roleSlots: ROLE_TEMPLATES.survey, initialStatus: 'available', initialRoleKeys: [],
+    })
+    const availabilityCounts = { available: 2, unavailable: 3, unknown: 4 }
+    setMyAvailability.mockResolvedValue({ ok: true, status: 200, data: { status: 'available', roleKeys: [], availabilityCounts } })
+    click(fixture, 'Enregistrer')
+    await fixture.whenStable()
+    expect(close).toHaveBeenCalledExactlyOnceWith({ status: 'available', roleKeys: [], comment: null, availabilityCounts })
+  })
+
   it('keeps failed draft open and permits retry', async () => {
     const { fixture, close, setMyAvailability } = await setup({ initialStatus: 'available', initialRoleKeys: ['mc'] })
     setMyAvailability.mockResolvedValueOnce({ ok: false, status: 500 })

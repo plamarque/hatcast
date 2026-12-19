@@ -34,6 +34,16 @@ describe('AgendaEventCard', () => {
     expect(navigate).toHaveBeenCalledOnce()
   })
 
+  it('renders simple availability counts once and exposes them in the accessible name', async () => {
+    await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
+    const fixture = TestBed.createComponent(AgendaEventCard)
+    fixture.componentRef.setInput('item', { ...item, eventNature: 'TRAINING', participationMode: 'AVAILABILITY', availabilityCounts: { available: 2, unavailable: 3, unknown: 4 } })
+    fixture.detectChanges()
+    const card = fixture.nativeElement.querySelector('.agenda-card__clickable')
+    expect(card.textContent.match(/2 Dispo · 3 Pas dispo · 4 Non renseigné/g)).toHaveLength(1)
+    expect(card.getAttribute('aria-label')).toContain('2 Dispo, 3 Pas dispo, 4 Non renseigné')
+  })
+
   it.each([false, true])('preserves metadata and separates badge action from body navigation (featured=%s)', async featured => {
     await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
     const fixture = TestBed.createComponent(AgendaEventCard)

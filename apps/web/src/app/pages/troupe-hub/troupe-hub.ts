@@ -544,6 +544,7 @@ export class TroupeHub implements OnInit, OnDestroy {
       troupeId: troupe.id,
       roleSlots: normalizeRoleSlots(ev.roleSlots),
       templateType: ev.templateType,
+      participationMode: ev.participationMode,
       fallbackStatus: payload.status,
       availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
     })
@@ -552,7 +553,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     }
     this.teaserEvents.update((events) =>
       events.map((event) =>
-        event.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(event, result.status) : event,
+        event.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(event, result.status, result.availabilityCounts) : event,
       ),
     )
   }

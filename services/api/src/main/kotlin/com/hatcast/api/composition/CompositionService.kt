@@ -93,6 +93,9 @@ class CompositionService(
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
+        if (event.participationMode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
+        }
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElseThrow {
@@ -149,6 +152,9 @@ class CompositionService(
         val canManage = organizerAccess.canManageComposition(eventId, seasonId, principal)
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
+        }
+        if (event.participationMode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
         val composition =
@@ -291,6 +297,9 @@ class CompositionService(
         val canManage = organizerAccess.canManageComposition(eventId, seasonId, principal)
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
+        }
+        if (event.participationMode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
         val composition =

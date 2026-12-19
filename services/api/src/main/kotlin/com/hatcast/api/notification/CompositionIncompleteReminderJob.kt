@@ -170,6 +170,7 @@ class CompositionIncompleteReminderJob(
     }
 
     private fun isIncompleteValidatedComposition(event: EventEntity): Boolean {
+        if (event.participationMode == "AVAILABILITY") return false
         val composition = compositionRepository.findById(event.id).orElse(null) ?: return false
         if (composition.validatedAt == null) {
             return false

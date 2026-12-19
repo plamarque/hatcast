@@ -49,8 +49,15 @@ export function applyAvailabilityUpdateToAgendaEvent<
   T extends {
     myAvailabilityStatus?: AvailabilityStatus | null
     participantFocus?: ParticipantFocusSummary | null
+    availabilityCounts?: import('../../core/events/event-api.service').AvailabilityCounts | null
   },
->(ev: T, status: AvailabilityStatus): T {
+>(ev: T, status: AvailabilityStatus, availabilityCounts?: import('../../core/events/event-api.service').AvailabilityCounts | null): T {
+  if (availabilityCounts) {
+    ev = { ...ev, availabilityCounts }
+  } else if (ev.availabilityCounts) {
+    // Older servers cannot supply the refreshed aggregate; avoid displaying a guessed count.
+    ev = { ...ev, availabilityCounts: null }
+  }
   if (!ev.participantFocus) {
     return { ...ev, myAvailabilityStatus: status }
   }

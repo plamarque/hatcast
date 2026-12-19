@@ -81,8 +81,17 @@ export class EventDisposTab implements OnDestroy {
     () => isEventDraft(this.event()) && !this.canManageComposition(),
   )
 
+  protected readonly simpleCounts = computed(() => {
+    const participants = this.summary()?.participants ?? []
+    return {
+      available: participants.filter(p => p.status === 'available').length,
+      unavailable: participants.filter(p => p.status === 'unavailable').length,
+      unknown: participants.filter(p => p.status === 'unknown').length,
+    }
+  })
+
   protected readonly noRequiredRoles = computed(
-    () => this.event().templateType !== 'survey' && totalSlots(this.event().roleSlots) === 0,
+    () => this.event().participationMode !== 'AVAILABILITY' && this.event().templateType !== 'survey' && totalSlots(this.event().roleSlots) === 0,
   )
 
   protected readonly subjectProxyMode = computed(() => {

@@ -392,7 +392,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     }
     if (canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
       items.push({
-        label: 'Nouveau spectacle',
+        label: 'Nouvel événement',
         icon: 'add',
         action: () => this.openCreate(),
       })
@@ -1086,6 +1086,7 @@ export class SeasonHome implements OnDestroy, OnInit {
       troupeId: s.troupeId,
       roleSlots: normalizeRoleSlots(ev.roleSlots),
       templateType: ev.templateType,
+      participationMode: ev.participationMode,
       fallbackStatus: payload.status,
       availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
     }).catch(() => {
@@ -1097,7 +1098,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     }
     this.events.update((list) =>
       list.map((e) =>
-        e.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(e, result.status) : e,
+        e.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(e, result.status, result.availabilityCounts) : e,
       ),
     )
   }
@@ -1191,7 +1192,7 @@ export class SeasonHome implements OnDestroy, OnInit {
       return
     }
     if (!canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
-      this.snack.open('Vous ne pouvez pas créer de spectacle dans cette saison.', 'OK', { duration: 5000 })
+      this.snack.open('Vous ne pouvez pas créer d’événement dans cette saison.', 'OK', { duration: 5000 })
       return
     }
     const ref = this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | boolean | undefined>(
@@ -1210,7 +1211,7 @@ export class SeasonHome implements OnDestroy, OnInit {
           saisonEventPath(this.routeTroupeSlug(), this.slug(), result.slug),
         )
       }
-      void this.reloadAfterMutation(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Spectacle créé.')
+      void this.reloadAfterMutation(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Événement créé.')
     })
   }
 

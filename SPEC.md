@@ -621,3 +621,7 @@ Après confirmation et enregistrement de son lutin comme portrait, le membre re�
 Depuis un résultat révélé, la pastille d’un autre lutin ouvre son portrait disponible en pied. Fermer cette vue ramène au même résultat. La consultation ne rapporte aucun point. Sur un cadeau double, le premier appui sur la pastille inactive sélectionne le résultat correspondant et un appui sur la pastille active ouvre son portrait.
 
 Lorsque les deux résultats de la journée sont accessibles au membre, les deux portraits côte à côte permettent de basculer entre le résultat quotidien et celui du bonus.
+
+### Simple availability for season activities
+
+An organizer can create a non-show activity that collects simple availability. Each eligible participant has one response (available, unavailable or unknown), including responses recorded by an authorized proxy. The event has no offered roles or selection and does not request confirmation.

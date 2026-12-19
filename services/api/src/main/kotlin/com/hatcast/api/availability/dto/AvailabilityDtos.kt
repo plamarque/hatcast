@@ -21,6 +21,7 @@ data class MyAvailabilityResponse(
     val updatedAt: Instant? = null,
     val roleKeys: List<String> = emptyList(),
     val comment: String? = null,
+    val availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = null,
 )
 
 data class SummaryParticipantDto(

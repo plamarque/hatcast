@@ -37,6 +37,7 @@ export type AvailabilityFormSavedPayload = {
   roleKeys: string[]
   comment: string | null
   scope: 'status' | 'details'
+  availabilityCounts?: import('../../core/events/event-api.service').AvailabilityCounts | null
 }
 
 @Component({
@@ -274,6 +275,7 @@ export class AvailabilityForm {
       roleKeys: r.data.roleKeys,
       comment: r.data.comment ?? null,
       scope: 'details',
+      ...(r.data.availabilityCounts ? { availabilityCounts: r.data.availabilityCounts } : {}),
     })
   }
 

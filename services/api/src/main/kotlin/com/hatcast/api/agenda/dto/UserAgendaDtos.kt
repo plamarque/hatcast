@@ -26,6 +26,7 @@ data class UserAgendaItemDto(
   val myAvailabilityStatus: String?,
   val teamStatusBadge: TeamStatusBadgeDto? = null,
   val participantFocus: ParticipantFocusSummaryDto? = null,
+  val availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = null,
 ) {
   companion object {
     fun from(
@@ -33,6 +34,7 @@ data class UserAgendaItemDto(
       myAvailabilityStatus: String?,
       teamStatusBadge: TeamStatusBadgeDto? = null,
       participantFocus: ParticipantFocusSummaryDto? = null,
+      availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = null,
     ): UserAgendaItemDto {
       return UserAgendaItemDto(
         eventId = row.eventId,
@@ -53,6 +55,7 @@ data class UserAgendaItemDto(
         seasonTitle = row.seasonTitle,
         myAvailabilityStatus = myAvailabilityStatus.takeUnless { row.participationMode == "INFORMATION" },
         teamStatusBadge = teamStatusBadge,
+        availabilityCounts = availabilityCounts,
         participantFocus = participantFocus.takeUnless { row.participationMode == "INFORMATION" },
       )
     }

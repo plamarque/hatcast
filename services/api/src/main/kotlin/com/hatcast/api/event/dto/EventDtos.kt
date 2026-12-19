@@ -15,6 +15,8 @@ import com.hatcast.api.composition.TeamStatusBadgeDto
 import java.time.Instant
 import java.util.UUID
 
+data class AvailabilityCountsDto(val available: Int, val unavailable: Int, val unknown: Int)
+
 data class EventResponseDto(
     val id: UUID,
     val seasonId: UUID,
@@ -45,6 +47,7 @@ data class EventResponseDto(
     val drawAllowed: Boolean = true,
     val eventNature: String = "SHOW",
     val participationMode: String = "SELECTION",
+    val availabilityCounts: AvailabilityCountsDto? = null,
 ) {
     companion object {
         fun from(
@@ -53,6 +56,7 @@ data class EventResponseDto(
             participantFocus: ParticipantFocusSummaryDto? = null,
             compositionView: CompositionLifecycleView? = null,
             publicListingEligible: Boolean = false,
+            availabilityCounts: AvailabilityCountsDto? = null,
         ): EventResponseDto =
             EventResponseDto(
                 id = e.id,
@@ -68,6 +72,7 @@ data class EventResponseDto(
                 drawAllowed = com.hatcast.api.event.EventDrawEligibility.allowsDraw(e),
                 eventNature = e.eventNature,
                 participationMode = com.hatcast.api.event.EventDrawEligibility.resolvedMode(e),
+                availabilityCounts = availabilityCounts,
                 archived = e.archived,
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),

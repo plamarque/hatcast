@@ -40,6 +40,7 @@ import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.Instant
@@ -428,6 +429,57 @@ class MeInboxIntegrationTest {
       .andExpect(jsonPath("$.actions", hasSize<Any>(1)))
       .andExpect(jsonPath("$.actions[0].eventId").value(show.id.toString()))
       .andExpect(jsonPath("$.actions[0].type").value("availability_unknown"))
+  }
+
+  @Test
+  fun `simple presence estimates agree across inbox agenda and detail despite duplicate linked roster rows`() {
+    val admin = signInAdmin("simple-inbox-admin", "simple-inbox-admin@example.com", "Simple Inbox Admin")
+    val member = signIn("simple-inbox-member", "simple-inbox-member@example.com", "Simple Inbox Member")
+    val season = createDirectSeason("Simple inbox season")
+    linkDirectSeasonParticipant(season, member)
+    val linkedId = linkMembershipOnlySeasonParticipant(season, member)
+    val other = seasonParticipantRepository.save(SeasonParticipantEntity(season = season, displayName = "Proxy"))
+    seasonParticipantRepository.save(SeasonParticipantEntity(season = season, displayName = "No answer"))
+    val event = createDirectEvent(season, "Open training", Instant.now().plus(1, ChronoUnit.DAYS)).also {
+      it.eventNature = "TRAINING"
+      it.participationMode = "AVAILABILITY"
+      it.roleSlots = com.hatcast.api.event.RoleTemplates.emptySlots()
+      it.drawEnabled = false
+      eventRepository.save(it)
+    }
+    val url = "/v1/seasons/${season.id}/events/${event.id}"
+    fun respond(cookie: jakarta.servlet.http.Cookie, endpoint: String, statusValue: String) =
+      mockMvc.perform(put("$url/availability/$endpoint").cookie(cookie).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON).content("""{"status":"$statusValue"}"""))
+        .andExpect(status().isOk)
+    respond(member.cookie, "me", "available")
+      .andExpect(jsonPath("$.availabilityCounts.available").value(1))
+      .andExpect(jsonPath("$.availabilityCounts.unknown").value(2))
+    respond(admin.cookie, "participants/$linkedId", "unavailable")
+      .andExpect(jsonPath("$.availabilityCounts.available").value(0))
+      .andExpect(jsonPath("$.availabilityCounts.unavailable").value(1))
+    respond(member.cookie, "me", "available")
+    respond(admin.cookie, "participants/${other.id}", "unavailable")
+      .andExpect(jsonPath("$.availabilityCounts.available").value(1))
+      .andExpect(jsonPath("$.availabilityCounts.unavailable").value(1))
+      .andExpect(jsonPath("$.availabilityCounts.unknown").value(1))
+    mockMvc.perform(get("$url/availability/summary").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.participants", hasSize<Any>(3)))
+    for ((endpoint, prefix) in listOf(
+      url to "$.availabilityCounts",
+      "/v1/me/inbox" to "$.nextEvent.availabilityCounts",
+      "/v1/me/agenda?seasonId=${season.id}" to "$.content[0].availabilityCounts",
+    )) {
+      mockMvc.perform(get(endpoint).cookie(member.cookie))
+        .andExpect(status().isOk)
+        .andExpect(jsonPath("$prefix.available").value(1))
+        .andExpect(jsonPath("$prefix.unavailable").value(1))
+        .andExpect(jsonPath("$prefix.unknown").value(1))
+    }
+    mockMvc.perform(get("/v1/me/inbox").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.actions[?(@.eventId == '${event.id}')]").isEmpty)
   }
 
   @Test

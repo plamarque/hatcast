@@ -4,6 +4,8 @@
       <div class="event-infos__banner-meta">
         @if (event().participationMode === 'INFORMATION') {
           <span>{{ isDraft() ? 'Brouillon' : 'Information · aucune réponse attendue' }}</span>
+        } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') {
+          <span>{{ isDraft() ? 'Brouillon' : 'Disponibilité simple' }}</span>
         } @else {
         <button type="button" mat-button class="event-infos__status-trigger"
           data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
