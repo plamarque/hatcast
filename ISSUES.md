@@ -10,6 +10,27 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-211 — Références historiques de rôle insuffisamment vérifiées dans le catalogue du groupe
+
+- **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Medium. **Affected area:** V2, préparation du catalogue et participation.
+- **Observed behavior:** Avec un catalogue incomplet injecté en recette, une création à besoins partiels pouvait stocker des clés normalisées absentes et les parcours disponibilité, candidats, affectation et tirage continuaient à utiliser les seules clés historiques offertes.
+- **Expected behavior:** Vérifier les références dans le groupe propriétaire après autorisation, y compris les rôles archivés déjà offerts. Les anciennes références restent lisibles.
+- **Fix:** Vérification des besoins normalisés en sélection et garde de référence historique partagée dans les écritures concernées. Cas de recette avec catalogue incomplet et rôle archivé.
+
+### BUG-212 — Les modes sans rôles validaient les champs ignorés des anciens clients
+
+- **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Low. **Affected area:** V2, création d'événement informatif ou à disponibilité simple.
+- **Observed behavior:** La première version de la validation de catalogue refusait une clé inconnue à zéro dans les champs historiques, alors que le mode ne propose aucun rôle et ignorait cette valeur.
+- **Expected behavior:** Conserver l'absence de résolution de besoins dans ces modes et refuser les propositions effectives de rôles.
+- **Fix:** Limiter la validation au mode sélection et vérifier la compatibilité des champs ignorés.
+
+### BUG-213 — Une mise à jour ordinaire du groupe pouvait écraser son instantané de rôles
+
+- **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Medium. **Affected area:** V2, persistance du catalogue.
+- **Observed behavior:** La première version de la colonne autorisait Hibernate à l'inclure dans une écriture du groupe. Une entité chargée avant une modification de l'instantané pouvait le réécrire en sauvegardant uniquement le nom.
+- **Expected behavior:** Les mutations ordinaires du groupe ne touchent pas aux définitions préparées.
+- **Fix:** Exclure la colonne des `UPDATE` ORM jusqu'à l'introduction d'un chemin dédié, avec test sur deux transactions indépendantes.
+
 ### BUG-210 — Champ de billetterie proposé pour les activités hors spectacle
 
 - **Status:** Corrigé localement et validé sur téléphone par Patrice le 19 décembre 2026. **Severity:** Medium. **Affected area:** V2, éditeur, fiche, partage et agenda public.

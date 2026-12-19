@@ -8,6 +8,8 @@ import com.hatcast.api.draw.DrawFormulaRepository
 import com.hatcast.api.draw.DrawFormulaSeedConstants
 import com.hatcast.api.draw.DrawFormulaStatus
 import com.hatcast.api.support.TestAuthSupport
+import com.hatcast.api.role.GroupRoleCatalog
+import com.hatcast.api.role.GroupRoleCatalogJsonConverter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -16,6 +18,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.mock.mockito.MockBean
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
@@ -37,6 +43,12 @@ class TroupeCreationIntegrationTest {
 
     @Autowired
     private lateinit var drawFormulaRepository: DrawFormulaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     @MockBean
     private lateinit var googleIdTokenService: GoogleIdTokenService
@@ -82,6 +94,7 @@ class TroupeCreationIntegrationTest {
         val persisted = troupeRepository.findById(troupeId).orElseThrow()
         assertEquals(TroupeJoinPolicy.OPEN, persisted.joinPolicy)
         assertEquals(false, persisted.isDemo)
+        assertEquals(GroupRoleCatalog.historicalDefaults(), persisted.roleCatalog)
 
         mockMvc
             .perform(get("/v1/troupes").cookie(cookie))
@@ -94,6 +107,30 @@ class TroupeCreationIntegrationTest {
         mockMvc
             .perform(get("/v1/troupes/$troupeId/members/export").cookie(cookie))
             .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `a stale troupe metadata update cannot overwrite the stored catalog`() {
+        val id = UUID.randomUUID()
+        troupeRepository.saveAndFlush(TroupeEntity(id = id, name = "Before", slug = "catalog-$id"))
+        val original = GroupRoleCatalog.historicalDefaults()
+        val changed = GroupRoleCatalog(original.definitions + ("player" to original.resolve("player")!!.copy(archived = true)))
+        val independentWriter = TransactionTemplate(transactionManager).apply {
+            propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+        }
+        TransactionTemplate(transactionManager).executeWithoutResult {
+            val stale = troupeRepository.findById(id).orElseThrow()
+            assertEquals(original, stale.roleCatalog)
+            independentWriter.executeWithoutResult {
+                jdbcTemplate.update("UPDATE troupes SET role_catalog = ? WHERE id = ?",
+                    GroupRoleCatalogJsonConverter().convertToDatabaseColumn(changed), id)
+            }
+            stale.name = "After"
+            troupeRepository.saveAndFlush(stale)
+        }
+        val persisted = troupeRepository.findById(id).orElseThrow()
+        assertEquals("After", persisted.name)
+        assertEquals(changed, persisted.roleCatalog)
     }
 
     @Test

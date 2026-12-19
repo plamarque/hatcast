@@ -1,6 +1,9 @@
 package com.hatcast.api.troupe
 
+import com.hatcast.api.role.GroupRoleCatalog
+import com.hatcast.api.role.GroupRoleCatalogJsonConverter
 import jakarta.persistence.Column
+import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -40,6 +43,10 @@ class TroupeEntity(
     /** Libellé affiché pour les spectacles sans `category` (compartiment principal). */
     @Column(name = "default_category_label", nullable = false, length = 128)
     var defaultCategoryLabel: String = DEFAULT_CATEGORY_LABEL,
+    @Convert(converter = GroupRoleCatalogJsonConverter::class)
+    // Catalog administration is not enabled yet; ordinary troupe updates must never overwrite its snapshot.
+    @Column(name = "role_catalog", nullable = false, updatable = false, columnDefinition = "TEXT")
+    val roleCatalog: GroupRoleCatalog = GroupRoleCatalog.historicalDefaults(),
 ) {
     companion object {
         const val DEFAULT_CATEGORY_LABEL = "Spectacles ordinaires"
