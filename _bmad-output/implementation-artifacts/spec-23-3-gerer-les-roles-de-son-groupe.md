@@ -112,3 +112,9 @@ context:
 - `cd services/api && ./gradlew test` — targeted catalog/event/availability/composition/statistics suites, then broader verification.
 - `npm run test -w @hatcast/web -- --watch=false` and `npm run build -w @hatcast/web` — modified surfaces and compilation.
 - `./scripts/start-dev.sh --offline` — mobile and desktop role administration, custom participation, archived selection, report/export parity on two groups.
+
+## Local closure
+
+- Patrice approved the completed story and explicitly requested local closure on 2026-12-19, following the two narrated video recipes (full role lifecycle and custom emoji selection).
+- Closing verification at `ee83d9d8`: 97 targeted API tests in seven classes and 272 targeted Angular tests in thirteen suites passed. No failure or skipped test in the closing runs. The production build and Chromium mobile/desktop recipes were already verified.
+- The dedicated offline development stack was stopped, its reserved frontend/API ports checked free, and BMad tracking was set to `done` through the repository controller. Local integration into `v2` is authorized.
