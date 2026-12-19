@@ -407,6 +407,30 @@ class MeInboxIntegrationTest {
   }
 
   @Test
+  fun `many announcements do not consume the availability action page`() {
+    val member = signIn("inbox-info-member", "inbox-info-member@example.com", "Inbox Info Member")
+    val season = createDirectSeason("Inbox information season")
+    linkDirectSeasonParticipant(season, member)
+    val start = Instant.now().plus(1, ChronoUnit.DAYS)
+    repeat(51) { index ->
+      createDirectEvent(season, "Announcement $index", start.plusSeconds(index.toLong())).also {
+        it.eventNature = "ANNOUNCEMENT"
+        it.participationMode = "INFORMATION"
+        it.drawEnabled = false
+        eventRepository.save(it)
+      }
+    }
+    val show = createDirectEvent(season, "Availability required", start.plus(1, ChronoUnit.DAYS))
+    mockMvc.perform(get("/v1/me/inbox").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.nextEvent.title").value("Announcement 0"))
+      .andExpect(jsonPath("$.nextEvent.participationMode").value("INFORMATION"))
+      .andExpect(jsonPath("$.actions", hasSize<Any>(1)))
+      .andExpect(jsonPath("$.actions[0].eventId").value(show.id.toString()))
+      .andExpect(jsonPath("$.actions[0].type").value("availability_unknown"))
+  }
+
+  @Test
   fun `unknown availability within horizon returns availability_unknown`() {
     val member = signIn("inbox-dispo-member", "inbox-dispo-member@example.com", "Inbox Dispo Member")
     val season = createDirectSeason("Inbox dispo season")

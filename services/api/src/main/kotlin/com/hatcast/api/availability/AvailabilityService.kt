@@ -1005,6 +1005,9 @@ class AvailabilityService(
         principal: SessionUserPrincipal,
     ) {
         requireEditableEvent(event)
+        if (event.participationMode == "INFORMATION") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cette annonce n’attend aucune réponse.")
+        }
         if (event.templateType != "survey" && AvailabilityRoleRules.rolesRequiredForEvent(event.roleSlots).isEmpty()) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Aucun rôle n’est recherché pour ce spectacle.")
         }

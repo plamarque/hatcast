@@ -1,6 +1,6 @@
 <article class="agenda-card agenda-card--row" [class.agenda-card--featured]="featured()" [class.agenda-card--draft]="isEventDraft(item())">
   <div class="agenda-card__clickable" role="button" tabindex="0"
-    [attr.aria-label]="'Ouvrir ' + item().title + ' dans ' + item().seasonTitle"
+    [attr.aria-label]="'Ouvrir ' + item().title + ' dans ' + item().seasonTitle + (activity() ? ', ' + activity()?.label : '')"
     (click)="openEvent.emit()" (keydown.enter)="openEvent.emit()"
     (keydown.space)="openEvent.emit(); $event.preventDefault()">
     <div class="agenda-card__date">
@@ -11,7 +11,19 @@
     <div class="agenda-card__body">
       @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }
       @else { <h2 class="agenda-card__title">{{ item().title }}</h2> }
-      @if (item().teamStatusBadge; as badge) {
+      @if (endDateLabel(); as end) { <p>Jusqu’au {{ end }}</p> }
+      @if (activity(); as kind) {
+        <div class="agenda-card__badges">
+          <span class="agenda-card__type-icon" aria-hidden="true">{{ kind.icon }}</span>
+          <span>{{ kind.label }}</span>
+          @if (item().participationMode === 'INFORMATION') {
+            <span>· {{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</span>
+          }
+        </div>
+      } @else if (item().participationMode === 'INFORMATION') {
+        <p>{{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</p>
+      }
+      @if (item().participationMode !== 'INFORMATION' && item().teamStatusBadge; as badge) {
         <div class="agenda-card__badges"><app-composition-status-badge [badge]="badge" /></div>
       }
       @if (item().description?.trim() || item().location?.trim()) {
@@ -24,6 +36,7 @@
       }
     </div>
   </div>
+  @if (item().participationMode !== 'INFORMATION') {
   <div class="agenda-card__status">
     <app-agenda-participation-status
       [myAvailabilityStatus]="item().myAvailabilityStatus" [participantFocus]="item().participantFocus"
@@ -31,4 +44,5 @@
       [canConfirmParticipation]="canConfirmParticipation()"
       (availabilityClick)="availabilityClick.emit()" (participationClick)="participationClick.emit()" />
   </div>
+  }
 </article>

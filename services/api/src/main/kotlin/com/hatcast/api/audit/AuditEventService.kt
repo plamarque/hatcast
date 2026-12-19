@@ -290,7 +290,11 @@ class AuditEventService(
             id = entity.id,
             occurredAt = entity.occurredAt,
             actionType = entity.actionType,
-            actionLabel = AuditActionLabels.labelFor(entity.actionType),
+            actionLabel = AuditActionLabels.labelFor(
+                entity.actionType,
+                entity.afterJson?.get("participationMode") == "INFORMATION" ||
+                    entity.beforeJson?.get("participationMode") == "INFORMATION",
+            ),
             actor = identityResolver.actorDto(entity, context),
             subject = identityResolver.subjectDto(entity, context),
             scope =

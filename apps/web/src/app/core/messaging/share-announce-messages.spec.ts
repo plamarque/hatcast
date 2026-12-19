@@ -97,6 +97,26 @@ describe('share-announce-messages', () => {
     expect(nudge).toContain('?tab=dispos')
   })
 
+  it('shares an informational announcement without soliciting availability', () => {
+    const message = buildDefaultShareMessage({
+      intent: 'event',
+      origin: 'https://app.test',
+      troupeSlug: 't',
+      seasonSlug: 's',
+      eventSlug: 'e',
+      eventTitle: 'Week-end associatif',
+      eventDateIso: '2026-05-12T00:00:00.000Z',
+      eventTimeKnown: false,
+      eventEndDate: '2026-05-13',
+      informational: true,
+      roleLines: [],
+    })
+    expect(message).toContain('Week-end associatif')
+    expect(message).toContain('13 mai 2026')
+    expect(message).toContain('Aucune réponse attendue')
+    expect(message).not.toContain('Es-tu dispo')
+  })
+
   it('buildWhatsAppSendUrl encodes message', () => {
     const url = buildWhatsAppSendUrl('Hello #test')
     expect(url).toBe(`whatsapp://send?text=${encodeURIComponent('Hello #test')}`)

@@ -263,6 +263,19 @@ describe('EventInfosTab', () => {
     expect(openAvailabilityResilient).not.toHaveBeenCalled()
   })
 
+  it('publishes an eligible informational draft internally without asking for public metadata', async () => {
+    fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null, publicListingEligible: true, participationMode: 'INFORMATION' }))
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.detectChanges()
+    const open = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open')
+      .mockReturnValueOnce({ afterClosed: () => of(true) } as never)
+    openAvailabilityResilient.mockResolvedValue({ ok: true, data: ev({ participationMode: 'INFORMATION' }) })
+    ;(document.querySelector('.event-infos__publish') as HTMLButtonElement).click()
+    await vi.waitFor(() => expect(openAvailabilityResilient).toHaveBeenCalledWith('season-1', ev().id))
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: expect.objectContaining({ title: 'Publier l’annonce' }) }))
+  })
+
   it('reports a publication failure and retains the draft', async () => {
     fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null }))
     fixture.componentRef.setInput('canManageComposition', true)

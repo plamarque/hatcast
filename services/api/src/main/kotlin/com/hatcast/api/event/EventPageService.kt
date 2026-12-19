@@ -112,14 +112,14 @@ class EventPageService(
             }
 
         val availabilitySummary =
-            when (tab) {
+            if (event.participationMode == "INFORMATION") null else when (tab) {
                 EventPageTab.DISPOS ->
                     loadAvailabilitySummaryIfReadable(seasonId, eventId, principal, includeChances)
                 else -> null
             }
 
         val composition =
-            when (tab) {
+            if (event.participationMode == "INFORMATION") null else when (tab) {
                 EventPageTab.EQUIPE -> compositionService.getComposition(seasonId, eventId, principal)
                 else -> null
             }
@@ -197,7 +197,7 @@ class EventPageService(
         event: EventResponseDto,
         permissions: MySeasonPermissionsDto,
     ): Boolean {
-        if (event.archived || event.availabilityOpenedAt == null) {
+        if (event.participationMode == "INFORMATION" || event.archived || event.availabilityOpenedAt == null) {
             return false
         }
         return permissions.isTroupeAdmin ||

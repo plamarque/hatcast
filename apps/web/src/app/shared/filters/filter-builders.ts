@@ -137,7 +137,7 @@ export function participantOptionsForPicker(
 }
 
 export function eventFilterOptionFromResponse(
-  e: Pick<EventResponse, 'id' | 'title' | 'startsAt' | 'archived' | 'availabilityOpenedAt' | 'teamStatusBadge'>,
+  e: Pick<EventResponse, 'id' | 'title' | 'startsAt' | 'archived' | 'availabilityOpenedAt' | 'teamStatusBadge' | 'schedule'>,
   now: Date = new Date(),
 ): EventFilterOption {
   return {
@@ -145,7 +145,7 @@ export function eventFilterOptionFromResponse(
     title: e.title,
     startsAt: e.startsAt,
     archived: e.archived,
-    past: isEventPastParis(e.startsAt, now),
+    past: isEventPastParis(e.schedule?.endDate ?? e.schedule?.startDate ?? new Date(e.startsAt), now),
     draft: isEventDraft(e),
   }
 }

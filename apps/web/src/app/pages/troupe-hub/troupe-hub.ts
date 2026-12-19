@@ -532,7 +532,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     const season = this.selectedSeason()
     const troupe = this.troupe()
     const ev = this.teaserEvents().find((event) => event.id === payload.eventId)
-    if (!season || !troupe || !ev || !this.canEditAvailability()) {
+    if (!season || !troupe || !ev || ev.participationMode === 'INFORMATION' || !this.canEditAvailability()) {
       return
     }
     const result = await openAgendaAvailabilityDialog(this.dialog, this.availabilityApi, {
@@ -560,7 +560,7 @@ export class TroupeHub implements OnInit, OnDestroy {
   protected async openTeaserParticipation(payload: { eventId: string }): Promise<void> {
     const season = this.selectedSeason()
     const ev = this.teaserEvents().find((event) => event.id === payload.eventId)
-    if (!season || !ev) {
+    if (!season || !ev || ev.participationMode === 'INFORMATION') {
       return
     }
     const focus = participantFocusFromEvent(ev)

@@ -218,10 +218,26 @@ class EventService(
         if (titleTrim.isEmpty() || titleTrim.length > 255) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le titre doit contenir de 1 à 255 caractères.")
         }
-        val templateType = body.templateType?.trim()?.takeIf { it.isNotEmpty() } ?: EventTypes.DEFAULT_CREATE
+        val mode = body.participationMode ?: "SELECTION"
+        val nature = body.eventNature ?: if (mode == "INFORMATION") "ANNOUNCEMENT" else "SHOW"
+        if (nature !in setOf("SHOW", "ANNOUNCEMENT", "STAGE", "TRAINING") ||
+            (if (nature == "SHOW") mode != "SELECTION" else mode != "INFORMATION")
+        ) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Nature ou mode de participation indisponible.")
+        }
+        val information = mode == "INFORMATION"
+        if (information && body.roleSlots.orEmpty().values.any { it != 0 }) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Une annonce ne peut pas proposer de rôles.")
+        }
+        val requestedType = body.templateType?.trim()?.takeIf { it.isNotEmpty() }
+        if (information && requestedType != null && requestedType != EventTypes.DEFAULT_LEGACY) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Une annonce ne peut pas définir de format.")
+        }
+        val templateType = requestedType ?: if (information) EventTypes.DEFAULT_LEGACY else EventTypes.DEFAULT_CREATE
         EventTypes.requireValid(templateType)
         val roleSlots =
-            if (body.roleSlots != null) {
+            if (information) RoleTemplates.emptySlots()
+            else if (body.roleSlots != null) {
                 RoleTemplates.normalize(body.roleSlots)
             } else {
                 RoleTemplates.slotsFor(templateType)
@@ -253,6 +269,9 @@ class EventService(
                 archived = false,
                 templateType = templateType,
                 roleSlots = roleSlots,
+                eventNature = nature,
+                participationMode = mode,
+                drawEnabled = !information,
                 category = category,
                 createdAt = now,
                 updatedAt = now,
@@ -273,7 +292,7 @@ class EventService(
             ),
         )
         organizerAccess.seedEventOrganizersFromSeason(saved, principal.userId)
-        eventPublisher.publishEvent(
+        if (!information) eventPublisher.publishEvent(
             EventDraftCreatedEvent(
                 eventId = saved.id,
                 seasonId = seasonId,
@@ -309,6 +328,11 @@ class EventService(
             ) {
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
+        }
+        if (e.participationMode == "INFORMATION" &&
+            (body.roleSlots.isPresent || body.templateType.isPresent)
+        ) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Une annonce ne propose pas de format ni de rôles.")
         }
         val beforeSnapshot = AuditSnapshots.event(e)
         if (body.bookingUrl.isPresent) {
@@ -683,7 +707,7 @@ class EventService(
                 after = afterSnapshot,
             ),
         )
-        eventPublisher.publishEvent(
+        if (saved.participationMode != "INFORMATION") eventPublisher.publishEvent(
             EventAvailabilityOpenedEvent(
                 eventId = saved.id,
                 seasonId = seasonId,
@@ -753,7 +777,7 @@ class EventService(
         }
         if (listing != null) {
             requirePublicListingEligible(e, listing)
-            if (!e.isAvailabilityOpen()) {
+            if (!e.isPublished()) {
                 throw ResponseStatusException(HttpStatus.CONFLICT, "Publie d’abord le spectacle dans HatCast.")
             }
         } else if (!PublicListingScope.eligibleTroupe(e.season.troupe)) {

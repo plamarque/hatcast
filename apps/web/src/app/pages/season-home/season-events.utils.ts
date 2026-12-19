@@ -24,6 +24,15 @@ export function formatEventStartLong(
   }).format(new Date(iso))
 }
 
+export function formatAgendaEndDate(endDate: string | null | undefined, startsAt: string): string | null {
+  if (!endDate) return null
+  const fmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: AGENDA_TIME_ZONE })
+  const end = new Date(endDate + 'T12:00:00Z')
+  const start = new Date(startsAt)
+  const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: AGENDA_TIME_ZONE })
+  return day.format(end) !== day.format(start) ? fmt.format(end) : null
+}
+
 export interface EventDateSource {
   startsAt: string
 }

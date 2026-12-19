@@ -121,6 +121,19 @@ describe('SeasonAgenda', () => {
     expect(card?.classList.contains('agenda-card--draft')).toBe(true)
   })
 
+  it('does not announce missing availability on an informational history card', () => {
+    fixture.componentRef.setInput('monthGroups', [{
+      ...monthGroups[0],
+      events: [{ ...monthGroups[0].events[0], participationMode: 'INFORMATION' }],
+    }])
+    fixture.componentRef.setInput('variant', 'history')
+    fixture.detectChanges()
+    const card = fixture.nativeElement.querySelector('.agenda-card')
+    expect(card.getAttribute('aria-label')).toContain('Information, aucune réponse attendue')
+    expect(card.getAttribute('aria-label')).not.toContain('Non renseigné')
+    expect(card.querySelector('.agenda-card__status')).toBeNull()
+  })
+
   it('n’affiche pas le lieu sur les cartes agenda et historique', () => {
     expect(fixture.nativeElement.querySelector('.agenda-card__loc')).toBeNull()
 

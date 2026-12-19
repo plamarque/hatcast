@@ -226,7 +226,10 @@ export function buildAuditLineViewModel(
 ): AuditLineViewModel {
   const precision = options.moiMode ? 'minutes' : (options.timePrecision ?? 'seconds')
   const timeLabel = formatTime(row.occurredAt, precision)
-  const actionHint = auditActionLabel(row.actionType)
+  const informational = row.after?.['participationMode'] === 'INFORMATION' || row.before?.['participationMode'] === 'INFORMATION'
+  const actionHint = informational && (row.actionType === 'EVENT_AVAILABILITY_OPENED' || row.actionType === 'EVENT_AVAILABILITY_CLOSED')
+    ? row.actionLabel
+    : auditActionLabel(row.actionType)
   const showSubject = shouldShowSubject(row, options)
   const subject = showSubject ? toPerson(row.subject) : null
   const actorBadgeInfo = resolveActorBadge(row)

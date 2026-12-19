@@ -195,6 +195,8 @@ Gender is **never required**; workflows must not block when unset.
 
 ## Agenda participation status cell (V2 target)
 
+**Season timeline (V2):** informational activities are published for authorized season members and remain in upcoming lists until their effective end date (Europe/Paris). They have no availability or team action, response task or reminder. Public listing requires separate explicit opt-in and its usual required metadata.
+
 Normative intent for the **right-hand participation cell** on **league workspace Agenda** and **user agenda** (`/agenda`) event cards (`app-agenda-participation-status`). UX reference: [_ux-design-hatcast-v2.md_ § Season calendar](_bmad-output/planning-artifacts/ux-design-hatcast-v2.md#screen-season-calendar), [_ux-design-journey-league-agenda.md_](_bmad-output/planning-artifacts/ux-design-journey-league-agenda.md) Screen 2 & 4, [_ux-design-participation-semantic-colors.md_](_bmad-output/planning-artifacts/ux-design-participation-semantic-colors.md). Covers **FR25**, **FR48**, **UX-DR2**, **UX-DR14**. Implementation companion: [_spec-agenda-participation-status-cell.md_](_bmad-output/implementation-artifacts/spec-agenda-participation-status-cell.md).
 
 ### Purpose

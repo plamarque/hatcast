@@ -7,6 +7,7 @@ import {
   buildAgendaHubDimensions,
   buildSeasonFilterChips,
   buildSeasonHubDimensions,
+  eventFilterOptionFromResponse,
   filterEventPickerVisibleOptions,
   participantHubSummary,
   resolveAgendaPanelSeason,
@@ -26,6 +27,17 @@ const filters: UserAgendaParticipationFilters = {
 }
 
 describe('filter-builders', () => {
+  it('keeps an event with an ongoing civil schedule selectable until the last day', () => {
+    const event = {
+      id: 'e', title: 'Annonce', archived: false, startsAt: '2026-12-18T10:00:00Z',
+      schedule: { startDate: '2026-12-18', endDate: '2026-12-19', startTime: '11:00', endTime: null },
+    }
+    const lastDay = new Date('2026-12-19T13:00:00Z')
+    const after = new Date('2026-12-19T23:00:00Z')
+    expect(eventFilterOptionFromResponse(event, lastDay).past).toBe(false)
+    expect(eventFilterOptionFromResponse(event, after).past).toBe(true)
+  })
+
   it('builds agenda hub dimensions with summaries', () => {
     const dimensions = buildAgendaHubDimensions(filters, 'troupe-a', 'season-a1')
     expect(dimensions).toHaveLength(2)

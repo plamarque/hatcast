@@ -43,6 +43,7 @@
               (eventUpdated)="onEventInfosUpdated($event)"
             />
 
+    @if (ev.participationMode !== 'INFORMATION') {
     <div class="event-detail__tabs-shell">
       <mat-tab-group
         class="event-detail__tabs"
@@ -139,5 +140,6 @@
       }
       </mat-tab-group>
     </div>
+    }
   }
 </div>

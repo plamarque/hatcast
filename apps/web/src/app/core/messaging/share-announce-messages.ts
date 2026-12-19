@@ -145,6 +145,8 @@ export function buildDefaultShareMessage(params: {
   eventTitle: string
   eventDateIso: string
   eventTimeKnown?: boolean | null
+  informational?: boolean
+  eventEndDate?: string | null
   roleLines: RoleAssignmentLine[]
   manualSelection?: boolean
 }): string {
@@ -171,6 +173,16 @@ export function buildDefaultShareMessage(params: {
         confirmUrl,
       })
     case 'event':
+      if (params.informational) {
+        const end = params.eventEndDate
+          ? formatShareEventDate(params.eventEndDate + 'T12:00:00Z', false)
+          : null
+        return `📆 ${params.eventTitle} — ${eventDate}${end ? ` jusqu’au ${end}` : ''}
+
+Information pour les membres. Aucune réponse attendue.
+
+Détails : ${eventUrl}`
+      }
       return buildAvailabilityAnnouncementMessage({
         eventTitle: params.eventTitle,
         eventDate,

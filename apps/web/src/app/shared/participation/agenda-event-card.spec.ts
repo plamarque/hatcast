@@ -17,6 +17,23 @@ describe('AgendaEventCard', () => {
     expect(fixture.nativeElement.querySelector('.agenda-card__time').textContent).toContain('00:00')
   })
 
+  it('displays the end date of an announcement without offering a response', async () => {
+    await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
+    const fixture = TestBed.createComponent(AgendaEventCard)
+    fixture.componentRef.setInput('item', { ...item, title: 'Week-end associatif', eventNature: 'ANNOUNCEMENT', participationMode: 'INFORMATION', endDate: '2030-01-02' })
+    fixture.componentRef.setInput('canEditAvailability', true)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Jusqu’au 2 janvier')
+    expect(fixture.nativeElement.textContent).toContain('Information')
+    expect(fixture.nativeElement.textContent).toContain('📣')
+    expect(fixture.nativeElement.textContent).toContain('Annonce')
+    expect(fixture.nativeElement.querySelector('.agenda-card__status')).toBeNull()
+    const navigate = vi.fn()
+    fixture.componentInstance.openEvent.subscribe(navigate)
+    fixture.nativeElement.querySelector('.agenda-card__clickable').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(navigate).toHaveBeenCalledOnce()
+  })
+
   it.each([false, true])('preserves metadata and separates badge action from body navigation (featured=%s)', async featured => {
     await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
     const fixture = TestBed.createComponent(AgendaEventCard)

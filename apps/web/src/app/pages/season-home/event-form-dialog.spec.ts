@@ -1,3 +1,5 @@
+import { MatSelect } from '@angular/material/select'
+import { By } from '@angular/platform-browser'
 import { Subject } from 'rxjs'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { provideNativeDateAdapter } from '@angular/material/core'
@@ -142,6 +144,22 @@ describe('EventFormDialog datetime pickers', () => {
     await dialogHarness(fixture).submit()
     expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
       schedule: { startDate: '2030-06-15', startTime: '20:00', endDate: null, endTime: null },
+    }))
+  })
+
+  it.each(['ANNOUNCEMENT', 'STAGE', 'TRAINING'])('creates %s in information mode', async nature => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    const select = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    select.open()
+    fixture.detectChanges()
+    const option = select.options.find(item => item.value === nature)!
+    option._selectViaInteraction()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      eventNature: nature, participationMode: 'INFORMATION',
     }))
   })
 

@@ -969,7 +969,7 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: NULL = brouillon (dispos fermées) ; non-null = collecte ouverte
+          description: NULL = brouillon. Non-null = publié ; la collecte reste fermée en mode INFORMATION.
 
     TeamStatusBadge:
       type: object
@@ -1020,6 +1020,14 @@ components:
         - required: [schedule]
         - required: [startsAt]
       properties:
+        eventNature:
+          type: string
+          enum: [SHOW, ANNOUNCEMENT, STAGE, TRAINING]
+          description: SHOW by default, ANNOUNCEMENT by default for information.
+        participationMode:
+          type: string
+          enum: [SELECTION, INFORMATION]
+          description: SELECTION for shows, INFORMATION for the other natures in this release.
         title:
           type: string
           minLength: 1

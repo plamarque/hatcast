@@ -3,7 +3,7 @@ package com.hatcast.api.composition
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
-import com.hatcast.api.event.isAvailabilityOpen
+import com.hatcast.api.event.isPublished
 import com.hatcast.api.event.RoleTemplates
 import com.hatcast.api.organizer.EventOrganizerRepository
 import com.hatcast.api.organizer.OrganizerAccessRules
@@ -58,7 +58,7 @@ class CompositionLifecycleEnrichmentService(
         val canManageByEvent = resolveCanManageComposition(eventIds, season, principal)
         val draftVisibleForEvent =
             resolveDraftVisibility(eventIds, canManageByEvent, compositions)
-        return events.associate { event ->
+        return events.filter { it.participationMode != "INFORMATION" || !it.isPublished() }.associate { event ->
             val requiredSlots = RoleTemplates.normalize(event.roleSlots)
             val slots =
                 slotsByEvent[event.id].orEmpty()
@@ -80,7 +80,7 @@ class CompositionLifecycleEnrichmentService(
                         viewerCanSeeDraft = draftVisibleForEvent[event.id] == true,
                     ).copy(publishedAt = compositions[event.id]?.publishedAt)
             event.id to
-                if (!event.isAvailabilityOpen()) {
+                if (!event.isPublished()) {
                     base.copy(teamStatusBadge = TeamStatusBadgeMapper.draftEventBadge())
                 } else {
                     base
