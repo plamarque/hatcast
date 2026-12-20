@@ -21,6 +21,9 @@ import { TroupeRolesTab } from './troupe-roles-tab'
 
 import { TroupeEventTypesTab } from './troupe-event-types-tab'
 
+import { TroupeDrawSettingsTab } from './troupe-draw-settings-tab'
+
+const DRAW_TAB = 'draw'
 const TYPES_TAB = 'types'
 const ROLES_TAB = 'roles'
 const CATEGORIES_TAB = 'categories'
@@ -37,6 +40,7 @@ const FORMULAS_TAB = 'formulas'
     TroupeDrawFormulasTab,
     TroupeRolesTab,
     TroupeEventTypesTab,
+    TroupeDrawSettingsTab,
   ],
   templateUrl: './troupe-settings.html',
   styleUrl: './troupe-settings.scss',
@@ -101,7 +105,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
           distinctUntilChanged(),
         )
         .subscribe((tab) => {
-          this.activeTab.set(tab === FORMULAS_TAB ? FORMULAS_TAB : tab === ROLES_TAB ? ROLES_TAB : tab === TYPES_TAB ? TYPES_TAB : CATEGORIES_TAB)
+          this.activeTab.set(tab === FORMULAS_TAB || tab === DRAW_TAB ? FORMULAS_TAB : tab === ROLES_TAB ? ROLES_TAB : tab === TYPES_TAB ? TYPES_TAB : CATEGORIES_TAB)
         }),
     )
   }

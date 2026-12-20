@@ -34,9 +34,17 @@
         <mat-tab label="Catégories">
           <app-troupe-categories-tab [troupeId]="troupeId()!" />
         </mat-tab>
-        <mat-tab aria-label="Formules de tirage">
-          <ng-template mat-tab-label><span>Formules<span class="troupe-settings__formula-qualifier"> de tirage</span></span></ng-template>
-          <app-troupe-draw-formulas-tab [troupeId]="troupeId()!" />
+        <mat-tab label="Compos">
+          <ng-template matTabContent>
+            <app-troupe-draw-settings-tab #drawSettings [troupeId]="troupeId()!" />
+            @if (drawSettings.drawEnabled()) {
+              <section class="troupe-settings__formulas" aria-labelledby="draw-formulas-title">
+                <h2 id="draw-formulas-title">Formules de tirage</h2>
+                <p>Les formules calculent les chances des candidats lors d’un tirage au sort.</p>
+                <app-troupe-draw-formulas-tab [troupeId]="troupeId()!" />
+              </section>
+            }
+          </ng-template>
         </mat-tab>
         <mat-tab label="Rôles">
           <ng-template matTabContent><app-troupe-roles-tab [troupeId]="troupeId()!" /></ng-template>

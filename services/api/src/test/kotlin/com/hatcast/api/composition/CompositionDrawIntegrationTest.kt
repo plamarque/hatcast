@@ -432,6 +432,33 @@ class CompositionDrawIntegrationTest {
             }.toSet()
 
     @Test
+    fun `configured group priority controls actual draw steps`() {
+        val admin = memberCookie("sub-236-priority-admin", admin = true)
+        val member = memberCookie("sub-236-priority-member")
+        val seasonId = createSeason(admin)
+        val eventId = createEvent(admin, seasonId, """{"player":1,"mc":1}""")
+        setAvailability(member, seasonId, eventId, "available", listOf("player", "mc"))
+        val settings = "/v1/troupes/$seedTroupeId/draw-settings"
+        val original = mapper.readTree(mockMvc.perform(get(settings).cookie(admin)).andExpect(status().isOk)
+            .andReturn().response.contentAsString)
+        fun setPriority(keys: List<String>) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(settings)
+                .cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(mapOf("enabledByDefault" to true, "rolePriority" to keys))))
+                .andExpect(status().isOk)
+        }
+        try {
+            setPriority(listOf("player", "mc"))
+            val result = draw(admin, seasonId, eventId)
+            assertEquals("player", result["steps"][0]["roleKey"].asText())
+            assertEquals("mc", result["steps"][1]["roleKey"].asText())
+            assertEquals(1, participantIdsFromComposition(result).size)
+        } finally {
+            setPriority(original["roles"].map { it["key"].asText() })
+        }
+    }
+
+    @Test
     fun `non show selections neither produce chances nor change show equity and statistics`() {
         val admin = memberCookie("sub-236a-admin", admin = true)
         val member = memberCookie("sub-236a-member")

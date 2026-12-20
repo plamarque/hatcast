@@ -27,6 +27,7 @@ object AuditActionLabels {
             AuditActionType.TROUPE_EVENT_TYPE_CREATED -> "Type créé"
             AuditActionType.TROUPE_EVENT_TYPE_UPDATED -> "Type modifié"
             AuditActionType.TROUPE_EVENT_TYPE_ARCHIVED -> "Type archivé"
+            AuditActionType.TROUPE_DRAW_SETTINGS_UPDATED -> "Réglages du tirage modifiés"
             AuditActionType.TROUPE_ROLE_CREATED -> "Rôle créé"
             AuditActionType.TROUPE_ROLE_RENAMED -> "Rôle renommé"
             AuditActionType.TROUPE_ROLE_ARCHIVED -> "Rôle archivé"

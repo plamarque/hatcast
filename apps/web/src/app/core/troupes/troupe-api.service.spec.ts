@@ -20,6 +20,26 @@ describe('TroupeApiService', () => {
     return TestBed.inject(TroupeApiService)
   }
 
+  it('waits for the pending automatic draw settings save before reloading the same group', async () => {
+    const settings = { enabledByDefault: false, roles: [{ key: 'player', label: 'Joueur', archived: false }] }
+    const response = { ok: true, status: 200, json: async () => settings }
+    let release!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const fetchMock = vi.fn().mockImplementationOnce(async () => {
+      await gate
+      return response
+    }).mockResolvedValue(response)
+    vi.stubGlobal('fetch', fetchMock)
+    const write = service().drawSettings('t1', settings)
+    const read = service().drawSettings('t1')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    release()
+    await write
+    expect((await read).data).toEqual(settings)
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/v1/troupes/t1/draw-settings',
+      expect.objectContaining({ method: 'GET' }))
+  })
+
   it('createTroupe envoie POST avec credentials, CSRF et nom trimé', async () => {
     document.cookie = 'XSRF-TOKEN=abc%3D'
     const fetchMock = vi.fn().mockResolvedValue({

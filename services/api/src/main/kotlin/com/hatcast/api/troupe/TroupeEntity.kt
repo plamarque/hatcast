@@ -51,6 +51,10 @@ class TroupeEntity(
     @Column(name = "event_type_catalog", nullable = false, updatable = false, columnDefinition = "TEXT")
     val eventTypeCatalog: com.hatcast.api.event.GroupEventTypeCatalog =
         com.hatcast.api.event.GroupEventTypeCatalog.historicalDefaults(),
+    @Column(name = "draw_enabled_default", nullable = false, updatable = false)
+    val drawEnabledDefault: Boolean = true,
+    @Column(name = "draw_role_priority", nullable = false, updatable = false, columnDefinition = "TEXT")
+    val drawRolePriority: String = "[]",
 ) {
     companion object {
         const val DEFAULT_CATEGORY_LABEL = "Spectacles ordinaires"

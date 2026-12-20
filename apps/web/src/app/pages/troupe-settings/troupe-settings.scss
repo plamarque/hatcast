@@ -63,6 +63,24 @@
   @include pill-tabs.group($centered: false);
 }
 
+.troupe-settings__formulas {
+  display: grid;
+  gap: .75rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  h2 {
+    font: var(--mat-sys-title-medium);
+    margin: 0;
+  }
+
+  p {
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0;
+  }
+}
+
 @media (max-width: 480px) {
   .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
     min-width: 0;
@@ -72,7 +90,6 @@
 }
 
 @media (max-width: 380px) {
-  .troupe-settings__formula-qualifier { display: none; }
   .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
     min-width: 48px;
     padding-inline: .25rem;

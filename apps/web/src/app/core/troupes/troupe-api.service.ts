@@ -202,8 +202,14 @@ async function readApiErrorMessage(res: Response): Promise<string | undefined> {
   }
 }
 
+export interface DrawSettings {
+  enabledByDefault: boolean
+  roles: { key: string; label: string; archived: boolean }[]
+}
+
 @Injectable({ providedIn: 'root' })
 export class TroupeApiService {
+  private readonly drawSettingsWrites = new Map<string, ApiResult<DrawSettings>>()
   private troupesCache: { ok: boolean; status: number; data?: TroupeListItem[] } | null = null
   private troupesCacheGeneration = 0
   private troupesInFlight: Promise<{ ok: boolean; status: number; data?: TroupeListItem[] }> | null =
@@ -214,6 +220,41 @@ export class TroupeApiService {
     this.troupesCacheGeneration++
     this.troupesCache = null
     this.troupesInFlight = null
+  }
+
+  async drawSettings(troupeId: string, settings?: DrawSettings): ApiResult<DrawSettings> {
+    const pending = this.drawSettingsWrites.get(troupeId)
+    if (!settings) {
+      // A settings tab reopened during an autosave must read the committed value.
+      await pending
+      return this.requestDrawSettings(troupeId)
+    }
+    const write = pending
+      ? pending.then(() => this.requestDrawSettings(troupeId, settings))
+      : this.requestDrawSettings(troupeId, settings)
+    this.drawSettingsWrites.set(troupeId, write)
+    try {
+      return await write
+    } finally {
+      if (this.drawSettingsWrites.get(troupeId) === write) this.drawSettingsWrites.delete(troupeId)
+    }
+  }
+
+  private async requestDrawSettings(troupeId: string, settings?: DrawSettings): ApiResult<DrawSettings> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/draw-settings`, {
+        method: settings ? 'PUT' : 'GET',
+        credentials: 'include',
+        ...(settings ? {
+          headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+          body: JSON.stringify({ enabledByDefault: settings.enabledByDefault, rolePriority: settings.roles.map(role => role.key) }),
+        } : {}),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: await res.json() as DrawSettings }
+    } catch {
+      return { ok: false, status: 0 }
+    }
   }
 
   listRoles(troupeId: string): ApiResult<GroupRoleCatalog> {
