@@ -66,7 +66,7 @@ class CompositionIncompleteReminderJobTest {
         whenever(compositionRepository.findById(event.id)).thenReturn(Optional.of(composition))
         whenever(slotRepository.findByEventId(event.id)).thenReturn(emptyList())
         whenever(
-            lifecycleService.computeRawLifecycle(any(), any(), any()),
+            lifecycleService.computeRawLifecycle(any(), any(), any(), any()),
         ).thenReturn(com.hatcast.api.composition.CompositionLifecycle.COMPLETE)
 
         val count = job.processJ7RemindersAt(reference)
@@ -103,7 +103,7 @@ class CompositionIncompleteReminderJobTest {
         whenever(compositionRepository.findById(event.id)).thenReturn(Optional.of(composition))
         whenever(slotRepository.findByEventId(event.id)).thenReturn(emptyList())
         whenever(
-            lifecycleService.computeRawLifecycle(any(), any(), any()),
+            lifecycleService.computeRawLifecycle(any(), any(), any(), any()),
         ).thenReturn(com.hatcast.api.composition.CompositionLifecycle.GAPS_TO_FILL)
         whenever(
             recipientResolver.resolveEventAndSeasonOrganizerRecipients(event.id, season.id),
@@ -164,7 +164,7 @@ class CompositionIncompleteReminderJobTest {
         whenever(compositionRepository.findById(event.id)).thenReturn(Optional.of(composition))
         whenever(slotRepository.findByEventId(event.id)).thenReturn(emptyList())
         whenever(
-            lifecycleService.computeRawLifecycle(any(), any(), any()),
+            lifecycleService.computeRawLifecycle(any(), any(), any(), any()),
         ).thenReturn(com.hatcast.api.composition.CompositionLifecycle.GAPS_TO_FILL)
         whenever(
             recipientResolver.resolveEventAndSeasonOrganizerRecipients(event.id, season.id),
@@ -211,7 +211,7 @@ class CompositionIncompleteReminderJobTest {
         whenever(compositionRepository.findById(event.id)).thenReturn(Optional.of(composition))
         whenever(slotRepository.findByEventId(event.id)).thenReturn(emptyList())
         whenever(
-            lifecycleService.computeRawLifecycle(any(), any(), any()),
+            lifecycleService.computeRawLifecycle(any(), any(), any(), any()),
         ).thenReturn(com.hatcast.api.composition.CompositionLifecycle.GAPS_TO_FILL)
         whenever(
             recipientResolver.resolveEventAndSeasonOrganizerRecipients(event.id, season.id),
@@ -271,7 +271,7 @@ class CompositionIncompleteReminderJobTest {
         whenever(compositionRepository.findById(event.id)).thenReturn(Optional.of(composition))
         whenever(slotRepository.findByEventId(event.id)).thenReturn(emptyList())
         whenever(
-            lifecycleService.computeRawLifecycle(any(), any(), any()),
+            lifecycleService.computeRawLifecycle(any(), any(), any(), any()),
         ).thenReturn(com.hatcast.api.composition.CompositionLifecycle.GAPS_TO_FILL)
         whenever(
             recipientResolver.resolveEventAndSeasonOrganizerRecipients(event.id, season.id),

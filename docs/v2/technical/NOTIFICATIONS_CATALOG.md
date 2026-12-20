@@ -747,6 +747,8 @@ Après création : ajout/retrait/co-orga **manuel** — pas de resync auto saiso
 
 Dédoublonnage `userId` ; pas de guest-email ; exclusion de l’**acteur** quand `actorUserId` est fourni.
 
+Pour `ORGANIZER_SCOPE_GRANTED`, une seule réservation d'envoi par utilisateur et périmètre (événement, saison ou groupe), après validation de la transaction d'attribution. Une nouvelle nomination sur un autre périmètre peut déclencher son propre email transactionnel et, si la préférence push et l'abonnement l'autorisent, le push. Le retrait puis la nouvelle attribution du même rôle sur le même périmètre conserve la marque `ONCE`. Les marques existantes d'événement continuent à dédoublonner les nominations. La migration V114 permet les marques de saison et de groupe sans déclencher de notifications rétroactives.
+
 **Jobs planifiés (inchangé) :**
 
 - `**SLA_OPEN_AVAILABILITY`** : brouillons non archivés dont `startsAt` ∈ [aujourd’hui ; +30j] (`OrganizerSlaOpenAvailabilityJob`).

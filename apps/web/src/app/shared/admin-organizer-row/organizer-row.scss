@@ -5,3 +5,61 @@
 .admin-participation-role-chip--readonly {
   cursor: default;
 }
+
+@mixin participant-list-layout($block) {
+  // The implicit grid minimum otherwise grows to fit a long participant name.
+  .#{$block},
+  .#{$block}__sections,
+  .#{$block}__section {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .#{$block}__name {
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 839px) {
+    .#{$block}__header {
+      // Leave space for the fixed account trigger in the mobile member shell.
+      padding-inline-end: calc(max(0.5rem, env(safe-area-inset-right, 0px)) + 2rem);
+      min-width: 0;
+    }
+
+    .#{$block}__header-left app-context-breadcrumb {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .#{$block}__row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .#{$block}__controls {
+      // Keep the entire identity readable and give the actions their own row.
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    .#{$block}__chips {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .#{$block}__controls button {
+      flex-shrink: 0;
+    }
+
+    .#{$block}__email {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .#{$block}__controls .admin-participation-role-chip:not(.admin-participation-role-chip--readonly) {
+      --mat-chip-container-height: 48px;
+    }
+  }
+}

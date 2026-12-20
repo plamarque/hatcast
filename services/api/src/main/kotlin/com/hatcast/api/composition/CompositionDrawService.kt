@@ -17,6 +17,7 @@ import com.hatcast.api.composition.dto.CompositionDrawStepDto
 import com.hatcast.api.composition.dto.CompositionResponseDto
 import com.hatcast.api.composition.dto.DrawCompositionRequestDto
 import com.hatcast.api.event.EventEntity
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
 import com.hatcast.api.event.SpectacleCategory
@@ -91,10 +92,15 @@ class CompositionDrawService(
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
 
+        EventDrawEligibility.requireDraw(event)
+
         val drawPipeline = resolveDrawPipeline(event, body)
         val mode = parseDrawMode(body?.mode)
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
-        val requiredRoles = AvailabilityRoleRules.rolesRequiredForEvent(normalizedSlots)
+        val requiredRoles = com.hatcast.api.draw.DrawRolePriority.forEvent(
+            event.season.troupe, AvailabilityRoleRules.rolesRequiredForEvent(normalizedSlots),
+        )
+        requiredRoles.forEach { event.season.troupe.roleCatalog.requireRole(it) }
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElse(null)

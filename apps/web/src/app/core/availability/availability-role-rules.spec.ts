@@ -8,6 +8,11 @@ import {
 } from './availability-role-rules'
 
 describe('availability-role-rules', () => {
+  it('keeps an offered custom role with the historical volunteer rule', () => {
+    const key = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const foreign = 'role_0000000009_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    expect(normalizeCandidateRoleKeys({ [key]: 1, volunteer: 1 }, [key, foreign])).toEqual([key, 'volunteer'])
+  })
   it('keeps only roles required by the event', () => {
     expect([...candidateRolesForEvent(ROLE_TEMPLATES.cabaret)].sort()).toEqual(
       ['player', 'dj', 'mc'].sort(),

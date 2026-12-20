@@ -71,6 +71,23 @@ class CompositionParticipantPoolTest {
     )
 
     @Test
+    fun `workshop pool deduplicates season users and their linked event rows`() {
+        val user = user("Same user")
+        val first = seasonRow("First", user)
+        val duplicate = seasonRow("Duplicate", user)
+        whenever(seasonParticipantRepository.findActiveForSeasonWithAssociations(season.id, ParticipantStatus.ACTIVE))
+            .thenReturn(listOf(first, duplicate))
+        whenever(eventParticipantRepository.findActiveForEventWithAssociations(event.id, ParticipantStatus.ACTIVE))
+            .thenReturn(listOf(eventRow("Linked", seasonParticipant = duplicate), eventRow("Guest", user)))
+        fun pool(distinctUsers: Boolean) = CompositionParticipantPool.loadEligibleParticipants(
+            season.id, event.id, seasonParticipantRepository, eventParticipantRepository,
+            eventParticipantExclusionRepository, distinctUsers,
+        )
+        assertEquals(first.id, pool(true).single().participantId)
+        assertEquals(2, pool(false).size)
+    }
+
+    @Test
     fun `excludes event row whose user was removed at season scope`() {
         val activeUser = user("Active Member")
         val removedUser = user("Ghost")

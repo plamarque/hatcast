@@ -76,6 +76,7 @@ data class CompositionResponseDto(
 data class UpdateSlotParticipationRequestDto(
     val status: String,
     val note: String? = null,
+    val expectedParticipantId: UUID? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -111,13 +112,14 @@ data class CompositionDrawResponseDto(
 data class AssignSlotRequestDto(
     val participantId: UUID? = null,
     val formulaId: UUID? = null,
+    val expectedParticipantId: UUID? = null,
 )
 
 data class CompositionCandidateDto(
     val participantId: UUID,
     val displayName: String,
-    val chancePercent: Int,
-    val pastSelectionCount: Int,
+    val chancePercent: Int?,
+    val pastSelectionCount: Int?,
     val alreadyAssignedRoleKeys: List<String>? = null,
     val avatarUrl: String? = null,
     val gender: String = "non_specified",

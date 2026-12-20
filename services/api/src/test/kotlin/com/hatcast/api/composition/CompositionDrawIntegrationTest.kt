@@ -33,6 +33,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -429,6 +430,105 @@ class CompositionDrawIntegrationTest {
             .mapNotNull { slot ->
                 slot.get("participantId")?.takeIf { !it.isNull }?.asText()
             }.toSet()
+
+    @Test
+    fun `configured group priority controls actual draw steps`() {
+        val admin = memberCookie("sub-236-priority-admin", admin = true)
+        val member = memberCookie("sub-236-priority-member")
+        val seasonId = createSeason(admin)
+        val eventId = createEvent(admin, seasonId, """{"player":1,"mc":1}""")
+        setAvailability(member, seasonId, eventId, "available", listOf("player", "mc"))
+        val settings = "/v1/troupes/$seedTroupeId/draw-settings"
+        val original = mapper.readTree(mockMvc.perform(get(settings).cookie(admin)).andExpect(status().isOk)
+            .andReturn().response.contentAsString)
+        fun setPriority(keys: List<String>) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(settings)
+                .cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(mapOf("enabledByDefault" to true, "rolePriority" to keys))))
+                .andExpect(status().isOk)
+        }
+        try {
+            setPriority(listOf("player", "mc"))
+            val result = draw(admin, seasonId, eventId)
+            assertEquals("player", result["steps"][0]["roleKey"].asText())
+            assertEquals("mc", result["steps"][1]["roleKey"].asText())
+            assertEquals(1, participantIdsFromComposition(result).size)
+        } finally {
+            setPriority(original["roles"].map { it["key"].asText() })
+        }
+    }
+
+    @Test
+    fun `non show selections neither produce chances nor change show equity and statistics`() {
+        val admin = memberCookie("sub-236a-admin", admin = true)
+        val member = memberCookie("sub-236a-member")
+        val other = memberCookie("sub-236a-other")
+        val seasonId = createSeason(admin)
+        val show = createEvent(admin, seasonId, """{"player":1}""")
+        setAvailability(member, seasonId, show, "available")
+        setAvailability(other, seasonId, show, "available")
+        val pid = participantIdForUser(seasonId, "sub-236a-member")
+        fun read(path: String): JsonNode = mapper.readTree(mockMvc.perform(get(path).cookie(admin))
+            .andExpect(status().isOk).andReturn().response.contentAsString)
+        val showSummary = "/v1/seasons/$seasonId/events/$show/availability/summary?includeChances=true"
+        val stats = "/v1/seasons/$seasonId/statistics"
+        val before = read(showSummary)
+        val beforeStats = read(stats)
+        for (nature in listOf("STAGE", "TRAINING")) {
+            val activity = createEvent(admin, seasonId, """{"player":1}""")
+            eventRepository.findById(activity).orElseThrow().also {
+                it.eventNature = nature
+                // Even a true stored draw default cannot override the nature.
+                it.drawEnabled = true
+                eventRepository.save(it)
+            }
+            setAvailability(member, seasonId, activity, "available")
+            val root = "/v1/seasons/$seasonId/events/$activity"
+            mockMvc.perform(patch(root).cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"description":"Ancien client"}""").with(csrf()))
+                .andExpect(status().isOk).andExpect(jsonPath("$.eventNature").value(nature))
+                .andExpect(jsonPath("$.drawAllowed").value(false))
+            mockMvc.perform(post("$root/composition/draw").cookie(admin).with(csrf()))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$root/draw-policy/effective").cookie(admin))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$root/composition/pool-preview?roleKey=player").cookie(admin))
+                .andExpect(status().isConflict)
+            mockMvc.perform(get("$root/composition/chance-breakdown?roleKey=player&participantId=$pid").cookie(admin))
+                .andExpect(status().isConflict)
+            val candidates = read("$root/composition/candidates?roleKey=player").get("candidates")
+            assertEquals(pid.toString(), candidates.single().get("participantId").asText())
+            assertTrue(candidates.single().path("chancePercent").isNull)
+            assertTrue(candidates.single().path("pastSelectionCount").isNull)
+            assignSlot(admin, seasonId, activity, "player", 0, pid)
+            validateComposition(activity)
+            val summary = read("$root/availability/summary?includeChances=true")
+            val selected = summary.get("roles").first { it.get("roleKey").asText() == "player" }.get("candidates").single()
+            assertTrue(selected.path("chancePercent").isNull)
+            assertTrue(selected.path("publishedAssignment").asBoolean())
+            assertEquals("pending", selected.path("participationStatus").asText())
+            assertTrue(summary.path("chanceSource").isNull)
+            assertEquals(null, slotRepository.findByEventId(activity).single().selectionChancePercent)
+            assertTrue(roleChanceBaselineRepository.findByIdEventId(activity).isEmpty())
+            assertTrue(drawChanceSnapshotRepository.findByIdEventId(activity).isEmpty())
+            assertEquals(before, read(showSummary))
+            val currentStats = read(stats)
+            // Theatre rows remain strictly identical while the general activity report grows.
+            for (field in listOf("participants", "monthKeys", "events", "confirmedCompositionsCount")) {
+                assertEquals(beforeStats.get(field), currentStats.get(field))
+            }
+            for (row in beforeStats.get("rows")) {
+                val current = currentStats.get("rows").single { it.get("participantId") == row.get("participantId") }
+                for (field in listOf("annual", "monthSummary", "byMonth", "eventCells", "eventCellDetails")) {
+                    assertEquals(row.get(field), current.get(field))
+                }
+            }
+            val currentMember = currentStats.get("rows").single { it.get("participantId").asText() == pid.toString() }
+            val expectedActivityCount = if (nature == "STAGE") 1 else 2
+            assertEquals(expectedActivityCount, currentMember.get("roleCounts").get("player").get("selections").asInt())
+            assertEquals(expectedActivityCount, currentMember.get("activityTotal").get("selections").asInt())
+        }
+    }
 
     @Test
     fun `draw returns current avatar for candidate and null for candidate without one`() {

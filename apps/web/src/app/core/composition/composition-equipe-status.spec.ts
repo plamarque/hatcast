@@ -27,6 +27,15 @@ describe('resolveCompositionEquipeStatus', () => {
     expect(status?.type).toBe('none')
   })
 
+  it('guides manual-only compositions without a draw or gap-draw instruction', () => {
+    const status = resolveCompositionEquipeStatus({ composition: comp(), canManageComposition: true, roleSlots, drawAllowed: false })
+    expect(status?.managerGuideline).toContain('choisir un participant')
+    expect(status?.managerGuideline).not.toContain('Tirer au sort')
+    const fallback = resolveCompositionEquipeStatusFromEvent({ compositionLifecycle: 'gapsToFill', roleSlots, drawAllowed: false }, true)
+    expect(fallback?.managerGuideline).toContain('choisir un participant')
+    expect(fallback?.managerGuideline).not.toContain('tirage')
+  })
+
   it('returns En préparation for draft with selection', () => {
     const status = resolveCompositionEquipeStatus({
       composition: comp({

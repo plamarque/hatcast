@@ -1,0 +1,129 @@
+<div class="types">
+  @if (loading()) { <p role="status">Chargement…</p> }
+  @else if (error()) {
+    <p role="alert">Impossible de charger les types et les rôles.</p>
+    <button mat-button (click)="load()">Réessayer</button>
+  } @else {
+    @if (archives()) {
+      <div class="toolbar">
+        <button mat-button (click)="archives.set(false)"><mat-icon aria-hidden="true">arrow_back</mat-icon>Types actifs</button>
+        <h2>Archives ({{ archivedCount() }})</h2>
+      </div>
+    } @else {
+      <h2>Types d’événements</h2>
+      <p class="intro">Prépare les équipes de tes spectacles. Pour les autres activités, créer un type est facultatif.</p>
+      <div class="toolbar">
+        <button mat-flat-button (click)="edit('')" [disabled]="saving()"><mat-icon aria-hidden="true">add</mat-icon>Ajouter un type</button>
+        @if (archivedCount()) {
+          <button mat-button (click)="archives.set(true)" [disabled]="saving()">Archives ({{ archivedCount() }})</button>
+        }
+      </div>
+    }
+    @for (group of groups(); track group.id) {
+      <section [attr.aria-label]="group.label">
+        <h3><span aria-hidden="true">{{ group.icon }}</span> {{ group.label }}</h3>
+        @for (key of group.keys; track key) {
+          <div class="type">
+            <div class="name">
+              {{ catalog()[key].label }}
+              @if (group.id === 'SHOW' && needsSummary(key); as summary) {
+                <p>{{ summary }}</p>
+              }
+            </div>
+            <button mat-icon-button [attr.aria-label]="'Modifier ' + catalog()[key].label" (click)="edit(key)" [disabled]="saving()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
+            @if (!archives()) {
+              <button mat-icon-button [attr.aria-label]="'Archiver ' + catalog()[key].label" (click)="confirmArchive(key)" [disabled]="saving()">
+                <mat-icon aria-hidden="true">archive</mat-icon>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    } @empty {
+      <p>Aucun type actif. Ajoute un type pour créer un spectacle.</p>
+    }
+  }
+</div>
+
+<ng-template #confirmation let-type>
+  <h2 mat-dialog-title>Archiver ce type ?</h2>
+  <mat-dialog-content>
+    <p class="name"><strong>{{ type.label }}</strong> · {{ type.activity }}</p>
+    Ce type ne sera plus proposé à la création. Les événements existants restent inchangés.
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" />
+    <button mat-flat-button [mat-dialog-close]="true">Archiver</button>
+  </mat-dialog-actions>
+</ng-template>
+
+<ng-template #editor>
+  <h2 mat-dialog-title>{{ editing() ? 'Modifier le type' : 'Nouveau type' }}</h2>
+  <mat-dialog-content>
+    <form id="type-form" (ngSubmit)="save()" class="types">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nom du type</mat-label>
+        <input matInput name="label" [disabled]="saving()" [(ngModel)]="draft.label" required maxlength="128" />
+      </mat-form-field>
+      @if (!historicalType()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Pour quelle activité ?</mat-label>
+          <mat-select name="nature" [ngModel]="draft.nature" (ngModelChange)="changeNature($event)" [disabled]="saving()">
+            @for (nature of natures; track nature) {
+              <mat-option [value]="nature">{{ natureIcons[nature] }} {{ natureLabels[nature] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (duplicateName()) {
+        <p class="notice" role="status">Un type du même nom existe déjà pour cette activité.</p>
+      }
+      @if (removesRoleDefaults()) {
+        <div class="role-removal">
+          <p>Les rôles par défaut de ce type seront retirés. Tu retrouveras les rôles eux-mêmes dans l’onglet Rôles.</p>
+          <mat-checkbox name="roleRemovalConfirmed" [(ngModel)]="roleRemovalConfirmed" [disabled]="saving()">
+            Je confirme le retrait des rôles de ce type
+          </mat-checkbox>
+        </div>
+      }
+      @if (draft.nature !== 'ANNOUNCEMENT' && editing() !== 'survey') {
+        <section [attr.aria-label]="draft.nature === 'SHOW' ? 'Rôles par défaut' : 'Souhaits habituels'" class="role-list">
+          <h3>{{ draft.nature === 'SHOW' ? 'Équipe habituelle' : 'Souhaits habituels' }}</h3>
+          @for (key of selectedRoles(); track key) {
+            <div class="role-row">
+              <span class="role-name"><span aria-hidden="true">{{ emojiFor(key) }}</span>
+                {{ roles()[key].label }} @if (roles()[key].archived) { (archivé) }</span>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="role-count">
+                <mat-label>Places</mat-label>
+                <input matInput type="number" inputmode="numeric" [disabled]="saving()" min="1" [max]="maxNeeds(key)" step="1" [name]="key"
+                  [attr.aria-label]="'Nombre de places : ' + roles()[key].label" [(ngModel)]="draft.roleSlots[key]" />
+              </mat-form-field>
+              <button mat-icon-button type="button" [attr.aria-label]="'Retirer ' + roles()[key].label" (click)="removeRole(key)" [disabled]="saving()">
+                <mat-icon aria-hidden="true">delete_outline</mat-icon>
+              </button>
+            </div>
+          }
+          @if (availableRoles().length) {
+            <button mat-stroked-button type="button" [matMenuTriggerFor]="roleMenu" [disabled]="saving()">
+              <mat-icon aria-hidden="true">add</mat-icon>{{ draft.nature === 'SHOW' ? 'Ajouter un rôle' : 'Ajouter un souhait' }}
+            </button>
+            <mat-menu #roleMenu="matMenu">
+              @for (key of availableRoles(); track key) {
+                <button mat-menu-item type="button" (click)="addRole(key)">
+                  <span aria-hidden="true">{{ emojiFor(key) }} </span>{{ roles()[key].label }}
+                </button>
+              }
+            </mat-menu>
+          }
+        </section>
+        <p class="form-hint">Tu pourras ajuster les places pour chaque événement.</p>
+      }
+    </form>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" [disabled]="saving()" />
+    <button type="submit" form="type-form" mat-flat-button [disabled]="saving() || !draft.label.trim() || (removesRoleDefaults() && !roleRemovalConfirmed)">Enregistrer</button>
+  </mat-dialog-actions>
+</ng-template>

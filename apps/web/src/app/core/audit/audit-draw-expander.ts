@@ -1,5 +1,5 @@
 import type { AuditEventRow } from './audit-api.service'
-import { auditRoleDisplay } from './audit-display-labels'
+import { auditRoleDisplay, auditSnapshotRoleLabels } from './audit-display-labels'
 import type { AuditLineFormatOptions } from './audit-line-formatter'
 import {
   buildAuditLineViewModel,
@@ -48,7 +48,7 @@ export function expandDrawAuditLines(
       const beforeId = beforeByIndex.get(slotIndex)
       const afterId = afterByIndex.get(slotIndex)
       if (beforeId === afterId) continue
-      const roleLabel = auditRoleDisplay(roleKey)
+      const roleLabel = auditRoleDisplay(roleKey, auditSnapshotRoleLabels(row.metadata))
       const slotLabel = `${roleLabel} (${slotIndex + 1})`
       const subject = resolveDrawSubject(afterId ?? beforeId, row)
       const childRow: AuditEventRow = {

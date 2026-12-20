@@ -41,6 +41,8 @@ data class ParticipantStatisticsRowDto(
     val byMonth: Map<String, Map<String, StatCountsDto>>,
     val eventCells: Map<UUID, String>,
     val eventCellDetails: Map<UUID, StatisticsEventCellDto>,
+    val roleCounts: Map<String, StatCountsDto> = emptyMap(),
+    val activityTotal: StatCountsDto = StatCountsDto(0, 0, 0),
 )
 
 data class SeasonStatisticsResponseDto(
@@ -50,6 +52,7 @@ data class SeasonStatisticsResponseDto(
     val rows: List<ParticipantStatisticsRowDto>,
     /** Spectacles dont l'équipe est complète et confirmée (`CompositionLifecycle.COMPLETE`). */
     val confirmedCompositionsCount: Int = 0,
+    val roleCatalog: Map<String, com.hatcast.api.role.GroupRoleDefinition> = emptyMap(),
 )
 
 data class StatisticsParticipantDto(

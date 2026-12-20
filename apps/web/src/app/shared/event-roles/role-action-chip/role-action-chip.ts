@@ -14,6 +14,7 @@ import { resolveRoleActionChipLabel } from './role-action-chip-label'
 })
 export class RoleActionChip {
   readonly roleKey = input.required<string>()
+  readonly catalog = input<import('../../../core/events/event-types').GroupRoleCatalog>()
   readonly gender = input<MemberGender | null | undefined>(undefined)
   readonly hasAssignee = input(false)
   readonly interactive = input(false)
@@ -41,6 +42,7 @@ export class RoleActionChip {
     return {
       gender: this.gender(),
       hasAssignee: this.hasAssignee(),
+      catalog: this.catalog(),
     }
   }
 }

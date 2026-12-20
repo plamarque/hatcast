@@ -1,13 +1,14 @@
 import type { CompositionResponse } from './composition-api.service'
 
-export type EquipeActionId = 'publish' | 'fill' | 'announce' | 'draw' | 'unlock' | 'share'
+export type EquipeActionId = 'publish' | 'fill' | 'announce' | 'draw' | 'allocate' | 'unlock' | 'share'
 
-export type EquipePrimaryAction = 'publish' | 'fill' | 'announce' | 'draw'
+export type EquipePrimaryAction = 'publish' | 'fill' | 'announce' | 'draw' | 'allocate'
 
 /** Visible toolbar / overflow labels — keep in sync with event-equipe-tab.html. */
 export const EQUIPE_ACTION_LABELS: Record<EquipeActionId, string> = {
   publish: 'Publier',
   draw: 'Tirer au sort',
+  allocate: 'Répartir automatiquement',
   announce: 'Annoncer la compo',
   fill: 'Compléter',
   unlock: 'Déverrouiller',
@@ -47,6 +48,7 @@ export interface EquipeActionFlags {
   canFillGaps: boolean
   canAnnounceComposition: boolean
   canDraw: boolean
+  canAllocateWorkshop?: boolean
   canUnlock: boolean
   canShareDraw: boolean
   hasAssignedSlot: boolean
@@ -58,7 +60,7 @@ export interface EquipeToolbarLayout {
   overflow: EquipeActionId[]
 }
 
-const GRID_ORDER: EquipeActionId[] = ['publish', 'draw', 'share', 'announce', 'fill', 'unlock']
+const GRID_ORDER: EquipeActionId[] = ['publish', 'draw', 'allocate', 'share', 'announce', 'fill', 'unlock']
 
 function isActionVisible(id: EquipeActionId, flags: EquipeActionFlags): boolean {
   switch (id) {
@@ -70,6 +72,8 @@ function isActionVisible(id: EquipeActionId, flags: EquipeActionFlags): boolean 
       return flags.canAnnounceComposition
     case 'draw':
       return flags.canDraw
+    case 'allocate':
+      return !!flags.canAllocateWorkshop
     case 'unlock':
       return flags.canUnlock
     case 'share':
@@ -88,6 +92,7 @@ export function resolveEquipePrimaryAction(flags: EquipeActionFlags): EquipePrim
   if (flags.canAnnounceComposition) {
     return 'announce'
   }
+  if (flags.canAllocateWorkshop) return 'allocate'
   if (flags.canDraw && !flags.hasAssignedSlot) {
     return 'draw'
   }

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -55,14 +56,13 @@ class OrganizerScopeGrantedNotificationServiceTest {
             ),
         )
         whenever(
-            reminderMarkService.tryClaimReminderMark(
-                intent = NotificationIntent.ORGANIZER_SCOPE_GRANTED,
-                eventId = scopeId,
-                userId = userId,
-                reminderWindow = NotificationReminderWindow.ONCE,
+            reminderMarkService.tryClaimOrganizerScopeGrantedMark(
+                scopeKind = any(),
+                scopeId = eq(scopeId),
+                userId = eq(userId),
             ),
         ).thenReturn(true)
-        whenever(emailSender.sendEmail(any(), any(), any(), any(), any(), any())).thenReturn(
+        whenever(emailSender.sendEmail(any(), any(), any(), any(), any(), anyOrNull())).thenReturn(
             NotificationDeliveryResult(
                 channel = NotificationChannel.EMAIL,
                 status = NotificationDeliveryStatus.SENT,
@@ -97,19 +97,18 @@ class OrganizerScopeGrantedNotificationServiceTest {
             eq("Tu es désormais organisateur de saison sur HatCast"),
             eq("<p>html</p>"),
             eq(NotificationIntent.ORGANIZER_SCOPE_GRANTED),
-            eq(scopeId),
+            isNull(),
         )
-        verify(pushSender, never()).sendPush(any(), any(), any(), any())
+        verify(pushSender, never()).sendPush(any(), any(), any(), anyOrNull())
     }
 
     @Test
     fun `notifyScopeGranted dedupes via reminder mark`() {
         whenever(
-            reminderMarkService.tryClaimReminderMark(
-                intent = NotificationIntent.ORGANIZER_SCOPE_GRANTED,
-                eventId = scopeId,
+            reminderMarkService.tryClaimOrganizerScopeGrantedMark(
+                scopeKind = OrganizerScopeKind.EVENT,
+                scopeId = scopeId,
                 userId = userId,
-                reminderWindow = NotificationReminderWindow.ONCE,
             ),
         ).thenReturn(false)
 
@@ -122,7 +121,7 @@ class OrganizerScopeGrantedNotificationServiceTest {
             ),
         )
 
-        verify(emailSender, never()).sendEmail(any(), any(), any(), any(), any(), any())
+        verify(emailSender, never()).sendEmail(any(), any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -147,8 +146,8 @@ class OrganizerScopeGrantedNotificationServiceTest {
             ),
         )
 
-        verify(emailSender, never()).sendEmail(any(), any(), any(), any(), any(), any())
-        verify(reminderMarkService, never()).tryClaimReminderMark(any(), any(), any(), any())
+        verify(emailSender, never()).sendEmail(any(), any(), any(), any(), any(), anyOrNull())
+        verify(reminderMarkService, never()).tryClaimOrganizerScopeGrantedMark(any(), any(), any())
     }
 
     @Test

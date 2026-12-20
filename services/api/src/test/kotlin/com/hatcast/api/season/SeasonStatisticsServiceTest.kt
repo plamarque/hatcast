@@ -82,7 +82,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics resolves availability stored by user_id`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -107,6 +110,7 @@ class SeasonStatisticsServiceTest {
             }
         val event =
             mock<EventEntity>().also {
+                whenever(it.eventNature).thenReturn("SHOW")
                 whenever(it.id).thenReturn(eventId)
                 whenever(it.title).thenReturn("Match test")
                 whenever(it.slug).thenReturn("match-test")
@@ -154,7 +158,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics filters events by categories`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -169,6 +176,7 @@ class SeasonStatisticsServiceTest {
             }
         val ordinary =
             mock<EventEntity>().also {
+                whenever(it.eventNature).thenReturn("SHOW")
                 whenever(it.id).thenReturn(UUID.randomUUID())
                 whenever(it.title).thenReturn("Match local")
                 whenever(it.slug).thenReturn("match-local")
@@ -180,6 +188,7 @@ class SeasonStatisticsServiceTest {
             }
         val away =
             mock<EventEntity>().also {
+                whenever(it.eventNature).thenReturn("SHOW")
                 whenever(it.id).thenReturn(eventId)
                 whenever(it.title).thenReturn("Déplacement")
                 whenever(it.slug).thenReturn("deplacement")
@@ -222,7 +231,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics sorts participants with French accent-insensitive order`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -266,7 +278,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics exposes confirmed compositions count`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -284,6 +299,7 @@ class SeasonStatisticsServiceTest {
         val now = Instant.parse("2026-06-01T12:00:00Z")
         val confirmedEvent =
             mock<EventEntity>().also {
+                whenever(it.eventNature).thenReturn("SHOW")
                 whenever(it.id).thenReturn(confirmedEventId)
                 whenever(it.title).thenReturn("Équipe complète")
                 whenever(it.slug).thenReturn("equipe-complete")
@@ -295,6 +311,7 @@ class SeasonStatisticsServiceTest {
             }
         val pendingEvent =
             mock<EventEntity>().also {
+                whenever(it.eventNature).thenReturn("SHOW")
                 whenever(it.id).thenReturn(pendingEventId)
                 whenever(it.title).thenReturn("En attente")
                 whenever(it.slug).thenReturn("en-attente")
@@ -364,7 +381,10 @@ class SeasonStatisticsServiceTest {
 
     @Test
     fun `loadStatistics exposes slug and teamStatusBadge on events`() {
-        val troupe = mock<TroupeEntity> { whenever(it.id).thenReturn(troupeId) }
+        val troupe = mock<TroupeEntity> {
+            whenever(it.id).thenReturn(troupeId)
+            whenever(it.roleCatalog).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
+        }
         val season =
             mock<SeasonEntity>().also {
                 whenever(it.id).thenReturn(seasonId)
@@ -379,6 +399,7 @@ class SeasonStatisticsServiceTest {
             }
         val event =
             mock<EventEntity>().also {
+                whenever(it.eventNature).thenReturn("SHOW")
                 whenever(it.id).thenReturn(eventId)
                 whenever(it.title).thenReturn("Match test")
                 whenever(it.slug).thenReturn("match-test")

@@ -18,8 +18,8 @@ class NotificationReminderMarkEntity(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 64)
     val intent: NotificationIntent,
-    @Column(name = "event_id", nullable = false)
-    val eventId: UUID,
+    @Column(name = "event_id")
+    val eventId: UUID?,
     @Column(name = "user_id", nullable = false)
     val userId: UUID,
     @Enumerated(EnumType.STRING)
@@ -29,6 +29,10 @@ class NotificationReminderMarkEntity(
     val sentAt: Instant = Instant.now(),
     @Column(name = "reminder_civil_date", nullable = false)
     val reminderCivilDate: LocalDate = LEGACY_CIVIL_DATE,
+    @Column(name = "season_id")
+    val seasonId: UUID? = null,
+    @Column(name = "troupe_id")
+    val troupeId: UUID? = null,
 ) {
     companion object {
         /** Sentinel for one-shot / window marks (J-7, J-1, ONCE) — not a periodic cadence row. */

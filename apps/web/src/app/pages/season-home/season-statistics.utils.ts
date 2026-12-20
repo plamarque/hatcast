@@ -7,6 +7,11 @@ import { getRoleLabel, type RoleKey } from '../../shared/event-roles/event-roles
 
 export type { StatCounts }
 
+export function formatActivityTotal(counts: StatCounts | undefined): string {
+  if (!counts) return '—'
+  return `${counts.selections} sélection${counts.selections === 1 ? '' : 's'} · ${counts.dispos} dispo${counts.dispos === 1 ? '' : 's'} · ${counts.declines} retrait${counts.declines === 1 ? '' : 's'}`
+}
+
 /** Re-export V1 sel/dispo formulas for tests and CSV (story 3.6). */
 export function effectiveDispos(dispos: number, declines: number): number {
   return Math.max(0, dispos - declines)
@@ -84,12 +89,13 @@ export function formatStatCell(counts: StatCounts | undefined): {
 export function genderStatisticsEventCell(
   cell: StatisticsEventCell,
   gender?: MemberGender | null,
+  catalog?: import('../../core/events/event-types').GroupRoleCatalog,
 ): StatisticsEventCell {
   const roleKey = cell.roleKey as RoleKey | null | undefined
   if (!roleKey) {
     return cell
   }
-  const roleLabel = getRoleLabel(roleKey, effectiveMemberGender(gender))
+  const roleLabel = getRoleLabel(roleKey, effectiveMemberGender(gender), false, catalog)
   switch (cell.status) {
     case 'pending':
       return {

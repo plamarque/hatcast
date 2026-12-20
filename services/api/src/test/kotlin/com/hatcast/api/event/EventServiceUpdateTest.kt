@@ -20,8 +20,11 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -29,6 +32,8 @@ import org.openapitools.jackson.nullable.JsonNullable
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 class EventServiceUpdateTest {
@@ -45,6 +50,7 @@ class EventServiceUpdateTest {
     private val organizerAccess = mock<OrganizerAccessService>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val guestInvitationAccess = mock<GuestInvitationAccessService>()
+    private val groupRoleCatalogService = mock<com.hatcast.api.role.GroupRoleCatalogService>()
     private val troupeId = UUID.fromString("a0000001-0000-4000-8000-000000000001")
     private val seasonId = UUID.fromString("22222222-2222-2222-2222-222222222222")
     private val eventId = UUID.fromString("33333333-3333-3333-3333-333333333333")
@@ -52,6 +58,7 @@ class EventServiceUpdateTest {
     private val service =
         EventService(
             eventRepository,
+            mock(),
             seasonRepository,
             troupeAccess,
             availabilityService,
@@ -64,12 +71,14 @@ class EventServiceUpdateTest {
             organizerAccess,
             eventPublisher,
             guestInvitationAccess,
+            groupRoleCatalogService,
         )
 
     private val principal = TestAuthSupport.testPrincipal()
 
     @BeforeEach
     fun setup() {
+        whenever(groupRoleCatalogService.lockCatalogForEvent(any())).thenReturn(com.hatcast.api.role.GroupRoleCatalog.historicalDefaults())
         doNothing().whenever(troupeAccess).requireCanManageTroupe(any(), any())
         whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(true)
         whenever(eventRepository.save(any())).thenAnswer { it.getArgument(0) }
@@ -111,9 +120,22 @@ class EventServiceUpdateTest {
         )
         val published = service.openAvailability(seasonId, eventId, principal, listing)
         assertEquals(listing, published.publicListing)
+        assertEquals("Description publique", published.description)
+        val descriptionEdit = service.update(seasonId, eventId, UpdateEventRequest(description = JsonNullable.of("Description corrigée")), principal)
+        assertEquals("Description corrigée", descriptionEdit.publicListing?.description)
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows<ResponseStatusException> {
+            service.update(seasonId, eventId, UpdateEventRequest(description = JsonNullable.of(" ")), principal)
+        }.statusCode)
+        service.update(seasonId, eventId, UpdateEventRequest(description = JsonNullable.of(listing.description)), principal)
         val internalTime = Instant.parse("2030-01-01T21:00:00Z")
-        val edited = service.update(seasonId, eventId, UpdateEventRequest(startsAt = JsonNullable.of(internalTime)), principal)
+        val schedule = EventSchedule(
+            startDate = LocalDate.parse("2030-01-01"),
+            startTime = LocalTime.parse("22:00"),
+            endDate = LocalDate.parse("2030-01-02"),
+        )
+        val edited = service.update(seasonId, eventId, UpdateEventRequest(schedule = JsonNullable.of(schedule)), principal)
         assertEquals(internalTime, edited.startsAt)
+        assertEquals(schedule, edited.schedule)
         assertEquals(listing, edited.publicListing)
 
         val withdrawn = service.updatePublicListing(seasonId, eventId, principal, null)
@@ -191,7 +213,7 @@ class EventServiceUpdateTest {
         val event = baseEvent().apply { availabilityOpenedAt = startsAt }
         whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
         whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(false)
-        whenever(organizerAccess.isEventOrganizer(eventId, principal)).thenReturn(true)
+        whenever(organizerAccess.canManageComposition(eventId, seasonId, principal)).thenReturn(true)
 
         val url = "https://example.test/tickets"
         val update = UpdateEventRequest(bookingUrl = JsonNullable.of("  $url  "))
@@ -206,11 +228,85 @@ class EventServiceUpdateTest {
     }
 
     @Test
-    fun `booking URL does not grant permission to edit show details`() {
+    fun `historical seconds and repeated-hour occurrence survive end edits`() {
+        val event = baseEvent().apply { startsAt = Instant.parse("2026-10-25T01:30:45Z") }
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        val schedule = EventSchedule(LocalDate.parse("2026-10-25"), LocalTime.parse("02:30"), LocalDate.parse("2026-10-26"))
+        service.update(seasonId, eventId, UpdateEventRequest(schedule = JsonNullable.of(schedule)), principal)
+        assertEquals(Instant.parse("2026-10-25T01:30:45Z"), event.startsAt)
+        service.update(seasonId, eventId, UpdateEventRequest(schedule = JsonNullable.of(schedule.copy(endDate = LocalDate.parse("2026-10-27")))), principal)
+        assertEquals(Instant.parse("2026-10-25T01:30:45Z"), event.startsAt)
+    }
+
+    @Test
+    fun `end cannot precede preserved historical instant`() {
+        val event = baseEvent().apply { startsAt = Instant.parse("2030-01-01T20:00:30Z") }
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        val schedule = EventSchedule(LocalDate.parse("2030-01-01"), LocalTime.parse("21:00"), endTime = LocalTime.parse("21:00"))
+        val error = assertThrows<ResponseStatusException> {
+            service.update(seasonId, eventId, UpdateEventRequest(schedule = JsonNullable.of(schedule)), principal)
+        }
+        assertEquals(HttpStatus.BAD_REQUEST, error.statusCode)
+        assertEquals(Instant.parse("2030-01-01T20:00:30Z"), event.startsAt)
+        assertNull(event.scheduleStartDate)
+    }
+
+    @Test
+    fun `notification distinguishes unknown time from explicit midnight`() {
+        val event = baseEvent().apply {
+            startsAt = Instant.parse("2030-01-01T23:00:00Z")
+            availabilityOpenedAt = startsAt
+            scheduleStartDate = LocalDate.parse("2030-01-02")
+            scheduleStartTime = null
+        }
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        val schedule = EventSchedule(LocalDate.parse("2030-01-02"), LocalTime.MIDNIGHT)
+        service.update(seasonId, eventId, UpdateEventRequest(schedule = JsonNullable.of(schedule)), principal)
+        val captured = argumentCaptor<EventDetailsChangedEvent>()
+        verify(eventPublisher).publishEvent(captured.capture())
+        val change = requireNotNull(captured.firstValue.changeSummary.startsAtChange)
+        assertEquals(change.oldValue, change.newValue)
+        assertEquals(false, change.oldTimeKnown)
+        assertEquals(true, change.newTimeKnown)
+    }
+
+    @Test
+    fun `inactive season organizer cannot change booking URL`() {
         val event = baseEvent()
         whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
         whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(false)
         whenever(organizerAccess.isSeasonOrganizer(seasonId, principal)).thenReturn(true)
+        doThrow(ResponseStatusException(HttpStatus.FORBIDDEN, "Adhésion inactive"))
+            .whenever(troupeAccess).requireActiveMember(principal, troupeId)
+        val error = assertThrows<ResponseStatusException> {
+            service.update(seasonId, eventId, UpdateEventRequest(bookingUrl = JsonNullable.of("https://example.test")), principal)
+        }
+        assertEquals(HttpStatus.FORBIDDEN, error.statusCode)
+        assertNull(event.bookingUrl)
+        verifyNoInteractions(auditRecorder, eventPublisher)
+    }
+
+    @Test
+    fun `inactive event organizer cannot change booking URL`() {
+        val event = baseEvent()
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(false)
+        whenever(organizerAccess.isEventOrganizer(eventId, principal)).thenReturn(true)
+        whenever(organizerAccess.canManageComposition(eventId, seasonId, principal)).thenReturn(false)
+        val error = assertThrows<ResponseStatusException> {
+            service.update(seasonId, eventId, UpdateEventRequest(bookingUrl = JsonNullable.of("https://example.test")), principal)
+        }
+        assertEquals(HttpStatus.FORBIDDEN, error.statusCode)
+        assertNull(event.bookingUrl)
+        verifyNoInteractions(auditRecorder, eventPublisher)
+    }
+
+    @Test
+    fun `event organizer booking permission does not grant permission to edit general details`() {
+        val event = baseEvent()
+        whenever(eventRepository.findForPublicationUpdate(seasonId, eventId)).thenReturn(event)
+        whenever(troupeAccess.isTroupeAdmin(principal, troupeId)).thenReturn(false)
+        whenever(organizerAccess.isEventOrganizer(eventId, principal)).thenReturn(true)
 
         val mixed = UpdateEventRequest(
             title = JsonNullable.of("Titre interdit"),

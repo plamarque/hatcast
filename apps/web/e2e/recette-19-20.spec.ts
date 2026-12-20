@@ -28,7 +28,7 @@ test.describe('Recette 19.20 — Appliquée à (E2E)', () => {
     await expectFormulasTabReady(page)
     await expectSystemFormulaReadOnly(page)
     await expect(page.getByRole('tab', { name: 'Politiques' })).toHaveCount(0)
-    await expect(page.getByRole('tab')).toHaveCount(2)
+    await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Catégories', 'Compos', 'Rôles', 'Types'])
     await expect(page.getByText('Comprendre les cotes')).toHaveCount(0)
     await expect(
       page.getByText(

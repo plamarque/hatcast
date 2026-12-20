@@ -31,6 +31,45 @@ const baseEvent = {
 }
 
 describe('event-calendar-export', () => {
+  it('handles Paris dates in year one', () => {
+    const event = { ...baseEvent, startsAt: '0001-01-01T11:50:39Z', schedule: { startDate: '0001-01-01', startTime: '12:00', endDate: '0001-01-01', endTime: '13:00' } }
+    expect(buildIcsContent(event, context)).toContain('DTEND:00010101T125039Z')
+  })
+
+  it('handles the historical Paris offset including seconds', () => {
+    const event = { ...baseEvent, startsAt: '1900-01-01T11:50:39Z', schedule: { startDate: '1900-01-01', startTime: '12:00', endDate: '1900-01-01', endTime: '13:00' } }
+    expect(buildIcsContent(event, context)).toContain('DTEND:19000101T125039Z')
+  })
+
+  it('rejects an unrepresentable exclusive end beyond year 9999', () => {
+    const event = { ...baseEvent, schedule: { startDate: '9999-12-31', startTime: null, endDate: '9999-12-31', endTime: null } }
+    for (const exportEvent of [buildIcsContent, buildGoogleCalendarUrl, buildOutlookCalendarUrl]) {
+      expect(() => exportEvent(event, context)).toThrow('non représentable')
+    }
+  })
+
+  it('exports unknown hours as an inclusive multiday all-day event', () => {
+    const event = { ...baseEvent, schedule: { startDate: '2026-03-28', startTime: null, endDate: '2026-03-29', endTime: null } }
+    expect(buildIcsContent(event, context)).toContain('DTSTART;VALUE=DATE:20260328\r\nDTEND;VALUE=DATE:20260330')
+    expect(new URL(buildGoogleCalendarUrl(event, context)).searchParams.get('dates')).toBe('20260328/20260330')
+    const outlook = new URL(buildOutlookCalendarUrl(event, context)).searchParams
+    expect(outlook.get('allday')).toBe('true')
+    expect(outlook.get('enddt')).toBe('2026-03-30')
+  })
+
+  it('exports a known midnight and end across the Paris daylight saving change', () => {
+    const event = { ...baseEvent, startsAt: '2026-03-27T23:00:00Z', schedule: { startDate: '2026-03-28', startTime: '00:00', endDate: '2026-03-29', endTime: '18:00' } }
+    expect(buildIcsContent(event, context)).toContain('DTSTART:20260327T230000Z\r\nDTEND:20260329T160000Z')
+    expect(new URL(buildGoogleCalendarUrl(event, context)).searchParams.get('dates')).toBe('20260327T230000Z/20260329T160000Z')
+    expect(new URL(buildOutlookCalendarUrl(event, context)).searchParams.get('enddt')).toBe('2026-03-29T16:00:00.000Z')
+  })
+
+  it('preserves a known start in the description when the end time is unknown', () => {
+    const event = { ...baseEvent, schedule: { startDate: '2026-07-15', startTime: '00:00', endDate: '2026-07-15', endTime: null } }
+    expect(buildIcsContent(event, context)).toContain('DTSTART;VALUE=DATE:20260715')
+    expect(buildCalendarDescription(event, context)).toContain('Heure de début : 00:00')
+  })
+
   describe('escapeIcsText', () => {
     it('escapes RFC 5545 special characters', () => {
       expect(escapeIcsText('a\\b;c,d\ne')).toBe('a\\\\b\\;c\\,d\\ne')

@@ -108,6 +108,31 @@ class UnfulfilledRoleRequestServiceTest {
     }
 
     @Test
+    fun `unfulfilled requests on validated activities never enter show equity`() {
+        val admin = support.memberCookie("sub-236a-urr-admin", admin = true)
+        val requester = support.memberCookie("sub-236a-urr-requester")
+        val peer = support.memberCookie("sub-236a-urr-peer")
+        val seasonId = support.createSeason(admin)
+        val requesterId = support.participantIdForUser(seasonId, "sub-236a-urr-requester")
+        val peerId = support.participantIdForUser(seasonId, "sub-236a-urr-peer")
+        val activityId = support.createEvent(admin, seasonId, Instant.parse("2031-03-01T19:00:00Z"))
+        eventRepository.save(eventRepository.findById(activityId).orElseThrow().apply { eventNature = "STAGE" })
+        support.setAvailability(requester, seasonId, activityId, listOf("dj"))
+        support.setAvailability(peer, seasonId, activityId, listOf("dj"))
+        support.assignSlot(admin, seasonId, activityId, peerId)
+        support.validateComposition(activityId)
+        val currentId = support.createEvent(admin, seasonId, Instant.parse("2031-06-01T19:00:00Z"))
+        val current = eventRepository.findById(currentId).orElseThrow()
+        for (mode in SelectionHistoryMode.entries) {
+            val counts = unfulfilledRoleRequestService.unfulfilledRoleRequestCountByParticipant(
+                current, "dj", listOf(requesterId, peerId), mode,
+            )
+            assertEquals(0, counts[requesterId])
+            assertEquals(0, counts[peerId])
+        }
+    }
+
+    @Test
     fun `excludes event when participant was selected for role`() {
         val adminCookie = support.memberCookie("sub-urr-fulfilled-admin", admin = true)
         val member = support.memberCookie("sub-urr-fulfilled-member")

@@ -6,6 +6,7 @@ import {
   buildDefaultShareMessage,
   buildDrawAnnouncementMessage,
   buildWhatsAppSendUrl,
+  formatShareEventDate,
   type RoleAssignmentLine,
 } from './share-announce-messages'
 
@@ -14,6 +15,12 @@ const roleLines: RoleAssignmentLine[] = [
 ]
 
 describe('share-announce-messages', () => {
+  it('distinguishes an unknown time from a known Paris midnight', () => {
+    const iso = '2030-06-14T22:00:00Z'
+    expect(formatShareEventDate(iso, false)).not.toContain('00:00')
+    expect(formatShareEventDate(iso, true)).toContain('00:00')
+    expect(formatShareEventDate(iso, false)).toContain('15 juin')
+  })
   it('buildEventUrls uses canonical /saison/ path and confirm query', () => {
     const { eventUrl, confirmUrl } = buildEventUrls(
       'https://localhost:4200',
@@ -88,6 +95,26 @@ describe('share-announce-messages', () => {
     })
     expect(nudge).toContain('⏰ Rappel disponibilité')
     expect(nudge).toContain('?tab=dispos')
+  })
+
+  it('shares an informational announcement without soliciting availability', () => {
+    const message = buildDefaultShareMessage({
+      intent: 'event',
+      origin: 'https://app.test',
+      troupeSlug: 't',
+      seasonSlug: 's',
+      eventSlug: 'e',
+      eventTitle: 'Week-end associatif',
+      eventDateIso: '2026-05-12T00:00:00.000Z',
+      eventTimeKnown: false,
+      eventEndDate: '2026-05-13',
+      informational: true,
+      roleLines: [],
+    })
+    expect(message).toContain('Week-end associatif')
+    expect(message).toContain('13 mai 2026')
+    expect(message).toContain('Aucune réponse attendue')
+    expect(message).not.toContain('Es-tu dispo')
   })
 
   it('buildWhatsAppSendUrl encodes message', () => {

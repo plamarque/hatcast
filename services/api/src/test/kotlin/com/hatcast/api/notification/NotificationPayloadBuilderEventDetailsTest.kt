@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 
 class NotificationPayloadBuilderEventDetailsTest {
     private val builder = NotificationPayloadBuilder()
@@ -41,6 +43,29 @@ class NotificationPayloadBuilderEventDetailsTest {
         assertTrue(payload.body.contains("Date :"))
         assertTrue(payload.body.contains("Lieu : Salle A → Salle B"))
         assertTrue(payload.url.endsWith("?tab=infos"))
+    }
+
+    @Test
+    fun `changed date identifies an unknown time without inventing midnight`() {
+        val instant = Instant.parse("2033-05-31T22:00:00Z")
+        val summary = EventDetailsChangeSummary(
+            startsAtChange = EventDetailsChangeSummary.StartsAtChange(instant, instant, false, true),
+        )
+        assertEquals(
+            listOf("Date : mercredi 1 juin 2033 → mercredi 1 juin 2033 à 00h00"),
+            builder.formattedEventDetailsDeltaLines(summary),
+        )
+    }
+
+    @Test
+    fun `notifications distinguish unknown start time from midnight`() {
+        val event = eventEntity()
+        whenever(event.startsAt).thenReturn(Instant.parse("2033-05-31T22:00:00Z"))
+        whenever(event.scheduleStartDate).thenReturn(LocalDate.parse("2033-06-01"))
+        whenever(event.scheduleStartTime).thenReturn(null)
+        assertEquals("mercredi 1 juin 2033", builder.formattedEventDate(event))
+        whenever(event.scheduleStartTime).thenReturn(LocalTime.MIDNIGHT)
+        assertEquals("mercredi 1 juin 2033 à 00h00", builder.formattedEventDate(event))
     }
 
     @Test

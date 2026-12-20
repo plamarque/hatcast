@@ -57,6 +57,7 @@ class NotificationRecipientResolverTest {
             seasonOrganizerRepository = seasonOrganizerRepository,
             troupeMembershipRepository = troupeMembershipRepository,
             eventRepository = eventRepository,
+            compositionRepository = mock(),
         )
 
     private fun eventWithRoleSlots(eventId: UUID, roleSlots: Map<String, Int>) =

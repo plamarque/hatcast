@@ -2,6 +2,7 @@
 
 .troupe-settings {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   max-width: 56rem;
   margin: 0 auto;
@@ -23,10 +24,6 @@
   flex: 1;
 }
 
-.troupe-settings__mobile-context {
-  display: none;
-}
-
 .troupe-settings__spinner {
   display: flex;
   justify-content: center;
@@ -35,6 +32,7 @@
 
 .troupe-settings__content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 
@@ -45,6 +43,14 @@
   margin: 0;
 }
 
+.troupe-settings__title.cdk-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
 .troupe-settings__intro {
   color: color-mix(in srgb, var(--mat-sys-on-surface) 72%, transparent);
   margin: 0;
@@ -52,23 +58,40 @@
 
 .troupe-settings__tabs {
   margin-top: 0.25rem;
+  min-width: 0;
 
   @include pill-tabs.group($centered: false);
 }
 
-@media (max-width: 480px) {
-  .troupe-settings__mobile-context {
-    display: block;
-    padding: 0 0 0.5rem;
-    min-width: 0;
+.troupe-settings__formulas {
+  display: grid;
+  gap: .75rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  h2 {
+    font: var(--mat-sys-title-medium);
+    margin: 0;
   }
 
-  .troupe-settings__mobile-context-title {
+  p {
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
     margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
+    min-width: 0;
+    min-height: 48px;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
+    min-width: 48px;
+    padding-inline: .25rem;
   }
 }

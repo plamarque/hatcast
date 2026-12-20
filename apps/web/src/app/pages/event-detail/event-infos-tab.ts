@@ -27,6 +27,7 @@ import {
   buildOutlookCalendarUrl,
   CALENDAR_SNACKBAR_DURATION_MS,
   CALENDAR_SNACKBAR_MESSAGES,
+  CalendarDateOutOfRangeError,
   isCalendarStartsAtValid,
   isEventPastForCalendar,
   sanitizeIcsFilename,
@@ -35,6 +36,7 @@ import {
 } from '../../core/events/event-calendar-export'
 import { buildGoogleMapsSearchUrl, buildWazeUrl } from '../../core/events/event-maps'
 import {
+  activityPresentation,
   getEventTypeIcon,
   getEventTypeLabel,
   normalizeRoleSlots,
@@ -173,8 +175,15 @@ export class EventInfosTab {
 
   protected readonly troupeHubLink = computed(() => troupeHubPath(this.troupeSlug()))
 
-  protected readonly typeIcon = computed(() => getEventTypeIcon(this.event().templateType))
-  protected readonly typeLabel = computed(() => getEventTypeLabel(this.event().templateType))
+  protected readonly activity = computed(() => activityPresentation(this.event().eventNature))
+  protected readonly typeIcon = computed(() => this.activity()?.icon ?? getEventTypeIcon(this.event().templateType))
+  protected readonly typeLabel = computed(() => {
+    const event = this.event()
+    const nature = this.activity()
+    return nature
+      ? (event.templateType === 'custom' ? nature.label : nature.label + ' · ' + getEventTypeLabel(event.templateType, event.eventTypeCatalog))
+      : getEventTypeLabel(event.templateType, event.eventTypeCatalog)
+  })
   protected readonly summaryRoleKeys = computed((): RoleKey[] =>
     rolesWithSlots(normalizeRoleSlots(this.event().roleSlots)),
   )
@@ -267,38 +276,52 @@ export class EventInfosTab {
     const time = new Intl.DateTimeFormat('fr-FR', {
       hour: '2-digit', minute: '2-digit', timeZone: AGENDA_TIME_ZONE,
     }).format(date)
+    const schedule = this.event().schedule
+    const hasTime = schedule ? schedule.startTime !== null : time !== '00:00'
     return new Intl.DateTimeFormat('fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-      ...(time === '00:00' ? {} : { hour: '2-digit', minute: '2-digit' }),
+      ...(hasTime ? { hour: '2-digit', minute: '2-digit' } : {}),
       timeZone: AGENDA_TIME_ZONE,
     }).format(date)
   }
 
   protected readonly dateParts = computed(() => {
-    const date = new Date(this.event().startsAt)
+    const event = this.event()
+    const date = new Date(event.startsAt)
     if (Number.isNaN(date.getTime())) return null
+    const time = new Intl.DateTimeFormat('fr-FR', {
+      hour: '2-digit', minute: '2-digit', timeZone: AGENDA_TIME_ZONE,
+    }).format(date)
+    const schedule = event.schedule
+    const endDate = schedule?.endDate
+    const lastDay = endDate && endDate !== schedule?.startDate
+      ? new Intl.DateTimeFormat('fr-FR', {
+        dateStyle: 'medium', timeZone: 'UTC',
+      }).format(new Date(endDate))
+      : null
     return {
       day: new Intl.DateTimeFormat('fr-FR', { day: 'numeric', timeZone: AGENDA_TIME_ZONE }).format(date),
       weekday: new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: AGENDA_TIME_ZONE }).format(date),
       monthYear: new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric', timeZone: AGENDA_TIME_ZONE }).format(date),
-      time: new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: AGENDA_TIME_ZONE }).format(date),
+      time: (schedule ? schedule.startTime !== null : time !== '00:00') ? time : null,
+      end: [lastDay, schedule?.endTime?.slice(0, 5)].filter(Boolean).join(' · '),
     }
   })
 
   protected confirmPublish(): void {
     const ev = this.event()
     if (!this.canManageComposition() || !this.isDraft() || this.publishing()) return
-    if (ev.publicListingEligible) {
+    if (ev.publicListingEligible && ev.participationMode !== 'INFORMATION' && (ev.eventNature == null || ev.eventNature === 'SHOW')) {
       this.confirmPublicListing(ev, true)
       return
     }
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
-        title: 'Publier le spectacle',
-        message: `Publier « ${ev.title} » ? Les membres verront le spectacle dans l’agenda et pourront déposer leurs disponibilités. Tu pourras ensuite l’annoncer (message, WhatsApp…).`,
+        title: ev.participationMode === 'INFORMATION' ? 'Publier l’annonce' : ev.eventNature && ev.eventNature !== 'SHOW' ? 'Publier l’événement' : 'Publier le spectacle',
+        message: ev.participationMode === 'INFORMATION' ? `Publier « ${ev.title} » dans l’agenda des membres ? Aucune réponse ne sera demandée.` : `Publier « ${ev.title} » ? Les membres verront l’événement dans l’agenda et pourront déposer leurs disponibilités. Tu pourras ensuite l’annoncer (message, WhatsApp…).`,
         confirmLabel: 'Publier',
       },
       width: 'min(100vw - 2rem, 28rem)',
@@ -319,14 +342,14 @@ export class EventInfosTab {
         return
       }
       this.eventUpdated.emit(result.data)
-      this.snack.open('Spectacle publié.', 'OK', { duration: 4000 })
-      if (!listing) openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
+      this.snack.open(ev.participationMode === 'INFORMATION' ? 'Annonce publiée.' : ev.eventNature === 'SHOW' || !ev.eventNature ? 'Spectacle publié.' : 'Événement publié.', 'OK', { duration: 4000 })
+      if (!listing && ev.participationMode !== 'INFORMATION') openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
     } finally { this.publishing.set(false) }
   }
 
   protected managePublicThumbnail(): void {
     const ev = this.event()
-    if (!this.canManageComposition() || ev.archived || ev.templateType === 'survey') return
+    if (!this.canManageComposition() || ev.archived || ev.templateType === 'survey' || (this.activity() && !ev.publicListingEligible)) return
     openEventThumbnailDialog(this.dialog, this.seasonId(), ev.id).subscribe(changed => {
       if (changed) this.thumbnailRevision.update(revision => revision + 1)
     })
@@ -351,7 +374,7 @@ export class EventInfosTab {
           message: 'Les membres pourront saisir leurs disponibilités. La date sera publique et pourra être relayée sur vos canaux officiels.',
           confirmLabel: 'Publier',
         } : {
-          title: 'Rendre le spectacle public ?',
+          title: ev.participationMode === 'INFORMATION' ? 'Rendre l’annonce publique ?' : 'Rendre le spectacle public ?',
           message: 'La date sera publique et pourra être relayée sur vos canaux officiels.',
           confirmLabel: 'Rendre public',
         },
@@ -536,8 +559,10 @@ export class EventInfosTab {
         }
       }
       this.showCalendarSuccess(result.successMessage)
-    } catch {
-      this.snack.open(CALENDAR_SNACKBAR_MESSAGES.error, 'OK', {
+    } catch (error) {
+      this.snack.open(error instanceof CalendarDateOutOfRangeError
+        ? CALENDAR_SNACKBAR_MESSAGES.dateOutOfRange
+        : CALENDAR_SNACKBAR_MESSAGES.error, 'OK', {
         duration: CALENDAR_SNACKBAR_DURATION_MS,
       })
     }

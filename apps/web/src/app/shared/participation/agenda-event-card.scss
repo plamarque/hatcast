@@ -1,1 +1,15 @@
 :host { display: block; min-width: 0; }
+.agenda-card--row { display: flex; flex-direction: column; gap: 0.6rem; }
+.agenda-card__clickable { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; }
+.agenda-card__clickable:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+.agenda-card__date { grid-column: 1; }
+.agenda-card__month { font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); text-decoration: none; }
+.agenda-card__body { grid-column: 2; min-width: 0; min-height: 0; }
+.agenda-card__heading { display: flex; align-items: flex-start; gap: 0.6rem; min-width: 0; }
+.agenda-card__thumbnail { width: 3.875rem; height: 3.875rem; object-fit: contain; border-radius: 0.25rem; flex: none; }
+.agenda-card__thumbnail[hidden] { display: none; }
+.agenda-card__title { min-width: 0; }
+.agenda-card__details { margin-top: 0; }
+.agenda-card__meta-desc { -webkit-line-clamp: 3; }
+.agenda-card__meta-desc + .agenda-card__meta-loc { margin-block-start: 0.3rem; }
+.agenda-card__status { width: 100%; align-self: stretch; }

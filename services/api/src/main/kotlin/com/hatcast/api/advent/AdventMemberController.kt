@@ -30,6 +30,7 @@ import java.time.LocalDate
 import java.util.Base64
 import java.util.UUID
 import java.security.MessageDigest
+import java.util.concurrent.Semaphore
 
 /** The member game exposes no simulated clock, reset or replay controls. */
 @RestController
@@ -46,6 +47,7 @@ class AdventMemberController(
     private val pushSender: WebPushNotificationSender,
     private val avatarService: AvatarService? = null,
 ) {
+    private val racePortraitLimiter = AdventRacePortraitLimiter()
     private data class AdventAccess(val troupe: UUID, val guest: Boolean)
 
     private fun authorize(principal: SessionUserPrincipal): AdventAccess {
@@ -409,8 +411,11 @@ class AdventMemberController(
     fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
         val troupe = authorize(principal).troupe
         val ref = game.racePortrait(troupe, rider, exclusions()) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
-            ?: portraitBytes(ref)?.let(::adventRaceThumbnail) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return racePortraitLimiter.run {
+            preparedRacePortrait(ref)
+                ?: avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+                ?: portraitBytes(ref)?.let(::adventRaceThumbnail) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        }
     }
 
     @GetMapping("/doors/{day}/bonus-elf-download", produces = ["image/png"])
@@ -536,10 +541,25 @@ class AdventMemberController(
         return portraitBytes(adventAvatarReference(ref))
     }
 
+    private fun preparedRacePortrait(ref: String): ByteArray? {
+        if (environment.activeProfiles.any { it == "offline" || it == "snapshot" }) return null
+        return try { portraitStorage.readRaceThumbnail(privateBucket(), adventAvatarReference(ref)) }
+        catch (_: Exception) { null }
+    }
+
     private fun image(ref: String?): Pair<String, Boolean> {
         val bytes = ref?.let(::portraitBytes)
         val content = bytes ?: javaClass.getResourceAsStream("/advent/lutin-generique-net.png")!!.use { it.readBytes() }
         return ("data:image/png;base64," + Base64.getEncoder().encodeToString(content)) to (bytes == null)
+    }
+}
+
+internal class AdventRacePortraitLimiter {
+    private val permits = Semaphore(2, true)
+
+    fun <T> run(block: () -> T): T {
+        permits.acquire()
+        try { return block() } finally { permits.release() }
     }
 }
 data class MemberAnswer(val choice: Int?, val attemptId: UUID?)
@@ -571,14 +591,28 @@ internal const val AWARDS_PREVIEW_OBJECT = "previews/awards/2026-12-13T1937-pari
 
 @org.springframework.stereotype.Component
 class AdventMemberPortraitStorage(private val environment: Environment) {
+    private val storage by lazy { com.google.cloud.storage.StorageOptions.getDefaultInstance().service }
     fun readAwardsPreview(bucket: String): ByteArray? {
         if (environment.activeProfiles.toSet() != setOf("cloud")) return null
         return read(bucket, AWARDS_PREVIEW_OBJECT)
     }
 
     fun read(bucket: String, objectName: String): ByteArray? {
-        val blob = com.google.cloud.storage.StorageOptions.getDefaultInstance().service.get(bucket, objectName)
+        val blob = storage.get(bucket, objectName)
         return if (blob != null && blob.size <= 5_000_000) blob.getContent(com.google.cloud.storage.Blob.BlobSourceOption.generationMatch()) else null
+    }
+
+    fun readRaceThumbnail(bucket: String, avatarRef: String): ByteArray? {
+        if (!avatarRef.matches(Regex("avatar-[0-9a-f]{64}\\.png"))) return null
+        val source = storage.get(bucket, adventPortraitObject(avatarRef)) ?: return null
+        val generation = source.generation ?: return null
+        val thumbnail = storage.get(bucket, adventPortraitObject("race-${avatarRef.removeSuffix(".png")}-$generation.png")) ?: return null
+        if (thumbnail.size > 1_000_000) return null
+        val bytes = thumbnail.getContent(com.google.cloud.storage.Blob.BlobSourceOption.generationMatch())
+        if (bytes.size < 24 || !bytes.copyOfRange(0, 8).contentEquals(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10))) return null
+        val header = java.nio.ByteBuffer.wrap(bytes, 16, 8)
+        val width = header.int; val height = header.int
+        return bytes.takeIf { width in 1..384 && height in 1..384 }
     }
 }
 

@@ -532,7 +532,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     const season = this.selectedSeason()
     const troupe = this.troupe()
     const ev = this.teaserEvents().find((event) => event.id === payload.eventId)
-    if (!season || !troupe || !ev || !this.canEditAvailability()) {
+    if (!season || !troupe || !ev || ev.participationMode === 'INFORMATION' || !this.canEditAvailability()) {
       return
     }
     const result = await openAgendaAvailabilityDialog(this.dialog, this.availabilityApi, {
@@ -543,7 +543,11 @@ export class TroupeHub implements OnInit, OnDestroy {
       subjectDisplayName: this.myDisplayName(),
       troupeId: troupe.id,
       roleSlots: normalizeRoleSlots(ev.roleSlots),
+      roleCatalog: ev.roleCatalog,
       templateType: ev.templateType,
+      participationMode: ev.participationMode,
+      eventNature: ev.eventNature,
+      rolePoll: ev.rolePoll,
       fallbackStatus: payload.status,
       availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
     })
@@ -552,7 +556,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     }
     this.teaserEvents.update((events) =>
       events.map((event) =>
-        event.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(event, result.status) : event,
+        event.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(event, result.status, result.availabilityCounts) : event,
       ),
     )
   }
@@ -560,7 +564,7 @@ export class TroupeHub implements OnInit, OnDestroy {
   protected async openTeaserParticipation(payload: { eventId: string }): Promise<void> {
     const season = this.selectedSeason()
     const ev = this.teaserEvents().find((event) => event.id === payload.eventId)
-    if (!season || !ev) {
+    if (!season || !ev || ev.participationMode === 'INFORMATION') {
       return
     }
     const focus = participantFocusFromEvent(ev)
@@ -577,6 +581,7 @@ export class TroupeHub implements OnInit, OnDestroy {
         eventTitle: ev.title,
         eventStartsAt: ev.startsAt,
         roleKey: focus.compositionRoleKey,
+        roleDefinition: focus.roleDefinition,
         currentStatus: focus.slotParticipationStatus ?? 'pending',
         viewerGender: this.viewerGender(),
       },

@@ -1,7 +1,7 @@
 # Product decisions and detailed follow-up
 
 Stable Q-1–Q-8 identifiers are preserved. Adopted technical decisions AD-1–AD-15
-are in the architecture companion and govern downstream work.
+are in the architecture companion and retain their scope subject to the Q-4 amendment below.
 
 ## Q-1 — Vocabulary: scope resolved
 
@@ -28,13 +28,27 @@ silently reversed. Recorded member/proxy confirmation remains distinct. **Follow
 precise informative reminder copy and channels, without implying acceptance or
 requesting confirmation; no status proves actual attendance.
 
-## Q-4 — Simple participation: deferred
+## Q-4 — Season agenda and simple availability resolved
 
-Simple coming/not-coming without selection was discussed for training but its
-need is unconfirmed; Patrice prefers to wait for evidence before implementation.
-The earlier 2.C active-scope choice is superseded. Keep CAP-10 and Q-4 reserved;
-revisit lifecycle, answers and statistics only if the need is confirmed. Dispo /
-Pas dispo remains the wording for the active selection journey.
+The general meeting confirmed the need for a shared agenda. The architecture
+companion now reflects the CAP-10 amendment. An organizer can
+announce a date without collecting answers or estimate turnout from simple
+availability. No answer is distinct from Pas dispo. Neither mode creates
+assignments or proves attendance. Selection by catalog role remains available
+as a separate choice. See [configuration-contract.md](configuration-contract.md).
+
+Season organizers may edit general details of every event in their own season,
+including events created by others. Existing archive permissions and separate
+organizer and category administration permissions remain in effect.
+
+**Follow-up:** Decide whether to restrict existing direct links for group members
+outside a season. Preserve current access and personal agenda scope absent a change.
+Nature presets, a timeline nature filter and permitted changes after responses
+or assignments remain open. Never silently discard answers or assignments.
+
+### Sondages ponctuels — question ouverte (20 décembre 2026)
+
+Clarifier un parcours distinct des souhaits par rôle pour les questions ponctuelles du groupe : choisir une date, organiser le covoiturage, estimer les présences avec accompagnants, recueillir des tailles de t-shirt. Les options de réponse appartiennent au sondage (choix unique ou multiple) et ne doivent pas encombrer le catalogue partagé de rôles. Arbitrer les sondages associés à un événement et les sondages indépendants, leur visibilité et leur clôture. Le sondage de disponibilités historique reste compatible ; cette piste n’introduit aucun nouveau mode dans 23.5.
 
 ## Q-5 — Linked series: deferred
 
@@ -57,7 +71,7 @@ Pottoks roles; no custom statistics-grouping editor is required.
 
 ## Q-7 — Settings: scope and initial defaults resolved
 
-New events resolve draw from group, volunteering from group only and confirmation
+Only shows inherit group draw settings. Selections resolve volunteering from the group only and confirmation
 from type or group fallback; existing events retain effective behavior. New groups
 start with draw enabled, volunteering mandatory when volunteer places are offered,
 and confirmation required. Existing group administration permissions remain the

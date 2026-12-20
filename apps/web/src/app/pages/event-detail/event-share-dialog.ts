@@ -164,7 +164,7 @@ export class EventShareDialog implements OnDestroy {
         dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Paris',
       }).format(new Date(listing.startsAt))
       const lines = [listing.title, troupeName, date, listing.location]
-      const bookingUrl = 'bookingUrl' in event && typeof event.bookingUrl === 'string'
+      const bookingUrl = (event.eventNature ?? 'SHOW') === 'SHOW' && typeof event.bookingUrl === 'string'
         && /^https?:\/\//i.test(event.bookingUrl) ? event.bookingUrl : ''
       this.message.set([...lines, ...(bookingUrl ? ['Réserver ' + bookingUrl] : [])].join('\n'))
 

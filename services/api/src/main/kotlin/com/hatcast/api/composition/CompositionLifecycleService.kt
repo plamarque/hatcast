@@ -24,8 +24,9 @@ class CompositionLifecycleService {
         slots: List<CompositionSlotSnapshot>,
         roleSlots: Map<String, Int>,
         viewerCanSeeDraft: Boolean,
+        manualSelection: Boolean = false,
     ): CompositionLifecycleView {
-        val raw = computeRawLifecycle(composition, slots, roleSlots)
+        val raw = computeRawLifecycle(composition, slots, roleSlots, manualSelection)
         val display =
             if (raw == CompositionLifecycle.DRAFT_COMPOSITION && !viewerCanSeeDraft) {
                 CompositionLifecycle.PREPARING
@@ -42,13 +43,14 @@ class CompositionLifecycleService {
         composition: CompositionSnapshot?,
         slots: List<CompositionSlotSnapshot>,
         roleSlots: Map<String, Int>,
+        manualSelection: Boolean = false,
     ): CompositionLifecycle {
         val assignedCount = slots.count { it.participantId != null }
         if (composition == null) {
             return CompositionLifecycle.PREPARING
         }
         if (assignedCount == 0) {
-            return if (composition.validatedAt != null) {
+            return if (composition.validatedAt != null && !manualSelection) {
                 CompositionLifecycle.GAPS_TO_FILL
             } else {
                 CompositionLifecycle.PREPARING
@@ -56,6 +58,12 @@ class CompositionLifecycleService {
         }
         if (composition.validatedAt == null) {
             return CompositionLifecycle.DRAFT_COMPOSITION
+        }
+        if (manualSelection) {
+            val complete = slots.filter { it.participantId != null }.all {
+                isEffectivelyFilled(it) && (it.waived || it.participationStatus == SlotParticipationStatus.CONFIRMED)
+            }
+            return if (complete) CompositionLifecycle.COMPLETE else CompositionLifecycle.AWAITING_CONFIRMATIONS
         }
         if (hasEmptyRequiredSlot(slots, roleSlots)) {
             return CompositionLifecycle.GAPS_TO_FILL

@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+import { assertNoHorizontalOverflow } from './e1-layout'
+
 export function seasonParticipantsPath(seasonSlug: string) {
   return `/saison/${seasonSlug}/admin/participants`
 }
@@ -177,4 +179,31 @@ export async function expectTroupeMemberAbsent(page: Page, troupeSlug: string, m
   await page.goto(troupeMembresPath(troupeSlug))
   await page.getByRole('switch', { name: 'Afficher les inactifs' }).check()
   await expect(troupeMemberRow(page, memberName)).toHaveCount(0)
+}
+
+/** Check actual browser geometry, including the individual Material actions. */
+export async function expectParticipantListFitsMobile(page: Page, scope: 'season' | 'event') {
+  const block = scope === 'season' ? 'admin-participants' : 'admin-event-participants'
+  await expect(page.locator(`.${block}__row`).first()).toBeVisible()
+  await assertNoHorizontalOverflow(page)
+
+  const controls = page.locator(`.${block}__search, .${block}__toolbar button, .${block}__controls mat-chip, .${block}__controls button`)
+  const actionsFit = await controls.evaluateAll(elements => elements.every(element => {
+    const bounds = element.getBoundingClientRect()
+    return bounds.left >= 0 && bounds.right <= document.documentElement.clientWidth + 1
+  }))
+  expect(actionsFit).toBe(true)
+
+  const identities = page.locator(`.${block}__name, .${block}__email`)
+  expect(await identities.evaluateAll(elements => elements.every(element =>
+    element.scrollWidth <= element.clientWidth + 1,
+  ))).toBe(true)
+}
+
+export async function filterParticipantByEmail(page: Page, scope: 'season' | 'event', email: string) {
+  const block = scope === 'season' ? 'admin-participants' : 'admin-event-participants'
+  await page.locator(`.${block}__search input`).fill(email)
+  const rows = page.locator(`.${block}__row`)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first().locator(`.${block}__email`)).toHaveText(email)
 }

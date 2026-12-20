@@ -89,7 +89,15 @@ object RoleLabels {
         roleKey: String,
         gender: MemberGender = MemberGender.NON_SPECIFIED,
         plural: Boolean = false,
+        catalog: GroupRoleCatalog? = null,
     ): String {
+        catalog?.resolve(roleKey)?.let { role ->
+            return when (gender) {
+                MemberGender.MALE -> if (plural) role.masculinePluralLabel else role.masculineLabel
+                MemberGender.FEMALE -> if (plural) role.femininePluralLabel else role.feminineLabel
+                MemberGender.NON_SPECIFIED -> if (plural) role.pluralLabel else role.label
+            }
+        }
         val tables = if (plural) PLURAL_BY_GENDER else SINGULAR_BY_GENDER
         return tables[gender]?.get(roleKey)
             ?: tables[MemberGender.NON_SPECIFIED]?.get(roleKey)

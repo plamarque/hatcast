@@ -11,55 +11,44 @@
 
   <div class="composition-participation__role-block">
     <div class="composition-participation__role-label">Rôle assigné</div>
-    <app-role-display-chip-set
-      class="composition-participation__role-chip-set"
-      ariaLabel="Rôle assigné"
-      [items]="[{ key: data.roleKey }]"
-      [gender]="data.roleGender ?? 'non_specified'"
-    />
+    <strong><span aria-hidden="true">{{ emoji }}</span> {{ roleLabel }}</strong>
   </div>
 
   <div class="composition-participation__actions" role="group" aria-label="Réponse de participation">
-    <button
+    <button mat-stroked-button
       type="button"
       class="composition-participation__action composition-participation__action--confirm"
-      [class.composition-participation__action--active]="data.currentStatus === 'confirmed'"
+      [attr.aria-pressed]="data.currentStatus === 'confirmed'"
       (click)="respond('confirmed')"
     >
-      <span class="composition-participation__action-icon" aria-hidden="true">👍</span>
+      <span aria-hidden="true">👍</span>
       <span>Confirmer</span>
     </button>
-    <button
+    <button mat-stroked-button
       type="button"
       class="composition-participation__action composition-participation__action--decline"
-      [class.composition-participation__action--active]="data.currentStatus === 'declined'"
+      [attr.aria-pressed]="data.currentStatus === 'declined'"
       (click)="respond('declined')"
     >
-      <span class="composition-participation__action-icon" aria-hidden="true">👎</span>
+      <span aria-hidden="true">👎</span>
       <span>{{ declineButtonLabel }}</span>
     </button>
-    <button
+    <button mat-stroked-button
       type="button"
       class="composition-participation__action composition-participation__action--pending"
-      [class.composition-participation__action--active]="data.currentStatus === 'pending'"
+      [attr.aria-pressed]="data.currentStatus === 'pending'"
       (click)="respond('pending')"
     >
-      <span class="composition-participation__action-icon" aria-hidden="true">⏳</span>
+      <span aria-hidden="true">⏳</span>
       <span>À confirmer</span>
     </button>
   </div>
 
-  <label class="composition-participation__note-label" for="participation-note">
-    Note (optionnelle)
-  </label>
-  <textarea
-    id="participation-note"
-    class="composition-participation__note"
-    rows="3"
-    maxlength="500"
-    [(ngModel)]="note"
-    placeholder="Message pour les orgas."
-  ></textarea>
+  <mat-form-field appearance="outline">
+    <mat-label>Note de refus (optionnelle)</mat-label>
+    <textarea matInput id="participation-note" rows="3" maxlength="500" [(ngModel)]="note"
+      placeholder="Message pour les orgas."></textarea>
+  </mat-form-field>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button type="button" mat-button (click)="cancel()">Annuler</button>

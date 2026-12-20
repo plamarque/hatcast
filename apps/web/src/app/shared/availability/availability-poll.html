@@ -1,4 +1,4 @@
-<p class="availability-poll__hint">Sélectionnez une ou plusieurs options</p>
+<p class="availability-poll__hint">{{ rolePoll() ? "Choisis un ou plusieurs souhaits. Ils ne réservent aucune place." : hasRoles() ? "Sélectionnez une ou plusieurs options" : "Indiquez votre disponibilité" }}</p>
 
 @if (chanceSourceHint(); as hint) {
   <p class="availability-poll__chance-hint" role="status">{{ hint }}</p>

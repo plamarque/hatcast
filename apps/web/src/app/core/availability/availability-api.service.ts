@@ -10,6 +10,7 @@ export interface MyAvailabilityResponse {
   updatedAt?: string | null
   roleKeys: string[]
   comment?: string | null
+  availabilityCounts?: import('../events/event-api.service').AvailabilityCounts | null
 }
 
 export interface SetMyAvailabilityBody {
@@ -46,6 +47,7 @@ export interface SummaryRoleCandidate {
 export interface SummaryRole {
   roleKey: string
   requiredCount: number
+  capacity?: number | null
   candidates: SummaryRoleCandidate[]
   /** Some candidate % use retrospective recalc instead of draw snapshot. */
   hasPartialEstimatedChances?: boolean
@@ -56,6 +58,7 @@ export interface SummaryRole {
 export type ChanceSource = 'live' | 'snapshot' | 'estimated' | 'baseline'
 
 export interface EventAvailabilitySummary {
+  roleCatalog?: import('../events/event-types').GroupRoleCatalog
   participationReadOnly?: boolean
   eventId: string
   roleSlots: Record<string, number>
@@ -118,7 +121,7 @@ export class AvailabilityApiService {
             'Content-Type': 'application/json',
             ...csrfHeaders(),
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, roleCatalogAware: true }),
         },
       )
       if (!res.ok) {
@@ -146,7 +149,7 @@ export class AvailabilityApiService {
             'Content-Type': 'application/json',
             ...csrfHeaders(),
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, roleCatalogAware: true }),
         },
       )
       if (!res.ok) {

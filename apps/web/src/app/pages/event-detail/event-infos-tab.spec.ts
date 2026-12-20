@@ -263,6 +263,19 @@ describe('EventInfosTab', () => {
     expect(openAvailabilityResilient).not.toHaveBeenCalled()
   })
 
+  it('publishes an eligible informational draft internally without asking for public metadata', async () => {
+    fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null, publicListingEligible: true, participationMode: 'INFORMATION' }))
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.detectChanges()
+    const open = vi.spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open')
+      .mockReturnValueOnce({ afterClosed: () => of(true) } as never)
+    openAvailabilityResilient.mockResolvedValue({ ok: true, data: ev({ participationMode: 'INFORMATION' }) })
+    ;(document.querySelector('.event-infos__publish') as HTMLButtonElement).click()
+    await vi.waitFor(() => expect(openAvailabilityResilient).toHaveBeenCalledWith('season-1', ev().id))
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(open).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: expect.objectContaining({ title: 'Publier l’annonce' }) }))
+  })
+
   it('reports a publication failure and retains the draft', async () => {
     fixture.componentRef.setInput('event', ev({ availabilityOpenedAt: null }))
     fixture.componentRef.setInput('canManageComposition', true)
@@ -311,6 +324,16 @@ describe('EventInfosTab', () => {
     fixture.componentRef.setInput('event', ev({ bookingUrl: null }))
     fixture.detectChanges()
     expect(host.querySelector(selector)).toBeNull()
+  })
+
+  it('keeps a legacy booking link hidden for an activity', () => {
+    fixture.componentRef.setInput('event', ev({ eventNature: 'TRAINING', participationMode: 'AVAILABILITY', bookingUrl: 'https://example.test/tickets' }))
+    fixture.detectChanges()
+    const host: HTMLElement = fixture.nativeElement
+    const toggle = host.querySelector<HTMLButtonElement>('.event-infos__details-action')!
+    if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click()
+    fixture.detectChanges()
+    expect(host.querySelector('a.event-infos__booking-link')).toBeNull()
   })
 
   it('hides description block when empty', () => {
@@ -470,6 +493,19 @@ describe('EventInfosTab', () => {
       `${CALENDAR_SNACKBAR_MESSAGES.google} ${CALENDAR_SNACKBAR_MESSAGES.pastEvent}`,
       'OK',
       expect.any(Object),
+    )
+  })
+
+  it('explains when a date cannot be represented in an external calendar', () => {
+    fixture.componentRef.setInput('event', ev({
+      startsAt: '9999-12-30T23:00:00Z',
+      schedule: { startDate: '9999-12-31', startTime: null, endDate: '9999-12-31', endTime: null },
+    }))
+    fixture.detectChanges()
+    tab().exportToGoogleCalendar()
+    expect(windowOpenSpy).not.toHaveBeenCalled()
+    expect(snackOpen).toHaveBeenCalledWith(
+      CALENDAR_SNACKBAR_MESSAGES.dateOutOfRange, 'OK', expect.objectContaining({ duration: expect.any(Number) }),
     )
   })
 

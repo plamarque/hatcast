@@ -31,6 +31,15 @@ export interface ThumbnailLibrary {
   defaultId: string | null
 }
 
+export interface EventSchedule {
+  startDate: string
+  startTime: string | null
+  endDate: string | null
+  endTime: string | null
+}
+
+export type AvailabilityCounts = Record<AvailabilityStatus, number>
+
 export interface EventResponse {
   id: string
   seasonId: string
@@ -40,15 +49,26 @@ export interface EventResponse {
   bookingUrl?: string | null
   location: string | null
   startsAt: string
+  schedule?: EventSchedule | null
   archived: boolean
   templateType: string
+  drawAllowed?: boolean
+  eventNature?: string
+  participationMode?: string
+  availabilityCounts?: AvailabilityCounts | null
   roleSlots: Record<string, number>
+  roleCapacities?: Record<string, number> | null
+  rolePoll?: boolean
+  manualSelection?: boolean
+  roleCatalog?: import('./event-types').GroupRoleCatalog
+  eventTypeCatalog?: import('./event-types').GroupEventTypeCatalog
   createdAt: string
   updatedAt: string
   myAvailabilityStatus?: AvailabilityStatus
   participantFocus?: {
     availabilityStatus: AvailabilityStatus
     compositionRoleKey?: string | null
+    roleDefinition?: import('./event-types').GroupRoleDefinition | null
     inTeam: boolean
     slotParticipationStatus?: 'pending' | 'confirmed' | 'declined' | null
   }
@@ -71,26 +91,44 @@ export interface PagedEventsResponse {
   totalPages: number
 }
 
+export interface NewWishOption {
+  label: string
+  capacity?: number | null
+  reusable?: boolean
+}
+
 export interface CreateEventBody {
+  eventNature?: string
+  participationMode?: string
   title: string
-  startsAt: string
+  startsAt?: string
+  schedule?: EventSchedule
   description?: string | null
   bookingUrl?: string | null
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
+  roleCapacities?: Record<string, number>
+  newWishes?: NewWishOption[]
   slug?: string
   category?: string | null
 }
 
 export interface UpdateEventBody {
+  eventTypeCatalogAware?: boolean
+  participationMode?: string
   title?: string | null
   startsAt?: string | null
+  schedule?: EventSchedule
   description?: string | null
   bookingUrl?: string | null
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
+  roleCapacities?: Record<string, number>
+  newWishes?: NewWishOption[]
+  reusableWishKeys?: string[]
+  renamedWishLabels?: Record<string, string>
   slug?: string
   /** Send JSON `null` to clear; omit field to leave unchanged. */
   category?: string | null
@@ -277,13 +315,22 @@ export class EventApiService {
     }
   }
 
-  async archiveEvent(
+  async startSelection(seasonId: string, eventId: string) {
+    return this.eventAction(seasonId, eventId, 'start-selection')
+  }
+
+  async archiveEvent(seasonId: string, eventId: string) {
+    return this.eventAction(seasonId, eventId, 'archive')
+  }
+
+  private async eventAction(
     seasonId: string,
     eventId: string,
+    action: 'archive' | 'start-selection',
   ): Promise<{ ok: boolean; status: number; data?: EventResponse }> {
     try {
       const res = await fetch(
-        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/actions/archive`,
+        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/actions/${action}`,
         {
           method: 'POST',
           credentials: 'include',

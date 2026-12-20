@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: HatCast group event types
+  version: 1.0.0
+paths:
+  /v1/troupes/{troupeId}/event-types:
+    parameters:
+      - {name: troupeId, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: List group types including archives (active members)
+      responses:
+        '200':
+          description: Group catalog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupEventTypeCatalog'}
+    post:
+      summary: Create a group type (administrators)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EventTypeRequest'}
+      responses:
+        '201':
+          description: Updated catalog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupEventTypeCatalog'}
+  /v1/troupes/{troupeId}/event-types/{key}:
+    parameters:
+      - {name: troupeId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: key, in: path, required: true, schema: {type: string}}
+    patch:
+      summary: Update type label and needs (administrators)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EventTypeRequest'}
+      responses:
+        '200':
+          description: Updated catalog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupEventTypeCatalog'}
+  /v1/troupes/{troupeId}/event-types/{key}/archive:
+    parameters:
+      - {name: troupeId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: key, in: path, required: true, schema: {type: string}}
+    post:
+      summary: Archive type (administrators)
+      responses:
+        '200':
+          description: Updated catalog
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupEventTypeCatalog'}
+components:
+  schemas:
+    EventTypeRequest:
+      type: object
+      required: [label, roleSlots]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 128}
+        nature: {type: string, enum: [SHOW, STAGE, TRAINING, ANNOUNCEMENT], default: SHOW, description: Nature à laquelle le type appartient. Les annonces ne proposent pas de rôles.}
+        roleSlots:
+          type: object
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
+    GroupEventTypeDefinition:
+      allOf:
+        - {$ref: '#/components/schemas/EventTypeRequest'}
+        - type: object
+          required: [position, archived]
+          properties:
+            position: {type: integer, minimum: 0}
+            archived: {type: boolean}
+    GroupEventTypeCatalog:
+      type: object
+      additionalProperties: {$ref: '#/components/schemas/GroupEventTypeDefinition'}

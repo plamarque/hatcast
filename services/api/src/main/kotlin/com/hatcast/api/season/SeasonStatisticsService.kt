@@ -21,6 +21,7 @@ import com.hatcast.api.composition.SlotParticipationStatus
 import com.hatcast.api.composition.assignedParticipantId
 import com.hatcast.api.composition.isRequiredBy
 import com.hatcast.api.event.EventEntity
+import com.hatcast.api.event.isPublished
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.participant.ParticipantRowPresentation
 import com.hatcast.api.participant.ParticipantStatus
@@ -65,6 +66,8 @@ class SeasonStatisticsService(
     companion object {
         private val STATS_ZONE: ZoneId = ZoneId.of("Europe/Paris")
         private val MONTH_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM")
+
+        private val BASELINE_ROLE_DEFINITIONS = com.hatcast.api.role.GroupRoleCatalog.historicalDefaults()
 
         val ROLE_EXPORT_ABBREVIATIONS: Map<String, String> =
             mapOf(
@@ -118,14 +121,17 @@ class SeasonStatisticsService(
                 allParticipants
             }
 
-        var events = eventRepository.findNonArchivedBySeasonId(seasonId)
         val compartmentFilter = SeasonStatisticsCategoryFilter.parse(categories)
-        events = events.filter { SeasonStatisticsCategoryFilter.matches(it, compartmentFilter) }
-        if (eventId != null) {
-            events = events.filter { it.id == eventId }
+        val filteredEvents = eventRepository.findNonArchivedBySeasonId(seasonId)
+            .filter { SeasonStatisticsCategoryFilter.matches(it, compartmentFilter) }
+            .filter { eventId == null || it.id == eventId }
+        val events = filteredEvents.filter { it.eventNature == "SHOW" }
+        val activities = filteredEvents.filter {
+            (com.hatcast.api.event.EventDrawEligibility.resolvedMode(it) == "SELECTION" ||
+                (it.rolePoll && it.participationMode == "INFORMATION")) && it.roleSlots.values.any { count -> count > 0 }
         }
 
-        val eventIds = events.map { it.id }
+        val eventIds = (events + activities).map { it.id }.distinct()
         val compositions = compositionRepository.findByEventIdIn(eventIds).associateBy { it.eventId }
         val slotsByEvent = slotRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
         val declinesByEvent = declineRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
@@ -168,9 +174,15 @@ class SeasonStatisticsService(
                     slotsByEvent = slotsByEvent,
                     declinesByEvent = declinesByEvent,
                     availabilityIndex = availabilityIndex,
+                    activities = activities,
+                    catalog = season.troupe.roleCatalog,
                 )
             }
 
+        // Event-local labels belong to the general role report only for published
+        // workshops in this season and filter. The show columns above stay unchanged.
+        val visibleEventIds = events.mapTo(mutableSetOf()) { it.id }
+        activities.filter { it.manualSelection && it.isPublished() }.mapTo(visibleEventIds) { it.id }
         return SeasonStatisticsResponseDto(
             participants =
                 allParticipants.map {
@@ -178,6 +190,7 @@ class SeasonStatisticsService(
                 },
             monthKeys = monthKeys,
             events = eventDtos,
+            roleCatalog = season.troupe.roleCatalog.definitions.filterValues { it.wishEventId == null || it.wishEventId in visibleEventIds },
             rows = rows,
             confirmedCompositionsCount =
                 countConfirmedCompositions(
@@ -196,7 +209,7 @@ class SeasonStatisticsService(
         events.count { event ->
             val composition = compositions[event.id]
             val slots =
-                slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }.map { slot ->
+                slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }.map { slot ->
                     CompositionSlotSnapshot(
                         roleKey = slot.roleKey,
                         slotIndex = slot.slotIndex,
@@ -226,6 +239,8 @@ class SeasonStatisticsService(
         slotsByEvent: Map<UUID, List<EventCompositionSlotEntity>>,
         declinesByEvent: Map<UUID, List<EventCompositionDeclineEntity>>,
         availabilityIndex: StatisticsAvailabilityIndex,
+        activities: List<EventEntity>,
+        catalog: com.hatcast.api.role.GroupRoleCatalog,
     ): ParticipantStatisticsRowDto {
         val participantId = participant.id
         val displayName = participant.displayName
@@ -244,7 +259,7 @@ class SeasonStatisticsService(
             val monthSummaryBucket = monthSummary.getOrPut(mk) { StatCountBucket() }
             val composition = compositions[event.id]
             val validated = composition?.validatedAt != null
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             val availability = availabilityIndex.forParticipant(event.id, participant)
             val availableRoleKeys =
@@ -273,20 +288,23 @@ class SeasonStatisticsService(
                 }
             }
 
-            val selectionSlot = if (validated) findSelectionSlot(slots, participantId, declines) else null
-            if (selectionSlot != null) {
-                bumpSelections(annual, event, selectionSlot.roleKey)
-                bumpSelections(monthBucket, event, selectionSlot.roleKey)
+            val historicalSlots = slots.filter { it.roleKey in com.hatcast.api.event.RoleKeys.ALL }
+            val historicalDeclines = declines.filter { it.roleKey in com.hatcast.api.event.RoleKeys.ALL }
+            val historicalSelection = if (validated) findSelectionSlot(historicalSlots, participantId, historicalDeclines) else null
+            if (historicalSelection != null) {
+                bumpSelections(annual, event, historicalSelection.roleKey)
+                bumpSelections(monthBucket, event, historicalSelection.roleKey)
             }
+            val selectionSlot = historicalSelection ?: if (validated) findSelectionSlot(slots, participantId, declines) else null
 
             SeasonStatisticsRules.accumulateMonthEventSummary(
                 bucket = monthSummaryBucket,
                 validated = validated,
                 participantId = participantId,
-                slots = slots,
-                declines = declines,
+                slots = historicalSlots,
+                declines = historicalDeclines,
                 event = event,
-                availableRoleKeys = availableRoleKeys,
+                availableRoleKeys = availableRoleKeys.filter { it in com.hatcast.api.event.RoleKeys.ALL },
             )
 
             val cell =
@@ -299,13 +317,30 @@ class SeasonStatisticsService(
                     unavailable = unavailable,
                     selectionSlot = selectionSlot,
                     gender = memberGender,
+                    catalog = catalog,
                 )
             eventCellDetails[event.id] = cell
             eventCells[event.id] = eventCellExportLabel(cell)
         }
 
+        val roleCounts = catalog.definitions.keys.associateWith { StatCountBucket() }
+        val activityTotal = StatCountBucket()
+        for (event in activities) {
+            val availability = availabilityIndex.forParticipant(event.id, participant)
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
+            val declines = declinesByEvent[event.id].orEmpty()
+            SeasonStatisticsRules.accumulateRoleCounts(
+                roleCounts, activityTotal, event, participantId,
+                availability?.status == StoredAvailabilityStatus.AVAILABLE,
+                availability?.roleKeys.orEmpty(),
+                compositions[event.id]?.validatedAt != null,
+                slots, declines,
+            )
+        }
         return ParticipantStatisticsRowDto(
             participantId = participantId,
+            roleCounts = roleCounts.mapValues { (_, c) -> StatCountsDto(c.selections, c.dispos, c.declines) },
+            activityTotal = StatCountsDto(activityTotal.selections, activityTotal.dispos, activityTotal.declines),
             displayName = displayName,
             userSlug = userSlug,
             avatarUrl = avatarUrl,
@@ -419,27 +454,35 @@ class SeasonStatisticsService(
         unavailable: Boolean,
         selectionSlot: SelectionSlotInfo?,
         gender: MemberGender = MemberGender.NON_SPECIFIED,
+        catalog: com.hatcast.api.role.GroupRoleCatalog? = null,
     ): StatisticsEventCellDto {
         val declinedRoles =
             declines
                 .filter { it.seasonParticipantId == participantId || it.eventParticipantId == participantId }
                 .map { it.roleKey }
+        val roleOrder = ROLE_DISPLAY_ORDER + catalog?.definitions.orEmpty().entries
+            .filter { it.key !in ROLE_DISPLAY_ORDER }.sortedBy { it.value.position }.map { it.key }
+        fun exportRoleLabel(key: String): String {
+            val definition = catalog?.resolve(key)
+            val historicalLabel = RoleLabels.label(key)
+            val historicalDefinition = BASELINE_ROLE_DEFINITIONS.resolve(key)
+            return if (definition == null || definition.copy(archived = false, position = historicalDefinition?.position ?: definition.position) == historicalDefinition) {
+                ROLE_EXPORT_ABBREVIATIONS[key] ?: historicalLabel
+            } else definition.label
+        }
         if (declinedRoles.isNotEmpty()) {
-            val abbrevs =
-                ROLE_DISPLAY_ORDER
-                    .filter { declinedRoles.contains(it) }
-                    .map { ROLE_EXPORT_ABBREVIATIONS[it] ?: it }
-            val primaryRole = ROLE_DISPLAY_ORDER.firstOrNull { declinedRoles.contains(it) }
+            val abbrevs = roleOrder.filter { declinedRoles.contains(it) }.map(::exportRoleLabel)
+            val primaryRole = roleOrder.firstOrNull { declinedRoles.contains(it) }
             val label = "Retrait (${abbrevs.joinToString(", ")})"
             return StatisticsEventCellDto(
                 status = "declined",
                 label = label,
                 roleKey = primaryRole,
-                tooltip = primaryRole?.let { "${RoleLabels.label(it, gender)} — Retrait" } ?: label,
+                tooltip = primaryRole?.let { "${RoleLabels.label(it, gender, catalog = catalog)} — Retrait" } ?: label,
             )
         }
         if (selectionSlot != null && validated) {
-            val roleLabel = RoleLabels.label(selectionSlot.roleKey, gender)
+            val roleLabel = RoleLabels.label(selectionSlot.roleKey, gender, catalog = catalog)
             return when (selectionSlot.participationStatus) {
                 SlotParticipationStatus.PENDING ->
                     StatisticsEventCellDto(
@@ -466,9 +509,8 @@ class SeasonStatisticsService(
         }
         if (availableRoleKeys.isNotEmpty()) {
             val abbrevs =
-                ROLE_DISPLAY_ORDER
-                    .filter { availableRoleKeys.contains(it) && SeasonStatisticsRules.eventHasRoleSlot(event, it) }
-                    .map { ROLE_EXPORT_ABBREVIATIONS[it] ?: it }
+                roleOrder.filter { availableRoleKeys.contains(it) && SeasonStatisticsRules.eventHasRoleSlot(event, it) }
+                    .map(::exportRoleLabel)
             if (abbrevs.isNotEmpty()) {
                 val label = "Dispo (${abbrevs.joinToString(", ")})"
                 return StatisticsEventCellDto(

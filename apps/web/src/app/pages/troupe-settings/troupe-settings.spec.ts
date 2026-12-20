@@ -23,6 +23,7 @@ describe('TroupeSettings', () => {
   async function setup(
     role: 'TROUPE_ADMIN' | 'MEMBER' = 'TROUPE_ADMIN',
     platformAdmin = false,
+    enabledByDefault = true,
   ) {
     const router = { navigate: vi.fn().mockResolvedValue(true) }
     const snack = { open: vi.fn() }
@@ -89,7 +90,17 @@ describe('TroupeSettings', () => {
         },
         {
           provide: TroupeApiService,
-          useValue: { listCategories: vi.fn().mockResolvedValue({ ok: true, status: 200, data: [] }) },
+          useValue: {
+            drawSettings: vi.fn().mockImplementation((_id, draft) => Promise.resolve({
+              ok: true, status: 200, data: draft ?? {
+                enabledByDefault,
+                roles: [{ key: 'referee', label: 'Arbitre', archived: false }, { key: 'player', label: 'Joueur', archived: false }],
+              },
+            })),
+            listCategories: vi.fn().mockResolvedValue({ ok: true, status: 200, data: [] }),
+            listEventTypes: vi.fn().mockResolvedValue({ ok: true, status: 200, data: {} }),
+            listRoles: vi.fn().mockResolvedValue({ ok: true, status: 200, data: {} }),
+          },
         },
       ],
     })
@@ -161,7 +172,85 @@ describe('TroupeSettings', () => {
     const tabLabels = Array.from(
       fixture.nativeElement.querySelectorAll('.mdc-tab__text-label') as NodeListOf<HTMLElement>,
     ).map((el) => el.textContent?.trim())
-    expect(tabLabels).toEqual(['Catégories', 'Formules de tirage'])
+    expect(tabLabels).toEqual(['Catégories', 'Compos', 'Rôles', 'Types'])
+  })
+
+  it('opens the group type catalog from its deep link', async () => {
+    queryParamMap$.next(convertToParamMap({ tab: 'types' }))
+    const { fixture } = await setup()
+    await fixture.whenStable()
+    expect(fixture.nativeElement.textContent).toContain('Ajouter un type')
+  })
+
+  it('updates the dedicated draw default and role priority', async () => {
+    queryParamMap$.next(convertToParamMap({ tab: 'draw' }))
+    const { fixture } = await setup()
+    await fixture.whenStable()
+    const root = fixture.nativeElement as HTMLElement
+    expect(root.textContent).toContain('Ordre de tirage des rôles')
+    expect(root.textContent).toContain('Formules de tirage')
+    expect(root.textContent).toContain('Activer le tirage au sort')
+    root.querySelector<HTMLElement>('mat-expansion-panel-header')!.click()
+    fixture.detectChanges()
+    root.querySelector<HTMLButtonElement>('button[aria-label="Monter Joueur"]')!.click()
+    await fixture.whenStable()
+    expect(TestBed.inject(TroupeApiService).drawSettings).toHaveBeenLastCalledWith('t1', {
+      enabledByDefault: true,
+      roles: [{ key: 'player', label: 'Joueur', archived: false }, { key: 'referee', label: 'Arbitre', archived: false }],
+    })
+    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    fixture.detectChanges()
+    expect(root.textContent).not.toContain('Ordre de tirage des rôles')
+    expect(root.textContent).not.toContain('Formules de tirage')
+    expect(root.textContent).not.toContain('Enregistrer les réglages')
+    await fixture.whenStable()
+    expect(TestBed.inject(TroupeApiService).drawSettings).toHaveBeenLastCalledWith('t1', {
+      enabledByDefault: false,
+      roles: [{ key: 'player', label: 'Joueur', archived: false }, { key: 'referee', label: 'Arbitre', archived: false }],
+    })
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(root.textContent).toContain('Réglages enregistrés.')
+    })
+    expect(root.textContent).not.toContain('Formules de tirage')
+    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    expect(root.textContent).toContain('Ordre de tirage des rôles')
+    expect(root.textContent).toContain('Formules de tirage')
+    expect(root.querySelector('.role-priority ol li')?.textContent).toContain('Joueur')
+  })
+
+  it('restores persisted draw settings after a failed automatic save', async () => {
+    queryParamMap$.next(convertToParamMap({ tab: 'draw' }))
+    const { fixture } = await setup()
+    await fixture.whenStable()
+    const api = TestBed.inject(TroupeApiService)
+    let rejectSave!: (result: { ok: boolean; status: number }) => void
+    vi.mocked(api.drawSettings).mockImplementationOnce(() => new Promise(resolve => { rejectSave = resolve }))
+    const root = fixture.nativeElement as HTMLElement
+    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    fixture.detectChanges()
+    expect(root.textContent).toContain('Enregistrement…')
+    rejectSave({ ok: false, status: 500 })
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(root.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true')
+    })
+    expect(root.textContent).toContain('Formules de tirage')
+    expect(root.textContent).toContain('Impossible d’enregistrer les réglages.')
+    expect(api.drawSettings).toHaveBeenLastCalledWith('t1')
+  })
+
+  it('hides draw settings for a group with drawing disabled until reactivated', async () => {
+    queryParamMap$.next(convertToParamMap({ tab: 'formulas' }))
+    const { fixture } = await setup('TROUPE_ADMIN', false, false)
+    await fixture.whenStable()
+    const root = fixture.nativeElement as HTMLElement
+    expect(root.querySelector('[role="switch"]')).not.toBeNull()
+    expect(root.textContent).not.toContain('Ordre de tirage des rôles')
+    expect(root.querySelector('[data-testid="draw-formulas-tab"]')).toBeNull()
+    expect(TestBed.inject(DrawFormulaApiService).list).not.toHaveBeenCalled()
   })
 
   it('defaults to categories tab without query param', async () => {

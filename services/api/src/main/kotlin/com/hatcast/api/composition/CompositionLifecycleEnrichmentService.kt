@@ -3,8 +3,7 @@ package com.hatcast.api.composition
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
-import com.hatcast.api.event.isAvailabilityOpen
-import com.hatcast.api.event.RoleTemplates
+import com.hatcast.api.event.isPublished
 import com.hatcast.api.organizer.EventOrganizerRepository
 import com.hatcast.api.organizer.OrganizerAccessRules
 import com.hatcast.api.season.SeasonEntity
@@ -58,11 +57,10 @@ class CompositionLifecycleEnrichmentService(
         val canManageByEvent = resolveCanManageComposition(eventIds, season, principal)
         val draftVisibleForEvent =
             resolveDraftVisibility(eventIds, canManageByEvent, compositions)
-        return events.associate { event ->
-            val requiredSlots = RoleTemplates.normalize(event.roleSlots)
+        return events.filter { (!it.rolePoll || (it.manualSelection && it.participationMode == "SELECTION")) && (it.participationMode !in setOf("INFORMATION", "AVAILABILITY") || !it.isPublished()) }.associate { event ->
             val slots =
                 slotsByEvent[event.id].orEmpty()
-                    .filter { it.isRequiredBy(requiredSlots) }
+                    .filter { it.isRequiredBy(event) }
                     .map { it.toSnapshot() }
             val composition =
                 compositions[event.id]?.let {
@@ -77,10 +75,11 @@ class CompositionLifecycleEnrichmentService(
                         composition = composition,
                         slots = slots,
                         roleSlots = event.roleSlots,
+                        manualSelection = event.manualSelection,
                         viewerCanSeeDraft = draftVisibleForEvent[event.id] == true,
                     ).copy(publishedAt = compositions[event.id]?.publishedAt)
             event.id to
-                if (!event.isAvailabilityOpen()) {
+                if (!event.isPublished()) {
                     base.copy(teamStatusBadge = TeamStatusBadgeMapper.draftEventBadge())
                 } else {
                     base

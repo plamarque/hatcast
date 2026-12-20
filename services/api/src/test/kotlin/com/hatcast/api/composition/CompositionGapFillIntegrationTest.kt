@@ -85,6 +85,9 @@ class CompositionGapFillIntegrationTest {
     private lateinit var slotRepository: EventCompositionSlotRepository
 
     @Autowired
+    private lateinit var eventRepository: com.hatcast.api.event.EventRepository
+
+    @Autowired
     private lateinit var declineRepository: EventCompositionDeclineRepository
 
     @Autowired
@@ -411,6 +414,69 @@ class CompositionGapFillIntegrationTest {
         assertTrue(restored.selectionChancePercent != null)
         assertTrue(restored.selectionChanceAt != null)
         assertTrue(restored.selectionChanceSource == "manual")
+
+        verify(notificationPort).requestConfirmationForAssignees(
+            eq(eventId),
+            eq(seasonId),
+            eq(listOf(declinedId)),
+            any(),
+        )
+    }
+
+    @Test
+    @Tag("FR27")
+    fun `restore decline for a manual show does not record chances`() {
+        val adminCookie = memberCookie("sub-236a-gap-admin", admin = true)
+        val member = memberCookie("sub-236a-gap-member")
+        val seasonId = createSeason(adminCookie)
+        val eventId = createEvent(adminCookie, seasonId, playerCount = 1)
+        eventRepository.save(eventRepository.findById(eventId).orElseThrow().apply { drawEnabled = false })
+        setAvailability(member, seasonId, eventId, "available")
+        val declinedId = participantIdForUser(seasonId, "sub-236a-gap-member")
+        val now = Instant.now()
+        compositionRepository.save(
+            EventCompositionEntity(
+                eventId = eventId,
+                validatedAt = now,
+                publishedAt = null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        val decline =
+            declineRepository.save(
+                EventCompositionDeclineEntity(
+                    eventId = eventId,
+                    roleKey = "player",
+                    slotIndex = 0,
+                    seasonParticipantId = declinedId,
+                    eventParticipantId = null,
+                    declinedByUserId = userRepository.findByGoogleSub("sub-236a-gap-member")!!.id,
+                    declinedAt = now,
+                    note = null,
+                ),
+            )
+
+        whenever(
+            notificationPort.requestConfirmationForAssignees(any(), any(), any(), any()),
+        ).then { }
+
+        mockMvc
+            .perform(
+                post(
+                    "/v1/seasons/$seasonId/events/$eventId/composition/declines/${decline.id}/restore",
+                )
+                    .cookie(adminCookie)
+                    .with(csrf()),
+            ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.slots[0].participantId").value(declinedId.toString()))
+            .andExpect(jsonPath("$.declines").isEmpty)
+
+        assertTrue(declineRepository.findById(decline.id).isEmpty)
+        val restored = slotRepository.findByEventIdAndRoleKeyAndSlotIndex(eventId, "player", 0)!!
+        assertTrue(restored.selectionChancePercent == null)
+        assertTrue(restored.selectionChanceAt == null)
+        assertTrue(restored.selectionChanceSource == null)
 
         verify(notificationPort).requestConfirmationForAssignees(
             eq(eventId),

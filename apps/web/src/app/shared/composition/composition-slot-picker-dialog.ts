@@ -7,6 +7,8 @@ import {
 } from '@angular/material/dialog'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 
+import { getRoleLabel } from '../event-roles/event-roles'
+import type { RoleKey, GroupRoleCatalog } from '../../core/events/event-types'
 import type { CompositionCandidate } from '../../core/composition/composition-api.service'
 import type { Fr47EventContext } from '../../core/analytics/fr47-event-names'
 import { ChanceBreakdownService } from './chance-breakdown.service'
@@ -14,6 +16,7 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar'
 
 export interface CompositionSlotPickerDialogData {
   roleLabel: string
+  roleCatalog?: GroupRoleCatalog
   roleKey: string
   seasonId: string
   eventId: string
@@ -63,7 +66,10 @@ export class CompositionSlotPickerDialog {
     if (!roleKeys?.length) {
       return null
     }
-    return `Déjà : ${roleKeys.join(', ')}`
+    const labels = this.data.roleCatalog
+      ? roleKeys.map((key) => getRoleLabel(key as RoleKey, undefined, false, this.data.roleCatalog))
+      : roleKeys
+    return `Déjà : ${labels.join(', ')}`
   }
 
   protected async openBreakdown(event: Event, candidate: CompositionCandidate): Promise<void> {

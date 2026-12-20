@@ -37,13 +37,16 @@ class AdventOperatorMetrics(private val jdbc: JdbcTemplate, private val clock: A
         val publishedDays = jdbc.query("SELECT quiz_day FROM advent_quizzes", { rs, _ -> rs.getInt(1) }).toSet()
         val subscribers = jdbc.queryForObject("""SELECT COUNT(DISTINCT p.user_id) FROM advent_reminder_preferences p JOIN troupe_memberships m ON m.user_id = p.user_id
             WHERE m.troupe_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE' AND p.enabled = TRUE AND EXISTS (SELECT 1 FROM advent_reminder_devices d WHERE d.user_id = p.user_id)""".trimIndent(), Int::class.java, troupe) ?: 0
-        return calculateOperatorSnapshot(now, members, answers, excluded, subscribers, publishedDays)
+        val compensations = jdbc.query("SELECT user_id, quiz_day, awarded_at, points, reason FROM advent_score_compensations WHERE awarded_at <= ?", { rs, _ ->
+            RankingCompensation(UUID.fromString(rs.getString(1)), rs.getInt(2), rs.getTimestamp(3).toInstant(), rs.getInt(4), rs.getString(5))
+        }, java.sql.Timestamp.from(now))
+        return calculateOperatorSnapshot(now, members, answers, excluded, subscribers, publishedDays, compensations)
     }
 }
 
 data class MetricAnswer(val answer: RankingAnswer, val late: Boolean)
 
-internal fun calculateOperatorSnapshot(now: Instant, members: List<RankingMember>, raw: List<MetricAnswer>, excluded: Set<UUID>, subscribers: Int, publishedDays: Set<Int>): OperatorSnapshot {
+internal fun calculateOperatorSnapshot(now: Instant, members: List<RankingMember>, raw: List<MetricAnswer>, excluded: Set<UUID>, subscribers: Int, publishedDays: Set<Int>, compensations: List<RankingCompensation> = emptyList()): OperatorSnapshot {
     val memberIds = members.map { it.id }.toSet()
     val rows = raw.filter { it.answer.user in memberIds && it.answer.day in 1..24 }
     val eligible = rows.filterNot { it.late }.map { it.answer }
@@ -59,7 +62,7 @@ internal fun calculateOperatorSnapshot(now: Instant, members: List<RankingMember
         var streak = 0
         var longest = 0
         distinctDays.forEach { day -> streak = if (day == previous + 1) streak + 1 else 1; longest = maxOf(longest, streak); previous = day }
-        val score = requireNotNull(AdventRankingCalculator.calculate(member.id, members, eligible, null, excluded, AdventParisTime.isFinal(now)).score)
+        val score = requireNotNull(AdventRankingCalculator.calculate(member.id, members, eligible, null, excluded, AdventParisTime.isFinal(now), compensations = compensations).score)
         OperatorPlayer(member.id, member.name, score, distinctDays.size, longest)
     }
     return OperatorSnapshot(now, members.size, subscribers, days, players)

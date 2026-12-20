@@ -31,3 +31,11 @@ export function canManageComposition(
     permissions.eventOrganizerFor.includes(eventId)
   )
 }
+
+/** General event details and draft creation are scoped to the season. */
+export function canEditSeasonEvents(
+  permissions: MySeasonPermissions | null | undefined,
+  options: OrganizerPermissionOptions = {},
+): boolean {
+  return canManageEvents(permissions, options) || permissions?.isSeasonOrganizer === true
+}

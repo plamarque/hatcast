@@ -49,7 +49,7 @@ class SeasonGlanceStatsProvider(
     ): MemberProfileStatsDto? = loadStats(listOf(seasonId), userId)
 
     override fun loadStats(seasonIds: Collection<UUID>, userId: UUID): MemberProfileStatsDto? {
-        val scopedEvents = scopedEvents(seasonIds, userId)
+        val scopedEvents = scopedEvents(seasonIds, userId).filter { it.event.eventNature == "SHOW" }
         val events = scopedEvents.map { it.event }
         if (events.isEmpty()) {
             return null
@@ -68,7 +68,7 @@ class SeasonGlanceStatsProvider(
 
         for (event in events) {
             val composition = compositions[event.id]
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             val locked = isCompositionLockedForStats(composition, slots)
 
@@ -163,7 +163,7 @@ class SeasonGlanceStatsProvider(
     ): List<MemberProfileMonthDto> = loadMonthlyChart(listOf(seasonId), userId)
 
     override fun loadMonthlyChart(seasonIds: Collection<UUID>, userId: UUID): List<MemberProfileMonthDto> {
-        val scopedEvents = scopedEvents(seasonIds, userId)
+        val scopedEvents = scopedEvents(seasonIds, userId).filter { it.event.eventNature == "SHOW" }
         val events = scopedEvents.map { it.event }
         if (events.isEmpty()) {
             return emptyList()
@@ -180,7 +180,7 @@ class SeasonGlanceStatsProvider(
         for (event in eventsInChartOrder(events)) {
             val scoped = scopedEvents.first { it.event.id == event.id }
             val composition = compositions[event.id]
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             val locked = isCompositionLockedForStats(composition, slots)
             val monthKey = event.startsAt.atZone(ZONE).format(MONTH_FORMAT)
@@ -198,7 +198,9 @@ class SeasonGlanceStatsProvider(
                     )
                 } ?: neutralChartBlock(event)
 
-            blocksByMonth.getOrPut(monthKey) { mutableListOf() }.add(block)
+            blocksByMonth.getOrPut(monthKey) { mutableListOf() }.add(
+                block.copy(roleDefinition = block.roleKey?.let { event.season.troupe.roleCatalog.resolve(it) }),
+            )
         }
 
         return blocksByMonth.entries.sortedBy { it.key }.map { (monthKey, blocks) ->
@@ -255,10 +257,11 @@ class SeasonGlanceStatsProvider(
         val declinesByEvent = declineRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
 
         val counts = mutableMapOf<String, Int>()
+        val definitions = mutableMapOf<String, MutableSet<com.hatcast.api.role.GroupRoleDefinition>>()
         for (event in events) {
             val participantIds = scopedEvents.first { it.event.id == event.id }.participantIds
             val composition = compositions[event.id]
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             if (!isCompositionLockedForStats(composition, slots)) {
                 continue
             }
@@ -275,10 +278,13 @@ class SeasonGlanceStatsProvider(
                     continue
                 }
                 counts[slot.roleKey] = (counts[slot.roleKey] ?: 0) + 1
+                event.season.troupe.roleCatalog.resolve(slot.roleKey)?.let {
+                    definitions.getOrPut(slot.roleKey) { mutableSetOf() }.add(it)
+                }
             }
         }
         return counts.entries.sortedByDescending { it.value }.map { (roleKey, count) ->
-            FavoriteRoleCountDto(roleKey = roleKey, count = count)
+            FavoriteRoleCountDto(roleKey = roleKey, count = count, roleDefinition = definitions[roleKey]?.singleOrNull())
         }
     }
 

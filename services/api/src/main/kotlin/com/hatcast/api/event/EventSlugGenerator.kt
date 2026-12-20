@@ -31,6 +31,15 @@ object EventSlugGenerator {
         return collapsed.take(MAX_SLUG_LEN)
     }
 
+    fun forDraftTitle(title: String): String {
+        val base = slugify(title)
+        return when {
+            base.isEmpty() -> "evenement"
+            UUID_SLUG_PATTERN.matches(base) -> "evenement-$base"
+            else -> base
+        }
+    }
+
     fun requireValidExplicitSlug(slug: String) {
         val trimmed = slug.trim().take(MAX_SLUG_LEN).trimEnd('-')
         if (trimmed.isEmpty() || UUID_SLUG_PATTERN.matches(trimmed) || !SLUG_PATTERN.matches(trimmed)) {

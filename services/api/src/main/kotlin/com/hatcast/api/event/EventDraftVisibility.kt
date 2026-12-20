@@ -40,7 +40,10 @@ class EventDraftVisibility(
         principal: SessionUserPrincipal,
     ): Boolean = organizerAccess.canManageComposition(eventId, seasonId, principal)
 
-    fun isDraft(event: EventEntity): Boolean = !event.isAvailabilityOpen()
+    fun isDraft(event: EventEntity): Boolean = !event.isPublished()
 }
 
-fun EventEntity.isAvailabilityOpen(): Boolean = availabilityOpenedAt != null
+// The legacy timestamp remains the internal publication marker for older clients.
+fun EventEntity.isPublished(): Boolean = availabilityOpenedAt != null
+
+fun EventEntity.isAvailabilityOpen(): Boolean = isPublished() && participationMode != "INFORMATION"

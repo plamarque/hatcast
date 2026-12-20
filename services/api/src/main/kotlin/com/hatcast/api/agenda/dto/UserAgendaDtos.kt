@@ -11,6 +11,11 @@ data class UserAgendaItemDto(
   val eventSlug: String,
   val title: String,
   val startsAt: Instant,
+  val startTimeKnown: Boolean? = null,
+  val endDate: java.time.LocalDate? = null,
+  val participationMode: String = "SELECTION",
+  val eventNature: String = "SHOW",
+  val rolePoll: Boolean = false,
   val location: String?,
   val description: String? = null,
   val troupeId: UUID,
@@ -22,6 +27,7 @@ data class UserAgendaItemDto(
   val myAvailabilityStatus: String?,
   val teamStatusBadge: TeamStatusBadgeDto? = null,
   val participantFocus: ParticipantFocusSummaryDto? = null,
+  val availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = null,
 ) {
   companion object {
     fun from(
@@ -29,12 +35,18 @@ data class UserAgendaItemDto(
       myAvailabilityStatus: String?,
       teamStatusBadge: TeamStatusBadgeDto? = null,
       participantFocus: ParticipantFocusSummaryDto? = null,
+      availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = null,
     ): UserAgendaItemDto {
       return UserAgendaItemDto(
         eventId = row.eventId,
         eventSlug = row.eventSlug,
         title = row.title,
         startsAt = row.startsAt,
+        startTimeKnown = row.scheduleStartDate?.let { row.scheduleStartTime != null },
+        endDate = row.scheduleEndDate,
+        participationMode = row.participationMode,
+        eventNature = row.eventNature,
+        rolePoll = row.rolePoll && row.participationMode == "SELECTION",
         location = row.location,
         description = row.description,
         troupeId = row.troupeId,
@@ -43,9 +55,10 @@ data class UserAgendaItemDto(
         seasonId = row.seasonId,
         seasonSlug = row.seasonSlug,
         seasonTitle = row.seasonTitle,
-        myAvailabilityStatus = myAvailabilityStatus,
+        myAvailabilityStatus = myAvailabilityStatus.takeUnless { row.participationMode == "INFORMATION" },
         teamStatusBadge = teamStatusBadge,
-        participantFocus = participantFocus,
+        availabilityCounts = availabilityCounts,
+        participantFocus = participantFocus.takeUnless { row.participationMode == "INFORMATION" },
       )
     }
   }

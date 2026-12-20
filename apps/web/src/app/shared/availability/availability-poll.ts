@@ -32,7 +32,6 @@ import {
   type MemberGender,
 } from '../../core/account/member-gender'
 import {
-  ROLE_EMOJIS,
   totalSlots,
   type RoleKey,
   type RoleSlots,
@@ -87,6 +86,8 @@ export class AvailabilityPoll {
   readonly eventId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly roleSlots = input.required<RoleSlots>()
+  readonly roleCatalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
+  readonly rolePoll = input(false)
   readonly summary = input.required<EventAvailabilitySummary>()
   readonly subject = input.required<SummaryParticipant>()
   readonly readOnly = input(false)
@@ -203,11 +204,11 @@ export class AvailabilityPoll {
   }
 
   protected roleLabel(roleKey: string): string {
-    return getRoleLabel(roleKey as RoleKey, this.subjectGender())
+    return getRoleLabel(roleKey as RoleKey, this.subjectGender(), false, this.roleCatalog())
   }
 
   protected roleEmojiFor(roleKey: string): string {
-    return ROLE_EMOJIS[roleKey as RoleKey] ?? roleEmoji(roleKey as RoleKey)
+    return roleEmoji(roleKey as RoleKey, this.roleCatalog())
   }
 
   protected isUnavailableChecked(): boolean {
@@ -225,13 +226,16 @@ export class AvailabilityPoll {
   protected roleFillPercent(roleKey: string): number {
     const role = this.summary().roles.find((r) => r.roleKey === roleKey)
     if (!role) return 0
-    return roleGaugeFillPercent(role.candidates.filter((candidate) => candidate.isCandidate !== false).length, role.requiredCount)
+    const denominator = this.rolePoll() ? (role.capacity ?? this.summary().participants.length) : role.requiredCount
+    return roleGaugeFillPercent(role.candidates.filter((candidate) => candidate.isCandidate !== false).length, denominator)
   }
 
   protected roleCounterText(roleKey: string): string {
     const role = this.summary().roles.find((r) => r.roleKey === roleKey)
     if (!role) return '0/0'
-    return `${role.candidates.filter((candidate) => candidate.isCandidate !== false).length}/${role.requiredCount}`
+    const count = role.candidates.filter((candidate) => candidate.isCandidate !== false).length
+    if (this.rolePoll()) return role.capacity ? `${count}/${role.capacity}` : `${count}`
+    return `${count}/${role.requiredCount}`
   }
 
   protected roleAvatars(roleKey: string): SummaryRoleCandidate[] {
@@ -340,9 +344,11 @@ export class AvailabilityPoll {
   protected async onRoleToggle(roleKey: string, checked: boolean): Promise<void> {
     if (!this.canEdit() || this.rolesDisabled()) return
 
-    if (roleKey === 'volunteer' && !checked && this.subject().status === 'available') return
+    if (!this.rolePoll() && roleKey === 'volunteer' && !checked && this.subject().status === 'available') return
     const currentKeys = checkedRoleKeysFromSubject(this.roleSlots(), this.subject())
-    const nextKeys = toggleRoleCheck(this.roleSlots(), currentKeys, roleKey as RoleKey, checked, true)
+    const nextKeys = this.rolePoll()
+      ? normalizeCandidateRoleKeys(this.roleSlots(), checked ? [...currentKeys, roleKey] : currentKeys.filter(key => key !== roleKey), false)
+      : toggleRoleCheck(this.roleSlots(), currentKeys, roleKey as RoleKey, checked, true)
 
     const vote = computeVoteFromChecks({
       hasRoles: true,
@@ -417,7 +423,7 @@ export class AvailabilityPoll {
       return
     }
     const roleKeys = subject.status === 'available'
-      ? normalizeCandidateRoleKeys(this.roleSlots(), rawRoleKeys) : []
+      ? normalizeCandidateRoleKeys(this.roleSlots(), rawRoleKeys, !this.rolePoll()) : []
     this.savingComment.set(true)
     let result
     try {
@@ -428,7 +434,7 @@ export class AvailabilityPoll {
         proxyMode: this.proxyMode(),
         status: subject.status,
         roleKeys,
-        applyVolunteerRule: true,
+        applyVolunteerRule: !this.rolePoll(),
         comment: this.commentText().trim() ? this.commentText().trim() : null,
       })
     } catch {
@@ -489,7 +495,7 @@ export class AvailabilityPoll {
         proxyMode: this.proxyMode(),
         status,
         roleKeys,
-        applyVolunteerRule: true,
+        applyVolunteerRule: !this.rolePoll(),
         savedComment: this.savedComment(),
         initialStatus: this.initialStatus(),
         availabilityOpenedAt: this.availabilityOpenedAt(),
@@ -522,7 +528,7 @@ export class AvailabilityPoll {
   }
 
   protected volunteerLocked(roleKey: string): boolean {
-    return roleKey === 'volunteer' && this.subject().status === 'available' && this.subject().roleKeys.includes('volunteer') && mandatoryVolunteerCoverage(this.roleSlots())
+    return !this.rolePoll() && roleKey === 'volunteer' && this.subject().status === 'available' && this.subject().roleKeys.includes('volunteer') && mandatoryVolunteerCoverage(this.roleSlots())
   }
 
   protected async clearResponse(): Promise<void> {

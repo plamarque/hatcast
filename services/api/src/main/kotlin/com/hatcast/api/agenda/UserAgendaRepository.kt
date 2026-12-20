@@ -29,6 +29,12 @@ interface UserAgendaRow {
   val eventSlug: String
   val title: String
   val startsAt: Instant
+  val scheduleStartDate: java.time.LocalDate?
+  val scheduleStartTime: java.time.LocalTime?
+  val scheduleEndDate: java.time.LocalDate?
+  val participationMode: String
+  val eventNature: String
+  val rolePoll: Boolean
   val location: String?
   val description: String?
   val troupeId: UUID
@@ -114,6 +120,12 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.slug AS eventSlug,
       e.title AS title,
       e.startsAt AS startsAt,
+      e.scheduleStartDate AS scheduleStartDate,
+      e.scheduleStartTime AS scheduleStartTime,
+      e.scheduleEndDate AS scheduleEndDate,
+      e.participationMode AS participationMode,
+      e.eventNature AS eventNature,
+      e.rolePoll AS rolePoll,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,
@@ -127,7 +139,9 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     JOIN s.troupe t
     WHERE e.archived = false
       AND s.archived = false
-      AND e.startsAt >= :fromInclusive
+      AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
+      AND (:bounded = false OR e.startsAt < :untilExclusive)
+      AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
       AND $USER_AGENDA_GUEST_EVENT_VISIBILITY
       AND (:troupeId IS NULL OR t.id = :troupeId)
       AND (:seasonId IS NULL OR s.id = :seasonId)
@@ -141,7 +155,9 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     JOIN s.troupe t
     WHERE e.archived = false
       AND s.archived = false
-      AND e.startsAt >= :fromInclusive
+      AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
+      AND (:bounded = false OR e.startsAt < :untilExclusive)
+      AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
       AND $USER_AGENDA_GUEST_EVENT_VISIBILITY
       AND (:troupeId IS NULL OR t.id = :troupeId)
       AND (:seasonId IS NULL OR s.id = :seasonId)
@@ -156,6 +172,10 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     @Param("viewerUserId") viewerUserId: UUID,
     @Param("applyDraftVisibility") applyDraftVisibility: Boolean,
     pageable: Pageable,
+    @Param("includeInformational") includeInformational: Boolean = true,
+    @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(com.hatcast.api.event.EventService.AGENDA_ZONE).toLocalDate(),
+    @Param("untilExclusive") untilExclusive: Instant = fromInclusive,
+    @Param("bounded") bounded: Boolean = false,
   ): Page<UserAgendaRow>
 
   @Query(
@@ -166,6 +186,12 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.slug AS eventSlug,
       e.title AS title,
       e.startsAt AS startsAt,
+      e.scheduleStartDate AS scheduleStartDate,
+      e.scheduleStartTime AS scheduleStartTime,
+      e.scheduleEndDate AS scheduleEndDate,
+      e.participationMode AS participationMode,
+      e.eventNature AS eventNature,
+      e.rolePoll AS rolePoll,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,

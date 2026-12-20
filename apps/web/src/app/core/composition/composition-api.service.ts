@@ -60,11 +60,16 @@ export interface CompositionDrawResponse {
   steps: CompositionDrawStep[]
 }
 
+export interface WorkshopAllocationResponse {
+  composition: CompositionResponse
+  unassigned: string[]
+}
+
 export interface CompositionCandidate {
   participantId: string
   displayName: string
-  chancePercent: number
-  pastSelectionCount: number
+  chancePercent: number | null
+  pastSelectionCount: number | null
   alreadyAssignedRoleKeys?: string[] | null
   avatarUrl?: string | null
   gender?: MemberGender
@@ -98,6 +103,7 @@ export interface ChanceBreakdownPeer {
 }
 
 export interface ChanceBreakdown {
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
   currentEstimateAfterCapture?: boolean
   availableForRoleAfterCapture?: boolean
   participantId: string
@@ -213,6 +219,20 @@ async function readApiErrorMessage(res: Response): Promise<string | undefined> {
 
 @Injectable({ providedIn: 'root' })
 export class CompositionApiService {
+  async allocateWorkshop(seasonId: string, eventId: string, roleKeys: string[]): Promise<CompositionApiResult<WorkshopAllocationResponse>> {
+    try {
+      const res = await fetch(
+        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/composition/workshop/allocate`,
+        { method: 'POST', credentials: 'include', headers: { ...csrfHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ roleKeys }) },
+      )
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      const result = await res.json() as WorkshopAllocationResponse
+      return { ok: true, status: res.status, data: { ...result, composition: normalizeCompositionResponse(result.composition) } }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
   async getComposition(
     seasonId: string,
     eventId: string,
@@ -385,6 +405,7 @@ export class CompositionApiService {
     slotIndex: number,
     participantId: string | null,
     formulaId?: string | null,
+    expectedParticipantId?: string,
   ): Promise<CompositionApiResult<CompositionResponse>> {
     try {
       const res = await fetch(
@@ -396,7 +417,7 @@ export class CompositionApiService {
             ...csrfHeaders(),
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ participantId, formulaId }),
+          body: JSON.stringify({ participantId, formulaId, expectedParticipantId }),
         },
       )
       if (!res.ok) {
@@ -563,6 +584,7 @@ export class CompositionApiService {
     slotIndex: number,
     status: SlotParticipationUpdateStatus,
     note?: string | null,
+    expectedParticipantId?: string,
   ): Promise<CompositionApiResult<CompositionResponse>> {
     try {
       const res = await fetch(
@@ -574,7 +596,7 @@ export class CompositionApiService {
             ...csrfHeaders(),
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ status, note: note ?? null }),
+          body: JSON.stringify({ status, note: note ?? null, expectedParticipantId }),
         },
       )
       if (!res.ok) {

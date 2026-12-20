@@ -1,3 +1,4 @@
+import { eventTypeChoices, getEventTypeLabel } from './event-types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -10,6 +11,15 @@ import {
 } from './event-types'
 
 describe('event-types', () => {
+  it('round-trips custom counts in stable order after historical roles', () => {
+    const first = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const second = 'role_0000000010_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    const normalized = normalizeRoleSlots({ [second]: 2, mc: 1, [first]: 1 })
+    expect(normalized[first]).toBe(1)
+    expect(normalized[second]).toBe(2)
+    expect(rolesRequiredForEvent(normalized)).toEqual(['mc', first, second])
+    expect(detectTemplateFromRoles({ ...ROLE_TEMPLATES.cabaret, [first]: 1 })).toBe('custom')
+  })
   it('applyTemplate returns match defaults including coach', () => {
     const slots = applyTemplate('match')
     expect(slots['coach']).toBe(1)
@@ -57,5 +67,18 @@ describe('event-types', () => {
     const n = normalizeRoleSlots({ player: 3 })
     expect(n['player']).toBe(3)
     expect(n['mc']).toBe(0)
+  })
+})
+
+describe('group event type choices', () => {
+  const catalog = {
+    abc: { label: 'Hockey', position: 1, archived: false, roleSlots: { player: 6 } },
+    def: { label: 'Ancien type', position: 0, archived: true, roleSlots: {} },
+  }
+
+  it('resolves group names and keeps archived choices only on their existing event', () => {
+    expect(eventTypeChoices(catalog)).toEqual(['abc'])
+    expect(eventTypeChoices(catalog, 'def')).toEqual(['def', 'abc'])
+    expect(getEventTypeLabel('abc', catalog)).toBe('Hockey')
   })
 })

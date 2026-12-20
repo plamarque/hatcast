@@ -261,6 +261,7 @@ describe('EventDetail', () => {
           provide: EventApiService,
           useValue: {
             getEventPage,
+            startSelection: vi.fn(),
             archiveEvent,
             unarchiveEvent,
           },
@@ -300,6 +301,32 @@ describe('EventDetail', () => {
     fixture = TestBed.createComponent(EventDetail)
     router = TestBed.inject(Router)
     vi.spyOn(router, 'navigate').mockResolvedValue(true)
+  })
+
+  it.each(['STAGE', 'TRAINING'])('keeps the team tab hidden for historical %s events', async eventNature => {
+    mockEventPageResponse(ev('event-2', { eventNature, participationMode: 'SELECTION' }))
+    fixture.detectChanges()
+    const detail = fixture.componentInstance as unknown as EventDetailHarness
+    await vi.waitFor(() => expect(detail.event()?.eventNature).toBe(eventNature))
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).not.toContain('Équipe')
+    expect(fixture.nativeElement.querySelector('.event-detail__start-selection')).toBeNull()
+  })
+
+  it('shows the team tab for an inactive role poll without activating it', async () => {
+    const poll = ev('event-2', {
+      eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true,
+      drawAllowed: false, availabilityOpenedAt: '2026-01-01T00:00:00Z',
+    })
+    pagePermissions = { ...defaultSeasonPermissions, eventOrganizerFor: [poll.id] }
+    mockEventPageResponse(poll)
+    fixture.detectChanges()
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(fixture.nativeElement.textContent).toContain('Équipe')
+    })
+    expect(fixture.nativeElement.querySelector('.event-detail__start-selection')).toBeNull()
+    expect(vi.mocked(TestBed.inject(EventApiService).startSelection)).not.toHaveBeenCalled()
   })
 
   it('loads event via getEventBySlug when route segment is a slug', async () => {
@@ -1808,6 +1835,49 @@ describe('EventDetail', () => {
 
     await new Promise((r) => setTimeout(r, 50))
     expect(getComposition).not.toHaveBeenCalled()
+  })
+
+  it('reopens Dispos with the latest summary after switching to Équipe and back (BUG-246)', async () => {
+    const poll = ev('event-2', {
+      eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true,
+      drawAllowed: false, availabilityOpenedAt: '2026-01-01T00:00:00Z',
+    })
+    pagePermissions = { ...defaultSeasonPermissions, eventOrganizerFor: [poll.id] }
+    const original = disposSummary([
+      { participantId: 'p1', displayName: 'Patrice', userId: 'user-1', avatarUrl: null, status: 'unknown', roleKeys: [], comment: null },
+      { participantId: 'p2', displayName: 'Céline', avatarUrl: null, status: 'available', roleKeys: ['player'], comment: null },
+    ])
+    mockEventPageResponse(poll, { availabilitySummary: original })
+    queryParamMap$.next(convertToParamMap({ tab: 'dispos' }))
+    fixture.detectChanges()
+    const detail = fixture.componentInstance as unknown as {
+      onTabChange(index: number): void
+      visibleTabs: () => string[]
+    }
+    const dispos = () => fixture.debugElement.query(node => node.componentInstance instanceof EventDisposTab)?.componentInstance as EventDisposTab | undefined
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(dispos()).toBeTruthy()
+    })
+    const updated = disposSummary(original.participants.map(p =>
+      p.participantId === 'p1' ? { ...p, status: 'available', roleKeys: ['player'] } : p,
+    ))
+    // Simulate the child emitting its locally updated summary on a vote.
+    dispos()!.summaryChanged.emit(updated)
+    fixture.detectChanges()
+    detail.onTabChange(detail.visibleTabs().indexOf('equipe'))
+    fixture.detectChanges()
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(getEventPage).toHaveBeenCalledWith('season-1', 'event-2', expect.objectContaining({ tab: 'equipe' }))
+    })
+    detail.onTabChange(detail.visibleTabs().indexOf('dispos'))
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(dispos()?.bootstrapSummary()).toEqual(updated)
+      expect(fixture.nativeElement.textContent).toContain('2 Dispo · 0 Pas dispo · 0 Non renseigné')
+    })
+    expect(getEventPage.mock.calls.filter(([, , options]) => options?.tab === 'dispos')).toHaveLength(1)
   })
 
   it('loads composition once when Équipe tab is selected (PERF-03)', async () => {

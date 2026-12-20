@@ -35,7 +35,24 @@ class NotificationDispatcher(
                 eventRepository.findById(context.eventId).orElseThrow {
                     ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
                 }
-            val recipients = resolveRecipients(context)
+            // The mode may have changed after an availability or team reminder was queued.
+            if (event.participationMode == "INFORMATION" && context.intent !in setOf(
+                    NotificationIntent.EVENT_DETAILS_CHANGED,
+                    NotificationIntent.EVENT_ARCHIVED,
+                    NotificationIntent.EVENT_DRAFT_CREATED,
+                    NotificationIntent.ORGANIZER_SCOPE_GRANTED,
+                )
+            ) {
+                return emptySet()
+            }
+            val recipients = if (event.manualSelection &&
+                (context.intent == NotificationIntent.CONFIRMATION_REQUEST ||
+                    context.intent == NotificationIntent.RECONFIRMATION_REQUEST)
+            ) {
+                recipientResolver.resolveWorkshopRequests(event.id, context.assigneeParticipantIds)
+            } else {
+                resolveRecipients(context)
+            }
             if (recipients.isEmpty()) {
                 log.debug(
                     "notification_dispatch_no_recipients intent={} eventId={}",
@@ -56,7 +73,8 @@ class NotificationDispatcher(
                         .associate { it.id to it.gender }
                 }
             for (recipient in recipients) {
-                if (deliverToRecipient(context, recipient, event, category, genderByUserId)) {
+                val request = recipient.pendingRoleKey?.let { context.copy(roleKey = it) } ?: context
+                if (deliverToRecipient(request, recipient, event, category, genderByUserId)) {
                     recipient.userId?.let(processed::add)
                 }
             }

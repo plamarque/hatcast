@@ -16,7 +16,62 @@ export const ROLE_KEYS = [
   'stage_manager',
 ] as const
 
-export type RoleKey = (typeof ROLE_KEYS)[number]
+export type HistoricalRoleKey = (typeof ROLE_KEYS)[number]
+export type RoleKey = HistoricalRoleKey | `role_${string}`
+
+export interface GroupRoleDefinition {
+  position: number
+  label: string
+  masculineLabel: string
+  feminineLabel: string
+  pluralLabel: string
+  masculinePluralLabel: string
+  femininePluralLabel: string
+  archived: boolean
+  emoji?: string | null
+  wishEventId?: string | null
+}
+
+export type GroupRoleCatalog = Record<string, GroupRoleDefinition>
+export type GroupRoleLabels = Omit<GroupRoleDefinition, 'position' | 'archived' | 'wishEventId'>
+
+export function isCustomRoleKey(key: string): key is `role_${string}` {
+  return /^role_[0-9]{10}_[a-f0-9]{32}$/.test(key)
+}
+
+export function groupRoleKeys(catalog?: GroupRoleCatalog): RoleKey[] {
+  if (!catalog) return [...ROLE_KEYS]
+  return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position).filter((key): key is RoleKey => (ROLE_KEYS as readonly string[]).includes(key) || isCustomRoleKey(key))
+}
+
+export const EVENT_NATURES = ['SHOW', 'TRAINING', 'STAGE', 'ANNOUNCEMENT'] as const
+export type EventNature = (typeof EVENT_NATURES)[number]
+export const EVENT_NATURE_LABELS: Record<EventNature, string> = {
+  ANNOUNCEMENT: 'Annonce', STAGE: 'Stage', TRAINING: 'Entraînement', SHOW: 'Spectacle',
+}
+export const EVENT_NATURE_ICONS: Record<EventNature, string> = {
+  ANNOUNCEMENT: '📣', STAGE: '🎓', TRAINING: '🏃', SHOW: '🎭',
+}
+
+export interface GroupEventTypeDefinition {
+  position: number
+  label: string
+  roleSlots: RoleSlots
+  archived: boolean
+  nature?: EventNature
+}
+export type GroupEventTypeCatalog = Record<string, GroupEventTypeDefinition>
+export type GroupEventTypeRequest = Pick<GroupEventTypeDefinition, 'label' | 'roleSlots'> & { nature: EventNature }
+
+export function typeNature(catalog: GroupEventTypeCatalog | undefined, key: string): EventNature {
+  return catalog?.[key]?.nature ?? 'SHOW'
+}
+
+export function eventTypeChoices(catalog?: GroupEventTypeCatalog, current?: string, nature: string = 'SHOW'): string[] {
+  if (!catalog) return nature === 'SHOW' ? [...TEMPLATE_DISPLAY_ORDER] : []
+  return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position)
+    .filter(key => typeNature(catalog, key) === nature && (!catalog[key].archived || key === current))
+}
 
 export type EventTypeId =
   | 'cabaret'
@@ -225,7 +280,7 @@ export const ROLE_COUNT_MAX = 100
 export function normalizeRoleSlots(raw: RoleSlots | null | undefined): RoleSlots {
   const base = emptyRoleSlots()
   if (!raw) return base
-  for (const key of ROLE_KEYS) {
+  for (const key of [...ROLE_KEYS, ...Object.keys(raw).filter(isCustomRoleKey)]) {
     const v = raw[key]
     if (typeof v === 'number' && Number.isFinite(v)) {
       base[key] = clampRoleCount(v)
@@ -243,8 +298,18 @@ export function applyTemplate(typeId: EventTypeId): RoleSlots {
   return normalizeRoleSlots(ROLE_TEMPLATES[typeId])
 }
 
+/** Apply historical format defaults without reoffering archived or losing custom needs. */
+export function applyGroupRoleTemplate(typeId: EventTypeId, existing: RoleSlots, catalog?: GroupRoleCatalog): RoleSlots {
+  const preset = applyTemplate(typeId)
+  for (const key of Object.keys(existing).filter(isCustomRoleKey)) preset[key] = existing[key]
+  for (const key of ROLE_KEYS) {
+    if (catalog?.[key]?.archived) preset[key] = Math.min(preset[key] ?? 0, existing[key] ?? 0)
+  }
+  return preset
+}
+
 export function roleSlotsEqual(a: RoleSlots, b: RoleSlots): boolean {
-  return ROLE_KEYS.every((k) => (a[k] ?? 0) === (b[k] ?? 0))
+  return [...new Set([...Object.keys(a), ...Object.keys(b), ...ROLE_KEYS])].every((k) => (a[k] ?? 0) === (b[k] ?? 0))
 }
 
 export function detectTemplateFromRoles(slots: RoleSlots): EventTypeId {
@@ -257,7 +322,7 @@ export function detectTemplateFromRoles(slots: RoleSlots): EventTypeId {
 }
 
 export function rolesWithSlots(roleSlots: RoleSlots): RoleKey[] {
-  return ROLE_PRIORITY_ORDER.filter((k) => (roleSlots[k] ?? 0) > 0)
+  return [...ROLE_PRIORITY_ORDER, ...Object.keys(roleSlots).filter(isCustomRoleKey).sort()].filter((k) => (roleSlots[k] ?? 0) > 0)
 }
 
 export function rolesRequiredForEvent(roleSlots: RoleSlots): RoleKey[] {
@@ -298,9 +363,24 @@ export function getEventTypeIcon(typeId: string): string {
   return EVENT_TYPE_ICONS.custom
 }
 
-export function getEventTypeLabel(typeId: string): string {
+export function getEventTypeLabel(typeId: string, catalog?: GroupEventTypeCatalog): string {
+  if (catalog?.[typeId]) return catalog[typeId].label
   if (typeId in EVENT_TYPE_LABELS) {
     return EVENT_TYPE_LABELS[typeId as EventTypeId]
   }
   return EVENT_TYPE_LABELS.custom
+}
+
+/** Visual identity of an activity; independent of role templates and participation mode. */
+export const ACTIVITY_PRESENTATION = {
+  ANNOUNCEMENT: { icon: '📣', label: 'Annonce' },
+  STAGE: { icon: '🎓', label: 'Stage' },
+  TRAINING: { icon: '🏃', label: 'Entraînement' },
+} as const
+
+export function activityPresentation(nature: string | null | undefined): { icon: string; label: string } | null {
+  if (nature && Object.hasOwn(ACTIVITY_PRESENTATION, nature)) {
+    return ACTIVITY_PRESENTATION[nature as keyof typeof ACTIVITY_PRESENTATION]
+  }
+  return null
 }

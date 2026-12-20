@@ -44,6 +44,22 @@ describe('openEventAnnounceDialog', () => {
   })
 })
 
+it('propagates informational mode and end date to the share dialog', () => {
+  const open = vi.fn()
+  openEventAnnounceDialog({ open } as unknown as MatDialog, {
+    seasonId: 's', seasonSlug: 's', troupeSlug: 't',
+    event: {
+      id: 'e', seasonId: 's', slug: 'e', title: 'Week-end', description: null, location: null,
+      startsAt: '2026-12-18T10:00:00Z', archived: false, templateType: 'custom',
+      roleSlots: emptyRoleSlots(), createdAt: '', updatedAt: '', participationMode: 'INFORMATION',
+      schedule: { startDate: '2026-12-18', endDate: '2026-12-19', startTime: null, endTime: null },
+    },
+  })
+  expect(open).toHaveBeenCalledWith(ShareAnnounceDialog, expect.objectContaining({
+    data: expect.objectContaining({ informational: true, eventEndDate: '2026-12-19' }),
+  }))
+})
+
 describe('openAvailabilityNudgeDialog', () => {
   it('opens ShareAnnounceDialog with availability_nudge intent', () => {
     const dialogOpen = vi.fn().mockReturnValue({ afterClosed: () => ({ subscribe: vi.fn() }) })

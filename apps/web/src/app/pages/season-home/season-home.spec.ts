@@ -387,8 +387,8 @@ describe('SeasonHome', () => {
       }>
     }
     const items = cmp.seasonAdminItems()
-    expect(items.map((i) => i.label)).toEqual(['Participants', 'Organisateur·ices', 'Exporter'])
-    expect(items[0]?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
+    expect(items.map((i) => i.label)).toEqual(['Nouvel événement', 'Participants', 'Organisateur·ices', 'Exporter'])
+    expect(items.find((i) => i.label === 'Participants')?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
 
     const trigger = fixture.nativeElement.querySelector(
       '.scope-admin-menu__trigger',
@@ -398,7 +398,7 @@ describe('SeasonHome', () => {
     expect(fixture.nativeElement.querySelector('.scope-admin-bar')).toBeNull()
   })
 
-  it("affiche Exporter pour un organisateur saison sans droits d'administration troupe", () => {
+  it("affiche Nouvel événement et Exporter pour un organisateur de saison", () => {
     const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
       seasonAdminItems: () => Array<{ label: string }>
     }
@@ -419,11 +419,11 @@ describe('SeasonHome', () => {
     })
     fixture.detectChanges()
 
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Exporter'])
+    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouvel événement', 'Exporter'])
     expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
   })
 
-  it('affiche le menu réglages avec Nouveau spectacle pour un admin événements sans droit participants', () => {
+  it('affiche le menu réglages avec Nouvel événement pour un admin événements sans droit participants', () => {
     const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
       canManageSettings: () => boolean
       seasonAdminItems: () => Array<{ label: string }>
@@ -448,10 +448,22 @@ describe('SeasonHome', () => {
     expect(cmp.canManageSettings()).toBe(false)
     expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual([
       'Modifier',
-      'Nouveau spectacle',
+      'Nouvel événement',
       'Exporter',
     ])
     expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
+  })
+
+  it('annonce la création d’un entraînement comme un événement', async () => {
+    const created = { ...ev('atelier-1'), eventNature: 'TRAINING', participationMode: 'AVAILABILITY' }
+    dialog.open.mockReturnValue({ afterClosed: () => ({ subscribe: (fn: (value: EventResponse) => void) => fn(created) }) })
+    seasonsApi.getSeason.mockResolvedValue({ ok: true, status: 200, data: season('season-1', 'troupe-1') })
+    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & { openCreate: () => void }
+    cmp.loadingSession.set(false)
+    cmp.season.set(season('season-1', 'troupe-1'))
+    cmp.seasonPermissions.set({ ...defaultPermissions(), isSeasonOrganizer: true })
+    cmp.openCreate()
+    await vi.waitFor(() => expect(snack.open).toHaveBeenCalledWith('Événement créé.', 'OK', { duration: 4000 }))
   })
 
   it('inclut Modifier en tête du menu admin pour canManageSeasons', () => {

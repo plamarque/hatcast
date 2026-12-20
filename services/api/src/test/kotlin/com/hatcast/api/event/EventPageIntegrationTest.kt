@@ -170,6 +170,38 @@ class EventPageIntegrationTest {
     }
 
     @Test
+    fun `member can load draft page without availability roster while direct summary remains forbidden`() {
+        val admin = memberCookie("sub-event-page-draft-admin")
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-event-page-draft-member")
+        val ordinaryMember = userRepository.findByGoogleSub("sub-event-page-draft-member")!!
+        val membership = membershipRepository.findByTroupe_IdAndUser_Id(seedTroupeId, ordinaryMember.id)!!
+        membership.baselineRole = TroupeBaselineRole.MEMBER
+        membershipRepository.save(membership)
+
+        for ((nature, mode) in listOf("SHOW" to "SELECTION", "TRAINING" to "AVAILABILITY")) {
+            val slug = "draft-page-$mode"
+            val created = mockMvc.perform(post("/v1/seasons/$seedSeasonId/events").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Draft $mode","slug":"${slug.lowercase()}","eventNature":"$nature","participationMode":"$mode","startsAt":"2027-08-01T19:30:00Z"}"""))
+                .andExpect(status().isOk).andReturn()
+            val id = com.fasterxml.jackson.databind.ObjectMapper().readTree(created.response.contentAsString).get("id").asText()
+            val base = "/v1/seasons/$seedSeasonId/events"
+            for (endpoint in listOf("$base/$id/page", "$base/by-slug/${slug.lowercase()}/page")) {
+                mockMvc.perform(get(endpoint).param("tab", "dispos").cookie(member))
+                    .andExpect(status().isOk)
+                    .andExpect(jsonPath("$.event.id").value(id))
+                    .andExpect(jsonPath("$.availabilitySummary").doesNotExist())
+                    .andExpect(jsonPath("$.hasUnknownAvailability").value(false))
+                mockMvc.perform(get(endpoint).param("tab", "dispos").cookie(admin))
+                    .andExpect(status().isOk)
+                    .andExpect(jsonPath("$.availabilitySummary.eventId").value(id))
+            }
+            mockMvc.perform(get("$base/$id/availability/summary").cookie(member))
+                .andExpect(status().isForbidden)
+        }
+    }
+
+    @Test
     fun `GET page by slug resolves event identifier`() {
         val cookie = memberCookie("sub-event-page-slug-1")
         val slug = "event-page-by-slug"

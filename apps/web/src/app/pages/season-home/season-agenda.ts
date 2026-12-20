@@ -1,3 +1,4 @@
+import { formatAgendaEndDate } from './season-events.utils'
 import { Component, input, output } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 
@@ -5,7 +6,7 @@ import type { MemberGender } from '../../core/account/member-gender'
 import type { AvailabilityStatus } from '../../core/availability/availability-status'
 import { isEventDraft } from '../../core/events/event-draft'
 import type { MonthEventGroup } from './season-events.utils'
-import { getEventTypeIcon } from '../../core/events/event-types'
+import { activityPresentation, getEventTypeIcon } from '../../core/events/event-types'
 import { CompositionStatusBadge } from '../../shared/composition/composition-status-badge'
 import { AgendaParticipationStatus } from '../../shared/participation/agenda-participation-status'
 import {
@@ -47,6 +48,7 @@ export class SeasonAgenda {
 
   readonly eventClick = output<string>()
   readonly loadMoreClick = output<void>()
+  protected readonly endDateLabel = formatAgendaEndDate
   readonly availabilityClick = output<{ eventId: string; status: AvailabilityStatus }>()
   readonly participationClick = output<{ eventId: string }>()
 
@@ -88,16 +90,27 @@ export class SeasonAgenda {
 
   protected historyCardAriaLabel(ev: {
     title: string
+    eventNature?: string
+    participationMode?: string
     dayNumber: number
     dayName: string
+    availabilityCounts?: import('../../core/events/event-api.service').AvailabilityCounts | null
     myAvailabilityStatus?: AvailabilityStatus | null
     participantFocus?: ParticipantFocusSummary | null
   }): string {
+    if (ev.participationMode === 'INFORMATION') {
+      const nature = activityPresentation(ev.eventNature)
+      return `${ev.title}, ${ev.dayNumber} ${ev.dayName}${nature ? `, ${nature.label}` : ''}, Information, aucune réponse attendue`
+    }
     const statusLabel = agendaParticipationStatusAriaLabel(
       agendaParticipationStatusFromEvent(ev, false),
     )
-    return `${ev.title}, ${ev.dayNumber} ${ev.dayName}, ${statusLabel}`
+    const counts = ev.availabilityCounts
+    const estimate = counts ? `, ${counts.available} Dispo, ${counts.unavailable} Pas dispo, ${counts.unknown} Non renseigné` : ''
+    return `${ev.title}, ${ev.dayNumber} ${ev.dayName}, ${statusLabel}${estimate}`
   }
+
+  protected readonly activity = activityPresentation
 
   protected typeIcon(templateType: string): string {
     return getEventTypeIcon(templateType)

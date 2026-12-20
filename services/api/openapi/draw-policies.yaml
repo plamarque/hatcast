@@ -20,6 +20,54 @@ tags:
   - name: Politiques de tirage
 
 paths:
+  /troupes/{troupeId}/draw-settings:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+    get:
+      tags: [Politiques de tirage]
+      summary: Lit le défaut de tirage et la priorité des rôles du groupe
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Réglages effectifs du groupe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDrawSettings'
+        '403':
+          description: Admin groupe requis
+    put:
+      tags: [Politiques de tirage]
+      summary: Modifie le défaut des nouveaux spectacles et la priorité des futurs tirages
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabledByDefault, rolePriority]
+              properties:
+                enabledByDefault: {type: boolean}
+                rolePriority:
+                  type: array
+                  uniqueItems: true
+                  items: {type: string}
+                  description: Clés de rôles du groupe. Les rôles omis suivent l'ordre stable du catalogue.
+      responses:
+        '200':
+          description: Réglages enregistrés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupDrawSettings'
+        '400':
+          description: Rôle inconnu ou dupliqué
+        '403':
+          description: Admin groupe requis
+
   /troupes/{troupeId}/draw-policy:
     get:
       tags: [Politiques de tirage]
@@ -136,6 +184,8 @@ paths:
           description: Accès refusé
         '404':
           description: Saison ou événement inconnu
+        '409':
+          description: Tirage désactivé pour cet événement
 
 components:
   parameters:
@@ -162,6 +212,21 @@ components:
         format: uuid
 
   schemas:
+    GroupDrawSettings:
+      type: object
+      required: [enabledByDefault, roles]
+      properties:
+        enabledByDefault: {type: boolean, default: true}
+        roles:
+          type: array
+          description: Ordre de traitement incluant les rôles archivés encore proposés par des événements existants.
+          items:
+            type: object
+            required: [key, label, archived]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              archived: {type: boolean}
     DrawRuleMode:
       type: string
       enum: [CHOICE, MANDATORY]

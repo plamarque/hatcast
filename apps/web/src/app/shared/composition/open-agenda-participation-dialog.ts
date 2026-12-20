@@ -32,6 +32,7 @@ export interface OpenAgendaParticipationDialogParams {
   eventTitle: string
   eventStartsAt: string
   roleKey: string
+  roleDefinition?: import('../../core/events/event-types').GroupRoleDefinition | null
   currentStatus: 'pending' | 'confirmed' | 'declined'
   viewerGender?: MemberGender
 }
@@ -67,8 +68,8 @@ export async function openAgendaParticipationDialog(
   }
 
   const slot = findViewerParticipationSlot(compositionResult.data, params.roleKey)
-  if (!slot) {
-    snack.open('Aucun rôle assigné trouvé pour ce spectacle.', 'OK', { duration: 6000 })
+  if (!slot?.participantId || compositionResult.data.visibility !== 'validated') {
+    snack.open('Cette participation n’est plus ouverte. Actualise ton agenda.', 'OK', { duration: 6000 })
     return undefined
   }
 
@@ -86,11 +87,12 @@ export async function openAgendaParticipationDialog(
       eventTitle: params.eventTitle,
       eventDate: params.eventStartsAt,
       roleKey,
+      roleCatalog: params.roleDefinition ? { [roleKey]: params.roleDefinition } : undefined,
       roleGender,
       currentStatus: slot.participationStatus,
       mode: 'self',
     },
-    autoFocus: 'first-titled-element',
+    autoFocus: 'first-heading',
   })
 
   const result = await firstValueFrom(dialogRef.afterClosed())
@@ -125,6 +127,7 @@ export async function openAgendaParticipationDialog(
     slot.slotIndex,
     result.status,
     result.note,
+    slot.participantId,
   )
   if (!updateResult.ok) {
     snack.open(

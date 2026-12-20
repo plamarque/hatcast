@@ -1,11 +1,16 @@
+import { formatAgendaEndDate } from '../../pages/season-home/season-events.utils'
 import { Component, computed, input, output } from '@angular/core'
 import { MatIconModule } from '@angular/material/icon'
 import type { UserAgendaItem } from '../../core/agenda/user-agenda-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
+import { activityPresentation } from '../../core/events/event-types'
 import { isEventDraft } from '../../core/events/event-draft'
 import { formatEventDateParts } from '../../pages/season-home/season-events.utils'
 import { CompositionStatusBadge } from '../composition/composition-status-badge'
 import { AgendaParticipationStatus } from './agenda-participation-status'
+import { eventPublicThumbnailPath } from '../public-thumbnail/public-thumbnail-panel'
+
+const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'Europe/Paris' })
 
 @Component({
   selector: 'app-agenda-event-card',
@@ -22,8 +27,16 @@ export class AgendaEventCard {
   readonly openEvent = output<void>()
   readonly availabilityClick = output<void>()
   readonly participationClick = output<void>()
+  protected readonly thumbnail = computed(() => eventPublicThumbnailPath(this.item().seasonId, this.item().eventId) + '?size=small')
+  protected readonly activity = computed(() => activityPresentation(this.item().eventNature))
+  protected readonly endDateLabel = computed(() => formatAgendaEndDate(this.item().endDate, this.item().startsAt))
   protected readonly date = computed(() => formatEventDateParts(this.item().startsAt))
-  protected readonly time = computed(() => new Intl.DateTimeFormat('fr-FR', {
+  protected readonly month = computed(() => monthFormat.format(new Date(this.item().startsAt)))
+  protected readonly monthShort = computed(() => {
+    const month = this.month()
+    return month === 'juillet' ? 'JUL' : month.slice(0, 3).normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase()
+  })
+  protected readonly time = computed(() => this.item().startTimeKnown === false ? null : new Intl.DateTimeFormat('fr-FR', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris',
   }).format(new Date(this.item().startsAt)))
   protected readonly isEventDraft = isEventDraft

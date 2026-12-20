@@ -52,7 +52,7 @@ import {
   OrganizerApiService,
   type MySeasonPermissions,
 } from '../../core/permissions/organizer-api.service'
-import { canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
+import { canEditSeasonEvents, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
 import {
   ParticipantApiService,
   type ParticipantSelector,
@@ -390,9 +390,9 @@ export class SeasonHome implements OnDestroy, OnInit {
         action: () => this.openEditSeason(),
       })
     }
-    if (this.canManageEvents()) {
+    if (canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
       items.push({
-        label: 'Nouveau spectacle',
+        label: 'Nouvel événement',
         icon: 'add',
         action: () => this.openCreate(),
       })
@@ -1074,7 +1074,7 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected async openAvailability(payload: { eventId: string; status: AvailabilityStatus }): Promise<void> {
     const s = this.season()
     const ev = this.events().find((e) => e.id === payload.eventId)
-    if (!s || !ev || !this.canEditAvailability()) {
+    if (!s || !ev || ev.participationMode === 'INFORMATION' || !this.canEditAvailability()) {
       return
     }
     const result = await openAgendaAvailabilityDialog(this.dialog, this.availabilityApi, {
@@ -1085,7 +1085,11 @@ export class SeasonHome implements OnDestroy, OnInit {
       subjectDisplayName: this.myDisplayName(),
       troupeId: s.troupeId,
       roleSlots: normalizeRoleSlots(ev.roleSlots),
+      roleCatalog: ev.roleCatalog,
       templateType: ev.templateType,
+      participationMode: ev.participationMode,
+      eventNature: ev.eventNature,
+      rolePoll: ev.rolePoll,
       fallbackStatus: payload.status,
       availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
     }).catch(() => {
@@ -1097,7 +1101,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     }
     this.events.update((list) =>
       list.map((e) =>
-        e.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(e, result.status) : e,
+        e.id === ev.id ? applyAvailabilityUpdateToAgendaEvent(e, result.status, result.availabilityCounts) : e,
       ),
     )
   }
@@ -1105,7 +1109,7 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected async openParticipation(payload: { eventId: string }): Promise<void> {
     const s = this.season()
     const ev = this.events().find((e) => e.id === payload.eventId)
-    if (!s || !ev) {
+    if (!s || !ev || ev.participationMode === 'INFORMATION') {
       return
     }
     const focus = participantFocusFromEvent(ev)
@@ -1122,6 +1126,7 @@ export class SeasonHome implements OnDestroy, OnInit {
         eventTitle: ev.title,
         eventStartsAt: ev.startsAt,
         roleKey: focus.compositionRoleKey,
+        roleDefinition: focus.roleDefinition,
         currentStatus: focus.slotParticipationStatus ?? 'pending',
         viewerGender: this.viewerGender(),
       },
@@ -1190,14 +1195,15 @@ export class SeasonHome implements OnDestroy, OnInit {
     if (!s) {
       return
     }
-    if (!this.canManageEvents()) {
-      this.snack.open('Vous ne pouvez pas créer de spectacle dans cette saison.', 'OK', { duration: 5000 })
+    if (!canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
+      this.snack.open('Vous ne pouvez pas créer d’événement dans cette saison.', 'OK', { duration: 5000 })
       return
     }
     const ref = this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | boolean | undefined>(
       EventFormDialog,
       {
-        data: { mode: 'create', seasonId: s.id },
+        data: { mode: 'create', seasonId: s.id, troupeId: s.troupeId },
+        autoFocus: 'first-heading',
         width: 'min(100vw - 2rem, 28rem)',
       },
     )
@@ -1210,7 +1216,7 @@ export class SeasonHome implements OnDestroy, OnInit {
           saisonEventPath(this.routeTroupeSlug(), this.slug(), result.slug),
         )
       }
-      void this.reloadAfterMutation('Spectacle créé.')
+      void this.reloadAfterMutation(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Événement créé.')
     })
   }
 

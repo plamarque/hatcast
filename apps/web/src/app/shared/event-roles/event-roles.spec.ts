@@ -7,6 +7,8 @@ import {
   ROLE_LABELS_PLURAL_BY_GENDER,
   ROLE_LABELS_SINGULAR,
   roleLabelSingular,
+  roleEmoji,
+  DEFAULT_CUSTOM_ROLE_EMOJI,
 } from './event-roles'
 
 describe('getRoleLabel', () => {
@@ -47,5 +49,18 @@ describe('getRoleLabel', () => {
   it('roleLabelSingular stays inclusive baseline', () => {
     expect(roleLabelSingular('player')).toBe(ROLE_LABELS_SINGULAR.player)
     expect(roleLabelSingular('assistant_referee')).toBe('Assistant.e')
+  })
+})
+
+
+describe('roleEmoji', () => {
+  it('resolves custom emojis in the owning catalog with a safe fallback', () => {
+    const key = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const definition = { position: 9, archived: false, label: 'Photo', pluralLabel: 'Photo', masculineLabel: 'Photo', feminineLabel: 'Photo', masculinePluralLabel: 'Photo', femininePluralLabel: 'Photo' }
+    expect(roleEmoji(key, { [key]: { ...definition, emoji: '📸' } })).toBe('📸')
+    expect(roleEmoji(key, { [key]: { ...definition, emoji: '🎥' } })).toBe('🎥')
+    expect(roleEmoji(key, { [key]: definition })).toBe(DEFAULT_CUSTOM_ROLE_EMOJI)
+    expect(roleEmoji(key, {})).toBe(DEFAULT_CUSTOM_ROLE_EMOJI)
+    expect(roleEmoji('player')).toBe('🎭')
   })
 })

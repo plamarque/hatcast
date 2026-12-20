@@ -16,6 +16,7 @@ import com.hatcast.api.troupe.TroupeRepository
 import com.hatcast.api.user.UserRepository
 import com.hatcast.api.support.TestAuthSupport
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
@@ -200,6 +201,32 @@ class OrganizerControllerIntegrationTest {
                 displayName = user.displayName ?: "Test member",
             ),
         )
+    }
+
+    @Test
+    fun `composition delegation requires active membership including external organizers`() {
+        val fixture = signIn("active-delegation", "active-delegation@example.com", "Delegate")
+        val user = userRepository.findById(UUID.fromString(fixture.userId)).orElseThrow()
+        val season = createNonSeedSeason()
+        val event = eventRepository.save(EventEntity(season = season, title = "Event", slug = "event", startsAt = Instant.parse("2030-01-01T00:00:00Z")))
+        val membership = troupeMembershipRepository.save(TroupeMembershipEntity(
+            troupe = season.troupe, user = user, status = TroupeMembershipStatus.ACTIVE,
+            baselineRole = TroupeBaselineRole.EXTERNE, displayName = "Delegate",
+        ))
+        seasonOrganizerRepository.save(SeasonOrganizerEntity(season = season, user = user))
+        fun permitted() = seasonOrganizerRepository.canManageCompositionForUser(season.troupe.id, season.id, event.id, user.id)
+        assertTrue(permitted())
+        membership.status = TroupeMembershipStatus.INACTIVE
+        troupeMembershipRepository.saveAndFlush(membership)
+        assertFalse(permitted())
+        membership.status = TroupeMembershipStatus.ACTIVE
+        troupeMembershipRepository.saveAndFlush(membership)
+        seasonOrganizerRepository.deleteAll(seasonOrganizerRepository.findAll().filter { it.season.id == season.id && it.user.id == user.id })
+        eventOrganizerRepository.save(EventOrganizerEntity(event = event, user = user))
+        assertTrue(permitted())
+        membership.status = TroupeMembershipStatus.INACTIVE
+        troupeMembershipRepository.saveAndFlush(membership)
+        assertFalse(permitted())
     }
 
     @Test

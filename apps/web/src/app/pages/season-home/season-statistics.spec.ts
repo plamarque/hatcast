@@ -80,6 +80,19 @@ describe('SeasonStatistics', () => {
     return fixture
   }
 
+  it('renders catalog role label, shared role ratio and raw activity totals', async () => {
+    const key = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const role = { label:'Photo', position:9, archived:true, emoji:'📸', pluralLabel:'Photo', masculineLabel:'Photo', feminineLabel:'Photo', masculinePluralLabel:'Photo', femininePluralLabel:'Photo' }
+    const data = { ...sampleData, roleCatalog:{[key]:role}, rows:[{...sampleData.rows[0], roleCounts:{[key]:{selections:1,dispos:3,declines:1}}, activityTotal:{selections:2,dispos:4,declines:1}}] }
+    const fixture = await setup(vi.fn(), data)
+    const table = fixture.nativeElement.querySelector('table[aria-label="Participation par rôle et total des activités"]')
+    expect(table.textContent).toContain('Photo')
+    expect(table.textContent).toContain('📸')
+    expect(table.textContent).toContain('1/2(50%)')
+    expect(table.querySelector('.stat-ratio').getAttribute('title')).toContain('3 dispo')
+    expect(table.textContent).toContain('2 sélections · 4 dispos · 1 retrait')
+  })
+
   it('renders avatar and name for each participant row', async () => {
     const fixture = await setup()
     const rows = fixture.nativeElement.querySelectorAll('.season-statistics__participant')

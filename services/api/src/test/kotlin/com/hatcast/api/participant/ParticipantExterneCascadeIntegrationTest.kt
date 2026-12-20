@@ -3,9 +3,12 @@ package com.hatcast.api.participant
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.hatcast.api.auth.GoogleIdTokenService
 import com.hatcast.api.auth.IdpIdTokenVerifier
+import com.hatcast.api.season.SeasonRepository
+import com.hatcast.api.support.EventTestSupport
 import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipRepository
+import com.hatcast.api.troupe.TroupeRepository
 import com.hatcast.api.troupe.TroupeMembershipStatus
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -40,6 +43,12 @@ class ParticipantExterneCascadeIntegrationTest {
 
     @MockBean
     private lateinit var idpIdTokenVerifier: IdpIdTokenVerifier
+
+    @Autowired
+    private lateinit var troupeRepository: TroupeRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
 
     @Autowired
     private lateinit var troupeMembershipRepository: TroupeMembershipRepository
@@ -576,7 +585,7 @@ class ParticipantExterneCascadeIntegrationTest {
     fun `member typeahead add does not upsert externe carnet`() {
         val admin = signInAdmin("ext-cascade-5", "ext-cascade-5@example.com", "Ext Cascade Admin 5")
         val member = signIn("ext-cascade-member-5", "ext-cascade-member-5@example.com", "Cascade Member Five")
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         val beforeExterneCount =
             troupeMembershipRepository

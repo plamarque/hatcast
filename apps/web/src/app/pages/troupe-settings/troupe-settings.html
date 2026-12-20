@@ -13,19 +13,13 @@
     </div>
   </header>
 
-  @if (showBreadcrumb()) {
-    <div class="troupe-settings__mobile-context">
-      <h1 class="troupe-settings__mobile-context-title">Paramètres</h1>
-    </div>
-  }
-
   @if (loading()) {
     <div class="troupe-settings__spinner" role="status">
       <mat-spinner diameter="40" />
     </div>
   } @else if (troupeId() && canManageTroupe()) {
     <div class="troupe-settings__content">
-      <h2 class="troupe-settings__title">Paramètres troupe</h2>
+      <h1 class="troupe-settings__title" [class.cdk-visually-hidden]="showBreadcrumb()">Paramètres troupe</h1>
       @if (selectedTabIndex() === 0) {
         <p class="troupe-settings__intro">
           Les catégories séparent les stats et les tirages par compartiment.
@@ -40,8 +34,23 @@
         <mat-tab label="Catégories">
           <app-troupe-categories-tab [troupeId]="troupeId()!" />
         </mat-tab>
-        <mat-tab label="Formules de tirage">
-          <app-troupe-draw-formulas-tab [troupeId]="troupeId()!" />
+        <mat-tab label="Compos">
+          <ng-template matTabContent>
+            <app-troupe-draw-settings-tab #drawSettings [troupeId]="troupeId()!" />
+            @if (drawSettings.drawEnabled()) {
+              <section class="troupe-settings__formulas" aria-labelledby="draw-formulas-title">
+                <h2 id="draw-formulas-title">Formules de tirage</h2>
+                <p>Les formules calculent les chances des candidats lors d’un tirage au sort.</p>
+                <app-troupe-draw-formulas-tab [troupeId]="troupeId()!" />
+              </section>
+            }
+          </ng-template>
+        </mat-tab>
+        <mat-tab label="Rôles">
+          <ng-template matTabContent><app-troupe-roles-tab [troupeId]="troupeId()!" /></ng-template>
+        </mat-tab>
+        <mat-tab label="Types">
+          <ng-template matTabContent><app-troupe-event-types-tab [troupeId]="troupeId()!" /></ng-template>
         </mat-tab>
       </mat-tab-group>
     </div>

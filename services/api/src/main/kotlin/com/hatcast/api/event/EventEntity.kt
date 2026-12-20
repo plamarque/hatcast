@@ -10,7 +10,12 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.DynamicUpdate
+import org.hibernate.annotations.JdbcType
+import org.hibernate.type.descriptor.jdbc.LocalDateJdbcType
+import org.hibernate.type.descriptor.jdbc.LocalTimeJdbcType
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 
 @Entity
@@ -42,6 +47,14 @@ class EventEntity(
     @Convert(converter = RoleSlotsJsonConverter::class)
     @Column(name = "role_slots", nullable = false, length = 4096)
     var roleSlots: Map<String, Int> = RoleTemplates.emptySlots(),
+    /** Optional capacity per offered role for stage/training wishes (zero or absent = unlimited). */
+    @Convert(converter = RoleSlotsJsonConverter::class)
+    @Column(name = "role_capacities", nullable = false, length = 4096)
+    var roleCapacities: Map<String, Int> = emptyMap(),
+    @Column(name = "role_poll", nullable = false)
+    var rolePoll: Boolean = false,
+    @Column(name = "manual_selection", nullable = false)
+    var manualSelection: Boolean = false,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)
@@ -49,7 +62,7 @@ class EventEntity(
     /** Catégorie spectacle ; NULL = principal. */
     @Column(name = "category", length = 64)
     var category: String? = null,
-    /** NULL = brouillon (dispos fermées) ; non-null = collecte ouverte (Story 3.21). */
+    /** Legacy publication marker. Information mode never opens availability. */
     @Column(name = "availability_opened_at")
     var availabilityOpenedAt: Instant? = null,
     @Column(name = "public_title", length = 255)
@@ -62,4 +75,23 @@ class EventEntity(
     var publicStartsAt: Instant? = null,
     @Column(name = "public_ends_at")
     var publicEndsAt: Instant? = null,
+    /** Historical events are shows with selection and draw enabled. */
+    @Column(name = "event_nature", nullable = false, length = 32)
+    var eventNature: String = "SHOW",
+    @Column(name = "participation_mode", nullable = false, length = 32)
+    var participationMode: String = "SELECTION",
+    @Column(name = "draw_enabled", nullable = false)
+    var drawEnabled: Boolean = true,
+    @JdbcType(LocalDateJdbcType::class)
+    @Column(name = "schedule_start_date")
+    var scheduleStartDate: LocalDate? = null,
+    @JdbcType(LocalTimeJdbcType::class)
+    @Column(name = "schedule_start_time")
+    var scheduleStartTime: LocalTime? = null,
+    @JdbcType(LocalDateJdbcType::class)
+    @Column(name = "schedule_end_date")
+    var scheduleEndDate: LocalDate? = null,
+    @JdbcType(LocalTimeJdbcType::class)
+    @Column(name = "schedule_end_time")
+    var scheduleEndTime: LocalTime? = null,
 )

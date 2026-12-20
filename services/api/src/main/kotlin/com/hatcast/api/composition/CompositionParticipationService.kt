@@ -57,6 +57,7 @@ class CompositionParticipationService(
     ): CompositionResponseDto {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         guestInvitationAccess.requireParticipationAccess(seasonId, principal)
+        WorkshopSelection.requireEditable(event)
         val normalizedStatus = body.status.trim().lowercase()
         val participationStatus =
             when (normalizedStatus) {
@@ -86,7 +87,7 @@ class CompositionParticipationService(
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
         val requiredCount = normalizedSlots[roleKey]
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
-        if (slotIndex !in 0 until requiredCount) {
+        if (requiredCount <= 0 || slotIndex < 0 || (!event.manualSelection && slotIndex >= requiredCount)) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Index de slot invalide")
         }
 
@@ -109,7 +110,9 @@ class CompositionParticipationService(
             slotEntity.assignedParticipantId()
                 ?: throw ResponseStatusException(HttpStatus.CONFLICT, "Slot sans assignation")
 
-        seasonParticipantService.ensureMembershipParticipants(event.season)
+        WorkshopSelection.checkAssignee(event, body.expectedParticipantId, assigneeId)
+        // Role polls use the existing roster. Synchronizing it here would change season statistics.
+        if (!event.manualSelection) seasonParticipantService.ensureMembershipParticipants(event.season)
         val viewerIds =
             CompositionLinkedParticipantResolver.resolveViewerParticipantIds(
                 season = event.season,
@@ -121,10 +124,11 @@ class CompositionParticipationService(
         if (assigneeId !in viewerIds && !canManageComposition) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
+        event.season.troupe.roleCatalog.requireRole(roleKey)
 
         val now = Instant.now()
         val beforeStatus = slotEntity.participationStatus
-        val beforeLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots)
+        val beforeLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots, event.manualSelection)
         val subjectSeasonParticipantId = slotEntity.seasonParticipantId
         val subjectEventParticipantId = slotEntity.eventParticipantId
         val assigneeUserId =
@@ -272,18 +276,12 @@ class CompositionParticipationService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): EventEntity {
-        val season =
-            seasonRepository
-                .findById(seasonId)
+        seasonRepository.findById(seasonId)
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
         guestInvitationAccess.requireMemberOrInvitedGuest(seasonId, eventId, principal)
-        val event =
-            eventRepository
-                .findById(eventId)
-                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu") }
-        if (event.season.id != seasonId) {
-            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
-        }
+        val event = eventRepository.findForPublicationUpdate(seasonId, eventId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
+        com.hatcast.api.event.EventDrawEligibility.requireSelectionAvailable(event)
         return event
     }
 

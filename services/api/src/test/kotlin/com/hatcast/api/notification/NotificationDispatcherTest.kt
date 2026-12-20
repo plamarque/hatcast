@@ -63,6 +63,28 @@ class NotificationDispatcherTest {
     }
 
     @Test
+    fun `paused event does not dispatch queued availability or participation notifications`() {
+        val eventId = UUID.randomUUID()
+        val event = notificationEvent(eventId, UUID.randomUUID()).apply {
+            eventNature = "STAGE"
+            participationMode = "INFORMATION"
+            rolePoll = true
+            manualSelection = true
+        }
+        whenever(eventRepository.findById(eventId)).thenReturn(Optional.of(event))
+        listOf(
+            NotificationIntent.AVAILABILITY_PENDING_REMINDER,
+            NotificationIntent.CONFIRMATION_REQUEST,
+            NotificationIntent.ASSIGNEE_PRESENCE_REMINDER,
+        ).forEach { intent ->
+            assertEquals(emptySet<UUID>(), dispatcher.dispatch(NotificationDispatchContext(
+                intent = intent, eventId = eventId, seasonId = event.season.id, troupeId = event.season.troupe.id,
+            )))
+        }
+        verifyNoInteractions(recipientResolver, pushSender, emailSender)
+    }
+
+    @Test
     fun `dispatch excludes failed recipient but retains sent recipient`() {
         val eventId = UUID.randomUUID()
         val first = UUID.randomUUID()

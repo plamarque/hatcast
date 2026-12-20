@@ -27,12 +27,14 @@ export class AgendaEventActionsService {
   private readonly opening = new Set<string>()
 
   canEditAvailability(item: UserAgendaItem): boolean {
+    if (item.participationMode === 'INFORMATION') return false
     const focus = participantFocusFromEvent(item)
     return this.troupes.activeTroupes().some(t => t.id === item.troupeId && t.membership.status === 'ACTIVE')
       && !focus.inTeam && !isDeclinedParticipationFocus(focus)
   }
 
   canConfirmParticipation(item: UserAgendaItem): boolean {
+    if (item.participationMode === 'INFORMATION') return false
     const focus = participantFocusFromEvent(item)
     return focus.inTeam && !!focus.compositionRoleKey
   }
@@ -43,6 +45,7 @@ export class AgendaEventActionsService {
     try {
       const event = await this.events.getEvent(item.seasonId, item.eventId)
       if (!event.ok || !event.data) throw new Error('event-load')
+      if (event.data.participationMode === 'INFORMATION') return false
       if (event.data.archived) {
         this.snack.open('Cet événement est archivé : la disponibilité ne peut plus être modifiée.', 'OK', { duration: 5000 })
         return false
@@ -59,12 +62,16 @@ export class AgendaEventActionsService {
         eventStartsAt: item.startsAt,
         troupeId: item.troupeId,
         roleSlots: normalizeRoleSlots(event.data.roleSlots),
+        roleCatalog: event.data.roleCatalog,
         templateType: event.data.templateType,
+        participationMode: event.data.participationMode,
+        eventNature: event.data.eventNature,
+      rolePoll: event.data.rolePoll,
         subjectDisplayName: this.troupes.currentUserDisplayLabel(this.auth.sessionUser()),
         fallbackStatus: item.myAvailabilityStatus ?? 'unknown',
         availabilityOpenedAt: event.data.availabilityOpenedAt ?? null,
       })
-      return result ? { kind: 'saved', item: applyAvailabilityUpdateToAgendaEvent(item, result.status) } : false
+      return result ? { kind: 'saved', item: applyAvailabilityUpdateToAgendaEvent(item, result.status, result.availabilityCounts) } : false
     } catch {
       this.snack.open('Impossible de charger la disponibilité. Réessaie dans un instant.', 'OK', { duration: 5000 })
       return false
@@ -84,6 +91,7 @@ export class AgendaEventActionsService {
         eventTitle: item.title,
         eventStartsAt: item.startsAt,
         roleKey: focus.compositionRoleKey!,
+        roleDefinition: focus.roleDefinition,
         currentStatus: focus.slotParticipationStatus ?? 'pending',
         viewerGender,
       })

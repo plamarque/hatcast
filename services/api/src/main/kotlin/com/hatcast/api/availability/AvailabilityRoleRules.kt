@@ -14,6 +14,7 @@ object AvailabilityRoleRules {
         roleSlots: Map<String, Int>,
         requestedKeys: List<String>?,
         @Suppress("UNUSED_PARAMETER") applyVolunteerRule: Boolean = true,
+        mandatoryVolunteer: Boolean = true,
     ): List<String> {
         val required = rolesRequiredForEvent(roleSlots).toSet()
         val normalized =
@@ -29,7 +30,7 @@ object AvailabilityRoleRules {
                 "Rôle invalide pour cet événement : $invalid",
             )
         }
-        if (!mandatoryVolunteerCoverage(roleSlots)) {
+        if (!mandatoryVolunteer || !mandatoryVolunteerCoverage(roleSlots)) {
             return normalized
         }
         if (VOLUNTEER !in required || VOLUNTEER in normalized) {

@@ -43,7 +43,6 @@ type Harness = {
   onTemplateSelected: (id: EventTypeId) => void
   submit: () => void
   hasSelectedTemplateChange: boolean
-  shouldWarnAboutTemplateNeeds: boolean
   selectedTemplateType: EventTypeId
 }
 
@@ -52,7 +51,26 @@ function harness(fixture: ComponentFixture<EventTypeRolesDialog>): Harness {
 }
 
 describe('EventTypeRolesDialog', () => {
-  it('shows the warning while keeping a changed template selection reversible', async () => {
+  it('retains existing archived custom need and caps archived historical counts while editing active roles', async () => {
+    const active = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const archived = 'role_0000000010_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    const inactive = 'role_0000000011_cccccccccccccccccccccccccccccccc'
+    const role = (label: string, position: number, archived = false) => ({ label, position, archived, pluralLabel: label, masculineLabel: label, feminineLabel: label, masculinePluralLabel: label, femininePluralLabel: label })
+    const {fixture, close} = await setup(dialogData({ roleSlots: {player: 1, [active]: 1, [archived]: 2}, roleCatalog: {
+      player: role('Jeu', 0, true), [active]: role('Photo', 9), [archived]: role('Accueil', 10, true), [inactive]: role('Inactif', 11, true),
+    }}))
+    const h = fixture.componentInstance as unknown as Harness & {setRoleCount: (key:string,value:string)=>void; roleSlots: Record<string,number>}
+    h.onTemplateSelected('match')
+    fixture.detectChanges()
+    expect(h.roleSlots[archived]).toBe(2)
+    expect(h.roleSlots['player']).toBe(1)
+    expect(fixture.nativeElement.textContent).not.toContain('Inactif')
+    h.setRoleCount(active, '3')
+    h.setRoleCount(archived, '9')
+    h.submit()
+    expect(close.mock.calls[0][0].roleSlots).toMatchObject({player:1,[active]:3,[archived]:2})
+  })
+  it('explains that changing the type retains current needs', async () => {
     const customSlots = { ...applyTemplate('cabaret'), player: 99 }
     const { fixture } = await setup(
       dialogData({ templateType: 'cabaret', roleSlots: customSlots }),
@@ -63,13 +81,11 @@ describe('EventTypeRolesDialog', () => {
     fixture.detectChanges()
 
     expect(h.hasSelectedTemplateChange).toBe(true)
-    expect(h.shouldWarnAboutTemplateNeeds).toBe(true)
-    expect(fixture.nativeElement.textContent).toContain('Changement de format')
-    expect(fixture.nativeElement.textContent).toContain('Appliquer ce format remplacera')
+    expect(fixture.nativeElement.textContent).toContain('conserve les besoins de cet événement')
     expect(fixture.nativeElement.textContent).not.toContain('Ignorer')
   })
 
-  it('removes the warning when the organizer selects the initial format again', async () => {
+  it('does not save when the organizer selects the initial type again', async () => {
     const customSlots = { ...applyTemplate('cabaret'), player: 99 }
     const { fixture } = await setup(
       dialogData({ templateType: 'cabaret', roleSlots: customSlots }),
@@ -82,10 +98,9 @@ describe('EventTypeRolesDialog', () => {
 
     expect(h.selectedTemplateType).toBe('cabaret')
     expect(h.hasSelectedTemplateChange).toBe(false)
-    expect(h.shouldWarnAboutTemplateNeeds).toBe(false)
   })
 
-  it('closes with the selected template and its normalized needs on apply', async () => {
+  it('closes with only the selected type when needs were not edited', async () => {
     const customSlots = { ...applyTemplate('cabaret'), player: 99 }
     const { fixture, close } = await setup(
       dialogData({ templateType: 'cabaret', roleSlots: customSlots }),
@@ -97,7 +112,6 @@ describe('EventTypeRolesDialog', () => {
 
     expect(close).toHaveBeenCalledWith({
       templateType: 'match',
-      roleSlots: applyTemplate('match'),
     })
   })
 

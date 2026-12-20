@@ -10,6 +10,7 @@ export interface RoleAssignmentLine {
   roleKey: RoleKey
   displayNames: string[]
   participantGenders?: (MemberGender | unknown | undefined)[]
+  roleDefinition?: import('../events/event-types').GroupRoleDefinition
 }
 
 function resolvePluralGender(
@@ -33,7 +34,7 @@ function resolvePluralGender(
 export function buildRoleListText(lines: RoleAssignmentLine[]): string[] {
   const result: string[] = []
   const byRole = new Map(lines.map((l) => [l.roleKey, l]))
-  for (const roleKey of ROLE_DISPLAY_ORDER) {
+  for (const roleKey of [...ROLE_DISPLAY_ORDER, ...lines.filter(line => !ROLE_DISPLAY_ORDER.includes(line.roleKey)).map(line => line.roleKey).sort()]) {
     const line = byRole.get(roleKey)
     const rawNames = line?.displayNames ?? []
     const rawGenders = line?.participantGenders
@@ -42,26 +43,26 @@ export function buildRoleListText(lines: RoleAssignmentLine[]): string[] {
       .filter((entry) => Boolean(entry.name))
     const names = paired.map((entry) => entry.name as string)
     if (names.length === 0) continue
-    const emoji = roleEmoji(roleKey)
+    const emoji = roleEmoji(roleKey, line?.roleDefinition ? { [roleKey]: line.roleDefinition } : undefined)
     const gender = resolvePluralGender(
       paired.map((entry) => entry.gender),
       names.length,
     )
-    const label = getRoleLabel(roleKey, gender, names.length > 1)
+    const label = getRoleLabel(roleKey, gender, names.length > 1, line?.roleDefinition ? { [roleKey]: line.roleDefinition } : undefined)
     result.push(`${emoji} ${label} : ${names.join(', ')}`)
   }
   return result
 }
 
-export function formatShareEventDate(iso: string): string {
+export function formatShareEventDate(iso: string, timeKnown?: boolean | null): string {
   try {
     return new Intl.DateTimeFormat('fr-FR', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...(timeKnown === false ? {} : { hour: '2-digit', minute: '2-digit' }),
+      timeZone: 'Europe/Paris',
     }).format(new Date(iso))
   } catch {
     return iso
@@ -72,9 +73,11 @@ export function buildDrawAnnouncementMessage(params: {
   eventTitle: string
   eventDate: string
   roleLines: RoleAssignmentLine[]
+  manualSelection?: boolean
 }): string {
   const roleLines = buildRoleListText(params.roleLines)
-  return `🎲 🎲 🎲  TIRAGE 🎲 🎲 🎲 
+  const heading = params.manualSelection ? "COMPOSITION PROPOSÉE" : "🎲 🎲 🎲  TIRAGE 🎲 🎲 🎲"
+  return `${heading}
 
 📆 ${params.eventTitle} du ${params.eventDate}
 
@@ -142,9 +145,13 @@ export function buildDefaultShareMessage(params: {
   eventSlug: string
   eventTitle: string
   eventDateIso: string
+  eventTimeKnown?: boolean | null
+  informational?: boolean
+  eventEndDate?: string | null
   roleLines: RoleAssignmentLine[]
+  manualSelection?: boolean
 }): string {
-  const eventDate = formatShareEventDate(params.eventDateIso)
+  const eventDate = formatShareEventDate(params.eventDateIso, params.eventTimeKnown)
   const { eventUrl, confirmUrl } = buildEventUrls(
     params.origin,
     params.troupeSlug,
@@ -157,6 +164,7 @@ export function buildDefaultShareMessage(params: {
         eventTitle: params.eventTitle,
         eventDate,
         roleLines: params.roleLines,
+        manualSelection: params.manualSelection,
       })
     case 'composition':
       return buildCompositionAnnouncementMessage({
@@ -166,6 +174,16 @@ export function buildDefaultShareMessage(params: {
         confirmUrl,
       })
     case 'event':
+      if (params.informational) {
+        const end = params.eventEndDate
+          ? formatShareEventDate(params.eventEndDate + 'T12:00:00Z', false)
+          : null
+        return `📆 ${params.eventTitle} — ${eventDate}${end ? ` jusqu’au ${end}` : ''}
+
+Information pour les membres. Aucune réponse attendue.
+
+Détails : ${eventUrl}`
+      }
       return buildAvailabilityAnnouncementMessage({
         eventTitle: params.eventTitle,
         eventDate,

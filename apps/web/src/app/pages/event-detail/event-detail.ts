@@ -31,7 +31,7 @@ import {
   type MySeasonPermissions,
   type OrganizerResponse,
 } from '../../core/permissions/organizer-api.service'
-import { canManageComposition as canManageCompositionForEvent, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
+import { canEditSeasonEvents, canManageComposition as canManageCompositionForEvent, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
 import { canShowDisposExplainability } from '../../core/composition/composition-explainability'
 import { TroupeSeasonResolverService } from '../../core/troupes/troupe-season-resolver.service'
 import type { TroupeCategory } from '../../core/troupes/troupe-api.service'
@@ -279,7 +279,7 @@ export class EventDetail implements OnDestroy, OnInit {
       return false
     }
     const ev = this.event()
-    if (!ev || isEventDraft(ev) || ev.archived || ev.availabilityOpenedAt == null) {
+    if (!ev || ev.participationMode === 'INFORMATION' || isEventDraft(ev) || ev.archived || ev.availabilityOpenedAt == null) {
       return false
     }
     const summary = this.disposSummary()
@@ -320,7 +320,11 @@ export class EventDetail implements OnDestroy, OnInit {
     )
   })
   protected readonly visibleTabs = computed((): EventDetailTab[] => {
-    const tabs: EventDetailTab[] = ['dispos', 'equipe']
+    const ev = this.event()
+    const workshop = ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
+    const surveyOnly = (workshop && !ev?.rolePoll && !ev?.manualSelection) ||
+      (ev?.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW')
+    const tabs: EventDetailTab[] = surveyOnly ? ['dispos'] : ['dispos', 'equipe']
     if (this.showActiviteTab()) {
       tabs.push('activite')
     }
@@ -469,7 +473,7 @@ export class EventDetail implements OnDestroy, OnInit {
           seasonId,
           event: ev,
           canManagePublication: this.canManageComposition(),
-          canManageEvents: this.canManageEvents(),
+          canManageEvents: canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() }),
           canManageBooking: this.canManageBookingFor(ev.id),
           canManageComposition: this.canManageComposition() && !this.compositionInteractionBlocked(),
           troupeId: this.troupeId(),
@@ -553,13 +557,20 @@ export class EventDetail implements OnDestroy, OnInit {
   }
 
   protected onDisposSummaryChanged(summary: EventAvailabilitySummary): void {
+    if (summary.eventId !== this.event()?.id) return
     this.disposSummary.set(summary)
+    // The Dispos child is recreated on tab changes; reopen it with the latest answers.
+    this.disposBootstrapSummary.set(summary)
     this.hasUnknownAvailability.set(summary.participants.some((p) => p.status === 'unknown'))
   }
 
   private applyEventDetailUpdate(before: EventResponse, after: EventResponse): void {
-    this.event.set(after)
-    this.refreshDisposSummaryIfLoaded(after)
+    if (before.participationMode !== after.participationMode) {
+      this.onEventInfosUpdated(after)
+    } else {
+      this.event.set(after)
+      this.refreshDisposSummaryIfLoaded(after)
+    }
     const message = this.eventUpdateSnackMessage(before, after)
     this.snack.open(message, 'OK', { duration: 4000 })
   }
@@ -571,7 +582,7 @@ export class EventDetail implements OnDestroy, OnInit {
       return 'Spectacle remis en brouillon.'
     }
     if (!wasOpen && isOpen) {
-      return 'Spectacle publié.'
+      return after.participationMode === 'INFORMATION' ? 'Annonce publiée.' : after.eventNature === 'SHOW' || !after.eventNature ? 'Spectacle publié.' : 'Événement publié.'
     }
     return 'Spectacle mis à jour.'
   }
@@ -655,6 +666,20 @@ export class EventDetail implements OnDestroy, OnInit {
 
   protected onEventInfosUpdated(updated: EventResponse): void {
     const previous = this.event()
+    if (previous?.id === updated.id && previous.participationMode !== updated.participationMode) {
+      this.event.set(updated)
+      this.composition.set(null)
+      this.compositionLoaded.set(false)
+      this.compositionLoadRequestId += 1
+      this.compositionLoadInFlight = false
+      this.tabBootstrapInFlight = null
+      this.equipeStatus.set(null)
+      this.disposSummary.set(null)
+      this.disposBootstrapSummary.set(null)
+      this.tabBootstrapLoaded.set({ infos: true, dispos: false, equipe: false })
+      this.onTabChange(0)
+      return
+    }
     const current = updated.teamStatusBadge == null && previous?.id === updated.id
       ? { ...updated, teamStatusBadge: previous.teamStatusBadge, compositionLifecycle: previous.compositionLifecycle }
       : updated
@@ -719,10 +744,10 @@ export class EventDetail implements OnDestroy, OnInit {
     }
     const prevComposition = this.composition()
     const roleSlots = normalizeRoleSlots(ev.roleSlots)
-    const prevLifecycle = computeRawCompositionLifecycle(prevComposition, roleSlots)
+    const prevLifecycle = computeRawCompositionLifecycle(prevComposition, roleSlots, ev.manualSelection)
     this.composition.set(composition)
     this.compositionLoaded.set(true)
-    const nextLifecycle = computeRawCompositionLifecycle(composition, roleSlots)
+    const nextLifecycle = computeRawCompositionLifecycle(composition, roleSlots, ev.manualSelection)
     if (nextLifecycle === 'complete' && prevLifecycle !== 'complete') {
       this.analytics.captureCompositionAllConfirmationsReceived(
         this.analyticsContext(ev.id, this.seasonId(), this.troupeId()),
@@ -736,6 +761,7 @@ export class EventDetail implements OnDestroy, OnInit {
       composition,
       normalizeRoleSlots(ev.roleSlots),
       this.canManageComposition(),
+      ev.manualSelection,
     )
     this.event.set({
       ...ev,
@@ -1032,7 +1058,7 @@ export class EventDetail implements OnDestroy, OnInit {
   }
 
   private clampActiveTab(): void {
-    if (this.activeTab() === 'activite' && !this.showActiviteTab()) {
+    if (!this.visibleTabs().includes(this.activeTab())) {
       this.activeTab.set('dispos')
       void this.router.navigate([], {
         relativeTo: this.route,
@@ -1090,7 +1116,7 @@ export class EventDetail implements OnDestroy, OnInit {
       this.disposSummary.set(null)
       return
     }
-    if (isEventDraft(event) || event.archived || event.availabilityOpenedAt == null) {
+    if (event.participationMode === 'INFORMATION' || isEventDraft(event) || event.archived || event.availabilityOpenedAt == null) {
       this.disposSummary.set(null)
       this.hasUnknownAvailability.set(false)
       return
@@ -1100,9 +1126,10 @@ export class EventDetail implements OnDestroy, OnInit {
     if (requestId !== this.loadRequestId) {
       return
     }
-    this.disposSummary.set(result.ok && result.data ? result.data : null)
     if (result.ok && result.data) {
-      this.hasUnknownAvailability.set(result.data.participants.some((p) => p.status === 'unknown'))
+      this.onDisposSummaryChanged(result.data)
+    } else {
+      this.disposSummary.set(null)
     }
   }
 

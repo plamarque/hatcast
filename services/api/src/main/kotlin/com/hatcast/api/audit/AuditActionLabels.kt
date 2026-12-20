@@ -1,7 +1,7 @@
 package com.hatcast.api.audit
 
 object AuditActionLabels {
-    fun labelFor(actionType: AuditActionType): String =
+    fun labelFor(actionType: AuditActionType, informational: Boolean = false): String =
         when (actionType) {
             AuditActionType.AVAILABILITY_CREATED -> "Disponibilité créée"
             AuditActionType.AVAILABILITY_UPDATED -> "Disponibilité modifiée"
@@ -10,8 +10,8 @@ object AuditActionLabels {
             AuditActionType.EVENT_UPDATED -> "Spectacle modifié"
             AuditActionType.EVENT_ARCHIVED -> "Spectacle archivé"
             AuditActionType.EVENT_UNARCHIVED -> "Spectacle réactivé"
-            AuditActionType.EVENT_AVAILABILITY_OPENED -> "Disponibilités ouvertes"
-            AuditActionType.EVENT_AVAILABILITY_CLOSED -> "Disponibilités fermées (brouillon)"
+            AuditActionType.EVENT_AVAILABILITY_OPENED -> if (informational) "Annonce publiée" else "Disponibilités ouvertes"
+            AuditActionType.EVENT_AVAILABILITY_CLOSED -> if (informational) "Annonce remise en brouillon" else "Disponibilités fermées (brouillon)"
             AuditActionType.SEASON_PARTICIPANT_ADDED -> "Participant ajouté"
             AuditActionType.SEASON_PARTICIPANT_REACTIVATED -> "Participant réactivé"
             AuditActionType.SEASON_PARTICIPANT_UPDATED -> "Participant modifié"
@@ -24,6 +24,13 @@ object AuditActionLabels {
             AuditActionType.TROUPE_MEMBER_ADDED -> "Membre ajouté"
             AuditActionType.TROUPE_MEMBER_UPDATED -> "Membre modifié"
             AuditActionType.TROUPE_MEMBER_DEACTIVATED -> "Membre désactivé"
+            AuditActionType.TROUPE_EVENT_TYPE_CREATED -> "Type créé"
+            AuditActionType.TROUPE_EVENT_TYPE_UPDATED -> "Type modifié"
+            AuditActionType.TROUPE_EVENT_TYPE_ARCHIVED -> "Type archivé"
+            AuditActionType.TROUPE_DRAW_SETTINGS_UPDATED -> "Réglages du tirage modifiés"
+            AuditActionType.TROUPE_ROLE_CREATED -> "Rôle créé"
+            AuditActionType.TROUPE_ROLE_RENAMED -> "Rôle renommé"
+            AuditActionType.TROUPE_ROLE_ARCHIVED -> "Rôle archivé"
             AuditActionType.SEASON_ORGANIZER_GRANTED -> "Organisateur saison accordé"
             AuditActionType.SEASON_ORGANIZER_REVOKED -> "Organisateur saison révoqué"
             AuditActionType.EVENT_ORGANIZER_GRANTED -> "Organisateur spectacle accordé"

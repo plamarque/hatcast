@@ -19,4 +19,12 @@ describe('availability vote write and historical read boundaries', () => {
     expect(patched.roles[1].candidates).toHaveLength(1)
     expect(summary.roles[0].candidates).toHaveLength(1)
   })
+  it('retains a published assignment when its candidacy changes, without duplicates', () => {
+    const assigned = { ...historical, publishedAssignment: true, isCandidate: true, participationStatus: 'confirmed', chancePercent: null }
+    const summary = { participants: [historical], roles: [{ roleKey: 'player', requiredCount: 1, candidates: [assigned] }] } as unknown as EventAvailabilitySummary
+    const withdrawn = patchSummaryOptimistic(summary, 'p1', 'unavailable', [])
+    expect(withdrawn.roles[0].candidates).toEqual([{ ...assigned, isCandidate: false }])
+    const restored = patchSummaryOptimistic(withdrawn, 'p1', 'available', ['player'])
+    expect(restored.roles[0].candidates).toEqual([assigned])
+  })
 })

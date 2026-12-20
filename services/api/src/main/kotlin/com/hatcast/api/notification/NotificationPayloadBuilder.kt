@@ -29,7 +29,7 @@ class NotificationPayloadBuilder {
         val eventDate = formatEventDate(event)
         val roleLabel =
             roleKey?.let { key ->
-                RoleLabels.label(key, MemberGender.effective(recipientGender))
+                RoleLabels.label(key, MemberGender.effective(recipientGender), catalog = event.season.troupe.roleCatalog)
             }
 
         return when (intent) {
@@ -239,7 +239,7 @@ class NotificationPayloadBuilder {
         val eventDate = formatEventDate(event)
         val roleLabel =
             roleKey?.let { key ->
-                RoleLabels.label(key, MemberGender.effective(recipientGender))
+                RoleLabels.label(key, MemberGender.effective(recipientGender), catalog = event.season.troupe.roleCatalog)
             }
         return when (intent) {
             NotificationIntent.AVAILABILITY_OPENED ->
@@ -318,7 +318,7 @@ class NotificationPayloadBuilder {
         val parts = mutableListOf<String>()
         summary.startsAtChange?.let { change ->
             parts.add(
-                "Date : ${formatInstant(change.oldValue)} → ${formatInstant(change.newValue)}",
+                "Date : ${formatInstant(change.oldValue, change.oldTimeKnown)} → ${formatInstant(change.newValue, change.newTimeKnown)}",
             )
         }
         summary.locationChange?.let { change ->
@@ -328,7 +328,7 @@ class NotificationPayloadBuilder {
         }
         summary.templateTypeChange?.let { change ->
             parts.add(
-                "Format : ${templateTypeLabel(change.oldValue)} → ${templateTypeLabel(change.newValue)}",
+                "Type : ${change.oldLabel ?: templateTypeLabel(change.oldValue)} → ${change.newLabel ?: templateTypeLabel(change.newValue)}",
             )
         }
         return parts.joinToString(" · ")
@@ -337,18 +337,24 @@ class NotificationPayloadBuilder {
     private fun templateTypeLabel(templateType: String): String =
         TEMPLATE_TYPE_LABELS[templateType] ?: templateType
 
-    private fun formatInstant(instant: java.time.Instant): String {
+    private fun formatInstant(instant: java.time.Instant, timeKnown: Boolean): String {
         val zoned = instant.atZone(ZONE)
-        return EVENT_DATE_FORMAT.format(zoned)
+        return if (timeKnown) EVENT_DATE_FORMAT.format(zoned) else EVENT_DAY_FORMAT.format(zoned)
     }
 
     private fun formatEventDate(event: EventEntity): String {
         val zoned = event.startsAt.atZone(ZONE)
-        return EVENT_DATE_FORMAT.format(zoned)
+        return if (event.scheduleStartDate != null && event.scheduleStartTime == null) {
+            EVENT_DAY_FORMAT.format(event.scheduleStartDate)
+        } else {
+            EVENT_DATE_FORMAT.format(zoned)
+        }
     }
 
     companion object {
         private val ZONE: ZoneId = EventService.AGENDA_ZONE
+        private val EVENT_DAY_FORMAT: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
         private val EVENT_DATE_FORMAT: DateTimeFormatter =
             DateTimeFormatter.ofPattern("EEEE d MMMM yyyy 'à' HH'h'mm", Locale.FRENCH)
         private val TEMPLATE_TYPE_LABELS: Map<String, String> =

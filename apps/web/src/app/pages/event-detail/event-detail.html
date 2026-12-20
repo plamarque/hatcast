@@ -43,6 +43,7 @@
               (eventUpdated)="onEventInfosUpdated($event)"
             />
 
+    @if (ev.participationMode !== 'INFORMATION') {
     <div class="event-detail__tabs-shell">
       <mat-tab-group
         class="event-detail__tabs"
@@ -88,6 +89,7 @@
         }
       </mat-tab>
 
+      @if (visibleTabs().includes('equipe')) {
       <mat-tab>
         <ng-template mat-tab-label>
           <mat-icon class="event-detail__tab-icon" aria-hidden="true">groups</mat-icon>
@@ -114,6 +116,7 @@
           />
         }
       </mat-tab>
+      }
 
       @if (showActiviteTab()) {
         <mat-tab>
@@ -139,5 +142,6 @@
       }
       </mat-tab-group>
     </div>
+    }
   }
 </div>

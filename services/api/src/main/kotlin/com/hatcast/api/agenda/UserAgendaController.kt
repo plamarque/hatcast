@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
+import java.time.LocalDate
 
 @RestController
 @RequestMapping("/v1/me/agenda")
@@ -24,14 +25,17 @@ class UserAgendaController(
     @RequestParam(defaultValue = "upcoming") scope: String,
     @RequestParam(required = false) troupeId: UUID?,
     @RequestParam(required = false) seasonId: UUID?,
+    @RequestParam(required = false) fromDate: LocalDate?,
+    @RequestParam(required = false) toDate: LocalDate?,
   ): UserAgendaResponse {
     val parsedScope =
       when (scope.lowercase()) {
         "upcoming" -> UserAgendaScope.UPCOMING
+        "range" -> UserAgendaScope.RANGE
         else ->
           throw ResponseStatusException(
             HttpStatus.BAD_REQUEST,
-            "scope doit être upcoming",
+            "scope doit être upcoming ou range",
           )
       }
     return userAgendaService.list(
@@ -41,6 +45,8 @@ class UserAgendaController(
       scope = parsedScope,
       troupeId = troupeId,
       seasonId = seasonId,
+      fromDate = fromDate,
+      toDate = toDate,
     )
   }
 }

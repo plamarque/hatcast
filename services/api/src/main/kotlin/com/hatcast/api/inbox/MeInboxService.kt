@@ -64,11 +64,23 @@ class MeInboxService(
         pageable = PageRequest.of(0, INBOX_UPCOMING_PAGE_SIZE),
       )
     val upcomingRows = upcomingPage.content
-    val rowsByEventId = upcomingRows.associateBy { it.eventId }
     val nextEventRow = upcomingRows.firstOrNull()
+    val actionRows = if (upcomingPage.hasNext() && upcomingRows.any { it.participationMode == "INFORMATION" }) {
+      userAgendaRepository.findUpcomingForUser(
+        userId = userId,
+        fromInclusive = from,
+        troupeId = null,
+        seasonId = null,
+        viewerUserId = userId,
+        applyDraftVisibility = draftVisibility.applyDraftVisibilityFilter(principal),
+        pageable = PageRequest.of(0, INBOX_UPCOMING_PAGE_SIZE),
+        includeInformational = false,
+      ).content
+    } else upcomingRows
+    val rowsByEventId = (upcomingRows + actionRows).associateBy { it.eventId }
 
     val horizonRows =
-      upcomingRows.filter { row ->
+      actionRows.filter { row ->
         AgendaTimeBoundary.isWithinCalendarDaysFromNow(
           row.startsAt,
           referenceNow,
@@ -86,7 +98,7 @@ class MeInboxService(
     val availabilityActions =
       horizonRows
         .filter { row ->
-          availabilityByEvent[row.eventId] == AvailabilityStatusMapper.UNKNOWN
+          row.participationMode != "INFORMATION" && availabilityByEvent[row.eventId] == AvailabilityStatusMapper.UNKNOWN
         }.map { InboxActionDto.availabilityUnknown(it) }
 
     val pendingSlots = meInboxRepository.findPendingConfirmationSlotsForUser(userId, from)
@@ -118,6 +130,7 @@ class MeInboxService(
         val row = allRowsByEventId[slot.eventId] ?: return@mapNotNull null
         val assigneeId = slot.seasonParticipantId ?: slot.eventParticipantId ?: return@mapNotNull null
         val event = eventsById[slot.eventId] ?: return@mapNotNull null
+        if (event.participationMode == "INFORMATION") return@mapNotNull null
         val viewerIds =
           viewerIdsByEventId.getOrPut(slot.eventId) {
             CompositionLinkedParticipantResolver.resolveViewerParticipantIds(
@@ -132,7 +145,7 @@ class MeInboxService(
         if (assigneeId !in viewerIds) {
           return@mapNotNull null
         }
-        val roleLabel = RoleLabels.label(slot.roleKey, viewerGender)
+        val roleLabel = RoleLabels.label(slot.roleKey, viewerGender, catalog = event.season.troupe.roleCatalog)
         InboxActionDto.compositionConfirmPending(row, slot.roleKey, roleLabel)
       }
 
@@ -146,6 +159,9 @@ class MeInboxService(
           myAvailabilityStatus = availability,
           teamStatusBadge = lifecycleByEvent[row.eventId]?.teamStatusBadge?.toDto(),
           participantFocus = participantFocusForRow(row, availability, principal),
+          availabilityCounts = if (row.participationMode == "AVAILABILITY" || row.rolePoll) {
+            eventRepository.findById(row.eventId).orElse(null)?.let(availabilityService::simpleAvailabilityCounts)
+          } else null,
         )
       }
 

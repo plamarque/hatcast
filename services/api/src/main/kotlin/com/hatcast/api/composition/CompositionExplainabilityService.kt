@@ -13,6 +13,7 @@ import com.hatcast.api.composition.dto.ChanceBreakdownDto
 import com.hatcast.api.composition.dto.ChanceBreakdownPoolDto
 import com.hatcast.api.composition.dto.CompositionPoolPreviewResponseDto
 import com.hatcast.api.composition.dto.CompositionPoolPreviewSegmentDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -115,6 +116,7 @@ class CompositionExplainabilityService(
     ): ChanceBreakdownDto {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireExplainabilityAccess(event, seasonId, eventId, principal)
+        EventDrawEligibility.requireDraw(event)
 
         val composition = compositionRepository.findById(eventId).orElse(null)
         val canViewAssignments =
@@ -140,6 +142,7 @@ class CompositionExplainabilityService(
                 val candidate = role?.candidates?.firstOrNull { it.participantId == participantId }
                 if (candidate?.chancePercent != null) {
                     return ChanceBreakdownDto(
+                        roleDefinition = event.season.troupe.roleCatalog.resolve(roleKey),
                         participantId = participantId, roleKey = roleKey, displayName = candidate.displayName,
                         chancePercent = null, recordedSnapshot = true, recordedPercent = candidate.chancePercent,
                         recordedAt = reconstructedChanceDate(eventId, roleKey, participantId), recordedSource = "reconstructed", avatarUrl = candidate.avatarUrl, gender = candidate.gender,
@@ -153,6 +156,7 @@ class CompositionExplainabilityService(
                         ?.takeIf { it.event.id == eventId }?.displayName
                     ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Participant introuvable")
             return ChanceBreakdownDto(
+                roleDefinition = event.season.troupe.roleCatalog.resolve(roleKey),
                 participantId = participantId,
                 roleKey = roleKey,
                 displayName = displayName,
@@ -173,6 +177,7 @@ class CompositionExplainabilityService(
                 val candidate = role?.candidates?.firstOrNull { it.participantId == participantId }
                     ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Participant non éligible pour ce rôle")
                 if (candidate.chancePercent != null || !candidate.isCandidate) return ChanceBreakdownDto(
+                    roleDefinition = event.season.troupe.roleCatalog.resolve(roleKey),
                     participantId = participantId, roleKey = roleKey, displayName = candidate.displayName,
                     chancePercent = null, recordedSnapshot = true, recordedPercent = candidate.chancePercent,
                     recordedAt = if (role.chanceProvenance == "reconstructed") reconstructedChanceDate(eventId, roleKey, participantId) else role.chanceSnapshotAt,
@@ -205,6 +210,7 @@ class CompositionExplainabilityService(
                         ?.takeIf { it.event.id == eventId }?.displayName
                     ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Participant introuvable")
             return ChanceBreakdownDto(
+                roleDefinition = event.season.troupe.roleCatalog.resolve(roleKey),
                 participantId = participantId,
                 roleKey = roleKey,
                 displayName = displayName,
@@ -257,6 +263,7 @@ class CompositionExplainabilityService(
                 immediatePredecessorStartsAt = poolContext.replayPredecessorStartsAt,
                 unfulfilledRoleRequestCountByParticipant = poolContext.unfulfilledByParticipant,
                 historyCategoryLabel = historyCategoryLabel,
+                roleCatalog = event.season.troupe.roleCatalog,
             )
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Breakdown indisponible")
 
@@ -267,6 +274,7 @@ class CompositionExplainabilityService(
             )
 
         return ChanceBreakdownDto(
+            roleDefinition = event.season.troupe.roleCatalog.resolve(roleKey),
             currentEstimateAfterCapture = currentEstimateAfterCapture,
             availableForRoleAfterCapture = availableForRoleAfterCapture,
             recordedPercent = currentAssignment?.selectionChancePercent ?: legacySnapshot?.chancePercent,
@@ -308,6 +316,7 @@ class CompositionExplainabilityService(
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
+        EventDrawEligibility.requireDraw(event)
 
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
         val requiredCount =

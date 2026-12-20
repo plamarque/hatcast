@@ -1,0 +1,20 @@
+{
+  "version": "2.12.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "✨ Mon agenda — navigue dans un calendrier mensuel et reconnais tes événements grâce à leurs vignettes.",
+    "✨ Pour les orgas — planifie des annonces, stages et entraînements, même sur plusieurs jours.",
+    "✨ Pour les orgas — personnalise les rôles, les types d’événements et les règles de tirage de ton groupe.",
+    "✨ Ateliers — indique tes créneaux préférés. Les orgas peuvent répartir automatiquement les participants et demander leur confirmation.",
+    "🔧 Avent — amélioration du classement et de la lisibilité de la course des traîneaux."
+  ],
+  "changes_en": [
+    "✨ My schedule — browse a monthly calendar and recognize your events by their thumbnails.",
+    "✨ For organizers — schedule announcements, workshops and training sessions, including multi-day events.",
+    "✨ For organizers — customize your group's roles, event types and draw settings.",
+    "✨ Workshops — choose your preferred time slots. Organizers can automatically allocate participants and request confirmations.",
+    "🔧 Advent — improved rankings and sleigh race readability."
+  ]
+}

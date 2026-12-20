@@ -8,6 +8,12 @@ export interface UserAgendaItem {
   eventSlug: string
   title: string
   startsAt: string
+  startTimeKnown?: boolean | null
+  endDate?: string | null
+  participationMode?: string
+  availabilityCounts?: import('../events/event-api.service').AvailabilityCounts | null
+  eventNature?: string
+  rolePoll?: boolean
   location: string | null
   description?: string | null
   troupeId: string
@@ -21,6 +27,7 @@ export interface UserAgendaItem {
   participantFocus?: {
     availabilityStatus: AvailabilityStatus
     compositionRoleKey?: string | null
+    roleDefinition?: import('../events/event-types').GroupRoleDefinition | null
     inTeam: boolean
     slotParticipationStatus?: 'pending' | 'confirmed' | 'declined' | null
   } | null
@@ -58,7 +65,9 @@ export interface UserAgendaResponse {
 export interface UserAgendaListParams {
   page?: number
   size?: number
-  scope?: 'upcoming'
+  scope?: 'upcoming' | 'range'
+  fromDate?: string
+  toDate?: string
   troupeId?: string
   seasonId?: string
 }
@@ -73,6 +82,8 @@ export class UserAgendaApiService {
       size: String(params.size ?? 50),
       scope: params.scope ?? 'upcoming',
     })
+    if (params.fromDate) q.set('fromDate', params.fromDate)
+    if (params.toDate) q.set('toDate', params.toDate)
     if (params.troupeId) {
       q.set('troupeId', params.troupeId)
     }

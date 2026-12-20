@@ -99,7 +99,7 @@ paths:
                         bookingUrl:
                           type: string
                           format: uri
-                          description: Optional HTTP or HTTPS booking URL for the show.
+                          description: Optional HTTP or HTTPS booking URL, only for SHOW events.
                         thumbnailUrl:
                           type: string
                           format: uri
@@ -415,7 +415,7 @@ paths:
           description: Utilisateur non membre actif de la troupe de la saison
     post:
       tags: [Événements]
-      summary: Créer un spectacle
+      summary: Créer un brouillon dans la saison
       security:
         - cookieAuth: []
       requestBody:
@@ -436,7 +436,7 @@ paths:
         '401':
           description: Non authentifié
         '403':
-          description: Gestion refusée (hors règle provisoire seed/admin)
+          description: Gestion refusée pour cette saison ou ces champs
 
   /seasons/{seasonId}/events/by-slug/{slug}:
     get:
@@ -571,9 +571,11 @@ paths:
         '401':
           description: Non authentifié
         '403':
-          description: Gestion refusée (hors règle provisoire seed/admin)
+          description: Gestion refusée pour cette saison ou ces champs
         '404':
           description: Événement ou saison inconnue
+        '409':
+          description: Une ancienne requête startsAt tente de modifier un calendrier interne déjà enregistré.
 
   /seasons/{seasonId}/events/{eventId}/page:
     get:
@@ -682,6 +684,32 @@ paths:
           description: Gestion refusée (hors règle provisoire seed/admin)
         '404':
           description: Événement ou saison inconnue
+
+  /seasons/{seasonId}/events/{eventId}/actions/start-selection:
+    post:
+      tags: [Événements]
+      summary: Démarrer la sélection manuelle d’un stage ou entraînement avec souhaits
+      description: Activation idempotente conservant les souhaits et les capacités. La première affectation explicite peut également activer la sélection.
+      security:
+        - cookieAuth: []
+      parameters:
+        - {name: seasonId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Sélection active
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          description: Non authentifié
+        '403':
+          description: Droit de gestion de la composition requis
+        '404':
+          description: Événement inconnu
+        '409':
+          description: Événement archivé ou sans sondage par rôle
 
   /seasons/{seasonId}/events/{eventId}/actions/open-availability:
     post:
@@ -897,24 +925,65 @@ components:
           type: string
           format: uri
           nullable: true
+          description: Booking URL applies only to SHOW events.
         location:
           type: string
           nullable: true
         startsAt:
           type: string
           format: date-time
+        schedule:
+          description: Calendrier interne. Null pour un événement à l’ancien format. La réponse résout la date de fin au jour du début si absente.
+          oneOf:
+            - $ref: '#/components/schemas/EventSchedule'
+            - type: object
+              nullable: true
+              enum: [null]
         archived:
           type: boolean
+        eventNature:
+          type: string
+          description: Nature persistée de l’événement, distincte du format.
+        participationMode:
+          type: string
+          description: Mode de participation de l’événement.
+        availabilityCounts:
+          type: object
+          nullable: true
+          description: Counts of distinct eligible participants in simple availability or stage/training role wishes.
+          required: [available, unavailable, unknown]
+          properties:
+            available: {type: integer, minimum: 0}
+            unavailable: {type: integer, minimum: 0}
+            unknown: {type: integer, minimum: 0}
+        drawAllowed:
+          type: boolean
+          description: Éligibilité effective au tirage et aux aperçus de chances.
         templateType:
           type: string
-          enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]
-          description: Format du spectacle (cabaret, match, …)
+          description: Clé stable du type dans le catalogue du groupe
+        rolePoll:
+          type: boolean
+          description: Event collects role wishes independently of selection.
+        manualSelection:
+          type: boolean
+          default: false
+          description: Manual selection has explicitly been enabled for this role poll.
+        roleCapacities:
+          type: object
+          nullable: true
+          description: Event-specific optional capacity for each offered stage/training role. Absent keys have no limit.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
         roleSlots:
           type: object
           additionalProperties:
             type: integer
             minimum: 0
-            maximum: 20
+            maximum: 100
+        roleCatalog:
+          $ref: './roles.yaml#/components/schemas/GroupRoleCatalog'
+        eventTypeCatalog:
+          $ref: './event-types.yaml#/components/schemas/GroupEventTypeCatalog'
         createdAt:
           type: string
           format: date-time
@@ -935,6 +1004,8 @@ components:
             compositionRoleKey:
               type: string
               nullable: true
+            roleDefinition:
+              $ref: './roles.yaml#/components/schemas/GroupRoleDefinition'
             inTeam:
               type: boolean
             slotParticipationStatus:
@@ -951,7 +1022,7 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: NULL = brouillon (dispos fermées) ; non-null = collecte ouverte
+          description: NULL = brouillon. Non-null = publié ; la collecte reste fermée en mode INFORMATION.
 
     TeamStatusBadge:
       type: object
@@ -971,34 +1042,88 @@ components:
           type: string
           description: Libellé court pour l’agenda
 
+    EventSchedule:
+      type: object
+      required: [startDate]
+      description: Calendrier interne en Europe/Paris. Une heure absente ou nulle est inconnue. Un minuit explicite est une heure connue.
+      properties:
+        startDate:
+          type: string
+          format: date
+        startTime:
+          type: string
+          nullable: true
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'
+          example: '00:00'
+        endDate:
+          type: string
+          format: date
+          nullable: true
+          description: Le jour du début par défaut. Ne peut pas précéder startDate.
+        endTime:
+          type: string
+          nullable: true
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$'
+          example: '18:30'
+
     CreateEventRequest:
       type: object
-      required: [title, startsAt]
+      required: [title]
+      oneOf:
+        - required: [schedule]
+        - required: [startsAt]
       properties:
+        eventNature:
+          type: string
+          enum: [SHOW, ANNOUNCEMENT, STAGE, TRAINING]
+          description: SHOW by default, ANNOUNCEMENT by default for information.
+        participationMode:
+          type: string
+          enum: [SELECTION, INFORMATION, AVAILABILITY]
+          description: SELECTION for shows and explicit role wishes for STAGE/TRAINING. INFORMATION or simple AVAILABILITY for other activities.
         title:
           type: string
+          minLength: 1
+          maxLength: 255
+        schedule:
+          $ref: '#/components/schemas/EventSchedule'
         startsAt:
           type: string
           format: date-time
+          description: Alternative historique à schedule. Conservée pour les anciennes PWA.
         description:
           type: string
         bookingUrl:
           type: string
           format: uri
           nullable: true
+          description: Booking URL applies only to SHOW events.
         location:
           type: string
         templateType:
           type: string
-          enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]
-          description: Format du spectacle (cabaret, match, …). Défaut serveur cabaret si absent.
+          description: Clé du type actif correspondant à la nature. Si absent, type spectacle par défaut pour SHOW, aucun type personnalisé pour les autres natures.
+        roleCapacities:
+          type: object
+          description: Capacities for offered stage/training roles. Omission copies initial role needs; an explicit empty map sets no limits. Absent keys have no limit.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
+        newWishes:
+          type: array
+          description: New wish options created with the event. Event-local by default; reusable true explicitly shares the option in the group.
+          items:
+            type: object
+            required: [label]
+            properties:
+              label: {type: string, minLength: 1, maxLength: 128}
+              capacity: {type: integer, nullable: true, minimum: 1, maximum: 100}
+              reusable: {type: boolean, default: false}
         roleSlots:
           type: object
           additionalProperties:
             type: integer
             minimum: 0
-            maximum: 20
-          description: Défaut = slots du format (`templateType`)
+            maximum: 100
+          description: Défaut = besoins du type (`templateType`). Les clés appartiennent au groupe ; les rôles archivés ne peuvent pas être nouvellement offerts.
         slug:
           type: string
           maxLength: 128
@@ -1011,9 +1136,26 @@ components:
 
     UpdateEventRequest:
       type: object
+      description: >
+        PATCH partiel. Si schedule est fourni, il remplace le calendrier interne en entier.
+        Ne pas envoyer startsAt avec schedule. Si le calendrier est déjà enregistré,
+        une écriture historique de startsAt doit répéter l’instant existant.
       properties:
+        participationMode:
+          type: string
+          enum: [INFORMATION, AVAILABILITY, SELECTION]
+          description: >
+            Change availability collection for non-show events. INFORMATION pauses collection and
+            selection while retaining wishes, capacities, responses, assignments, confirmations
+            and publication and validation history. SELECTION is available for stage and training
+            with offered wishes. Resuming the same mode restores the previous state. Changes that
+            reinterpret recorded responses or assignments return 409.
         title:
           type: string
+          minLength: 1
+          maxLength: 255
+        schedule:
+          $ref: '#/components/schemas/EventSchedule'
         startsAt:
           type: string
           format: date-time
@@ -1023,20 +1165,44 @@ components:
           type: string
           format: uri
           nullable: true
-          description: Omit to keep the current URL. Send null to clear it.
+          description: Only SHOW events accept a non-null booking URL. Omit to keep the current URL. Send null to clear it.
         location:
           type: string
+        eventTypeCatalogAware:
+          type: boolean
+          description: Requis pour modifier le type d’un événement de type personnalisé.
         templateType:
           type: string
-          enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]
-          description: Format du spectacle (cabaret, match, …)
+          description: Clé stable du type dans le catalogue du groupe
+        roleCapacities:
+          type: object
+          description: Replace capacities for offered stage/training roles. Omit the field to retain existing capacities; omit individual role keys to remove their limit.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
+        renamedWishLabels:
+          type: object
+          description: Rename event-local wishes without changing their identity or votes.
+          additionalProperties: {type: string, minLength: 1, maxLength: 128}
+        reusableWishKeys:
+          type: array
+          description: Explicitly promote existing event-local wishes to reusable group options without changing their identity.
+          items: {type: string}
+        newWishes:
+          type: array
+          description: New wish options created with the event. Event-local by default; reusable true explicitly shares the option in the group.
+          items:
+            type: object
+            required: [label]
+            properties:
+              label: {type: string, minLength: 1, maxLength: 128}
+              capacity: {type: integer, nullable: true, minimum: 1, maximum: 100}
+              reusable: {type: boolean, default: false}
         roleSlots:
           type: object
           additionalProperties:
             type: integer
             minimum: 0
-            maximum: 20
-          description: Remplacement complet si présent (PATCH)
+            maximum: 100
+          description: Remplacement des besoins historiques si présent ; une clé personnalisée omise reste inchangée. Envoyer zéro pour retirer son besoin. L’augmentation d’un rôle archivé est refusée.
         slug:
           type: string
           maxLength: 128

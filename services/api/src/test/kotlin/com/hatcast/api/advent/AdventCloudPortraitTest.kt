@@ -21,6 +21,9 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 class AdventCloudPortraitTest {
@@ -41,6 +44,32 @@ class AdventCloudPortraitTest {
             assertArrayEquals(bytes, reader.readAwardsPreview("private-bucket"))
             assertThrows(com.google.cloud.storage.StorageException::class.java) { reader.readAwardsPreview("private-bucket") }
             assertNull(reader.readAwardsPreview("private-bucket"))
+            defaults.verify({ StorageOptions.getDefaultInstance() }, org.mockito.Mockito.times(1))
+        }
+    }
+
+    @Test fun `race portrait work is bounded and permits are released on failure`() {
+        val limiter = AdventRacePortraitLimiter()
+        val entered = CountDownLatch(2)
+        val release = CountDownLatch(1)
+        val thirdEntered = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(3)
+        try {
+            val first = (1..2).map {
+                pool.submit { limiter.run { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)) } }
+            }
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            val third = pool.submit { limiter.run { thirdEntered.countDown() } }
+            assertFalse(thirdEntered.await(200, TimeUnit.MILLISECONDS))
+            release.countDown()
+            first.forEach { it.get(5, TimeUnit.SECONDS) }
+            third.get(5, TimeUnit.SECONDS)
+            assertEquals(0L, thirdEntered.count)
+            assertThrows(IllegalStateException::class.java) { limiter.run { error("fixture") } }
+            assertEquals("ok", limiter.run { "ok" })
+        } finally {
+            release.countDown()
+            pool.shutdownNow()
         }
     }
 
@@ -48,6 +77,30 @@ class AdventCloudPortraitTest {
         for (profile in listOf("offline", "e2e", "dev", "test")) {
             val environment = MockEnvironment().apply { setActiveProfiles(profile) }
             assertNull(AdventMemberPortraitStorage(environment).readAwardsPreview("private-bucket"))
+        }
+    }
+
+    @Test fun `prepared race thumbnail is tied to current avatar generation`() {
+        val storage = mock<Storage>()
+        val options = mock<StorageOptions>()
+        val source = mock<Blob>()
+        val thumbnail = mock<Blob>()
+        val avatar = adventAvatarReference("example.png")
+        val expected = "portraits/race-${avatar.removeSuffix(".png")}-123.png"
+        val bytes = ByteArrayOutputStream().also {
+            ImageIO.write(BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB), "png", it)
+        }.toByteArray()
+        whenever(options.service).thenReturn(storage)
+        whenever(storage.get("private-bucket", "portraits/$avatar")).thenReturn(source)
+        whenever(source.generation).thenReturn(123L, 124L)
+        whenever(storage.get("private-bucket", expected)).thenReturn(thumbnail)
+        whenever(thumbnail.size).thenReturn(bytes.size.toLong())
+        whenever(thumbnail.getContent(Blob.BlobSourceOption.generationMatch())).thenReturn(bytes)
+        mockStatic(StorageOptions::class.java).use { defaults ->
+            defaults.`when`<StorageOptions> { StorageOptions.getDefaultInstance() }.thenReturn(options)
+            val reader = AdventMemberPortraitStorage(MockEnvironment())
+            assertArrayEquals(bytes, reader.readRaceThumbnail("private-bucket", avatar))
+            assertNull(reader.readRaceThumbnail("private-bucket", avatar))
         }
     }
 
@@ -165,6 +218,24 @@ class AdventCloudPortraitTest {
         assertEquals(0, result.getRGB(0, 0) ushr 24)
         verify(game).racePortrait(troupe, rider, excluded)
         verify(storage, org.mockito.Mockito.never()).read("private-bucket", "portraits/example.png")
+    }
+
+    @Test fun `race serves a prepared thumbnail after authorization without reading original`() {
+        val troupe = UUID.randomUUID()
+        val rider = UUID.randomUUID()
+        val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
+        val game = mock<AdventMemberGame>()
+        val storage = mock<AdventMemberPortraitStorage>()
+        val bytes = byteArrayOf(1, 2, 3)
+        whenever(game.racePortrait(troupe, rider, excluded)).thenReturn("example.png")
+        whenever(storage.readRaceThumbnail("private-bucket", adventAvatarReference("example.png"))).thenReturn(bytes)
+        val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
+            .withProperty("hatcast.advent.excluded-user-ids", excluded.joinToString(","))
+            .withProperty("hatcast.advent.private-portrait-bucket", "private-bucket")
+        val controller = AdventMemberController(env, memberService(), game, mock(), mock(), mock(), storage, mock(), mock())
+        assertArrayEquals(bytes, controller.racePortrait(rider, TestAuthSupport.testPrincipal()))
+        verify(game).racePortrait(troupe, rider, excluded)
+        verify(storage, org.mockito.Mockito.never()).read(any(), any())
     }
 
     @Test fun `authorized door reads prefixed cloud object and returns its bytes`() {

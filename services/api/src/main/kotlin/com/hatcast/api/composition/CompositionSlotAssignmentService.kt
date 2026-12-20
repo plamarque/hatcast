@@ -15,6 +15,7 @@ import com.hatcast.api.composition.dto.AssignSlotRequestDto
 import com.hatcast.api.composition.dto.CompositionCandidateDto
 import com.hatcast.api.composition.dto.CompositionCandidateListResponseDto
 import com.hatcast.api.composition.dto.CompositionResponseDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -44,6 +45,7 @@ class CompositionSlotAssignmentService(
     private val seasonRepository: SeasonRepository,
     private val eventRepository: EventRepository,
     private val compositionRepository: EventCompositionRepository,
+    private val declineRepository: EventCompositionDeclineRepository,
     private val slotRepository: EventCompositionSlotRepository,
     private val seasonParticipantRepository: SeasonParticipantRepository,
     private val seasonParticipantService: SeasonParticipantService,
@@ -84,12 +86,13 @@ class CompositionSlotAssignmentService(
         slotIndex: Int?,
         formulaId: UUID?,
         principal: SessionUserPrincipal,
+        restoringDeclineId: UUID? = null,
     ): CompositionCandidateListResponseDto {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireManageComposition(eventId, seasonId, principal)
         val composition = compositionRepository.findById(eventId).orElse(null)
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
-        if (composition?.validatedAt != null) {
+        if (composition?.validatedAt != null && !EventDrawEligibility.isRolePoll(event)) {
             if (slotIndex != null) {
                 if (!CompositionGapFillRules.isTargetSlotEmpty(eventId, roleKey, slotIndex, slotRepository)) {
                     throw ResponseStatusException(HttpStatus.CONFLICT, "Composition verrouillée")
@@ -106,8 +109,8 @@ class CompositionSlotAssignmentService(
         if (requiredCount <= 0) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
         }
+        event.season.troupe.roleCatalog.requireRole(roleKey)
 
-        seasonParticipantService.ensureMembershipParticipants(event.season)
         val eligible =
             CompositionParticipantPool.loadEligibleParticipants(
                 seasonId,
@@ -115,43 +118,54 @@ class CompositionSlotAssignmentService(
                 seasonParticipantRepository,
                 eventParticipantRepository,
                 eventParticipantExclusionRepository,
+                distinctUsers = EventDrawEligibility.isRolePoll(event),
             )
         val availabilityIndex =
             availabilityRepository.findByEvent_Id(eventId).toAvailabilityIndex()
-        val historyCounts =
-            selectionHistory.pastSelectionCountByParticipantAndRole(
-                event,
-                SelectionHistoryMode.OPERATIONAL,
-            )
-        val pastByParticipant =
-            selectionHistory.pastSelectionCountByParticipant(historyCounts, roleKey)
-
-        val sameRoleExcluded = sameRoleAssignedParticipantIds(eventId, roleKey, slotIndex)
+        val sameRoleExcluded = sameRoleAssignedParticipantIds(
+            eventId, roleKey, slotIndex, if (EventDrawEligibility.isRolePoll(event)) eligible else emptyList(),
+        )
+        // A validated workshop has a dedicated restore action. Re-adding via the picker
+        // would leave a decline and an active assignment for the same person and role.
+        val declined = if (EventDrawEligibility.isRolePoll(event) && composition?.validatedAt != null) {
+            declineRepository.findByEventIdOrderByDeclinedAtDesc(eventId)
+                .filter { it.roleKey == roleKey && it.id != restoringDeclineId }
+                .mapNotNull { it.seasonParticipantId ?: it.eventParticipantId }
+        } else emptyList()
         val pool =
             CompositionParticipantPool.buildRolePool(
                 eligible = eligible,
                 availabilityIndex = availabilityIndex,
                 roleKey = roleKey,
-                excluded = sameRoleExcluded,
+                excluded = sameRoleExcluded + declined,
             )
-        val drawPipeline = resolveDrawPipeline(event, formulaId)
-        val replayInputs =
-            DrawImmediateReplaySupport.replayInputsForRolePool(
-                pipeline = drawPipeline,
-                event = event,
-                roleKey = roleKey,
-                pool = pool,
-                replayService = immediatePredecessorRoleReplayService,
-            )
-        val unfulfilledCounts =
-            DrawRoleRequestSupport.unfulfilledCountsForRolePool(
-                pipeline = drawPipeline,
-                event = event,
-                roleKey = roleKey,
-                pool = pool,
-                roleRequestService = unfulfilledRoleRequestService,
-            )
-        val scored =
+        val drawAllowed = EventDrawEligibility.allowsDraw(event)
+        val scored = if (drawAllowed) {
+            val historyCounts =
+                selectionHistory.pastSelectionCountByParticipantAndRole(
+                    event,
+                    SelectionHistoryMode.OPERATIONAL,
+                )
+            val pastByParticipant =
+                selectionHistory.pastSelectionCountByParticipant(historyCounts, roleKey)
+
+            val drawPipeline = resolveDrawPipeline(event, formulaId)
+            val replayInputs =
+                DrawImmediateReplaySupport.replayInputsForRolePool(
+                    pipeline = drawPipeline,
+                    event = event,
+                    roleKey = roleKey,
+                    pool = pool,
+                    replayService = immediatePredecessorRoleReplayService,
+                )
+            val unfulfilledCounts =
+                DrawRoleRequestSupport.unfulfilledCountsForRolePool(
+                    pipeline = drawPipeline,
+                    event = event,
+                    roleKey = roleKey,
+                    pool = pool,
+                    roleRequestService = unfulfilledRoleRequestService,
+                )
             AvailabilityChanceCalculator.scoreCandidates(
                 pool.map {
                     AvailabilityChanceCalculator.Candidate(it.participantId, it.displayName, null)
@@ -166,25 +180,29 @@ class CompositionSlotAssignmentService(
                 immediatePredecessorStartsAt = replayInputs.predecessorStartsAt,
                 unfulfilledRoleRequestCountByParticipant = unfulfilledCounts,
             )
+        } else {
+            emptyList()
+        }
+        val scoredById = scored.associateBy { it.participantId }
         val assignedRoleKeysByParticipant = assignedRoleKeysByParticipant(eventId)
         val eligibleByParticipantId = eligible.associateBy { it.participantId }
 
-        val participantIds = scored.map { it.participantId }.toSet()
+        val participantIds = pool.map { it.participantId }.toSet()
         val gendersByParticipantId =
             participantGenderResolver.resolveByParticipantIds(eventId, participantIds)
         val avatarUrlsByParticipantId =
             participantAvatarResolver.resolveByParticipantIds(eventId, participantIds)
         val candidates =
-            scored
+            pool
                 .sortedWith(
-                    compareByDescending<AvailabilityChanceCalculator.ScoredCandidate> { it.chancePercent }
+                    compareByDescending<CompositionEligibleParticipant> { scoredById[it.participantId]?.chancePercent ?: 0 }
                         .thenComparator { a, b -> FrenchCollator.compare(a.displayName, b.displayName) },
                 ).map { row ->
                     CompositionCandidateDto(
                         participantId = row.participantId,
                         displayName = row.displayName,
-                        chancePercent = row.chancePercent,
-                        pastSelectionCount = row.pastSelectionCount,
+                        chancePercent = scoredById[row.participantId]?.chancePercent,
+                        pastSelectionCount = scoredById[row.participantId]?.pastSelectionCount,
                         alreadyAssignedRoleKeys =
                             assignedRoleKeysByParticipant[row.participantId]?.takeIf { it.isNotEmpty() },
                         avatarUrl = avatarUrlsByParticipantId[row.participantId],
@@ -216,20 +234,31 @@ class CompositionSlotAssignmentService(
         body: AssignSlotRequestDto,
         principal: SessionUserPrincipal,
     ): CompositionResponseDto {
-        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
         requireManageComposition(eventId, seasonId, principal)
-        seasonParticipantService.ensureMembershipParticipants(event.season)
+        WorkshopSelection.requireEditable(event)
+        if (EventDrawEligibility.isRolePoll(event) && !event.manualSelection) {
+            if (body.participantId == null) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Aucune sélection à modifier.")
+            }
+            // The assignment and activation commit together under the same event lock.
+            WorkshopSelection.activate(event, principal.userId, auditRecorder)
+            eventRepository.save(event)
+        }
+        // Role polls use the existing roster. Synchronizing it here would change season statistics.
+        if (!event.manualSelection) seasonParticipantService.ensureMembershipParticipants(event.season)
 
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
         val requiredCount = normalizedSlots[roleKey]
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
-        if (slotIndex !in 0 until requiredCount) {
+        if (requiredCount <= 0 || slotIndex < 0 || (!event.manualSelection && slotIndex >= requiredCount)) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Index de slot invalide")
         }
+        event.season.troupe.roleCatalog.requireRole(roleKey)
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElse(null)
-        val beforeLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots)
+        val beforeLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots, event.manualSelection)
         val isLocked = composition?.validatedAt != null
         var slotCleared = false
         val now = Instant.now()
@@ -237,16 +266,26 @@ class CompositionSlotAssignmentService(
         val beforeSlot = slotRepository.findByEventIdAndRoleKeyAndSlotIndex(eventId, roleKey, slotIndex)
         val beforeSnapshot = AuditSnapshots.slotAssignment(beforeSlot)
         val formerAssigneeId = beforeSlot?.assignedParticipantId()
+        WorkshopSelection.checkAssignee(event, body.expectedParticipantId, formerAssigneeId)
+        if (event.manualSelection && participantId != null && participantId != formerAssigneeId) {
+            // An obsolete picker must never silently replace the winner of a concurrent write.
+            WorkshopSelection.requireFreeIndex(event, roleKey, slotIndex, slotRepository.findByEventId(eventId))
+        }
         val candidatesAtSelection = if (participantId != null && participantId != formerAssigneeId) {
             getCandidates(seasonId, eventId, roleKey, slotIndex, body.formulaId, principal).candidates
         } else {
             null
         }
+        if (event.manualSelection && candidatesAtSelection != null &&
+            candidatesAtSelection.none { it.participantId == participantId }
+        ) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Participant non éligible pour ce rôle")
+        }
         // Use the exact list and values shown by the slot picker, including its
         // same-role exclusion and its deliberate multi-role warnings.
-        val preparedBaselines = candidatesAtSelection?.takeIf { it.isNotEmpty() }?.let { candidates ->
+        val preparedBaselines = candidatesAtSelection?.takeIf { EventDrawEligibility.allowsDraw(event) && it.isNotEmpty() }?.let { candidates ->
             RoleChanceBaselineCaptureService.Prepared(
-                mapOf(roleKey to candidates.map { it.participantId to it.chancePercent }), now,
+                mapOf(roleKey to candidates.map { it.participantId to requireNotNull(it.chancePercent) }), now,
             )
         }
         val selectionChance = candidatesAtSelection?.firstOrNull { it.participantId == participantId }?.chancePercent
@@ -333,7 +372,7 @@ class CompositionSlotAssignmentService(
 
         if (participantId != null && participantId != formerAssigneeId) {
             val assigned = slotRepository.findByEventIdAndRoleKeyAndSlotIndex(eventId, roleKey, slotIndex)
-            if (assigned?.assignedParticipantId() == participantId) {
+            if (assigned?.assignedParticipantId() == participantId && EventDrawEligibility.allowsDraw(event)) {
                 assigned.selectionChancePercent = selectionChance
                 assigned.selectionChanceAt = now
                 assigned.selectionChanceSource = "manual"
@@ -351,6 +390,94 @@ class CompositionSlotAssignmentService(
         lifecycleAuditRecorder.recordIfChanged(event, seasonId, beforeLifecycle, lifecycleTransitionContext)
         return compositionService.getCompositionStateAfterMutation(seasonId, eventId, principal)
     }
+
+    @Transactional
+    fun allocateWorkshop(
+        seasonId: UUID, eventId: UUID, body: WorkshopAllocationRequest, principal: SessionUserPrincipal,
+    ): WorkshopAllocationResponse {
+        val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
+        requireManageComposition(eventId, seasonId, principal)
+        WorkshopSelection.requireEditable(event)
+        if (!EventDrawEligibility.isRolePoll(event)) workshopConflict("Ce sondage ne permet pas une répartition d’atelier.")
+        val composition = compositionRepository.findByEventIdForUpdate(eventId).orElse(null)
+        if (composition?.validatedAt != null) workshopConflict("Déverrouille la composition avant de la répartir.")
+        val roleKeys = body.roleKeys.distinct().sorted()
+        if (roleKeys.size < 2 || roleKeys.any { it == "coach" || (event.roleSlots[it] ?: 0) <= 0 }) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis au moins deux groupes proposés. Le Coach reste géré manuellement.")
+        }
+        val roles = roleKeys.map { WorkshopAllocationRole(it, event.roleCapacities[it]?.takeIf { cap -> cap > 0 }) }
+        val eligible = CompositionParticipantPool.loadEligibleParticipants(
+            seasonId, eventId, seasonParticipantRepository, eventParticipantRepository,
+            eventParticipantExclusionRepository, distinctUsers = true,
+        )
+        val availability = availabilityRepository.findByEvent_Id(eventId).toAvailabilityIndex()
+        val wishes = roleKeys.associateWith { key ->
+            CompositionParticipantPool.buildRolePool(eligible, availability, key, emptySet())
+                .filter { key in availability.forParticipant(it.participantId, it.userId)?.roleKeys.orEmpty() }
+                .map { it.participantId }.toSet()
+        }
+        val slots = slotRepository.findByEventId(eventId).filter { it.hasAssignee() }
+            .sortedWith(compareBy({ it.roleKey }, { it.slotIndex }))
+        val identities = CompositionParticipantIdentityResolver.identitiesForSlots(
+            slots, seasonParticipantRepository, eventParticipantRepository,
+        )
+        val byId = eligible.associateBy { it.participantId }
+        val existing = slots.filter { it.roleKey in roleKeys }.map { slot ->
+            val id = requireNotNull(slot.assignedParticipantId())
+            val identity = identities[id]
+            val canonical = byId[id] ?: eligible.firstOrNull {
+                it.participantId == identity?.seasonParticipantId || (it.userId != null && it.userId == identity?.userId)
+            }
+            slot to (canonical?.participantId ?: id)
+        }
+        // Keep compatible occupants in their exact slots. Existing duplicate assignments
+        // across the chosen alternatives consume at most one place, using the stable slot order.
+        val capacityByRole = roles.associate { it.roleKey to it.capacity }
+        val retainedIds = mutableSetOf<UUID>()
+        val retainedCounts = mutableMapOf<String, Int>()
+        val retained = existing.filter { (slot, personId) ->
+            val count = retainedCounts[slot.roleKey] ?: 0
+            val capacity = capacityByRole[slot.roleKey]
+            val keep = personId in wishes.getValue(slot.roleKey) &&
+                personId !in retainedIds && (capacity == null || count < capacity)
+            if (keep) {
+                retainedIds.add(personId)
+                retainedCounts[slot.roleKey] = count + 1
+            }
+            keep
+        }
+        val current = retained.groupBy({ it.second }, { it.first.roleKey })
+        val volunteers = eligible.map { person ->
+            WorkshopVolunteer(person.participantId, person.displayName,
+                roleKeys.filter { person.participantId in wishes.getValue(it) }, current[person.participantId].orEmpty())
+        }.filter { it.wishes.isNotEmpty() || it.existingRoles.isNotEmpty() }
+        val assignments = WorkshopAllocation.propose(eventId, roles, volunteers)
+        val alreadyAssigned = retained.mapTo(mutableSetOf()) { (slot, personId) ->
+            WorkshopRoleChoice(personId, slot.roleKey)
+        }
+        val retainedSlotIds = retained.mapTo(mutableSetOf()) { (slot, _) -> slot.id }
+        // Clear incompatible choices before filling, including those originally made manually.
+        // Reuse the audited manual slot mutation so the whole operation can be rolled back.
+        for ((slot, _) in existing.filterNot { (slot, _) -> slot.id in retainedSlotIds }) {
+            assignSlot(
+                seasonId, eventId, slot.roleKey, slot.slotIndex,
+                AssignSlotRequestDto(expectedParticipantId = slot.assignedParticipantId()), principal,
+            )
+        }
+        // The entire calculation and all writes share the event lock of manual selection.
+        for (choice in assignments.filterNot { it in alreadyAssigned }) {
+            val index = WorkshopSelection.nextIndex(event, choice.roleKey, slotRepository.findByEventId(eventId))
+            assignSlot(seasonId, eventId, choice.roleKey, index, AssignSlotRequestDto(participantId = choice.participantId), principal)
+        }
+        val assignedIds = assignments.mapTo(mutableSetOf()) { it.participantId }
+        val unassigned = volunteers.filter { it.participantId !in assignedIds }.map { it.displayName }
+        return WorkshopAllocationResponse(
+            compositionService.getCompositionStateAfterMutation(seasonId, eventId, principal), unassigned,
+        )
+    }
+
+    private fun workshopConflict(message: String): Nothing =
+        throw ResponseStatusException(HttpStatus.CONFLICT, message)
 
     private fun recordSlotAudit(
         event: EventEntity,
@@ -412,6 +539,7 @@ class CompositionSlotAssignmentService(
                 seasonParticipantRepository,
                 eventParticipantRepository,
                 eventParticipantExclusionRepository,
+                distinctUsers = event.manualSelection,
             )
         val eligibleRow = resolveAssignee(seasonId, eventId, participantId, eligible)
 
@@ -484,16 +612,37 @@ class CompositionSlotAssignmentService(
     private fun sameRoleAssignedParticipantIds(
         eventId: UUID,
         roleKey: String,
-        editingSlotIndex: Int? = null,
-    ): Set<UUID> =
-        slotRepository
+        editingSlotIndex: Int?,
+        workshopRoster: List<CompositionEligibleParticipant>,
+    ): Set<UUID> {
+        val assigned = slotRepository
             .findByEventId(eventId)
             .filter { slot ->
                 slot.roleKey == roleKey &&
                     slot.hasAssignee() &&
                     (editingSlotIndex == null || slot.slotIndex != editingSlotIndex)
-            }.mapNotNull { it.assignedParticipantId() }
-            .toSet()
+            }
+        val excluded = assigned.mapNotNullTo(mutableSetOf()) { it.assignedParticipantId() }
+        if (workshopRoster.isEmpty() || assigned.isEmpty()) return excluded
+
+        // A roster merge can change which participant row represents an already assigned user.
+        val rosterIds = workshopRoster.mapTo(mutableSetOf()) { it.participantId }
+        val users = mutableSetOf<UUID>()
+        val missing = assigned.filter { it.assignedParticipantId() !in rosterIds }
+        if (missing.isNotEmpty()) {
+            val seasonIds = missing.mapNotNull { it.seasonParticipantId }
+            val eventIds = missing.mapNotNull { it.eventParticipantId }
+            seasonParticipantRepository.findAllById(seasonIds).mapNotNullTo(users) {
+                it.user?.id ?: it.troupeMembership?.user?.id
+            }
+            eventParticipantRepository.findAllById(eventIds).forEach {
+                it.seasonParticipant?.id?.let(excluded::add)
+                (it.user?.id ?: it.seasonParticipant?.user?.id ?: it.seasonParticipant?.troupeMembership?.user?.id)?.let(users::add)
+            }
+        }
+        workshopRoster.filter { it.userId in users }.mapTo(excluded) { it.participantId }
+        return excluded
+    }
 
     private fun assignedRoleKeysByParticipant(eventId: UUID): Map<UUID, List<String>> =
         slotRepository
@@ -540,19 +689,22 @@ class CompositionSlotAssignmentService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        forUpdate: Boolean = false,
     ): EventEntity {
         val season =
             seasonRepository
                 .findById(seasonId)
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
         troupeAccess.requireActiveMember(principal, season.troupe.id)
-        val event =
-            eventRepository
-                .findById(eventId)
-                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu") }
-        if (event.season.id != seasonId) {
+        val event = if (forUpdate) {
+            eventRepository.findForPublicationUpdate(seasonId, eventId)
+        } else {
+            eventRepository.findById(eventId).orElse(null)
+        }
+        if (event == null || event.season.id != seasonId) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         }
+        EventDrawEligibility.requireSelectionMode(event)
         return event
     }
 }

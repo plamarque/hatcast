@@ -1,0 +1,18 @@
+{
+  "version": "2.11.2",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "✨ Saison — ajoute une date de fin optionnelle à tes événements.",
+    "✨ Avent — le classement peut tenir compte d’un accès tardif au jeu.",
+    "🐛 Agenda — correction de la description erronée d’un spectacle dans l’agenda public.",
+    "🔧 Avent — optimisation du chargement des portraits dans le classement et la course."
+  ],
+  "changes_en": [
+    "✨ Season — add an optional end date to your events.",
+    "✨ Advent — rankings can account for late access to the game.",
+    "🐛 Schedule — fixed an incorrect show description in the public schedule.",
+    "🔧 Advent — optimized portrait loading in the rankings and the race."
+  ]
+}

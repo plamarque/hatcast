@@ -13,6 +13,7 @@ import com.hatcast.api.troupe.TroupeMembershipRepository
 import com.hatcast.api.user.UserRepository
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -246,6 +247,35 @@ class ConsecutiveShowWarningIntegrationTest {
             .andExpect(jsonPath("$.slots[0].consecutiveShowWarning.previousEventTitle").value("Cabaret du 12"))
             .andExpect(jsonPath("$.slots[0].consecutiveShowWarning.events[0].scopes[0]").value("global"))
             .andExpect(jsonPath("$.slots[0].consecutiveShowWarning.events[0].scopes[1]").value("category"))
+    }
+
+    @Test
+    fun `validated activities between two shows do not change either predecessor or replay warning`() {
+        val admin = memberCookie("sub-236a-warning-admin", admin = true)
+        val member = memberCookie("sub-236a-warning-member")
+        val season = createSeason(admin)
+        val person = participantIdForUser(season, "sub-236a-warning-member")
+        val previous = createEvent(admin, season, startsAt = Instant.parse("2031-04-01T19:00:00Z"))
+        val current = createEvent(admin, season, startsAt = Instant.parse("2031-06-01T19:00:00Z"))
+        setAvailability(member, season, previous)
+        setAvailability(member, season, current)
+        assignSlot(admin, season, previous, person)
+        validateComposition(previous)
+        val warningBefore = assignSlot(admin, season, current, person).path("slots")[0].path("consecutiveShowWarning")
+        for (nature in listOf("STAGE", "TRAINING")) {
+            val activity = createEvent(admin, season, startsAt = Instant.parse("2031-05-01T19:00:00Z"))
+            eventRepository.save(eventRepository.findById(activity).orElseThrow().apply { eventNature = nature })
+            setAvailability(member, season, activity)
+            assignSlot(admin, season, activity, person)
+            validateComposition(activity)
+            val currentEntity = eventRepository.findById(current).orElseThrow()
+            assertEquals(previous, categoryResolver.resolve(currentEntity)?.id)
+            assertEquals(previous, globalResolver.resolve(currentEntity)?.id)
+            val res = mockMvc.perform(get("/v1/seasons/$season/events/$current/composition").cookie(admin))
+                .andExpect(status().isOk).andReturn()
+            val warning = mapper.readTree(res.response.contentAsString).path("slots")[0].path("consecutiveShowWarning")
+            assertEquals(warningBefore, warning)
+        }
     }
 
     @Test

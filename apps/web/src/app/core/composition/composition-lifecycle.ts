@@ -1,5 +1,5 @@
 import type { CompositionResponse, CompositionSlot } from './composition-api.service'
-import { ROLE_DISPLAY_ORDER } from '../events/event-types'
+import { ROLE_DISPLAY_ORDER, isCustomRoleKey } from '../events/event-types'
 
 export type CompositionLifecycle =
   | 'preparing'
@@ -57,7 +57,7 @@ function teamStatusBadgeFromLifecycle(lifecycle: CompositionLifecycle): TeamStat
 
 function requiredPositions(roleSlots: Record<string, number>): Array<{ roleKey: string; slotIndex: number }> {
   const keys: Array<{ roleKey: string; slotIndex: number }> = []
-  for (const roleKey of ROLE_DISPLAY_ORDER) {
+  for (const roleKey of [...ROLE_DISPLAY_ORDER, ...Object.keys(roleSlots).filter(isCustomRoleKey).sort()]) {
     const count = roleSlots[roleKey] ?? 0
     for (let slotIndex = 0; slotIndex < count; slotIndex++) {
       keys.push({ roleKey, slotIndex })
@@ -82,6 +82,7 @@ function isEffectivelyFilled(slot: CompositionSlot): boolean {
 export function computeRawCompositionLifecycle(
   composition: CompositionResponse | null,
   roleSlots: Record<string, number>,
+  manualSelection = false,
 ): CompositionLifecycle {
   const slots = composition?.slots ?? []
   const assignedCount = slots.filter((s) => s.participantId != null).length
@@ -89,12 +90,12 @@ export function computeRawCompositionLifecycle(
     return 'preparing'
   }
   if (assignedCount === 0) {
-    return composition.validatedAt != null ? 'gapsToFill' : 'preparing'
+    return composition.validatedAt != null && !manualSelection ? 'gapsToFill' : 'preparing'
   }
   if (!composition.validatedAt) {
     return 'draftComposition'
   }
-  const required = requiredPositions(roleSlots)
+  const required = manualSelection ? slots.filter((s) => s.participantId != null) : requiredPositions(roleSlots)
   const byPosition = new Map(slots.map((s) => [`${s.roleKey}:${s.slotIndex}`, s] as const))
   const hasEmptyRequired = required.some(({ roleKey, slotIndex }) => {
     const row = byPosition.get(`${roleKey}:${slotIndex}`)
@@ -118,8 +119,9 @@ export function computeCompositionLifecycleView(
   composition: CompositionResponse | null,
   roleSlots: Record<string, number>,
   viewerCanSeeDraft: boolean,
+  manualSelection = false,
 ): CompositionLifecycleView {
-  const raw = computeRawCompositionLifecycle(composition, roleSlots)
+  const raw = computeRawCompositionLifecycle(composition, roleSlots, manualSelection)
   const compositionLifecycle: CompositionLifecycle =
     raw === 'draftComposition' && !viewerCanSeeDraft ? 'preparing' : raw
   return {

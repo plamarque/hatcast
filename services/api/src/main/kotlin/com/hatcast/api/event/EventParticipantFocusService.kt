@@ -76,7 +76,7 @@ class EventParticipantFocusService(
             return emptyMap()
         }
         val compositions = compositionRepository.findByEventIdIn(eventIds).associateBy { it.eventId }
-        val roleSlotsByEvent = eventRepository.findAllById(eventIds).associate { it.id to it.roleSlots }
+        val eventsById = eventRepository.findAllById(eventIds).associateBy { it.id }
         val slotsByEvent = slotRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
         val declinesByEvent = declineRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
         val canManageByEvent = resolveCanManageComposition(eventIds, season, principal)
@@ -88,14 +88,6 @@ class EventParticipantFocusService(
                     decline.seasonParticipantId == focusParticipantId ||
                         decline.eventParticipantId == focusParticipantId
                 }
-            pickPrimaryDecline(participantDeclines)?.let { decline ->
-                return@associateWith ParticipantFocusSummaryDto(
-                    availabilityStatus = availability,
-                    compositionRoleKey = decline.roleKey,
-                    inTeam = false,
-                    slotParticipationStatus = SlotParticipationStatus.DECLINED.name.lowercase(),
-                )
-            }
             val composition = compositions[eventId]
             val canViewSlots =
                 CompositionVisibilityRules.canViewSlotAssignments(
@@ -105,11 +97,23 @@ class EventParticipantFocusService(
             val matchingSlot =
                 if (canViewSlots) {
                     pickPrimarySlot(
-                        slotsByEvent[eventId].orEmpty().filter { it.isRequiredBy(roleSlotsByEvent[eventId].orEmpty()) },
+                        slotsByEvent[eventId].orEmpty().filter { slot -> eventsById[eventId]?.let { slot.isRequiredBy(it) } == true },
                         focusParticipantId,
                     )
                 } else {
                     null
+                }
+            // Declining one workshop role does not cancel another assignment.
+            pickPrimaryDecline(participantDeclines)
+                ?.takeUnless { eventsById[eventId]?.manualSelection == true && matchingSlot != null }
+                ?.let { decline ->
+                    return@associateWith ParticipantFocusSummaryDto(
+                        availabilityStatus = availability,
+                        compositionRoleKey = decline.roleKey,
+                        roleDefinition = season.troupe.roleCatalog.resolve(decline.roleKey),
+                        inTeam = false,
+                        slotParticipationStatus = SlotParticipationStatus.DECLINED.name.lowercase(),
+                    )
                 }
             val inTeam =
                 matchingSlot != null &&
@@ -118,6 +122,7 @@ class EventParticipantFocusService(
             ParticipantFocusSummaryDto(
                 availabilityStatus = availability,
                 compositionRoleKey = matchingSlot?.roleKey,
+                roleDefinition = matchingSlot?.let { season.troupe.roleCatalog.resolve(it.roleKey) },
                 inTeam = inTeam,
                 slotParticipationStatus =
                     matchingSlot?.participationStatus?.name?.lowercase(),
@@ -138,7 +143,7 @@ class EventParticipantFocusService(
         if (matching.isEmpty()) {
             return null
         }
-        for (roleKey in RoleKeys.PRIORITY_ORDER) {
+        for (roleKey in RoleKeys.PRIORITY_ORDER + matching.map { it.roleKey }.filter(RoleKeys::isCustom).distinct().sorted()) {
             val roleSlots = matching.filter { it.roleKey == roleKey }.sortedBy { it.slotIndex }
             val confirmed = roleSlots.firstOrNull { it.participationStatus == SlotParticipationStatus.CONFIRMED }
             if (confirmed != null) {
@@ -157,7 +162,7 @@ class EventParticipantFocusService(
         if (declines.isEmpty()) {
             return null
         }
-        for (roleKey in ROLE_DISPLAY_ORDER) {
+        for (roleKey in ROLE_DISPLAY_ORDER + declines.map { it.roleKey }.filter(RoleKeys::isCustom).distinct().sorted()) {
             val roleDeclines = declines.filter { it.roleKey == roleKey }.sortedBy { it.slotIndex }
             if (roleDeclines.isNotEmpty()) {
                 return roleDeclines.first()

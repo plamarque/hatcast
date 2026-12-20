@@ -38,12 +38,16 @@ export interface ShareAnnounceDialogData {
   eventSlug: string
   eventTitle: string
   eventDateIso: string
+  eventTimeKnown?: boolean | null
+  informational?: boolean
+  eventEndDate?: string | null
   roleLines: RoleAssignmentLine[]
   availabilityOpenedAt?: string | null
   compositionValidatedAt?: string | null
   troupeId?: string
   actorScope?: ActorScope
   allRecipients?: boolean
+  manualSelection?: boolean
 }
 
 interface RecipientChannelStatus {
@@ -97,12 +101,12 @@ export class ShareAnnounceDialog {
 
   protected readonly dialogTitle =
     this.data.intent === 'draw'
-      ? 'Partager le tirage'
+      ? (this.data.manualSelection ? 'Partager la composition proposée' : 'Partager le tirage')
       : this.data.intent === 'composition'
         ? 'Annoncer la compo'
         : this.data.intent === 'availability_nudge'
           ? 'Rappel disponibilité'
-          : 'Annonce de spectacle'
+          : this.data.informational ? 'Partager l’annonce' : 'Annonce de spectacle'
 
   protected readonly messageLabel =
     this.data.intent === 'composition'
@@ -110,10 +114,10 @@ export class ShareAnnounceDialog {
       : this.data.intent === 'availability_nudge'
         ? 'Message de rappel (modifiable) :'
         : this.data.intent === 'event'
-          ? 'Message pour inviter à indiquer les dispos :'
+          ? (this.data.informational ? 'Message informatif à partager :' : 'Message pour inviter à indiquer les dispos :')
           : 'Message à partager (modifiable) :'
 
-  protected readonly subtitleDate = formatShareEventDate(this.data.eventDateIso)
+  protected readonly subtitleDate = formatShareEventDate(this.data.eventDateIso, this.data.eventTimeKnown)
 
   protected messageText = buildDefaultShareMessage({
     intent: this.data.intent,
@@ -123,7 +127,11 @@ export class ShareAnnounceDialog {
     eventSlug: this.data.eventSlug,
     eventTitle: this.data.eventTitle,
     eventDateIso: this.data.eventDateIso,
+    eventTimeKnown: this.data.eventTimeKnown,
+    informational: this.data.informational,
+    eventEndDate: this.data.eventEndDate,
     roleLines: this.data.roleLines,
+    manualSelection: this.data.manualSelection,
   })
 
   protected readonly loadingRecipients = signal(true)

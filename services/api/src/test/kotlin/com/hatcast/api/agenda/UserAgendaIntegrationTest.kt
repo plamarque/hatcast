@@ -353,6 +353,29 @@ class UserAgendaIntegrationTest {
   }
 
   @Test
+  fun `agenda projects unknown and explicit midnight`() {
+    val admin = signInAdmin("agenda-hours", "agenda-hours@example.com", "Agenda Hours")
+    val season = createSeason(admin.cookie, "Agenda hours")
+    syncSeasonParticipants(admin.cookie, season)
+    fun create(title: String, startTime: String): String {
+      val result = mockMvc.perform(post("/v1/seasons/$season/events").cookie(admin.cookie)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""{"title":"$title","schedule":{"startDate":"2030-06-15","startTime":$startTime}}""")
+        .with(csrf())).andExpect(status().isOk).andReturn()
+      val id = mapper.readTree(result.response.contentAsString).path("id").asText()
+      openEventAvailability(admin.cookie, season, UUID.fromString(id))
+      return id
+    }
+    val unknown = create("Unknown hour", "null")
+    val midnight = create("Known midnight", "\"00:00\"")
+    val response = mockMvc.perform(get("/v1/me/agenda").cookie(admin.cookie))
+      .andExpect(status().isOk).andReturn()
+    val items = mapper.readTree(response.response.contentAsString).path("content")
+    org.junit.jupiter.api.Assertions.assertFalse(items.first { it.path("eventId").asText() == unknown }.path("startTimeKnown").asBoolean())
+    org.junit.jupiter.api.Assertions.assertTrue(items.first { it.path("eventId").asText() == midnight }.path("startTimeKnown").asBoolean())
+  }
+
+  @Test
   fun `default list returns upcoming events with league and troupe context`() {
     val admin = signInAdmin("agenda-admin-list", "agenda-admin-list@example.com", "Agenda Admin List")
     val seasonId = createSeason(admin.cookie, "Agenda list season")
@@ -551,6 +574,34 @@ class UserAgendaIntegrationTest {
       .andExpect(jsonPath("$.content.length()").value(1))
       .andExpect(jsonPath("$.content[0].eventId").value(boundaryEvent.id.toString()))
       .andExpect(jsonPath("$.content[*].eventId", containsInAnyOrder(boundaryEvent.id.toString())))
+  }
+
+  @Test
+  fun `range includes historical and ongoing events across civil month boundary with pagination`() {
+    val member = signIn("agenda-range", "agenda-range@example.com", "Agenda Range")
+    val season = createDirectSeason(title = "Agenda range")
+    val stage = createDirectEvent(season, "Stage continu", Instant.parse("2020-12-31T10:00:00Z"))
+    stage.scheduleStartDate = java.time.LocalDate.parse("2020-12-31")
+    stage.scheduleEndDate = java.time.LocalDate.parse("2021-01-02")
+    eventRepository.save(stage)
+    val show = createDirectEvent(season, "Spectacle", Instant.parse("2021-01-01T22:59:59Z"))
+    createDirectEvent(season, "Jour suivant", Instant.parse("2021-01-02T23:00:00Z"))
+    createDirectEvent(season, "Archivé", Instant.parse("2021-01-01T10:00:00Z"), archived = true)
+    val hiddenSeason = createDirectSeason(title = "Non accessible")
+    createDirectEvent(hiddenSeason, "Masqué", Instant.parse("2021-01-01T10:00:00Z"))
+    linkDirectSeasonParticipant(season, member)
+
+    val range = "/v1/me/agenda?scope=range&fromDate=2021-01-01&toDate=2021-01-02&size=1"
+    mockMvc.perform(get(range).cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.totalElements").value(2))
+      .andExpect(jsonPath("$.totalPages").value(2))
+      .andExpect(jsonPath("$.content[0].eventId").value(stage.id.toString()))
+    mockMvc.perform(get("$range&page=1").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.content[0].eventId").value(show.id.toString()))
+    mockMvc.perform(get("/v1/me/agenda?scope=range&fromDate=2021-01-02&toDate=2021-01-01").cookie(member.cookie))
+      .andExpect(status().isBadRequest)
   }
 
   @Test

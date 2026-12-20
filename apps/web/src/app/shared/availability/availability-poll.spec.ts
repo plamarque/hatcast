@@ -617,6 +617,24 @@ describe('AvailabilityPoll', () => {
     expect(el.querySelector('app-composition-pool-preview')).toBeFalsy()
   })
 
+  it('shows a confirmed assignment in an expanded manual-only role without chances', async () => {
+    const { fixture, getEventAvailabilitySummary } = await setupPoll()
+    fixture.componentRef.setInput('explainabilityEnabled', false)
+    fixture.componentRef.setInput('summary', { ...mockSummary, roles: [{ ...mockSummary.roles[0], candidates: [
+      { ...mockSummary.roles[0].candidates[0], publishedAssignment: true, participationStatus: 'confirmed' },
+    ] }] })
+    fixture.detectChanges()
+    const comp = fixture.componentInstance as unknown as { onPoolTrigger: (rowKey: string) => Promise<void> }
+    await comp.onPoolTrigger('role:player')
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const el = fixture.nativeElement as HTMLElement
+    expect(el.querySelector('.recorded-neutral')?.textContent).toContain('Alex')
+    expect(el.querySelector('.recorded-neutral')?.textContent).toContain('Confirmé')
+    expect(el.querySelector('app-composition-pool-preview')).toBeNull()
+    expect(getEventAvailabilitySummary).not.toHaveBeenCalled()
+  })
+
   it('shows unavailable respondents as a neutral pool with explainability enabled', async () => {
     const { fixture, getEventAvailabilitySummary } = await setupPoll()
     fixture.componentRef.setInput('summary', {

@@ -43,6 +43,12 @@ The adopted architecture companion records the target, not current behavior.
 
 Root/domain/architecture contracts describe existing behavior and must be aligned
 with production changes when implemented. No migration or runtime change is
-performed by this specification update. Simple participation and series are
-deferred; a prior bounded search of event modules found no reusable series logic,
+performed by this specification update. The existing survey interaction can support
+simple availability without imposing a survey format. Preserve historical surveys,
+show records, slugs and public links. Distinguish unknown times from real midnight
+values and preserve event fields across older client updates. The public listing
+flow described in the root spec currently relies on opening availability. CAP-10
+also requires member publication without collecting answers.
+
+Linked series remain deferred; a prior bounded search of event modules found no reusable series logic,
 but that is not proof of global absence.

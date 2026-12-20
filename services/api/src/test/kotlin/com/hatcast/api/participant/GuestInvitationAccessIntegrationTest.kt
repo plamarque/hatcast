@@ -641,6 +641,12 @@ class GuestInvitationAccessIntegrationTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.content", hasSize<Any>(1)))
             .andExpect(jsonPath("$.content[0].eventId").value(published.toString()))
+
+        mockMvc
+            .perform(get("/v1/me/agenda?scope=range&fromDate=2030-07-01&toDate=2030-07-03").cookie(laetitia.cookie))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].eventId").value(published.toString()))
     }
 
     @Test
@@ -797,6 +803,7 @@ class GuestInvitationAccessIntegrationTest {
         val eventId = createEvent(admin.cookie, seasonId, "Member show")
         openAvailability(admin.cookie, seasonId, eventId)
 
+        // The season already contains this member. A duplicate add must not change access.
         mockMvc
             .perform(
                 post("/v1/seasons/$seasonId/participants")
@@ -804,7 +811,7 @@ class GuestInvitationAccessIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"displayName":"Member Reg","email":"guest-member-reg@example.com"}""")
                     .with(csrf()),
-            ).andExpect(status().isOk)
+            ).andExpect(status().isConflict)
 
         mockMvc
             .perform(get("/v1/me/agenda").cookie(admin.cookie))

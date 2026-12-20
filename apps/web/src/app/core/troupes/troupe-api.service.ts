@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core'
 
 import type { MemberGender } from '../account/member-gender'
+import type { GroupRoleCatalog, GroupRoleLabels, GroupEventTypeCatalog, GroupEventTypeRequest } from '../events/event-types'
 import { csrfHeaders } from '../http/hatcast-csrf'
 
 export type TroupeMembershipStatus = 'ACTIVE' | 'INACTIVE'
@@ -201,8 +202,14 @@ async function readApiErrorMessage(res: Response): Promise<string | undefined> {
   }
 }
 
+export interface DrawSettings {
+  enabledByDefault: boolean
+  roles: { key: string; label: string; archived: boolean }[]
+}
+
 @Injectable({ providedIn: 'root' })
 export class TroupeApiService {
+  private readonly drawSettingsWrites = new Map<string, ApiResult<DrawSettings>>()
   private troupesCache: { ok: boolean; status: number; data?: TroupeListItem[] } | null = null
   private troupesCacheGeneration = 0
   private troupesInFlight: Promise<{ ok: boolean; status: number; data?: TroupeListItem[] }> | null =
@@ -213,6 +220,98 @@ export class TroupeApiService {
     this.troupesCacheGeneration++
     this.troupesCache = null
     this.troupesInFlight = null
+  }
+
+  async drawSettings(troupeId: string, settings?: DrawSettings): ApiResult<DrawSettings> {
+    const pending = this.drawSettingsWrites.get(troupeId)
+    if (!settings) {
+      // A settings tab reopened during an autosave must read the committed value.
+      await pending
+      return this.requestDrawSettings(troupeId)
+    }
+    const write = pending
+      ? pending.then(() => this.requestDrawSettings(troupeId, settings))
+      : this.requestDrawSettings(troupeId, settings)
+    this.drawSettingsWrites.set(troupeId, write)
+    try {
+      return await write
+    } finally {
+      if (this.drawSettingsWrites.get(troupeId) === write) this.drawSettingsWrites.delete(troupeId)
+    }
+  }
+
+  private async requestDrawSettings(troupeId: string, settings?: DrawSettings): ApiResult<DrawSettings> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/draw-settings`, {
+        method: settings ? 'PUT' : 'GET',
+        credentials: 'include',
+        ...(settings ? {
+          headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+          body: JSON.stringify({ enabledByDefault: settings.enabledByDefault, rolePriority: settings.roles.map(role => role.key) }),
+        } : {}),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: await res.json() as DrawSettings }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
+  listRoles(troupeId: string): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, '', 'GET')
+  }
+
+  createRole(troupeId: string, labels: GroupRoleLabels): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, '', 'POST', labels)
+  }
+
+  renameRole(troupeId: string, roleKey: string, labels: GroupRoleLabels): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, `/${encodeURIComponent(roleKey)}`, 'PATCH', labels)
+  }
+
+  archiveRole(troupeId: string, roleKey: string): ApiResult<GroupRoleCatalog> {
+    return this.roleCatalogRequest(troupeId, `/${encodeURIComponent(roleKey)}/archive`, 'POST')
+  }
+
+  private async roleCatalogRequest(troupeId: string, suffix: string, method: 'GET' | 'POST' | 'PATCH', labels?: GroupRoleLabels): ApiResult<GroupRoleCatalog> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/roles${suffix}`, {
+        method,
+        credentials: 'include',
+        ...(method !== 'GET' ? { headers: { 'Content-Type': 'application/json', ...csrfHeaders() } } : {}),
+        ...(labels ? { body: JSON.stringify(labels) } : {}),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: (await res.json()) as GroupRoleCatalog }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
+  listEventTypes(troupeId: string): ApiResult<GroupEventTypeCatalog> {
+    return this.eventTypeRequest(troupeId, '', 'GET')
+  }
+
+  saveEventType(troupeId: string, key: string, request: GroupEventTypeRequest): ApiResult<GroupEventTypeCatalog> {
+    return this.eventTypeRequest(troupeId, key ? '/' + encodeURIComponent(key) : '', key ? 'PATCH' : 'POST', request)
+  }
+
+  archiveEventType(troupeId: string, key: string): ApiResult<GroupEventTypeCatalog> {
+    return this.eventTypeRequest(troupeId, '/' + encodeURIComponent(key) + '/archive', 'POST')
+  }
+
+  private async eventTypeRequest(troupeId: string, suffix: string, method: 'GET' | 'POST' | 'PATCH', request?: GroupEventTypeRequest): ApiResult<GroupEventTypeCatalog> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/event-types${suffix}`, {
+        method, credentials: 'include',
+        ...(method !== 'GET' ? { headers: { 'Content-Type': 'application/json', ...csrfHeaders() } } : {}),
+        ...(request ? { body: JSON.stringify(request) } : {}),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: await res.json() as GroupEventTypeCatalog }
+    } catch {
+      return { ok: false, status: 0 }
+    }
   }
 
   async listCategories(troupeId: string): ApiResult<TroupeCategory[]> {

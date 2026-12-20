@@ -33,6 +33,7 @@ class EventPageService(
     private val seasonParticipantService: SeasonParticipantService,
     private val troupeCategoryService: TroupeCategoryService,
     private val availabilityService: AvailabilityService,
+    private val draftVisibility: EventDraftVisibility,
     private val compositionService: CompositionService,
     private val eventOrganizerRepository: EventOrganizerRepository,
 ) {
@@ -89,7 +90,7 @@ class EventPageService(
             }
         val participantSelectors =
             if (workspaceMode == GuestSeasonWorkspaceMode.FULL) {
-                seasonParticipantService.listSelectors(seasonId, principal)
+                seasonParticipantService.listSelectors(seasonId, principal, synchronizeMemberships = !event.manualSelection)
             } else {
                 seasonParticipantService.listGuestSelectors(seasonId, principal)
             }
@@ -112,14 +113,16 @@ class EventPageService(
             }
 
         val availabilitySummary =
-            when (tab) {
-                EventPageTab.DISPOS ->
-                    loadAvailabilitySummaryIfReadable(seasonId, eventId, principal, includeChances)
-                else -> null
+            if (tab == EventPageTab.DISPOS && event.participationMode != "INFORMATION" &&
+                (event.availabilityOpenedAt != null || draftVisibility.canViewDraftEvent(eventId, seasonId, principal))
+            ) {
+                availabilityService.getSummary(seasonId, eventId, principal, includeChances)
+            } else {
+                null
             }
 
         val composition =
-            when (tab) {
+            if (event.participationMode == "INFORMATION" || (event.participationMode == "AVAILABILITY" && event.eventNature != "SHOW")) null else when (tab) {
                 EventPageTab.EQUIPE -> compositionService.getComposition(seasonId, eventId, principal)
                 else -> null
             }
@@ -160,22 +163,6 @@ class EventPageService(
         return troupeCategoryService.listForTroupe(season.troupe.id, principal)
     }
 
-    private fun loadAvailabilitySummaryIfReadable(
-        seasonId: UUID,
-        eventId: UUID,
-        principal: SessionUserPrincipal,
-        includeChances: Boolean,
-    ): EventAvailabilitySummaryResponse? =
-        try {
-            availabilityService.getSummary(seasonId, eventId, principal, includeChances)
-        } catch (ex: ResponseStatusException) {
-            if (ex.statusCode == HttpStatus.FORBIDDEN) {
-                null
-            } else {
-                throw ex
-            }
-        }
-
     private fun resolveHasUnknownAvailability(
         seasonId: UUID,
         eventId: UUID,
@@ -190,14 +177,14 @@ class EventPageService(
         if (availabilitySummary != null) {
             return availabilitySummary.participants.any { it.status == AvailabilityStatusMapper.UNKNOWN }
         }
-        return loadHasUnknownAvailabilityIfReadable(seasonId, eventId, principal)
+        return availabilityService.hasUnknownAvailability(seasonId, eventId, principal)
     }
 
     private fun canSeeRelanceAvailabilityHint(
         event: EventResponseDto,
         permissions: MySeasonPermissionsDto,
     ): Boolean {
-        if (event.archived || event.availabilityOpenedAt == null) {
+        if (event.participationMode == "INFORMATION" || event.archived || event.availabilityOpenedAt == null) {
             return false
         }
         return permissions.isTroupeAdmin ||
@@ -205,18 +192,4 @@ class EventPageService(
             event.id in permissions.eventOrganizerFor
     }
 
-    private fun loadHasUnknownAvailabilityIfReadable(
-        seasonId: UUID,
-        eventId: UUID,
-        principal: SessionUserPrincipal,
-    ): Boolean =
-        try {
-            availabilityService.hasUnknownAvailability(seasonId, eventId, principal)
-        } catch (ex: ResponseStatusException) {
-            if (ex.statusCode == HttpStatus.FORBIDDEN) {
-                false
-            } else {
-                throw ex
-            }
-        }
 }

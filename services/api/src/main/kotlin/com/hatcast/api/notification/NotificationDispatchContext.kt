@@ -30,9 +30,17 @@ data class EventDetailsChangeSummary(
     val locationChange: LocationChange? = null,
     val templateTypeChange: TemplateTypeChange? = null,
 ) {
-    data class StartsAtChange(val oldValue: Instant, val newValue: Instant)
+    data class StartsAtChange(
+        val oldValue: Instant,
+        val newValue: Instant,
+        val oldTimeKnown: Boolean = true,
+        val newTimeKnown: Boolean = true,
+    )
     data class LocationChange(val oldValue: String?, val newValue: String?)
-    data class TemplateTypeChange(val oldValue: String, val newValue: String)
+    data class TemplateTypeChange(
+        val oldValue: String, val newValue: String,
+        val oldLabel: String? = null, val newLabel: String? = null,
+    )
 }
 
 sealed class ProxyChangeSummary {
@@ -53,6 +61,7 @@ data class NotificationRecipient(
     val userId: UUID?,
     val displayName: String,
     val email: String? = null,
+    val pendingRoleKey: String? = null,
 )
 
 data class NotificationPayload(

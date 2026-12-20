@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HatCast — Maquette du formulaire événement pleine page</title>
+<style>
+html { color-scheme: light dark; }
+body { margin: 16px auto; padding: 0 12px; max-width: 1024px; font-family: system-ui, sans-serif; }
+/* The conversation renderer supplies the icons. Keep a readable offline fallback. */
+i[data-lucide]:empty::before { display:inline-block; font-style:normal; }
+i[data-lucide="monitor"]:empty::before { content:"▣"; }
+i[data-lucide="smartphone"]:empty::before { content:"▯"; }
+i[data-lucide="arrow-left"]:empty::before { content:"←"; }
+i[data-lucide="users"]:empty::before { content:"👥"; }
+i[data-lucide="settings"]:empty::before { content:"⚙"; }
+i[data-lucide="file-pen-line"]:empty::before { content:"✎"; }
+i[data-lucide="check-circle-2"]:empty::before { content:"✓"; }
+i[data-lucide="plus"]:empty::before { content:"+"; }
+i[data-lucide="user-plus"]:empty::before { content:"+"; }
+i[data-lucide="save"]:empty::before { content:"💾"; }
+i[data-lucide="check"]:empty::before { content:"✓"; }
+i[data-lucide="x"]:empty::before { content:"×"; }
+</style>
+</head>
+<body>
+<div id="hatcast-event-preview">
+  <div class="preview-controls" aria-label="Configuration de la maquette">
+    <label class="preview-scenario">Cas à prévisualiser
+      <select aria-label="Cas à prévisualiser" data-scenario>
+        <option value="stage">Stage · plusieurs choix</option>
+        <option value="training">Entraînement · disponibilités simples</option>
+        <option value="trainingChoices">Entraînement · plusieurs choix</option>
+        <option value="announcement">Annonce · sans sondage</option>
+        <option value="show">Spectacle</option>
+      </select>
+    </label>
+    <div class="preview-group" role="group" aria-label="Écran">
+      <button type="button" class="cursor-interaction" data-mode="edit" aria-pressed="false">Modification</button>
+      <button type="button" class="cursor-interaction" data-mode="create" aria-pressed="true">Création</button>
+    </div>
+    <div class="preview-group" role="group" aria-label="Taille d’écran">
+      <button type="button" class="cursor-interaction" data-size="desktop" aria-label="Ordinateur" aria-pressed="true"><i data-lucide="monitor" aria-hidden="true"></i> Ordinateur</button>
+      <button type="button" class="cursor-interaction" data-size="mobile" aria-label="Téléphone" aria-pressed="false"><i data-lucide="smartphone" aria-hidden="true"></i> Mobile</button>
+    </div>
+  </div>
+  <div class="preview-stage">
+    <article class="hc-page" aria-label="Formulaire événement HatCast">
+      <header class="hc-bar">
+        <button class="hc-icon cursor-interaction" type="button" data-exit aria-label="Retour"><i data-lucide="arrow-left" aria-hidden="true"></i></button>
+        <nav class="hc-breadcrumb" aria-label="Fil d’Ariane">
+          <button type="button" class="hc-crumb cursor-interaction" data-exit><span class="hc-logo"><i data-lucide="users" aria-hidden="true"></i></span><span>La Malice</span></button>
+          <span class="hc-chevron" aria-hidden="true">›</span>
+          <button type="button" class="hc-crumb cursor-interaction" data-exit>Saison 2026–2027</button>
+        </nav>
+      </header>
+      <form class="hc-form">
+        <div class="hc-content">
+          <div class="hc-title-row"><h1>Modifier le spectacle</h1><span class="hc-status" data-edit-only><i data-lucide="file-pen-line" aria-hidden="true"></i> Brouillon</span></div>
+          <div class="hc-columns">
+            <div class="hc-column">
+              <section class="hc-section" aria-labelledby="hc-info-title">
+                <h2 id="hc-info-title">Informations générales</h2>
+                <label class="hc-field"><span>Titre *</span><input name="title" required value="Cabaret de janvier" placeholder="Nom de l’événement"></label>
+                <label class="hc-field"><span data-activity-label>Activité</span><select name="activity"><optgroup label="Spectacles"><option value="show">🎭 Cabaret</option><option value="match">🎭 Match</option></optgroup><optgroup label="Autres activités"><option value="stage">🎓 Stage</option><option value="training">🏃 Entraînement</option><option value="announcement">📣 Annonce</option></optgroup></select></label>
+                <label class="hc-field" data-edit-only><span>Catégorie</span><select name="category"><option>Sans catégorie</option><option>La Malice</option><option>Festival</option></select></label>
+                <button class="hc-text hc-manage cursor-interaction" type="button" data-edit-only data-action="Catégories"><i data-lucide="settings" aria-hidden="true"></i> Gérer les catégories</button>
+              </section>
+              <section class="hc-section" aria-labelledby="hc-date-title">
+                <h2 id="hc-date-title">Date et lieu</h2>
+                <div class="hc-dates">
+                  <label class="hc-field"><span>Début *</span><input type="date" name="start" required value="2027-01-16"></label>
+                  <label class="hc-field"><span>Heure</span><input type="time" name="startTime" value="20:30"></label>
+                  <label class="hc-field"><span>Fin (facultative)</span><input type="date" name="end" value="2027-01-16"></label>
+                  <label class="hc-field"><span>Heure</span><input type="time" name="endTime" value="22:30"></label>
+                </div>
+                <p class="hc-hint">Horaires facultatifs (heure de Paris).</p>
+                <label class="hc-field"><span>Lieu (optionnel)</span><input name="location" value="Maison de quartier" placeholder="Ajouter un lieu"></label>
+              </section>
+            </div>
+            <div class="hc-column">
+              <section class="hc-section" data-participation aria-labelledby="hc-participation-title">
+                <h2 id="hc-participation-title">Participation</h2>
+                <label class="hc-toggle" data-availability><input type="checkbox" name="availability" checked><span class="hc-switch" aria-hidden="true"></span><span>Demander les disponibilités</span></label>
+                <p class="hc-participation-state" data-availability-state hidden><i data-lucide="check-circle-2" aria-hidden="true"></i> Disponibilités demandées</p>
+                <div class="hc-wish-editor" data-wishes>
+                  <div class="hc-wish-heading">
+                    <h3>Choix du sondage</h3>
+                    <button class="hc-text cursor-interaction" type="button" data-clear-wishes>Tout retirer</button>
+                  </div>
+                  <div class="hc-chips"><span class="hc-chip hc-pass">Pas dispo</span><span class="hc-chip" data-default-dispo>Dispo</span></div>
+                  <div data-wish-list></div>
+                  <div data-wish-picker hidden>
+                    <label class="hc-field"><span>Nouveau choix</span><input data-wish-name list="hc-wish-suggestions" maxlength="128" placeholder="Rechercher ou créer"></label>
+                    <datalist id="hc-wish-suggestions"><option value="Coach"></option><option value="Stagiaire"></option><option value="Observateur·ice"></option><option value="Aide à l’organisation"></option></datalist>
+                    <div class="hc-picker-actions"><button class="hc-text cursor-interaction" type="button" data-cancel-wish>Annuler</button><button class="hc-text cursor-interaction" type="button" data-confirm-wish>Ajouter</button></div>
+                  </div>
+                  <button class="hc-text cursor-interaction" type="button" data-add-wish><i data-lucide="plus" aria-hidden="true"></i> Ajouter un choix</button>
+                  <p class="hc-hint" data-wish-hint>Places vides = sans limite.</p>
+                </div>
+                <div data-simple-dispo hidden class="hc-chips"><span class="hc-chip">Pas dispo</span><span class="hc-chip">Dispo</span></div>
+              </section>
+              <section class="hc-section" aria-labelledby="hc-details-title">
+                <h2 id="hc-details-title">Détails</h2>
+                <label class="hc-field hc-textarea"><span>Description (facultative)</span><textarea name="description" rows="4" placeholder="Infos pratiques, programme…">Un cabaret d’improvisation pour entamer la nouvelle année ! Rendez-vous à 19 h 45 pour les improvisateur·ices.</textarea></label>
+                <label class="hc-field" data-booking><span>Lien de billetterie (facultatif)</span><input name="booking" type="url" placeholder="https://…"></label>
+              </section>
+              <section class="hc-section" data-edit-only aria-labelledby="hc-org-title">
+                <h2 id="hc-org-title">Organisateur·ices</h2>
+                <div class="hc-chips" data-org-list><span class="hc-chip">Camille <button type="button" class="hc-chip-remove cursor-interaction" aria-label="Retirer Camille">×</button></span><span class="hc-chip">Alex <button type="button" class="hc-chip-remove cursor-interaction" aria-label="Retirer Alex">×</button></span></div>
+                <button class="hc-text cursor-interaction" type="button" data-add-org><i data-lucide="user-plus" aria-hidden="true"></i> Ajouter un·e organisateur·ice</button>
+              </section>
+              <section class="hc-section" data-edit-only aria-labelledby="hc-pub-title">
+                <h2 id="hc-pub-title">Publication</h2>
+                <label class="hc-toggle"><input type="checkbox" name="publish"><span class="hc-switch" aria-hidden="true"></span><span><span data-publish-label>Publier l’événement</span> <small data-publish-hint>Ouvrir l’agenda et les disponibilités</small></span></label>
+              </section>
+            </div>
+          </div>
+        </div>
+        <footer class="hc-footer">
+          <p class="hc-message" role="status">* Champs obligatoires</p>
+          <div class="hc-actions">
+            <button type="button" class="hc-text cursor-interaction" data-exit>Annuler</button>
+            <button type="submit" class="hc-primary cursor-interaction">Enregistrer</button>
+          </div>
+        </footer>
+      </form>
+    </article>
+  </div>
+</div>
+<style>
+#hatcast-event-preview { font-family: system-ui,sans-serif; width:100%; min-width:0; }
+#hatcast-event-preview *,#hatcast-event-preview *::before,#hatcast-event-preview *::after { box-sizing:border-box; }
+#hatcast-event-preview [hidden] { display:none !important; }
+#hatcast-event-preview .preview-controls { display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 12px; justify-content:space-between; margin:0 0 12px; }
+#hatcast-event-preview .preview-scenario { display:flex; flex-direction:column; gap:3px; flex:1 1 270px; max-width:100%; font-size:11px; font-weight:600; }
+#hatcast-event-preview .preview-scenario select { font:500 13px system-ui; color:inherit; border:1px solid light-dark(#ddd9e2,#4a4650); border-radius:10px; padding:9px 10px; min-height:44px; width:100%; background:light-dark(#fff,#26222c); }
+#hatcast-event-preview .preview-group { display:flex; gap:2px; padding:3px; border:1px solid light-dark(#ddd9e2,#4a4650); border-radius:12px; }
+#hatcast-event-preview .preview-group button { display:flex; gap:6px; align-items:center; border:0; border-radius:8px; min-height:36px; background:transparent; color:inherit; font:500 12px system-ui; padding:7px 10px; }
+#hatcast-event-preview .preview-group button[aria-pressed=true] { background:light-dark(#eee8fa,#433858); color:light-dark(#3d276e,#e8d9ff); }
+#hatcast-event-preview .preview-stage { display:flex; justify-content:center; width:100%; }
+#hatcast-event-preview .hc-page { --surface:light-dark(#fdf8ff,#15121b); --text:light-dark(#1d1b20,#e9e1eb); --muted:light-dark(#49454f,#cbc4d1); --outline:light-dark(#827b8a,#938b9a); --line:light-dark(#e2dce8,#49434e); --primary:light-dark(#6750a4,#d0bcff); --on-primary:light-dark(#fff,#342057); --primary-container:light-dark(#e9ddff,#4f378b); --on-container:light-dark(#211047,#eaddff); --footer:light-dark(#f4edf8,#211d28); width:100%; color:var(--text); background:var(--surface); border:1px solid var(--line); font:14px/1.45 Roboto,Arial,sans-serif; container-type:inline-size; overflow:hidden; border-radius:10px; }
+#hatcast-event-preview .preview-stage.mobile .hc-page { width:min(390px,100%); }
+#hatcast-event-preview .hc-bar { display:flex; min-height:58px; align-items:center; padding:4px 16px; gap:6px; border-bottom:1px solid var(--line); }
+#hatcast-event-preview .hc-icon { flex:none; width:48px; height:48px; display:grid; place-items:center; color:inherit; border:0; border-radius:50%; background:transparent; }
+#hatcast-event-preview .hc-breadcrumb { display:flex; align-items:center; gap:7px; min-width:0; }
+#hatcast-event-preview .hc-crumb { border:0; padding:0; background:transparent; min-height:48px; display:inline-flex; gap:8px; align-items:center; font:500 14px/1.15 Roboto,Arial,sans-serif; text-align:left; color:var(--text); }
+#hatcast-event-preview .hc-logo { display:grid; place-items:center; flex:none; width:34px; height:34px; color:var(--on-container); background:var(--primary-container); border-radius:8px; }
+#hatcast-event-preview .hc-chevron { color:var(--muted); font-size:22px; }
+#hatcast-event-preview .hc-content { padding:18px 26px 26px; max-width:1100px; margin:auto; }
+#hatcast-event-preview .hc-title-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:22px; }
+#hatcast-event-preview h1 { font-size:26px; font-weight:500; line-height:1.2; margin:0; letter-spacing:-.3px; }
+#hatcast-event-preview .hc-status { display:flex; align-items:center; gap:5px; background:var(--primary-container); color:var(--on-container); padding:4px 9px; border-radius:8px; font-size:12px; font-weight:500; }
+#hatcast-event-preview .hc-status svg { width:14px; height:14px; }
+#hatcast-event-preview .hc-columns { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:28px; }
+#hatcast-event-preview .hc-column { display:flex; flex-direction:column; gap:24px; min-width:0; }
+#hatcast-event-preview .hc-column + .hc-column { border-left:1px solid var(--line); padding-left:28px; }
+#hatcast-event-preview .hc-section { display:flex; flex-direction:column; gap:13px; min-width:0; }
+#hatcast-event-preview .hc-section:not([hidden]) ~ .hc-section:not([hidden]) { border-top:1px solid var(--line); padding-top:18px; }
+#hatcast-event-preview h2 { font-size:16px; font-weight:600; line-height:1.35; color:var(--text); margin:0 0 4px; }
+#hatcast-event-preview .hc-field { position:relative; min-width:0; display:block; }
+#hatcast-event-preview .hc-field > span { position:absolute; top:-8px; left:12px; max-width:calc(100% - 24px); padding:0 4px; z-index:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); background:var(--surface); font-size:12px; line-height:16px; }
+#hatcast-event-preview .hc-field > :is(input,select,textarea) { display:block; width:100%; min-width:0; min-height:52px; border-radius:5px; border:1px solid var(--outline); background:transparent; color:var(--text); font:400 16px/1.35 Roboto,Arial,sans-serif; padding:12px 13px; }
+#hatcast-event-preview .hc-field select { padding-right:8px; }
+#hatcast-event-preview .hc-field option { background:var(--surface); }
+#hatcast-event-preview .hc-field textarea { resize:vertical; min-height:132px; }
+#hatcast-event-preview .hc-field:focus-within > span { color:var(--primary); }
+#hatcast-event-preview .hc-field > :is(input,select,textarea):focus { outline:2px solid var(--primary); outline-offset:-2px; }
+#hatcast-event-preview .hc-field input::placeholder,#hatcast-event-preview textarea::placeholder { color:var(--muted); }
+#hatcast-event-preview .hc-dates { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:13px 10px; }
+#hatcast-event-preview .hc-dates input { padding-inline:8px; }
+#hatcast-event-preview .hc-hint { color:var(--muted); margin:-5px 0 0; font-size:12px; }
+#hatcast-event-preview .hc-text { display:inline-flex; align-items:center; justify-content:center; gap:8px; align-self:flex-start; border:0; border-radius:24px; color:var(--primary); background:transparent; font:500 14px Roboto,Arial,sans-serif; min-height:48px; padding:0 14px; text-align:left; }
+#hatcast-event-preview .hc-manage { margin-top:-11px; padding-left:4px; }
+#hatcast-event-preview .hc-text svg { width:18px; height:18px; flex:none; }
+#hatcast-event-preview .hc-chips { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#hatcast-event-preview .hc-chip { min-height:34px; border:1px solid var(--outline); border-radius:8px; padding:4px 10px; display:flex; align-items:center; gap:4px; }
+#hatcast-event-preview .hc-chip-remove { min-width:38px; min-height:38px; display:grid; place-items:center; background:none; color:var(--muted); border:0; font-size:20px; }
+#hatcast-event-preview .hc-toggle { position:relative; display:flex; align-items:center; gap:12px; min-height:48px; }
+#hatcast-event-preview .hc-toggle input { position:absolute; width:52px;height:40px; margin:0; opacity:0; }
+#hatcast-event-preview .hc-switch { position:relative; width:52px; height:32px; border:2px solid var(--outline); background:var(--footer); border-radius:20px; flex:none; pointer-events:none; }
+#hatcast-event-preview .hc-switch::after { content:''; width:16px; height:16px; position:absolute; left:6px; top:6px; background:var(--outline); border-radius:100%; }
+#hatcast-event-preview .hc-toggle input:checked + .hc-switch { background:var(--primary); border-color:var(--primary); }
+#hatcast-event-preview .hc-toggle input:checked + .hc-switch::after { width:24px; height:24px; top:2px; left:22px; background:var(--on-primary); }
+#hatcast-event-preview .hc-toggle input:focus-visible + .hc-switch { outline:2px solid var(--primary); outline-offset:3px; }
+#hatcast-event-preview .hc-toggle small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+#hatcast-event-preview .hc-participation-state { display:flex; align-items:center; gap:8px; color:var(--primary); margin:0; font-size:14px; }
+#hatcast-event-preview .hc-wish-editor { display:flex; flex-direction:column; gap:12px; }
+#hatcast-event-preview .hc-wish-heading { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+#hatcast-event-preview .hc-wish-heading h3 { font-size:14px; font-weight:600; margin:0; }
+#hatcast-event-preview .hc-wish-heading button { padding:0 6px; flex-shrink:0; }
+#hatcast-event-preview .hc-wish-row { display:grid; grid-template-columns:minmax(0,1fr) 88px 88px; gap:6px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+#hatcast-event-preview .hc-wish-row:last-child { border-bottom:0; }
+#hatcast-event-preview .hc-wish-label { min-width:0; overflow-wrap:anywhere; }
+#hatcast-event-preview .hc-wish-label[contenteditable] { padding:8px 2px; border-bottom:1px dotted var(--outline); }
+#hatcast-event-preview .hc-wish-actions { display:flex; justify-content:flex-end; align-items:center; }
+#hatcast-event-preview .hc-wish-actions .hc-icon { width:44px; height:48px; font-size:22px; }
+#hatcast-event-preview .hc-wish-actions .hc-icon[aria-pressed=true] { color:var(--on-container); background:var(--primary-container); }
+#hatcast-event-preview .hc-wish-actions .hc-icon:disabled { opacity:.38; }
+#hatcast-event-preview .hc-wish-actions .hc-icon svg { width:19px; height:19px; }
+#hatcast-event-preview .hc-wish-actions .hc-placeholder { width:44px; }
+#hatcast-event-preview .hc-wish-row .hc-field input { min-height:48px; padding:8px; }
+#hatcast-event-preview .hc-picker-actions { display:flex; justify-content:flex-end; }
+#hatcast-event-preview [data-wish-picker] { padding:12px 0 0; }
+#hatcast-event-preview .hc-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:10px 26px; background:var(--footer); border-top:1px solid var(--line); }
+#hatcast-event-preview .hc-message { color:var(--muted); font-size:12px; margin:0; }
+#hatcast-event-preview .hc-actions { display:flex; gap:8px; margin-left:auto; }
+#hatcast-event-preview .hc-primary { border:0; min-height:48px; padding:0 24px; background:var(--primary); color:var(--on-primary); border-radius:26px; font:500 14px Roboto,Arial,sans-serif; }
+#hatcast-event-preview .hc-primary:hover,#hatcast-event-preview .hc-text:hover,#hatcast-event-preview .hc-crumb:hover,#hatcast-event-preview .hc-icon:hover { filter:brightness(.91); }
+@container (max-width:680px) {
+  #hatcast-event-preview .hc-columns { grid-template-columns:minmax(0,1fr); gap:24px; }
+  #hatcast-event-preview .hc-column + .hc-column { border-left:0; padding-left:0; border-top:1px solid var(--line); padding-top:18px; }
+  #hatcast-event-preview .hc-content { padding-inline:16px; }
+  #hatcast-event-preview .hc-bar { padding-inline:6px 12px; }
+  #hatcast-event-preview .hc-title-row { gap:8px; margin-bottom:20px; }
+  #hatcast-event-preview h1 { font-size:23px; }
+  #hatcast-event-preview .hc-footer { padding-inline:12px; }
+  #hatcast-event-preview .hc-actions { width:100%; }
+  #hatcast-event-preview .hc-actions > button { flex:1; }
+}
+@container (max-width:365px) {
+  #hatcast-event-preview .hc-crumb { font-size:12px; gap:5px; }
+  #hatcast-event-preview .hc-breadcrumb { gap:4px; }
+  #hatcast-event-preview .hc-dates { gap:13px 6px; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
+  #hatcast-event-preview .hc-field > :is(input,select,textarea) { font-size:16px; padding-inline:8px; }
+  #hatcast-event-preview .hc-wish-row { grid-template-columns:minmax(0,1fr) 78px 88px; gap:4px; }
+}
+@media (pointer:coarse) { #hatcast-event-preview .preview-group button { min-height:44px; } }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('hatcast-event-preview');
+  const form = root.querySelector('form');
+  const f = form.elements;
+  const message = root.querySelector('.hc-message');
+  const wishList = root.querySelector('[data-wish-list]');
+  const scenarioSelect = root.querySelector('[data-scenario]');
+  const picker = root.querySelector('[data-wish-picker]');
+  const wishName = root.querySelector('[data-wish-name]');
+  const addWish = root.querySelector('[data-add-wish]');
+  const orgList = root.querySelector('[data-org-list]');
+  const initialOrganizers = orgList.innerHTML;
+  const scenarios = {
+    stage: {
+      activity: 'stage', available: true, title: 'Stage — Personnages et émotions',
+      date: '2027-01-23', start: '10:00', end: '17:00', location: 'Salle de répétition',
+      description: 'Une journée pour approfondir le jeu de personnages. Prévoir un pique-nique pour le midi.',
+      wishes: [
+        { label: '🎭 Stagiaire', capacity: 12, custom: true },
+        { label: '🧢 Coach', capacity: 2, custom: false },
+        { label: '👀 Observer le stage', capacity: '', custom: true },
+        { label: 'Aider à l’organisation', capacity: '', custom: true }
+      ]
+    },
+    training: {
+      activity: 'training', available: true, title: 'Entraînement du jeudi',
+      date: '2027-01-21', start: '19:30', end: '22:00', location: 'Salle habituelle',
+      description: 'Travail sur l’écoute et les propositions collectives.', wishes: []
+    },
+    trainingChoices: {
+      activity: 'training', available: true, title: 'Entraînement — Scènes longues',
+      date: '2027-01-21', start: '19:30', end: '22:00', location: 'Salle habituelle',
+      description: 'Soirée de pratique des formats longs en deux groupes.',
+      wishes: [
+        { label: '🎭 Participer', capacity: 14, custom: true },
+        { label: '🧢 Coach', capacity: 2, custom: false },
+        { label: '👀 Observer', capacity: '', custom: true }
+      ]
+    },
+    announcement: {
+      activity: 'announcement', available: false, title: 'Assemblée générale de la troupe',
+      date: '2027-02-06', start: '18:30', end: '', location: 'Maison de quartier',
+      description: 'Rendez-vous pour faire le point sur la saison et préparer les prochains projets.', wishes: []
+    },
+    show: {
+      activity: 'show', available: false, title: 'Cabaret de janvier',
+      date: '2027-01-16', start: '20:30', end: '22:30', location: 'Maison de quartier',
+      description: 'Un cabaret d’improvisation pour entamer la nouvelle année ! Rendez-vous à 19 h 45 pour les improvisateur·ices.', wishes: []
+    }
+  };
+  let editing = false;
+  let existingRolePoll = false;
+  let currentNature = '';
+  const say = text => { message.textContent = text; };
+  const isShow = value => ['show','match'].includes(value);
+  const supportsWishes = value => ['stage','training'].includes(value);
+  function updateWishRows() {
+    const count = wishList.children.length;
+    root.querySelector('[data-default-dispo]').hidden = count > 0;
+    root.querySelector('[data-clear-wishes]').hidden = editing || count < 2;
+    root.querySelector('[data-wish-hint]').hidden = count === 0;
+    wishList.querySelectorAll('[data-remove-wish]').forEach(button => { button.disabled = editing && count === 1; });
+  }
+  function closePicker() {
+    picker.hidden = true;
+    wishName.value = '';
+    addWish.hidden = false;
+  }
+  function addWishRow(wish) {
+    const row = document.createElement('div');
+    row.className = 'hc-wish-row';
+    const label = document.createElement('span');
+    label.className = 'hc-wish-label';
+    label.textContent = wish.label;
+    const field = document.createElement('label');
+    field.className = 'hc-field';
+    field.innerHTML = '<span>Places</span><input type="number" min="1" max="100" step="1" placeholder="Illimité">';
+    const capacity = field.querySelector('input');
+    capacity.value = wish.capacity;
+    capacity.setAttribute('aria-label', 'Places pour ' + wish.label);
+    const actions = document.createElement('div');
+    actions.className = 'hc-wish-actions';
+    if (wish.custom) {
+      const reuse = document.createElement('button');
+      reuse.type = 'button';
+      reuse.className = 'hc-icon cursor-interaction';
+      reuse.setAttribute('aria-label', 'Rendre ' + wish.label + ' réutilisable');
+      reuse.setAttribute('aria-pressed', 'false');
+      reuse.setAttribute('data-tooltip', 'Rendre ce choix réutilisable');
+      reuse.innerHTML = '<i data-lucide="save" aria-hidden="true"></i>';
+      reuse.addEventListener('click', () => {
+        const selected = reuse.getAttribute('aria-pressed') !== 'true';
+        reuse.setAttribute('aria-pressed', String(selected));
+        reuse.setAttribute('data-tooltip', selected ? 'Choix réutilisable' : 'Rendre ce choix réutilisable');
+        reuse.innerHTML = selected ? '<i data-lucide="check" aria-hidden="true"></i>' : '<i data-lucide="save" aria-hidden="true"></i>';
+        globalThis.lucide?.createIcons();
+      });
+      actions.append(reuse);
+    } else {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'hc-placeholder';
+      placeholder.setAttribute('aria-hidden', 'true');
+      actions.append(placeholder);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'hc-icon cursor-interaction';
+    remove.dataset.removeWish = '';
+    remove.setAttribute('aria-label', 'Retirer ' + wish.label);
+    remove.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
+    remove.addEventListener('click', () => { row.remove(); updateWishRows(); });
+    actions.append(remove);
+    row.append(label, field, actions);
+    wishList.append(row);
+    globalThis.lucide?.createIcons();
+    updateWishRows();
+  }
+  function updateActivity() {
+    const show = isShow(f.activity.value);
+    const active = f.availability.checked;
+    const wishes = supportsWishes(f.activity.value) && active && (!editing || existingRolePoll);
+    root.querySelector('[data-participation]').hidden = show || (editing && !active);
+    root.querySelector('[data-availability]').hidden = show || editing;
+    root.querySelector('[data-availability-state]').hidden = !editing || !active || show;
+    root.querySelector('[data-booking]').hidden = !show;
+    f.booking.disabled = !show;
+    root.querySelector('[data-wishes]').hidden = !wishes;
+    root.querySelector('[data-simple-dispo]').hidden = show || !active || wishes;
+    wishList.querySelectorAll('input').forEach(input => {input.disabled = !wishes;});
+    const info = !show && !active;
+    root.querySelector('[data-publish-label]').textContent = info ? 'Publier l’annonce dans l’agenda' : 'Publier l’événement';
+    root.querySelector('[data-publish-hint]').hidden = info;
+    updateWishRows();
+  }
+  function mode(value) {
+    editing = value === 'edit';
+    const example = scenarios[scenarioSelect.value];
+    root.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === value)));
+    root.querySelectorAll('[data-edit-only]').forEach(el => {el.hidden = !editing;});
+    root.querySelector('h1').textContent = editing ? (isShow(example.activity) ? 'Modifier le spectacle' : example.available ? 'Modifier l’événement' : 'Modifier l’annonce') : 'Nouvel événement';
+    root.querySelector('[data-activity-label]').textContent = editing && isShow(example.activity) ? 'Type de spectacle' : 'Activité';
+    root.querySelector('.hc-primary').textContent = editing ? 'Enregistrer' : 'Créer';
+    form.reset();
+    f.activity.value = example.activity;
+    for (const opt of f.activity.options) opt.hidden = editing && !(isShow(example.activity) ? isShow(opt.value) : opt.value === example.activity);
+    for (const group of f.activity.querySelectorAll('optgroup')) group.hidden = [...group.children].every(option => option.hidden);
+    f.activity.disabled = editing && !isShow(example.activity);
+    f.title.value = example.title;
+    f.start.value = example.date;
+    f.startTime.value = example.start;
+    f.end.value = example.end ? example.date : '';
+    f.endTime.value = example.end;
+    f.location.value = example.location;
+    f.description.value = example.description;
+    f.booking.value = '';
+    f.availability.checked = example.available;
+    existingRolePoll = editing && example.wishes.length > 0;
+    currentNature = isShow(example.activity) ? 'show' : example.activity;
+    wishList.replaceChildren();
+    example.wishes.forEach(addWishRow);
+    orgList.innerHTML = initialOrganizers;
+    closePicker();
+    updateActivity();
+    say('* Champs obligatoires');
+  }
+  root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => mode(b.dataset.mode)));
+  scenarioSelect.addEventListener('change', () => mode(editing ? 'edit' : 'create'));
+  root.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => {
+    root.querySelector('.preview-stage').classList.toggle('mobile', b.dataset.size === 'mobile');
+    root.querySelectorAll('[data-size]').forEach(other => other.setAttribute('aria-pressed', String(other === b)));
+  }));
+  f.activity.addEventListener('change', () => {
+    const nextNature = isShow(f.activity.value) ? 'show' : f.activity.value;
+    if (currentNature !== nextNature) {
+      currentNature = nextNature;
+      wishList.replaceChildren();
+      closePicker();
+      if (nextNature === 'show') f.availability.checked = false;
+    }
+    updateActivity();
+  });
+  f.availability.addEventListener('change', () => { closePicker(); updateActivity(); });
+  addWish.addEventListener('click', () => {
+    picker.hidden = false;
+    addWish.hidden = true;
+    wishName.focus();
+  });
+  root.querySelector('[data-cancel-wish]').addEventListener('click', closePicker);
+  root.querySelector('[data-confirm-wish]').addEventListener('click', () => {
+    const label = wishName.value.trim();
+    if (!label || [...wishList.querySelectorAll('.hc-wish-label')].some(item => item.textContent === label)) return;
+    addWishRow({ label, capacity: '', custom: label !== 'Coach' });
+    closePicker();
+  });
+  root.querySelector('[data-clear-wishes]').addEventListener('click', () => {
+    wishList.replaceChildren();
+    updateWishRows();
+  });
+  root.querySelector('[data-org-list]').addEventListener('click', e => {
+    if (e.target.closest('.hc-chip-remove')) e.target.closest('.hc-chip').remove();
+  });
+  root.querySelector('[data-add-org]').addEventListener('click', () => {
+    const list = root.querySelector('[data-org-list]');
+    const chip = document.createElement('span');
+    chip.className = 'hc-chip';
+    chip.innerHTML = 'Nouvel·le organisateur·ice <button class="hc-chip-remove cursor-interaction" type="button" aria-label="Retirer cet organisateur">×</button>';
+    list.append(chip);
+  });
+  root.querySelectorAll('[data-exit]').forEach(b => b.addEventListener('click', () => say('Retour simulé vers l’écran précédent.')));
+  root.querySelector('[data-action]').addEventListener('click', () => say('Ouverture simulée des paramètres de catégorie.'));
+  form.addEventListener('submit', event => { event.preventDefault(); say(editing ? 'Modifications enregistrées (simulation).' : 'Événement créé (simulation).'); });
+  mode('create');
+})();
+</script>
+</body>
+</html>

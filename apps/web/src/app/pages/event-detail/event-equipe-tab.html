@@ -7,11 +7,16 @@
     Impossible de charger la composition.
   </p>
 } @else if (showEmptyState()) {
-  <app-event-equipe-empty />
+  @if (workshopSelection()) {
+    <p>Aucune sélection à afficher pour le moment.</p>
+  } @else {
+    <app-event-equipe-empty />
+  }
 } @else {
   <div
     class="event-equipe-tab"
     [class.event-equipe-tab--busy]="compositionInteractionBlocked()"
+    [class.event-equipe-tab--workshop]="workshopSelection()"
     [attr.aria-busy]="showBusyOverlay()"
   >
     @if (showBusyOverlay()) {
@@ -50,10 +55,23 @@
           [gender]="row.slot?.participantGender ?? null"
           [size]="32"
         />
-        <span class="event-equipe-tab__name">{{ name }}</span>
+        @if (workshopSelection()) {
+          <span>
+            <span class="event-equipe-tab__name">{{ name }}</span>
+            @if (workshopStatusLabel(row); as statusLabel) {
+              <span class="event-equipe-tab__assignment-status">{{ statusLabel }}</span>
+            }
+          </span>
+        } @else {
+          <span class="event-equipe-tab__name">{{ name }}</span>
+        }
       } @else {
         <span class="event-equipe-tab__slot-vacant" aria-hidden="true"></span>
-        <span class="event-equipe-tab__placeholder">{{ emptySlotPlaceholder }}</span>
+        <span class="event-equipe-tab__placeholder">
+          @if (workshopSelection()) {
+            Place disponible
+          } @else { {{ emptySlotPlaceholder }} }
+        </span>
       }
     </ng-template>
 
@@ -61,6 +79,7 @@
       <app-role-action-chip
         density="equipe"
         [roleKey]="row.roleKey"
+        [catalog]="event().roleCatalog"
         [gender]="row.slot?.participantGender"
         [hasAssignee]="!!row.slot?.participantId"
         [interactive]="canOpenRolePoolPreview()"
@@ -83,6 +102,7 @@
             roleChipDisplayText(row.roleKey, {
               gender: row.slot?.participantGender,
               hasAssignee: !!row.slot?.participantId,
+              catalog: event().roleCatalog,
             })
           "
         >
@@ -166,10 +186,10 @@
       [attr.aria-labelledby]="showCompositionDraftZone() ? 'composition-draft-zone-label' : null"
     >
       <mat-menu #provisionalRoleMenu="matMenu">
-        @for (roleKey of roleKeys; track roleKey) {
+        @for (roleKey of roleKeys(); track roleKey) {
           <button type="button" mat-menu-item (click)="chooseProvisionalRole(roleKey)">
-            <span aria-hidden="true">{{ roleEmojis[roleKey] }}&nbsp;</span>
-            <span>{{ roleLabels[roleKey] }}</span>
+            <span aria-hidden="true">{{ roleEmoji(roleKey) }}&nbsp;</span>
+            <span>{{ roleLabel(roleKey) }}</span>
           </button>
         }
       </mat-menu>
@@ -196,7 +216,25 @@
         aria-label="Composition de l'équipe"
         [attr.inert]="compositionInteractionBlocked() ? '' : null"
       >
-      @for (row of slotRows(); track row.roleKey + ':' + row.slotIndex) {
+      @for (group of slotGroups(); track group.key) {
+        @if (group.role; as role) {
+          <li class="event-equipe-tab__workshop-role">
+            <div class="event-equipe-tab__workshop-heading">
+              <h3><span aria-hidden="true">{{ role.roleEmoji }}</span> {{ role.roleLabel }}</h3>
+              <span class="event-equipe-tab__workshop-count">{{ role.count }}{{ role.capacity ? ' / ' + role.capacity : ' · sans plafond' }}</span>
+            </div>
+            @if (canManageComposition()) {
+              @if (role.full) {
+                <span>Complet</span>
+              } @else if (role.capacity == null) {
+                <button mat-stroked-button type="button" [disabled]="!canEditSlots() && !canFillGapsManually()"
+                  [attr.aria-label]="'Ajouter une personne pour ' + role.roleLabel"
+                  (click)="openSlotPicker(role.next)">Ajouter</button>
+              }
+            }
+          </li>
+        }
+        @for (row of group.rows; track row.roleKey + ':' + row.slotIndex) {
         <li
           class="event-equipe-tab__row"
           [class.event-equipe-tab__row--filled]="row.slot?.participantId"
@@ -214,7 +252,9 @@
           [class.event-equipe-tab__row--tappable]="isSlotRowTappable(row)"
         >
           @if (isSlotRowTappable(row)) {
-            <ng-container *ngTemplateOutlet="rolePill; context: { row }" />
+            @if (!workshopSelection()) {
+              <ng-container *ngTemplateOutlet="rolePill; context: { row }" />
+            }
             <button
               type="button"
               class="event-equipe-tab__row-hit"
@@ -260,27 +300,31 @@
                     type="button"
                     mat-icon-button
                     class="event-equipe-tab__clear"
-                    aria-label="Libérer la place"
+                    [attr.aria-label]="workshopSelection() ? 'Libérer la place de ' + row.slot?.participantDisplayName + ' pour ' + row.roleLabel : 'Libérer la place'"
                     matTooltip="Libérer la place"
                     (click)="clearSlot(row, $event)"
                   >
                     <mat-icon aria-hidden="true">close</mat-icon>
                   </button>
                 }
-                <button
-                  type="button"
-                  mat-icon-button
-                  class="event-equipe-tab__delete-slot"
-                  aria-label="Supprimer cette place"
-                  matTooltip="Supprimer cette place"
-                  (click)="deleteSlot(row, $event)"
-                >
-                  <mat-icon aria-hidden="true">delete</mat-icon>
-                </button>
+                @if (!workshopSelection()) {
+                  <button
+                    type="button"
+                    mat-icon-button
+                    class="event-equipe-tab__delete-slot"
+                    aria-label="Supprimer cette place"
+                    matTooltip="Supprimer cette place"
+                    (click)="deleteSlot(row, $event)"
+                  >
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                  </button>
+                }
               </span>
             }
           } @else {
-            <ng-container *ngTemplateOutlet="rolePill; context: { row }" />
+            @if (!workshopSelection()) {
+              <ng-container *ngTemplateOutlet="rolePill; context: { row }" />
+            }
             <span class="event-equipe-tab__slot event-equipe-tab__slot--readonly">
               <ng-container *ngTemplateOutlet="slotBody; context: { row: row }" />
             </span>
@@ -317,6 +361,7 @@
             <ng-container *ngTemplateOutlet="slotWarningsBelow; context: { row: row }" />
           </div>
         </li>
+        }
       }
       @if (canEditSlots() && provisionalSlotVisible()) {
         <li class="event-equipe-tab__row event-equipe-tab__row--provisional">
@@ -347,7 +392,7 @@
       }
       </ul>
 
-      @if (canEditSlots()) {
+      @if (canEditSlots() && !workshopSelection()) {
         <button
           type="button"
           mat-stroked-button
@@ -380,6 +425,7 @@
                   <app-role-action-chip
                     density="equipe"
                     [roleKey]="decline.roleKey"
+                    [catalog]="event().roleCatalog"
                     [gender]="decline.participantGender"
                     [hasAssignee]="true"
                   />
@@ -394,7 +440,7 @@
                     />
                     <span class="event-equipe-tab__name">{{ decline.participantDisplayName }}</span>
                   </span>
-                  @if (canFillGaps() && hasEmptySlotForRole(decline.roleKey)) {
+                  @if (canFillGapsManually() && hasEmptySlotForRole(decline.roleKey)) {
                     <button
                       type="button"
                       class="event-equipe-tab__declines-restore"
@@ -515,6 +561,18 @@
                   Tirer au sort
                 }
               </button>
+            }
+          }
+
+          @if (equipeActionInGrid('allocate')) {
+            @if (isEquipePrimary('allocate')) {
+              <button mat-flat-button type="button" class="event-equipe-tab__action"
+                data-testid="composition-action-primary" data-action="allocate"
+                [disabled]="assigning()" (click)="allocateWorkshop()">Répartir automatiquement</button>
+            } @else {
+              <button mat-stroked-button type="button" class="event-equipe-tab__action"
+                data-testid="composition-action-allocate"
+                [disabled]="assigning()" (click)="allocateWorkshop()">Répartir automatiquement</button>
             }
           }
 

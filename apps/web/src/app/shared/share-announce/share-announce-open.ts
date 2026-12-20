@@ -41,6 +41,11 @@ export function openShareAnnounceDialog(
         eventSlug: ev.slug,
         eventTitle: ev.title,
         eventDateIso: ev.startsAt,
+        eventTimeKnown: ev.schedule ? ev.schedule.startTime !== null : null,
+        ...(ev.participationMode === 'INFORMATION' ? {
+          informational: true,
+          eventEndDate: ev.schedule?.endDate !== ev.schedule?.startDate ? ev.schedule?.endDate : null,
+        } : {}),
         roleLines: ctx.roleLines ?? [],
         availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
         compositionValidatedAt: ctx.compositionValidatedAt ?? null,

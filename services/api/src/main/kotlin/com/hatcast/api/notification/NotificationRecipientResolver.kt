@@ -10,7 +10,6 @@ import com.hatcast.api.composition.assignedParticipantId
 import com.hatcast.api.composition.hasAssignee
 import com.hatcast.api.composition.isRequiredBy
 import com.hatcast.api.event.EventRepository
-import com.hatcast.api.event.RoleTemplates
 import com.hatcast.api.organizer.EventOrganizerRepository
 import com.hatcast.api.organizer.SeasonOrganizerRepository
 import com.hatcast.api.participant.EventParticipantEntity
@@ -37,6 +36,7 @@ class NotificationRecipientResolver(
     private val seasonOrganizerRepository: SeasonOrganizerRepository,
     private val troupeMembershipRepository: TroupeMembershipRepository,
     private val eventRepository: EventRepository,
+    private val compositionRepository: com.hatcast.api.composition.EventCompositionRepository,
 ) {
     fun resolveSeasonOrganizerRecipients(
         seasonId: UUID,
@@ -179,12 +179,8 @@ class NotificationRecipientResolver(
 
     fun resolveTeamCompleteMemberRecipients(eventId: UUID): List<NotificationRecipient> {
         val event = eventRepository.findById(eventId).orElse(null) ?: return emptyList()
-        val roleSlots = RoleTemplates.normalize(event.roleSlots)
-        val slots = slotRepository.findByEventId(eventId)
-        val byPosition = slots.associateBy { it.roleKey to it.slotIndex }
         val completeAssigneeParticipantIds =
-            requiredPositions(roleSlots).mapNotNull { (roleKey, slotIndex) ->
-                val slot = byPosition[roleKey to slotIndex] ?: return@mapNotNull null
+            slotRepository.findByEventId(eventId).filter { it.isRequiredBy(event) }.mapNotNull { slot ->
                 if (!slot.hasAssignee()) return@mapNotNull null
                 if (slot.participationStatus == SlotParticipationStatus.DECLINED) return@mapNotNull null
                 if (slot.participationStatus == SlotParticipationStatus.CONFIRMED || slot.waived) {
@@ -217,8 +213,28 @@ class NotificationRecipientResolver(
     }
 
     fun resolveAssigneeRecipients(assigneeParticipantIds: List<UUID>): List<NotificationRecipient> {
+        return assigneeRecipientsById(assigneeParticipantIds).values.distinctBy { it.dedupeKey() }
+    }
+
+    /** Recheck after commit. A shared recipient with several wishes gets one neutral request. */
+    fun resolveWorkshopRequests(eventId: UUID, requested: List<UUID>): List<NotificationRecipient> {
+        if (compositionRepository.findById(eventId).orElse(null)?.validatedAt == null) return emptyList()
+        val targets = requested.toSet()
+        val pending = slotRepository.findByEventId(eventId).filter {
+            it.participationStatus == SlotParticipationStatus.PENDING &&
+                it.hasAssignee() && (targets.isEmpty() || it.assignedParticipantId() in targets)
+        }
+        val byId = assigneeRecipientsById(pending.mapNotNull { it.assignedParticipantId() }.distinct())
+        return pending.mapNotNull { slot ->
+            byId[slot.assignedParticipantId()]?.copy(pendingRoleKey = slot.roleKey)
+        }.groupBy { it.dedupeKey() }.values.map { group ->
+            group.first().copy(pendingRoleKey = group.map { it.pendingRoleKey }.distinct().singleOrNull())
+        }
+    }
+
+    private fun assigneeRecipientsById(assigneeParticipantIds: List<UUID>): Map<UUID, NotificationRecipient> {
         if (assigneeParticipantIds.isEmpty()) {
-            return emptyList()
+            return emptyMap()
         }
         val seasonParticipants = seasonParticipantRepository.findAllById(assigneeParticipantIds)
         val foundSeasonIds = seasonParticipants.map { it.id }.toSet()
@@ -230,21 +246,20 @@ class NotificationRecipientResolver(
                 eventParticipantRepository.findAllById(eventParticipantIds)
             }
 
-        val recipients = mutableListOf<NotificationRecipient>()
+        val recipients = mutableMapOf<UUID, NotificationRecipient>()
         for (participant in seasonParticipants) {
-            participant.toRecipient()?.let { recipients.add(it) }
+            participant.toRecipient()?.let { recipients[participant.id] = it }
         }
         for (participant in eventParticipants) {
-            participant.toRecipient()?.let { recipients.add(it) }
+            participant.toRecipient()?.let { recipients[participant.id] = it }
         }
-        return recipients.distinctBy { it.dedupeKey() }
+        return recipients
     }
 
     private fun currentRequiredSlots(eventId: UUID): List<com.hatcast.api.composition.EventCompositionSlotEntity> {
         val slots = slotRepository.findByEventId(eventId)
         val event = eventRepository.findById(eventId).orElse(null) ?: return emptyList()
-        val roleSlots = RoleTemplates.normalize(event.roleSlots)
-        return slots.filter { it.isRequiredBy(roleSlots) }
+        return slots.filter { it.isRequiredBy(event) }
     }
 
     fun resolveSubjectRecipient(subjectUserId: UUID): List<NotificationRecipient> =
@@ -472,9 +487,4 @@ class NotificationRecipientResolver(
         return availability?.let { AvailabilityStatusMapper.toApi(it.status) }
             ?: AvailabilityStatusMapper.UNKNOWN
     }
-
-    private fun requiredPositions(roleSlots: Map<String, Int>): List<Pair<String, Int>> =
-        roleSlots.flatMap { (roleKey, count) ->
-            (0 until count).map { roleKey to it }
-        }
 }

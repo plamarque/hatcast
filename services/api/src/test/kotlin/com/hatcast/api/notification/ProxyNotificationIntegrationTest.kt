@@ -8,7 +8,6 @@ import com.hatcast.api.composition.EventCompositionRepository
 import com.hatcast.api.composition.EventCompositionSlotEntity
 import com.hatcast.api.composition.EventCompositionSlotRepository
 import com.hatcast.api.composition.SlotParticipationStatus
-import com.hatcast.api.participant.ParticipantStatus
 import com.hatcast.api.participant.SeasonParticipantEntity
 import com.hatcast.api.participant.SeasonParticipantRepository
 import com.hatcast.api.participant.SeasonParticipantService
@@ -448,19 +447,13 @@ class ProxyNotificationIntegrationTest {
         val membership =
             membershipRepository.findByTroupe_IdAndUser_Id(seedTroupeId, memberUser.id)
                 ?: error("Missing membership")
-        val season = seasonRepository.findById(seasonId).orElseThrow()
-        val membershipOnlyParticipantId =
-            seasonParticipantRepository
-                .save(
-                    SeasonParticipantEntity(
-                        season = season,
-                        displayName = "Membership linked",
-                        normalizedEmail = requireNotNull(memberUser.email).lowercase(),
-                        user = null,
-                        troupeMembership = membership,
-                        status = ParticipantStatus.ACTIVE,
-                    ),
-                ).id
+        // Season creation synchronizes members (BUG-232). Reuse that row to exercise
+        // the membership-only account link without inserting a second participant.
+        val participant = seasonParticipantRepository.findBySeason_IdAndTroupeMembership_Id(seasonId, membership.id)
+            ?: error("Missing synchronized participant")
+        participant.displayName = "Membership linked"
+        participant.user = null
+        val membershipOnlyParticipantId = seasonParticipantRepository.saveAndFlush(participant).id
         val proxyPath =
             "/v1/seasons/$seasonId/events/$eventId/availability/participants/$membershipOnlyParticipantId"
 

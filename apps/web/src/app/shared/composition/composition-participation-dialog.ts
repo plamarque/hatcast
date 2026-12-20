@@ -13,12 +13,15 @@ import {
 } from '../../core/participation/participation-withdrawal-copy'
 import type { SlotParticipationUpdateStatus } from '../../core/composition/composition-api.service'
 import type { RoleKey } from '../../core/events/event-types'
-import { RoleDisplayChipSet } from '../event-roles/role-display-chip-set/role-display-chip-set'
+import { MatFormFieldModule } from '@angular/material/form-field'
+import { MatInputModule } from '@angular/material/input'
+import { getRoleLabel, roleEmoji } from '../event-roles/event-roles'
 
 export interface CompositionParticipationDialogData {
   eventTitle: string
   eventDate: string
   roleKey: RoleKey
+  roleCatalog?: import('../../core/events/event-types').GroupRoleCatalog
   roleGender?: MemberGender
   currentStatus: 'pending' | 'confirmed' | 'declined'
   mode?: 'self' | 'proxy'
@@ -32,7 +35,7 @@ export interface CompositionParticipationDialogResult {
 
 @Component({
   selector: 'app-composition-participation-dialog',
-  imports: [FormsModule, MatButtonModule, MatDialogModule, RoleDisplayChipSet],
+  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
   templateUrl: './composition-participation-dialog.html',
   styleUrl: './composition-participation-dialog.scss',
 })
@@ -45,6 +48,9 @@ export class CompositionParticipationDialog {
       >,
     )
   protected readonly data = inject<CompositionParticipationDialogData>(MAT_DIALOG_DATA)
+
+  protected readonly roleLabel = getRoleLabel(this.data.roleKey, this.data.roleGender, false, this.data.roleCatalog)
+  protected readonly emoji = roleEmoji(this.data.roleKey, this.data.roleCatalog)
 
   protected readonly isProxy = this.data.mode === 'proxy'
 

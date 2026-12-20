@@ -16,6 +16,7 @@ import com.hatcast.api.composition.dto.CompositionDeclineDto
 import com.hatcast.api.composition.dto.CompositionResponseDto
 import com.hatcast.api.composition.dto.CompositionReconciliationItemDto
 import com.hatcast.api.composition.dto.CompositionSlotDto
+import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.event.RoleTemplates
@@ -87,10 +88,13 @@ class CompositionService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): CompositionResponseDto {
-        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
         val canManage = organizerAccess.canManageComposition(eventId, seasonId, principal)
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
+        }
+        if (event.participationMode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
         val composition =
@@ -102,7 +106,7 @@ class CompositionService(
         }
 
         val alreadyPublished = composition.publishedAt != null
-        val beforeRawLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots)
+        val beforeRawLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots, event.manualSelection)
         if (!alreadyPublished) {
             val beforeLifecycle = AuditSnapshots.compositionLifecycle(composition)
             val slots = slotRepository.findByEventId(eventId)
@@ -144,10 +148,13 @@ class CompositionService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): CompositionResponseDto {
-        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
         val canManage = organizerAccess.canManageComposition(eventId, seasonId, principal)
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
+        }
+        if (event.participationMode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
         val composition =
@@ -160,7 +167,7 @@ class CompositionService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "Aucun rôle assigné à valider")
         }
 
-        val beforeRawLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots)
+        val beforeRawLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots, event.manualSelection)
         val alreadyValidated = composition.validatedAt != null
         if (!alreadyValidated) {
             val beforeLifecycle = AuditSnapshots.compositionLifecycle(composition)
@@ -286,10 +293,13 @@ class CompositionService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): CompositionResponseDto {
-        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
         val canManage = organizerAccess.canManageComposition(eventId, seasonId, principal)
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
+        }
+        if (event.participationMode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
         val composition =
@@ -300,7 +310,7 @@ class CompositionService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "La composition n'est pas validée")
         }
 
-        val beforeRawLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots)
+        val beforeRawLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots, event.manualSelection)
         val beforeLifecycle = AuditSnapshots.compositionLifecycle(composition)
         val now = Instant.now()
         composition.validatedAt = null
@@ -338,12 +348,11 @@ class CompositionService(
         val eventId = event.id
         val resolvedCanManage = canManage ?: organizerAccess.canManageComposition(eventId, event.season, principal)
         val composition = compositionRepository.findById(eventId).orElse(null)
-        val normalizedRoleSlots = RoleTemplates.normalize(event.roleSlots)
         val storedSlots = slotRepository.findByEventId(eventId)
-        val slots = storedSlots.filter { it.isRequiredBy(normalizedRoleSlots) }
+        val slots = storedSlots.filter { it.isRequiredBy(event) }
         val reconciliationSlots =
             if (resolvedCanManage) {
-                storedSlots.filter { !it.isRequiredBy(normalizedRoleSlots) && it.hasAssignee() }
+                storedSlots.filter { !it.isRequiredBy(event) && it.hasAssignee() }
             } else {
                 emptyList()
             }
@@ -361,7 +370,7 @@ class CompositionService(
                 visibilityContent
 
         val showExplainability =
-            CompositionExplainabilityAccess.canShowExplainability(
+            EventDrawEligibility.allowsDraw(event) && CompositionExplainabilityAccess.canShowExplainability(
                 composition,
                 slots,
                 resolvedCanManage,
@@ -709,11 +718,19 @@ class CompositionService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        forUpdate: Boolean = false,
     ): EventEntity {
-        val event =
+        val event = if (forUpdate) {
+            eventRepository.findForPublicationUpdate(seasonId, eventId)
+        } else {
             eventRepository.findByIdAndSeason_IdWithSeason(eventId, seasonId)
-                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
+        } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         guestInvitationAccess.requireMemberOrInvitedGuest(event.season, eventId, principal)
+        EventDrawEligibility.requireSelectionMode(event)
+        if (forUpdate) {
+            com.hatcast.api.event.EventDrawEligibility.requireSelectionAvailable(event)
+            WorkshopSelection.requireEditable(event)
+        }
         return event
     }
 }

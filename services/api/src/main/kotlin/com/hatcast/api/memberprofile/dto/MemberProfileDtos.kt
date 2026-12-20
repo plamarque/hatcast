@@ -31,6 +31,7 @@ data class MemberProfileChartBlockDto(
     /** Local calendar date (`yyyy-MM-dd`, Europe/Paris). */
     val eventDate: String,
     val roleKey: String? = null,
+    val roleDefinition: com.hatcast.api.role.GroupRoleDefinition? = null,
 )
 
 data class MemberProfileMonthDto(
@@ -41,6 +42,7 @@ data class MemberProfileMonthDto(
 data class FavoriteRoleCountDto(
     val roleKey: String,
     val count: Int,
+    val roleDefinition: com.hatcast.api.role.GroupRoleDefinition? = null,
 )
 
 data class MemberProfileSummaryDto(

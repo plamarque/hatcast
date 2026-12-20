@@ -20,6 +20,7 @@ class CompositionLifecycleAuditRecorder(
     fun captureRawLifecycle(
         eventId: UUID,
         roleSlots: Map<String, Int>,
+        manualSelection: Boolean = false,
     ): CompositionLifecycle {
         val composition = compositionRepository.findById(eventId).orElse(null)
         val slots = slotRepository.findByEventId(eventId).map { it.toLifecycleSnapshot() }
@@ -31,6 +32,7 @@ class CompositionLifecycleAuditRecorder(
             composition = snapshot,
             slots = slots,
             roleSlots = RoleTemplates.normalize(roleSlots),
+            manualSelection = manualSelection,
         )
     }
 
@@ -40,7 +42,7 @@ class CompositionLifecycleAuditRecorder(
         before: CompositionLifecycle,
         transitionContext: CompositionLifecycleTransitionContext? = null,
     ) {
-        val after = captureRawLifecycle(event.id, event.roleSlots)
+        val after = captureRawLifecycle(event.id, event.roleSlots, event.manualSelection)
         if (before == after) {
             return
         }
@@ -80,6 +82,8 @@ class CompositionLifecycleAuditRecorder(
                 ),
             )
         }
+        // The last withdrawal leaves no mandatory position to fill in a workshop.
+        if (event.manualSelection && after == CompositionLifecycle.PREPARING) return
         if (before == CompositionLifecycle.COMPLETE && after != CompositionLifecycle.COMPLETE) {
             eventPublisher.publishEvent(
                 TeamRegressedOrganizerRequestedEvent(

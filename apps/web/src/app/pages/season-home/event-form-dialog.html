@@ -1,35 +1,209 @@
 <h2 mat-dialog-title>
-  {{ data.mode === 'create' ? 'Nouveau spectacle' : 'Modifier le spectacle' }}
+  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : data.event?.eventNature && data.event?.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle') }}
 </h2>
 <mat-dialog-content>
   <form [formGroup]="form" class="form">
     @if (data.publicListing) {
       <p>Vérifie les informations qui seront visibles sur le site.</p>
     }
-    <mat-form-field appearance="outline" class="full">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
       <mat-label>Titre</mat-label>
       <input matInput formControlName="title" />
       @if (form.controls.title.touched && form.controls.title.errors?.['required']) {
         <mat-error>Obligatoire</mat-error>
+      } @else if (form.controls.title.hasError('maxlength')) {
+        <mat-error>255 caractères maximum</mat-error>
       }
     </mat-form-field>
 
-    @if (formError) {
-      <p class="form-error" role="alert">{{ formError }}</p>
+    @if (data.mode === 'create' && !data.publicListing) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>Activité</mat-label>
+        <mat-select [value]="eventChoice" (selectionChange)="onEventChoiceChange($event.value)" [disabled]="saving">
+          @if (!data.troupeId || showTypeOptions.length) {
+            <mat-optgroup label="Spectacles">
+              @if (!data.troupeId) {
+                <mat-option value="SHOW">🎭 Spectacle</mat-option>
+              } @else {
+                @for (type of showTypeOptions; track type) {
+                  <mat-option [value]="'show:' + type">{{ showTypeIcon(type) }} {{ getEventTypeLabel(type) }}</mat-option>
+                }
+              }
+            </mat-optgroup>
+          }
+          <mat-optgroup label="Autres activités">
+            @for (nature of agendaNatures; track nature) {
+              <mat-option [value]="nature">{{ natureIcons[nature] }} {{ natureLabels[nature] }}</mat-option>
+              @for (type of typeOptions(nature); track type) {
+                <mat-option [value]="'type:' + type">{{ natureIcons[nature] }} {{ getEventTypeLabel(type) }} · {{ natureLabels[nature] }}</mat-option>
+              }
+            }
+          </mat-optgroup>
+          @if (hasLegacySurvey) {
+            <mat-optgroup label="Disponibilités">
+              <mat-option value="show:survey">📊 {{ getEventTypeLabel('survey') }}</mat-option>
+            </mat-optgroup>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (data.troupeId && typesLoading) { <p role="status">Chargement des types d’événements…</p> }
+      @if (data.troupeId && typesError) { <p role="alert">{{ typesError }}</p><button type="button" mat-button (click)="loadTypes()">Réessayer</button> }
+      @if (data.troupeId && !typesLoading && !typesError && selectedNature === 'SHOW' && !selectedTemplate && !showTypeOptions.length) { <p role="status">Aucun type de spectacle actif. Tu peux choisir une autre activité.</p> }
+      @if (selectedNature !== 'SHOW') {
+        <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
+          [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
+          Demander les disponibilités
+        </mat-slide-toggle>
+      }
     }
 
+    @if (data.mode === 'edit' && !data.publicListing) {
+      @if (editingNature === 'SHOW' || templateOrder.length > 0) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>{{ editingNature === 'SHOW' && selectedTemplate !== 'survey' ? 'Type de spectacle' : 'Activité' }}</mat-label>
+        <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="selectedTemplate = $event.value">
+          @if (editingNature !== 'SHOW') { <mat-option value="custom">{{ natureIcons[editingNature] }} {{ natureLabels[editingNature] }}</mat-option> }
+          @for (type of templateOrder; track type) {
+            <mat-option [value]="type">{{ editingNature === 'SHOW' ? showTypeIcon(type) : natureIcons[editingNature] }} {{ getEventTypeLabel(type) }} @if (typeCatalog?.[type]?.archived) { (archivé) }</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (formatChanged && (editingNature === 'SHOW' || rolePoll)) {
+        <p>Les besoins actuels de l’événement sont conservés.</p>
+      }
+      }
+    }
+
+    @if (canChangeAvailabilityMode) {
+      <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
+        [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
+        Demander les disponibilités
+      </mat-slide-toggle>
+      @if (data.event?.participationMode !== 'INFORMATION' && selectedParticipationMode === 'INFORMATION') {
+        <p class="form-hint">Les choix, réponses et affectations enregistrés seront conservés. Les demandes de réponse et de confirmation sont suspendues jusqu’à la réactivation.</p>
+      }
+    }
+
+    @if (showWishEditor && !data.publicListing && canEditDetails) {
+      <section class="wish-editor" [class.wish-editor--with-reuse]="hasWishReuseAction" aria-label="Choix du sondage">
+        <div class="wish-heading">
+          <h3>Choix du sondage</h3>
+          @if (data.mode === 'create' && offeredRoleKeys.length + draftWishes.length > 1) {
+            <button type="button" mat-button class="wish-add" aria-label="Retirer tous les souhaits" (click)="clearWishes()">Tout retirer</button>
+          }
+        </div>
+        <div class="wish-preview">
+          <mat-chip-set aria-label="Réponses proposées">
+            <mat-chip>Pas dispo</mat-chip>
+            @if (!hasWishChoices) { <mat-chip>Dispo</mat-chip> }
+          </mat-chip-set>
+          @if (!wishPickerOpen && !rolesLoading && !rolesError) {
+            <button type="button" mat-button class="wish-add wish-inline-add" (click)="openWishPicker()" [disabled]="saving">
+              <mat-icon aria-hidden="true">add</mat-icon>Ajouter un choix
+            </button>
+          }
+        </div>
+        @if (rolesLoading) { <p class="form-hint" role="status">Chargement des souhaits…</p> }
+        @else if (rolesError) { <p role="alert">{{ rolesError }}</p><button mat-button type="button" (click)="loadRoles()">Réessayer</button> }
+        @else {
+          @if (hasWishChoices) {
+            @for (key of offeredRoleKeys; track key) {
+              <div class="wish-row">
+                @if (renamingWishKey === key) {
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wish-capacity">
+                    <mat-label>Libellé</mat-label>
+                    <input #renameWishInput matInput maxlength="128" [value]="renameWishText" (input)="renameWishText = $any($event.target).value"
+                      (blur)="finishWishRename()" (keydown.enter)="finishWishRenameOnEnter($event)" (keydown.escape)="finishWishRenameOnEscape($event)" />
+                  </mat-form-field>
+                } @else if (roleCatalog?.[key]?.wishEventId && !roleCatalog?.[key]?.archived) {
+                  <button type="button" mat-button class="wish-name-edit" (click)="beginWishRename(key)" [disabled]="saving"
+                    [attr.aria-label]="'Renommer ' + wishLabel(key)" matTooltip="Renommer ce choix"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ wishLabel(key) }}</button>
+                } @else {
+                  <span class="wish-label"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ wishLabel(key) }}</span>
+                }
+                <mat-form-field appearance="outline" class="wish-capacity" subscriptSizing="dynamic" floatLabel="always">
+                  <mat-label>Places</mat-label>
+                  <input matInput type="number" inputmode="numeric" min="1" [max]="maxRoleCount" [value]="roleCapacities[key] || ''" placeholder="Illimité"
+                    [attr.aria-invalid]="invalidWishCapacities.has(key)" [attr.aria-label]="'Places pour ' + wishLabel(key)" (input)="setRoleNeed(key, $any($event.target).value)" [disabled]="saving" />
+                </mat-form-field>
+                <div class="wish-actions">
+                  @if (roleCatalog?.[key]?.wishEventId) {
+                    <button mat-icon-button type="button" class="wish-reuse" [class.wish-reuse--selected]="reusableWishKeys.includes(key)"
+                      [attr.aria-pressed]="reusableWishKeys.includes(key)" [attr.aria-label]="'Rendre ' + wishLabel(key) + ' réutilisable'"
+                      [matTooltip]="wishReuseTooltip(reusableWishKeys.includes(key))" (click)="markWishReusable(key, !reusableWishKeys.includes(key))" [disabled]="saving">
+                      <mat-icon aria-hidden="true">{{ reusableWishKeys.includes(key) ? 'check' : 'save' }}</mat-icon>
+                    </button>
+                  }
+                  <button mat-icon-button type="button" [attr.aria-label]="'Retirer ' + wishLabel(key)" (click)="removeWish(key)"
+                    [disabled]="saving || (data.mode === 'edit' && offeredRoleKeys.length + draftWishes.length === 1)"><mat-icon aria-hidden="true">close</mat-icon></button>
+                </div>
+              </div>
+            }
+            @for (wish of draftWishes; track wish.key) {
+              <div class="wish-row">
+                <span class="wish-label">{{ wish.label }}</span>
+                <mat-form-field appearance="outline" class="wish-capacity" subscriptSizing="dynamic" floatLabel="always">
+                  <mat-label>Places</mat-label>
+                  <input matInput type="number" inputmode="numeric" min="1" [max]="maxRoleCount" [value]="wish.capacity ?? ''" placeholder="Illimité"
+                    [attr.aria-invalid]="invalidWishCapacities.has(wish.key)" [attr.aria-label]="'Places pour ' + wish.label" (input)="setDraftWishCapacity(wish.key, $any($event.target).value)" [disabled]="saving" />
+                </mat-form-field>
+                <div class="wish-actions">
+                  <button mat-icon-button type="button" class="wish-reuse" [class.wish-reuse--selected]="wish.reusable"
+                    [attr.aria-pressed]="wish.reusable" [attr.aria-label]="'Rendre ' + wish.label + ' réutilisable'"
+                    [matTooltip]="wishReuseTooltip(wish.reusable)" (click)="setDraftWishReusable(wish.key, !wish.reusable)" [disabled]="saving">
+                    <mat-icon aria-hidden="true">{{ wish.reusable ? 'check' : 'save' }}</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" [attr.aria-label]="'Retirer ' + wish.label" (click)="removeDraftWish(wish.key)" [disabled]="saving || (data.mode === 'edit' && offeredRoleKeys.length + draftWishes.length === 1)"><mat-icon aria-hidden="true">close</mat-icon></button>
+                </div>
+              </div>
+            }
+            <p class="form-hint">Places vides = sans limite.</p>
+            @if (invalidWishCapacities.size) { <p class="form-error" role="alert">Indique des places entières de 1 à 100, ou laisse le champ vide.</p> }
+          }
+          @if (wishPickerOpen) {
+            <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+              <mat-label>Nouveau choix</mat-label>
+              <input #wishInput matInput [value]="wishQuery" (input)="wishQuery = $any($event.target).value" maxlength="128" [matAutocomplete]="wishOptions" #wishTrigger="matAutocompleteTrigger" (keydown.enter)="onWishInputEnter($event, wishTrigger)" [disabled]="saving" />
+              <mat-autocomplete #wishOptions="matAutocomplete" (optionSelected)="chooseWish($event.option.value)">
+                @for (key of matchingWishes; track key) { <mat-option [value]="key"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ roleCatalog?.[key]?.label }}</mat-option> }
+              </mat-autocomplete>
+            </mat-form-field>
+            @if (canCreateWish) {
+              <button type="button" mat-button class="wish-add" (click)="chooseWish('__create__')"><mat-icon aria-hidden="true">add</mat-icon>Ajouter « {{ wishQuery.trim() }} »</button>
+            }
+            <button type="button" mat-button class="wish-add" (click)="cancelWishPicker()">Annuler</button>
+          }
+        }
+      </section>
+    }
     <fieldset class="datetime-section">
-      <legend class="datetime-section__legend">Date et heure de début</legend>
+      <legend class="cdk-visually-hidden">Date et heure de début</legend>
       <div class="datetime-row">
-        <mat-form-field appearance="outline" class="datetime-row__date">
-          <mat-label>Date</mat-label>
-          <input matInput [matDatepicker]="pickerStart" formControlName="startDate" />
-          <mat-datepicker-toggle matIconSuffix [for]="pickerStart" />
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.datetime-field]="!data.publicListing"
+          [floatLabel]="data.publicListing ? 'auto' : 'always'">
+          <mat-label>{{ data.publicListing ? 'Date de début' : 'Début' }}</mat-label>
+          <input matInput [matDatepicker]="pickerStart" formControlName="startDate" aria-label="Date de début"
+            [placeholder]="data.publicListing ? '' : 'jj/mm/aaaa'" />
+          <span matIconSuffix class="datetime-suffix">
+            <mat-datepicker-toggle [for]="pickerStart" aria-label="Choisir la date de début" />
+            @if (!data.publicListing) {
+              <span class="time-slot">
+                <input type="time" formControlName="startTime" aria-label="Heure de début (facultative)"
+                  (click)="$event.stopPropagation()" />
+                @if (!form.controls.startTime.value) {
+                  <span aria-hidden="true">Heure <mat-icon>schedule</mat-icon></span>
+                }
+              </span>
+            }
+          </span>
           <mat-datepicker #pickerStart />
           @if (form.controls.startDate.touched && form.controls.startDate.errors?.['required']) {
-            <mat-error>Obligatoire</mat-error>
+            <mat-error>Date obligatoire</mat-error>
+          } @else if (form.controls.startDate.hasError('matDatepickerParse')) {
+            <mat-error>Date invalide</mat-error>
           }
         </mat-form-field>
+        @if (data.publicListing) {
         <mat-form-field appearance="outline" class="datetime-row__time">
           <mat-label>Heure</mat-label>
           <input
@@ -47,58 +221,95 @@
             <mat-error>Heure invalide</mat-error>
           }
         </mat-form-field>
+        }
       </div>
     </fieldset>
-
-    <mat-form-field appearance="outline" class="full">
-      <mat-label>{{ data.publicListing ? 'Lieu' : 'Lieu (optionnel)' }}</mat-label>
-      <input matInput formControlName="location" />
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="full">
-      <mat-label>{{ data.publicListing ? 'Description publique' : 'Description (optionnel)' }}</mat-label>
-      <textarea matInput formControlName="description" rows="3"></textarea>
-    </mat-form-field>
-
-    @if (canEditBooking) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
-        <mat-label>Lien de billetterie (facultatif)</mat-label>
-        <input matInput formControlName="bookingUrl" inputmode="url" />
-        @if (form.controls.bookingUrl.hasError('invalidBookingUrl')) {
-          <mat-error>Saisissez une URL complète commençant par http:// ou https://.</mat-error>
-        }
-      </mat-form-field>
+    @if (!data.publicListing) {
+      @if (form.controls.startTime.touched && form.controls.startTime.invalid) {
+        <p class="form-error" role="alert">Heure de début invalide</p>
+      }
+      <p class="form-hint">Horaires facultatifs (heure de Paris).</p>
     }
 
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+      <mat-label>{{ data.publicListing ? 'Lieu' : 'Lieu (optionnel)' }}</mat-label>
+      <input matInput formControlName="location" />
+      @if (form.controls.location.hasError('maxlength')) {
+        <mat-error>512 caractères maximum</mat-error>
+      } @else if (form.controls.location.hasError('required')) {
+        <mat-error>Indique le lieu public.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (compactCreate) {
+      <button mat-button class="details-toggle" type="button" aria-controls="event-details"
+        [attr.aria-expanded]="detailsOpen" (click)="toggleDetails()">
+        <mat-icon aria-hidden="true">{{ detailsOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
+        {{ detailsOpen ? 'Masquer les détails' : 'Ajouter des détails' }}
+      </button>
+    }
+    <div #details id="event-details" [hidden]="compactCreate && !detailsOpen" class="details">
+      @if (!data.publicListing) {
+        <fieldset class="datetime-section">
+          <legend class="cdk-visually-hidden">Date et heure de fin</legend>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="full datetime-field">
+            <mat-label>Fin (facultative)</mat-label>
+            <input matInput [matDatepicker]="pickerEnd" formControlName="endDate" aria-label="Date de fin (facultative)"
+              placeholder="jj/mm/aaaa" />
+            <span matIconSuffix class="datetime-suffix">
+              <mat-datepicker-toggle [for]="pickerEnd" aria-label="Choisir la date de fin" />
+              <span class="time-slot">
+                <input type="time" formControlName="endTime" aria-label="Heure de fin (facultative)"
+                  (click)="$event.stopPropagation()" />
+                @if (!form.controls.endTime.value) {
+                  <span aria-hidden="true">Heure <mat-icon>schedule</mat-icon></span>
+                }
+              </span>
+            </span>
+            <mat-datepicker #pickerEnd [startAt]="form.controls.endDate.value ?? form.controls.startDate.value" />
+            <mat-hint>Par défaut, le jour du début.</mat-hint>
+            <mat-error>Date invalide</mat-error>
+          </mat-form-field>
+          @if (form.controls.endTime.touched && form.controls.endTime.invalid) {
+            <p class="form-error" role="alert">Heure de fin invalide</p>
+          }
+        </fieldset>
+      }
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>{{ data.publicListing || data.event?.publicListing ? 'Description' : 'Description (facultative)' }}</mat-label>
+        <textarea matInput formControlName="description" rows="3"></textarea>
+        @if (data.publicListing || data.event?.publicListing) {
+          <mat-hint>Cette description est diffusée sur le site public.</mat-hint>
+        }
+        @if (form.controls.description.hasError('maxlength')) {
+          <mat-error>4 000 caractères maximum</mat-error>
+        } @else if (form.controls.description.hasError('required')) {
+          <mat-error>Indique la description publique.</mat-error>
+        }
+      </mat-form-field>
+
+      @if (canEditBooking) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+          <mat-label>Lien de billetterie (facultatif)</mat-label>
+          <input matInput formControlName="bookingUrl" inputmode="url" />
+          @if (form.controls.bookingUrl.hasError('invalidBookingUrl')) {
+            <mat-error>Saisissez une URL complète commençant par http:// ou https://.</mat-error>
+          }
+        </mat-form-field>
+      }
+    </div>
+
     @if (data.publicListing) {
-      <mat-form-field appearance="outline" class="full">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
         <mat-label>Date et heure de fin (optionnel)</mat-label>
         <input matInput type="datetime-local" formControlName="publicEnd" />
       </mat-form-field>
     }
     @if (data.mode === 'edit' && !data.publicListing) {
-      <mat-form-field appearance="outline" class="full">
-        <mat-label>Format</mat-label>
-        <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="selectedTemplate = $event.value">
-          @for (type of templateOrder; track type) {
-            <mat-option [value]="type">{{ getEventTypeIcon(type) }} {{ getEventTypeLabel(type) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      @if (formatChanged) {
-        @if (formatWarning) {
-          <div class="format-warning" role="alert">
-            <p class="format-warning__title">Changement de format</p>
-            <p class="format-warning__message">Enregistrer remplacera les besoins actuels par le modèle de ce format.</p>
-            <p class="format-warning__summary">Nouveaux besoins : {{ presetSummary }}</p>
-          </div>
-        } @else {
-          <p class="format-summary">Modèle de besoins : {{ presetSummary }}</p>
-        }
-      }
       @if (data.troupeId) {
       <div class="category-section">
-      <mat-form-field appearance="outline" class="full">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
         <mat-label>Catégorie</mat-label>
         <mat-select [value]="selectedCategory" [disabled]="!canEditDetails || categoriesLoading || !!categoriesError || saving" (selectionChange)="onCategoryChanged($event.value)">
           @for (category of categoryOptions; track category.slug) {
@@ -147,7 +358,7 @@
         [checked]="publishDraft"
         (change)="publishDraft = $event.checked"
       >
-        Publier le spectacle (ouvrir l’agenda et les disponibilités)
+        {{ data.event?.participationMode === 'INFORMATION' ? 'Publier l’annonce dans l’agenda' : 'Publier l’événement (ouvrir l’agenda et les disponibilités)' }}
       </mat-slide-toggle>
     }
     @if (!data.publicListing && showRevertToDraftToggle()) {
@@ -156,18 +367,21 @@
         [checked]="revertToDraft"
         (change)="revertToDraft = $event.checked"
       >
-        Remettre en brouillon (masquer de l’agenda, fermer les dispos)
+        {{ data.event?.participationMode === 'INFORMATION' ? 'Remettre en brouillon (masquer de l’agenda)' : 'Remettre en brouillon (masquer de l’agenda, fermer les dispos)' }}
       </mat-slide-toggle>
     }
   </form>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button type="button" mat-button mat-dialog-close [disabled]="saving || organizerSaving">Annuler</button>
+  @if (formError) {
+    <p class="form-error form-error--footer" role="alert">{{ formError }}</p>
+  }
+  <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" [disabled]="saving || organizerSaving" />
   <button
     type="button"
     mat-flat-button
     color="primary"
-    [disabled]="form.invalid || saving || organizerSaving || categoriesLoading || !!categoriesError || selectedCategoryMissing"
+    [disabled]="form.invalid || saving || organizerSaving || categoriesLoading || !!categoriesError || selectedCategoryMissing || (data.mode === 'create' && selectedNature === 'SHOW' && !!data.troupeId && (typesLoading || !!typesError || !selectedTemplate))"
     (click)="submit()"
   >
     {{ data.publicListing ? 'Continuer' : (data.mode === 'create' ? 'Créer' : 'Enregistrer') }}

@@ -8,7 +8,8 @@ import {
   auditParticipationStatusLabel,
   auditAvailabilityStatusLabel,
   auditRoleDisplay,
-  auditRoleKeysList,
+  auditSnapshotRoleLabels,
+  auditRoleTexts,
   type AuditPillTone,
 } from './audit-display-labels'
 import { auditActionLabel } from './audit-labels'
@@ -109,6 +110,7 @@ function lifecyclePill(raw: unknown): AuditVisualPill {
 function buildAvailabilityVisuals(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
+  snapshotLabels?: Record<string, string>,
 ): { pills: AuditVisualPill[]; transition: AuditLineViewModel['transition'] } {
   const beforeStatus = before?.['status'] as string | undefined
   const afterStatus = after?.['status'] as string | undefined
@@ -127,7 +129,7 @@ function buildAvailabilityVisuals(
   }
   const roles = (after?.['roleKeys'] as string[] | undefined) ?? []
   if (roles.length > 0) {
-    for (const roleText of auditRoleKeysList(roles).split(', ')) {
+    for (const roleText of auditRoleTexts(roles, snapshotLabels)) {
       pills.push(pill(roleText, 'role'))
     }
   }
@@ -160,6 +162,7 @@ function buildLifecycleVisuals(
 function buildParticipationVisuals(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
+  snapshotLabels?: Record<string, string>,
 ): { pills: AuditVisualPill[]; transition: AuditLineViewModel['transition'] } {
   const roleKey = (after?.['roleKey'] ?? before?.['roleKey']) as string | undefined
   const beforeStatus = before?.['participationStatus'] as string | undefined
@@ -176,7 +179,7 @@ function buildParticipationVisuals(
     pills.push(pill(auditParticipationStatusLabel(afterStatus), auditParticipationPillTone(afterStatus)))
   }
   if (roleKey) {
-    pills.push(pill(auditRoleDisplay(roleKey), 'role'))
+    pills.push(pill(auditRoleDisplay(roleKey, snapshotLabels), 'role'))
   }
   return { pills, transition }
 }
@@ -184,27 +187,44 @@ function buildParticipationVisuals(
 function buildSlotVisuals(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
+  snapshotLabels?: Record<string, string>,
 ): { pills: AuditVisualPill[]; transition: AuditLineViewModel['transition'] } {
   const roleKey = (after?.['roleKey'] ?? before?.['roleKey']) as string | undefined
   if (!roleKey) return { pills: [], transition: null }
-  return { pills: [pill(auditRoleDisplay(roleKey), 'role')], transition: null }
+  return { pills: [pill(auditRoleDisplay(roleKey, snapshotLabels), 'role')], transition: null }
 }
 
 function buildVisuals(row: AuditEventRow): { pills: AuditVisualPill[]; transition: AuditLineViewModel['transition'] } {
+  const snapshotLabels = auditSnapshotRoleLabels(row.metadata)
   switch (row.actionType) {
     case 'AVAILABILITY_CREATED':
     case 'AVAILABILITY_UPDATED':
     case 'AVAILABILITY_DELETED':
-      return buildAvailabilityVisuals(row.before, row.after)
+      return buildAvailabilityVisuals(row.before, row.after, snapshotLabels)
     case 'COMPOSITION_LIFECYCLE_CHANGED':
       return buildLifecycleVisuals(row.before, row.after)
     case 'PARTICIPATION_CONFIRMED':
     case 'PARTICIPATION_DECLINED':
     case 'PARTICIPATION_RESET':
-      return buildParticipationVisuals(row.before, row.after)
+      return buildParticipationVisuals(row.before, row.after, snapshotLabels)
     case 'SLOT_ASSIGNED':
     case 'SLOT_CLEARED':
-      return buildSlotVisuals(row.before, row.after)
+    case 'SLOT_DELETED':
+    case 'DECLINE_RESTORED':
+      return buildSlotVisuals(row.before, row.after, snapshotLabels)
+    case 'TROUPE_EVENT_TYPE_CREATED':
+    case 'TROUPE_EVENT_TYPE_UPDATED':
+    case 'TROUPE_EVENT_TYPE_ARCHIVED':
+    case 'TROUPE_ROLE_CREATED':
+    case 'TROUPE_ROLE_RENAMED':
+    case 'TROUPE_ROLE_ARCHIVED': {
+      const before = row.before?.['definition'] as {label?: string} | undefined
+      const after = row.after?.['definition'] as {label?: string} | undefined
+      if (before?.label && after?.label && before.label !== after.label) {
+        return { pills: [], transition: { before: pill(before.label, 'role'), after: pill(after.label, 'role') } }
+      }
+      return { pills: after?.label ? [pill(after.label, 'role')] : [], transition: null }
+    }
     case 'COMPOSITION_DRAW_COMPLETED':
       return {
         pills: row.scope.eventTitle ? [pill(row.scope.eventTitle, 'lifecycle-info')] : [],
@@ -226,7 +246,10 @@ export function buildAuditLineViewModel(
 ): AuditLineViewModel {
   const precision = options.moiMode ? 'minutes' : (options.timePrecision ?? 'seconds')
   const timeLabel = formatTime(row.occurredAt, precision)
-  const actionHint = auditActionLabel(row.actionType)
+  const informational = row.after?.['participationMode'] === 'INFORMATION' || row.before?.['participationMode'] === 'INFORMATION'
+  const actionHint = informational && (row.actionType === 'EVENT_AVAILABILITY_OPENED' || row.actionType === 'EVENT_AVAILABILITY_CLOSED')
+    ? row.actionLabel
+    : auditActionLabel(row.actionType)
   const showSubject = shouldShowSubject(row, options)
   const subject = showSubject ? toPerson(row.subject) : null
   const actorBadgeInfo = resolveActorBadge(row)

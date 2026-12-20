@@ -29,6 +29,52 @@ class SeasonStatisticsRulesTest {
     }
 
     @Test
+    fun `wildcard and multiple assignments or withdrawals count once per event and once per role`() {
+        val participantId = UUID.randomUUID()
+        val custom = "role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        val event = event("custom", roleSlots = mapOf("player" to 2, custom to 1, "mc" to 0))
+        fun slot(role: String, status: SlotParticipationStatus) = EventCompositionSlotEntity(
+            eventId = UUID.randomUUID(), roleKey = role, slotIndex = 0,
+            seasonParticipantId = participantId, participationStatus = status,
+        )
+        val roleCounts = listOf("player", custom, "mc").associateWith { StatCountBucket() }
+        val total = StatCountBucket()
+        SeasonStatisticsRules.accumulateRoleCounts(roleCounts, total, event, participantId,
+            available = true, requestedRoles = emptyList(), validated = true,
+            slots = listOf(slot("player", SlotParticipationStatus.CONFIRMED), slot(custom, SlotParticipationStatus.CONFIRMED)),
+            declines = emptyList())
+        assertEquals(StatCountBucket(1, 1, 0), roleCounts.getValue("player"))
+        assertEquals(StatCountBucket(1, 1, 0), roleCounts.getValue(custom))
+        assertEquals(StatCountBucket(), roleCounts.getValue("mc"))
+        assertEquals(StatCountBucket(1, 1, 0), total)
+        // A second event, with two withdrawals, increments the overall withdrawal only once.
+        SeasonStatisticsRules.accumulateRoleCounts(roleCounts, total, event, participantId,
+            available = true, requestedRoles = emptyList(), validated = true,
+            slots = listOf(slot("player", SlotParticipationStatus.DECLINED), slot(custom, SlotParticipationStatus.DECLINED)),
+            declines = emptyList())
+        assertEquals(StatCountBucket(1, 2, 1), roleCounts.getValue("player"))
+        assertEquals(StatCountBucket(1, 2, 1), roleCounts.getValue(custom))
+        assertEquals(StatCountBucket(), roleCounts.getValue("mc"))
+        assertEquals(StatCountBucket(1, 2, 1), total)
+    }
+
+    @Test
+    fun `withdrawn slot does not suppress another assigned slot of the same role`() {
+        val participantId = UUID.randomUUID()
+        val eventId = UUID.randomUUID()
+        val roles = mapOf("player" to StatCountBucket())
+        val total = StatCountBucket()
+        SeasonStatisticsRules.accumulateRoleCounts(roles, total, event("custom", roleSlots = mapOf("player" to 2)),
+            participantId, true, emptyList(), true,
+            listOf(EventCompositionSlotEntity(eventId = eventId, roleKey = "player", slotIndex = 1,
+                seasonParticipantId = participantId, participationStatus = SlotParticipationStatus.CONFIRMED)),
+            listOf(EventCompositionDeclineEntity(eventId = eventId, roleKey = "player", slotIndex = 0,
+                seasonParticipantId = participantId, eventParticipantId = null, declinedByUserId = participantId, declinedAt = java.time.Instant.now(), note = null)))
+        assertEquals(StatCountBucket(1,1,1), roles.getValue("player"))
+        assertEquals(StatCountBucket(1,1,1), total)
+    }
+
+    @Test
     fun `stat percent uses max effective dispos and selections`() {
         assertEquals(29, SeasonStatisticsRules.statPercent(2, 7, 0))
         assertEquals(100, SeasonStatisticsRules.statPercent(3, 2, 0))

@@ -22,7 +22,7 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
   selector: 'app-event-thumbnail-dialog',
   imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule, HatcastDialogDismiss],
   template: `
-    <h2 mat-dialog-title>Vignette du spectacle</h2>
+    <h2 mat-dialog-title>Vignette de l’événement</h2>
     <mat-dialog-content class="picker">
       @if (error()) {
         <p role="alert" class="picker__error">{{ error() }}</p>
@@ -49,8 +49,8 @@ export function openEventThumbnailDialog(dialog: MatDialog, seasonId: string, ev
         <button type="button" mat-button [disabled]="busy()" (click)="clearUpload()">Revenir à la bibliothèque</button>
       } @else {
         <mat-radio-group class="picker__options" [value]="choice()" [disabled]="busy() || !loaded()"
-          (change)="choice.set($event.value)" aria-label="Image du spectacle">
-          <h3>Affiches par format</h3>
+          (change)="choice.set($event.value)" aria-label="Image de l’événement">
+          <h3>Illustrations standard</h3>
           @for (preset of presets; track preset.id) {
             @if (preset.id !== 'format:custom' || defaultId() === preset.id || choice() === preset.id) {
               <mat-radio-button [value]="preset.id">
@@ -130,6 +130,9 @@ export class EventThumbnailDialog {
     { id: 'format:catch', name: 'Catch' },
     { id: 'format:deplacement', name: 'Déplacement' },
     { id: 'format:custom', name: 'Spectacle personnalisé' },
+    { id: 'format:announcement', name: 'Annonce' },
+    { id: 'format:stage', name: 'Stage' },
+    { id: 'format:training', name: 'Entraînement' },
   ]
   protected readonly error = signal('')
   protected readonly loaded = signal(false)

@@ -14,6 +14,7 @@ data class SetMyAvailabilityRequest(
     val applyVolunteerRule: Boolean? = null,
     @field:Size(max = 500, message = "Le commentaire ne peut pas dépasser 500 caractères")
     val comment: String? = null,
+    val roleCatalogAware: Boolean = false,
 )
 
 data class MyAvailabilityResponse(
@@ -21,6 +22,7 @@ data class MyAvailabilityResponse(
     val updatedAt: Instant? = null,
     val roleKeys: List<String> = emptyList(),
     val comment: String? = null,
+    val availabilityCounts: com.hatcast.api.event.dto.AvailabilityCountsDto? = null,
 )
 
 data class SummaryParticipantDto(
@@ -50,6 +52,7 @@ data class SummaryRoleDto(
     val roleKey: String,
     val requiredCount: Int,
     val candidates: List<SummaryRoleCandidateDto>,
+    val capacity: Int? = null,
     /** True when at least one candidate % uses retrospective recalc instead of a draw snapshot. */
     val hasPartialEstimatedChances: Boolean = false,
     val chanceSnapshotAt: Instant? = null,
@@ -64,4 +67,5 @@ data class EventAvailabilitySummaryResponse(
     val roles: List<SummaryRoleDto>,
     /** `live` = operational recalc; `snapshot` = draw-time freeze; `estimated` = retrospective without snapshot. */
     val chanceSource: String? = null,
+    val roleCatalog: Map<String, com.hatcast.api.role.GroupRoleDefinition> = emptyMap(),
 )

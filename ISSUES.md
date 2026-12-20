@@ -10,6 +10,441 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-249 — Fixture PostgreSQL de confidentialité Avent incomplète après V105
+
+- **Status:** Corrigé localement, CI à confirmer. **Severity:** High (gate de release). **Affected area:** V2, CI Advent privacy regression.
+- **Observed behavior:** Le run GitHub 50679395438 échoue dans `AdventMemberPostgresTest`, test de prévisualisation privée, avec une erreur SQL PostgreSQL à la lecture du résultat. La fixture s’arrête à V99 tandis que le calcul du score consulte la table de compensations créée en V105.
+- **Expected behavior:** Vérifier la prévisualisation isolée avec les migrations utilisées par le calcul courant, sans modifier les assertions de confidentialité.
+- **Fix:** Appliquer V105 à la fixture PostgreSQL isolée du test de prévisualisation.
+- **Vérification:** Les cinq suites PostgreSQL du gate (12 tests, zéro échec ni test ignoré) passent après recompilation propre sur PostgreSQL 16 local jetable.
+
+### BUG-248 — Fixtures et assertions E2E obsolètes lors de la release 2.12.0
+
+- **Status:** Corrigé localement, suite complète et CI à confirmer. **Severity:** Medium. **Affected area:** V2, gate de release E2E local et CI.
+- **Observed behavior:** Le test de sélection manuelle 23.6a attend l’onglet Équipe sur un stage sans sondage de souhaits ni capacité configurée. Le test 19.20 attend deux onglets de paramètres alors que les stories 23.3 et 23.5 ont ajouté Rôles et Types. Le passage T1 du 20 décembre 2026 échoue sur ces deux tests (142 réussis, 7 ignorés, 2 non exécutés).
+- **Expected behavior:** Vérifier une sélection manuelle de stage à places limitées, sans tirage ni exposition des chances, et vérifier les quatre onglets de paramètres actuels avec absence de l’ancien onglet Politiques.
+- **Fix:** Initialiser et réinitialiser les paramètres de souhaits et capacités de la fixture E1, et vérifier explicitement les libellés des onglets actuels.
+- **Vérification:** Projets Playwright `e1-desktop-orga` et `chromium-19-20`, 13 tests réussis.
+
+
+### BUG-247 — Compteur d’un groupe d’atelier sur une ligne séparée
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Low. **Affected area:** V2, en-têtes de groupes dans Équipe.
+- **Observed behavior:** Patrice montre que le compteur « 8 / 10 » apparaît sous « Groupe de l’aprem » sur la capture de recette.
+- **Expected behavior:** Présenter le nom et le compteur sur la même ligne lorsque la largeur le permet, en conservant le compteur insécable.
+- **Fix:** Aligner le titre et le compteur sur leur ligne de base avec un conteneur flex, le libellé pouvant se replier s’il est exceptionnellement long.
+- **Vérification:** Chromium à 320 px en thème sombre, 390 et 1280 px en thème clair : titre et compteur sur la même ligne, sans débordement horizontal. Les 113 tests de l’onglet Équipe passent.
+
+
+### BUG-246 — Compteur des disponibles décalé après retour dans Dispos
+
+- **Status:** Clos localement avec la story 23.17, recette reproduite et acceptée par Patrice. **Severity:** Low. **Affected area:** V2, Dispos d’un stage.
+- **Observed behavior:** La vidéo du Stage XXX montre 18 disponibles au premier calcul. Entre 01:33 et 01:38, l’indicateur de Dispos paraît passer de 17 à 16 après le refus de Céline. À 02:18, il affiche de nouveau 17. Le journal d’audit local établit 18 personnes disponibles au premier calcul et 17 après le refus. Le résumé API final confirme 17 disponibles, 2 indisponibles et 13 sans réponse.
+- **Expected behavior:** Le compteur affiché suit le dernier état des réponses, y compris au retour de l’onglet Équipe.
+- **Cause:** `EventDetail` conserve un résumé de démarrage de l’onglet Dispos distinct du résumé courant. Les votes modifiaient uniquement ce dernier. La recréation de l’onglet au retour d’Équipe réutilisait donc les réponses initiales.
+- **Fix:** Les changements du résumé courant actualisent également le résumé utilisé pour rouvrir l’onglet, y compris les rafraîchissements réussis. Une réponse relative à un autre événement est ignorée.
+- **Vérification:** 97 tests Angular ciblés Dispos/détail événement dont un test de changement d’onglet après vote. Reproduction exacte sur une copie de Stage XXX par les contrôles de l’interface : 18 disponibles, puis 17 disponibles et 2 indisponibles après le refus de Céline ; le retrait d’un seul souhait de Nico conserve ces compteurs. Toutes les affectations résultantes respectent les souhaits.
+
+### BUG-245 — Répartition d’atelier bloquée après modification d’un souhait
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Medium. **Affected area:** V2, répartition automatique Stage/Entraînement (23.17).
+- **Observed behavior:** Sur Stage XXX, 18 volontaires sont initialement répartis en 9 + 9, tous selon leurs souhaits (lecture du journal d’audit). Céline devient indisponible après sa sélection le matin. La relance refuse toute répartition (409) jusqu’à son retrait manuel, puis affiche 8 + 9. Nico retire son souhait d’après-midi alors qu’il occupe une place l’après-midi. La relance est de nouveau refusée. Le résumé API final confirme qu’il souhaite uniquement le matin et reste assigné l’après-midi, alors que le matin a deux places libres.
+- **Expected behavior:** Une relance du calcul doit prendre en compte la modification de disponibilité des participants et produire une composition compatible. Conserver les affectations compatibles, puis libérer et recalculer les autres, y compris les affectations manuelles devenues incompatibles (décision Patrice).
+- **Cause:** `CompositionSlotAssignmentService.allocateWorkshop` refuse l’ensemble de la transaction dès qu’une affectation existante ne figure plus dans les souhaits courants. Le message générique n’indique ni les personnes ni les places concernées.
+- **Notes:** Recette vidéo 01:33–02:43, contrôlée contre les affectations et souhaits enregistrés en lecture seule sur H2.
+- **Fix:** La répartition filtre les affectations courantes sous verrou, conserve les places compatibles, libère les autres et recalcule les places libres dans la même transaction, avec audit des retraits et des nouvelles affectations. En cas de doublon entre groupes alternatifs une seule place compatible est conservée selon l’ordre stable des places.
+- **Vérification:** 39 tests API ciblés réussis, avec retrait d’un souhait, refus, affectations manuelles préalables, doublon, répartition 14 + 14 et concurrence. Recette Chromium émulée sur un stage H2 distinct de deux groupes de dix : 9 + 9, refus d’Alice (8 + 9), retrait du souhait après-midi de Nico (9 + 8, Nico déplacé au matin). Toutes les autres places sont conservées et le brouillon reste non validé. Le Stage XXX de Patrice a été consulté en lecture seule.
+
+### BUG-244 — Affectations déjà en place momentanément masquées pendant le tirage
+
+- **Status:** Ouvert, constat visuel et cause vérifiée dans le code le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, Équipe et animation du tirage des spectacles.
+- **Observed behavior:** Lors de la recette de Patrice de la story 23.17 (05:14–05:20), Lætitia est affectée manuellement avant un tirage sur un rôle partiellement rempli. Sa ligne apparaît vide pendant la préparation/animation avant de retrouver son occupant dans le résultat final.
+- **Expected behavior:** Pendant un remplissage qui conserve les affectations existantes, ces personnes restent visibles sur leurs places.
+- **Cause:** `EventEquipeTab.draw()` appelle `beginDrawPrepare({ preserveExistingSlots: false })` puis initialise l’animation avec une liste vide, alors que le serveur conserve les occupants des rôles partiellement remplis. Aucun retrait persistant observé.
+
+### BUG-243 — Places des groupes d’atelier difficiles à distinguer dans Équipe
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Medium. **Affected area:** V2, Équipe Stage et Entraînement.
+- **Observed behavior:** Deux groupes dont les noms commencent par « Groupe » présentent leurs compteurs en tête de l’écran, puis leurs places dans une grille commune. Au défilement, les libellés de rôles tronqués se ressemblent et la limite entre groupes n’est pas identifiable (vidéo 02:56–03:20).
+- **Expected behavior:** L’organisateur peut reconnaître le groupe de chaque place et retrouver ses effectifs associés pendant le parcours de sélection.
+- **Cause:** Le rendu présente les en-têtes dans une section séparée, puis `slotRows()` aplatit les lignes de tous les groupes (`workshopRoles().flatMap(...)`).
+- **Fix:** Les en-têtes complets et compteurs sont insérés juste avant leurs places respectives. Les lignes réutilisent les contrôles de sélection et retrait d’Équipe. Le libellé de rôle répétitif est retiré des lignes d’atelier. Vérifié sur la recette Chromium à 390 px, deux groupes de 14 places.
+
+### BUG-242 — Confirmation de stage ouverte sur le mauvais rôle
+
+- **Status:** Corrigé localement en 23.15. **Severity:** Medium. **Affected area:** V2, notifications, agenda et dialogue de participation.
+- **Observed behavior:** Le lien de confirmation ouvrait le premier rôle de la personne, même déjà confirmé. La demande ne précisait pas le rôle restant. Depuis l’agenda, la réponse ne transmettait pas l’identité attendue après réutilisation de la place (voir BUG-241). Sur Chromium, le focus restait sur le document et Tab atteignait Annuler avant Confirmer.
+- **Expected behavior:** Ouvrir un rôle encore en attente, protéger la nouvelle affectation et placer le focus sur le titre du dialogue.
+- **Fix:** Vérification des places en attente lors de l’envoi, filtrage du lien de stage, identité attendue depuis l’agenda et focus Material sur le titre.
+
+### BUG-241 — Actions périmées après réutilisation d’une place de stage
+
+- **Status:** Clos localement avec la story 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.
+- **Observed behavior:** Lors de la revue, une action ouverte avant le remplacement d’une personne pouvait viser le nouvel occupant de la même place. Le rafraîchissement après conflit pouvait garder une ancienne capacité à l’écran.
+- **Expected behavior:** Préserver le nouvel occupant et présenter les capacités et affectations actuelles après un conflit.
+- **Fix:** Le client transmet l’identité attendue lors du retrait ou de la réponse par procuration. Le serveur la compare sous verrou. Le client recharge les deux données avant de réactiver les commandes. Tests de réutilisation de place et de conflit HTTP 409.
+
+### BUG-240 — Retrait manuel sur une composition validée et contrat OpenAPI
+
+- **Status:** Clos localement avec la story 23.14 (contrat OpenAPI). **Severity:** Medium. **Affected area:** V2, contrat de composition.
+- **Observed behavior:** Avant la story 23.14, `services/api/openapi/composition.yaml` annonçait déjà un conflit 409 pour le retrait sur une place occupée après validation. Dans `CompositionSlotAssignmentService.assignSlot`, un organisateur peut libérer cette place avec `participantId: null`. Le remplacement direct est refusé.
+- **Expected behavior:** Le contrat et le serveur doivent indiquer la même règle pour ce retrait.
+- **Notes:** Vérifié dans le code de `06166190` après BUG-232 et reproduit sur H2 avec la sélection manuelle de stage. Le remplacement direct est refusé avec 409. Le retrait puis la nouvelle affectation réussissent. Patrice a confirmé la mise en conformité de la documentation. Le contrat OpenAPI décrit le retrait autorisé et les conflits 409 conformément au serveur.
+
+### BUG-239 — Choix en cours de saisie perdu à l’enregistrement d’un stage
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, formulaire de création et de modification des stages et entraînements.
+- **Observed behavior:** Après activation des disponibilités, un choix saisi dans « Nouveau choix » peut être ignoré lors de l’enregistrement s’il n’a pas été ajouté à la liste. La touche Entrée ne valide pas un nouveau libellé sans suggestion du catalogue.
+- **Expected behavior:** Valider un nouveau libellé sans ambiguïté au clavier et signaler une saisie non terminée avant l’enregistrement.
+- **Fix:** La touche Entrée ajoute le nouveau choix sans suggestion concurrente. Le formulaire refuse l’enregistrement tant qu’un libellé reste en cours de saisie, puis conserve l’ensemble des choix ajoutés. Vérification sur Chromium mobile à 390 px : activation des disponibilités d’un stage informatif, ajout de AAA, saisie de BBB, refus de sauvegarde prématurée, validation de BBB au clavier, PATCH réussi et réouverture des deux choix après rechargement complet.
+- **Notes:** Constat reproduit pendant la recette de Patrice. Son événement précis n’a pas été identifié dans les données consultées.
+
+### BUG-238 — Disponibilités non modifiables après création d'un événement
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, modification d'un événement hors spectacle.
+- **Observed behavior:** Le formulaire de création propose « Demander les disponibilités », mais le formulaire de modification n'expose pas ce réglage. Un stage créé comme annonce ne peut pas ouvrir les disponibilités ensuite, et un stage créé avec des choix ne peut pas être rebasculé en mode informatif.
+- **Expected behavior:** L'organisateur peut corriger le choix du mode après la création, activer les disponibilités et, lorsque les règles de conservation des données le permettent, les désactiver.
+- **Notes:** Le PATCH accepte désormais le mode de participation. La désactivation conserve les souhaits, capacités et réponses, et la réactivation du même mode les retrouve. Patrice a confirmé que la pause est permise même pour une composition validée et que tout l’historique doit être conservé. La pause suspend donc les actions et rappels, conserve les affectations et confirmations et permet de retrouver la composition à la reprise. La conversion qui réinterpréterait des réponses ou des affectations reste refusée. Vérifications : 191 tests API ciblés, 2 463 tests Angular, recette Chromium mobile de pause et reprise d’une composition validée.
+
+### BUG-237 — Activer une saison désactive les autres saisons de la troupe
+
+- **Status:** Ouvert, constat par lecture du code le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, activation de saison.
+- **Observed behavior:** `SeasonService.activate` appelle `SeasonRepository.deactivateAllActiveInTroupe` avant d’activer la saison choisie. Cette requête retire le marqueur `is_active` à toutes les autres saisons actives de la troupe.
+- **Expected behavior:** Selon DOMAIN.md et l’ADR 0011 §2, plusieurs saisons peuvent être actives simultanément et l’activation de l’une doit préserver les autres.
+- **Notes:** La requête de l’agenda membre filtre les saisons archivées et les droits de visibilité indépendamment de ce marqueur. Aucune activation exécutée lors du diagnostic.
+
+### BUG-236 — Heure fictive dans l’annonce de composition d’un stage sans horaire
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, partage de composition et calendrier civil.
+- **Observed behavior:** Lors de la vidéo de recette 23.14, le stage du 30 janvier 2031 a été créé avec `schedule.startDate` sans heure. Après publication, la boîte « Annoncer la compo » inclut « à 00:00 » dans son message.
+- **Expected behavior:** Indiquer la date sans inventer d’heure lorsque l’horaire est inconnu.
+- **Notes:** Reproduit sur la stack H2 de 23.14. Le chemin de partage transmet `ev.startsAt` comme `eventDateIso`. Cette observation complète le périmètre de BUG-194.
+
+### BUG-235 — Saisie des dates et heures sur quatre lignes dans le formulaire d’événement
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, création et modification d’un événement interne.
+- **Observed behavior:** Sur téléphone, chaque date et son heure occupent deux lignes distinctes. La saisie des horaires demande plus de défilement.
+- **Expected behavior:** Réunir chaque date et son heure sur une ligne. Seule la date de début est obligatoire parmi ces quatre valeurs.
+- **Notes:** Signalé le 20 décembre 2026 sur la création d’un stage. La fin reste dans les détails à la création. La publication sur le site conserve son formulaire distinct.
+- **Fix:** Les dates et heures partagent un cadre Material par ligne, avec calendrier et saisie native de l’heure. Les valeurs facultatives restent indépendantes.
+- **Vérification:** Chromium à 320, 375 et 1280 px et WebKit à 390 px, en thèmes clair et sombre. Création avec heure de fin seule puis modification avec début à minuit et date de fin au lendemain sans heure : les deux requêtes API H2 répondent 200 avec les valeurs attendues. Recette sur téléphone validée par Patrice.
+- **Clôture:** Relance ciblée sur la base v2 du 20 décembre 2026 : 70 tests Angular réussis.
+
+### BUG-234 — Débordement horizontal de la liste des participants sur mobile
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, administration des participants de saison et d'événement sur mobile.
+- **Observed behavior:** En recette H2 du BUG-233, après connexion et filtrage sur un participant seed, Chromium mobile émulé à 412 px présente une largeur de document de 468 px, y compris après fermeture du bandeau d'installation. Le champ de recherche et les commandes de fin de ligne dépassent de l'écran. Le menu de nomination reste utilisable.
+- **Expected behavior:** Les champs et les commandes de la liste restent accessibles dans la largeur de l'écran, sans défilement horizontal de la page.
+- **Cause:** Reproduit sur `276af038` à 412 px avec une identité de test longue : largeur de document de 501 px dans les deux écrans. Les colonnes implicites des grilles conservaient leur minimum intrinsèque et le nom sans rupture débordait de sa ligne. À 320 px, un titre de saison long pouvait également élargir le fil d'Ariane au-delà de son conteneur flex.
+- **Fix:** Les grilles partagées des deux écrans utilisent une colonne `minmax(0, 1fr)`. En mobile, l'identité peut se replier et les puces de rôle et boutons disposent d'une ligne dédiée. Le fil d'Ariane peut se contracter à côté du bouton de compte. Les menus de rôle et les cibles tactiles des icônes mesurent 48 px.
+- **Vérification:** Chromium sur H2 isolé, liste et filtrage à 320, 360, 390, 412, 480, 768 et 1280 px pour la saison et l'événement. Les 42 mesures de largeur égalent le viewport, toutes les actions tiennent à l'écran. Nomination réelle d'Angie et ouverture des dialogues Ajouter, Modifier et Retirer vérifiées. 28 tests unitaires Angular et les cinq tests Playwright du projet 3.19 réussis (dont un test de préparation). Les mesures et captures de cette recette automatisée ont été effectuées sous Chromium émulé.
+- **Clôture:** Relance ciblée le 20 décembre 2026 : 28 tests unitaires Angular et 2 tests Playwright réussis (préparation et régression BUG-234).
+
+### BUG-233 — Échec de la notification de nomination d’un organisateur de saison
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, notifications de droits organisateur.
+- **Observed behavior:** Sur H2, l’attribution des droits de saison réussit mais le traitement après validation de la transaction échoue sur la clé étrangère `notification_reminder_marks.event_id` (SQLState 23506). Le test de confirmation par procuration passe malgré l’exception du listener.
+- **Expected behavior:** Le traitement de la notification de nomination doit pouvoir enregistrer sa marque de déduplication pour le périmètre concerné.
+- **Cause:** Reproduit de nouveau sur `06166190` avec `CompositionParticipationIntegrationTest`, cas `season organizer can proxy confirm on foreign slot`. Le test passe malgré `TransactionSynchronization.afterCompletion threw exception`, SQLState 23506. `OrganizerScopeGrantedNotificationService` transmet l’identifiant du périmètre comme `eventId`, alors que V51 impose une référence à `events.id`. La promotion admin de groupe présente le même défaut de clé étrangère ; une nomination d'événement possède la référence valide.
+- **Fix:** V114 ajoute les références de saison et de groupe à `notification_reminder_marks`, conserve les marques d'événement et impose exactement un périmètre. La réservation atomique dans une transaction indépendante ignore les doublons de clé unique et laisse remonter les autres violations d'intégrité. L'envoi reste après commit, limité au compte promu, email transactionnel et push selon l'éligibilité existante. Aucune reprise rétroactive.
+- **Vérification:** Les tests d'intégration capturent les emails MIME et les requêtes push avec transport de test et vérifient les trois périmètres, la déduplication, les droits persistés, les refus et les annulations de transaction. Suite ciblée élargie H2 : 297 réussis, quatre tests PostgreSQL Avent optionnels non exécutés. `ProxyNotificationIntegrationTest` réutilise le participant synchronisé par BUG-232 pour maintenir sa fixture de compte lié via l'adhésion. PostgreSQL 17 jetable valide V114 sur des marques V51/V61 existantes, y compris les échéances et dates civiles des rappels, les clés étrangères, les suppressions en cascade et la réservation concurrente. Recette API H2 locale sur une saison sans événement : deux nominations renvoient 200, une seule tentative de notification est traitée, Charlène obtient les droits de saison. Chromium mobile : Angie peut être promue et conserve son rôle après reconnexion.
+- **Clôture:** 39 tests ciblés réussis le 20 décembre 2026, dont la migration, les nominations et les notifications par procuration. Aucune exception du listener après commit dans les rapports.
+
+### BUG-232 — Participants non synchronisés dans une saison neuve lors de la lecture des candidats
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** High. **Affected area:** V2, roster saison et disponibilités de spectacle.
+- **Observed behavior:** Créer un groupe et une saison via l’API, créer un spectacle, ouvrir les disponibilités et répondre disponible avec le compte administrateur du groupe. `GET .../availability/me` retourne disponible mais le résumé ne contient aucun participant et la liste des candidats est vide. Reproduit avec tirage activé et désactivé. L’ajout explicite d’un participant dans une autre saison de recette permet la sélection manuelle.
+- **Expected behavior:** Un membre actif éligible synchronisé dans la saison apparaît avec sa réponse et peut être proposé pour les rôles choisis.
+- **Cause:** La création enregistrait la saison sans ses participants. La réponse du membre était enregistrée par compte, mais le résumé lisait les participants actifs de la saison. Dans `getCandidates`, la synchronisation rejoignait la transaction en lecture seule et ne persistait pas les lignes manquantes. Sur H2 à `425e472f`, le compteur restait à zéro après ces lectures. La liste d’administration des participants le faisait passer à un et rendait la réponse visible sans nouveau vote.
+- **Fix:** `SeasonService.create` appelle `ensureMembershipParticipants` dans sa transaction d’écriture avant de renvoyer le compteur. `getCandidates` lit les participants persistés et conserve les contrôles d’accès et les filtres d’éligibilité. Aucune reprise en masse des saisons existantes.
+- **Vérification:** `TroupeCreationIntegrationTest` couvre les deux modes depuis la création du groupe, sans synchronisation forcée. Recette H2 et Chromium mobile le 20 décembre 2026 avec le même identifiant de participant du résumé à l’équipe publiée. Sans tirage, aucune cote ni commande et refus du tirage par l’API (409). Avec tirage, 100 % pour le seul candidat, puis 50 % chacun sur un autre spectacle avec deux membres sans historique.
+- **Clôture:** Bilan de 752 tests réussis après relance des suites adaptées, trois tests de performance Neon hors recette H2. Les 23 tests ciblés de clôture réussissent également.
+
+### BUG-231 — Portraits peu lisibles dans la course de l’Avent
+
+- **Status:** Corrigé localement. **Severity:** Low. **Affected area:** V2, classement de l’Avent.
+- **Observed behavior:** Sur la capture du 20 décembre, le traîneau de profil recouvre le bas du portrait et certains prénoms masquent le lutin suivant. La largeur affichée des portraits reste à 29 px même sur grand écran. Après agrandissement, les lutins proches se masquent encore sur mobile.
+- **Expected behavior:** Le portrait domine la luge vue de face, les deux patins indiquent sa position et les prénoms laissent les visages dégagés.
+- **Fix:** Taille adaptée au couloir, deux positions latérales sur piste large et décalage progressif des lutins proches sur piste étroite. Masquage des prénoms sans espace libre. Une superposition partielle reste possible, surtout à partir de trois lutins groupés. Un appui donne accès à tout le couloir.
+
+### BUG-230 — Incohérences lors de la modification des souhaits
+
+- **Status:** Corrigé en revue 23.13. **Severity:** High. **Affected area:** V2, sondages Stage/Entraînement.
+- **Observed behavior:** Le retrait d’un choix voté laissait des réponses disponibles sans choix ; un souhait ponctuel ne pouvait pas être renommé ; des libellés ambigus et des capacités non entières pouvaient être soumis ; un choix ponctuel apparaissait dans les statistiques d’autres saisons.
+- **Expected behavior:** Préserver les réponses et leurs identités, refuser les valeurs ambiguës, limiter les choix ponctuels aux événements concernés.
+- **Fix:** Protection transactionnelle du retrait, renommage stable, validation des données, filtrage des statistiques et mode de sondage explicite préservant les anciennes sélections.
+
+### BUG-229 — Libellé de publication orienté spectacle pour les stages
+
+- **Status:** Corrigé en revue 23.13. **Severity:** Low. **Affected area:** V2, confirmation de publication d'une activité.
+- **Observed behavior:** La recette vidéo de la story 23.13 montre le message « Spectacle publié. » après publication réussie d'un stage à disponibilité simple et d'un stage avec souhaits.
+- **Expected behavior:** Le message de confirmation décrit la publication de l'événement avec un libellé adapté à sa nature.
+- **Notes:** Constat dans `event-infos-tab.ts`, `event-detail-draft-banner.ts` et `event-detail.ts`; le parcours de publication reste fonctionnel.
+- **Fix:** Les trois chemins affichent une confirmation adaptée à la nature de l’événement.
+
+### BUG-228 — Mois absent des cartes agenda
+
+- **Status:** Corrigé localement ; recette utilisateur validée. **Severity:** Low. **Affected area:** V2, cartes agenda et accueil.
+- **Observed behavior:** La carte affichait le jour et éventuellement l’heure, sans préciser le mois.
+- **Fix:** Affichage du mois abrégé et adaptation de la disposition des cartes, en conservant les informations et actions des activités. Tests ciblés du composant ; recette utilisateur validée.
+
+### BUG-227 — Retrait silencieux des besoins lors du changement de nature et doublons de noms
+
+- **Status:** Corrigé côté interface dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, types d’événements.
+- **Observed behavior:** Un Atelier rattaché à Spectacle avec des besoins par défaut est passé à Entraînement lors de la recette. Les besoins ont été retirés sans avertissement et un Atelier de même nom déjà actif est resté visible.
+- **Expected behavior:** Prévenir avant d’enregistrer un type dont les besoins seront retirés et signaler un nom identique déjà actif dans l’activité.
+- **Fix:** Confirmation explicite dans le formulaire et avertissement de doublon. Les rôles du catalogue et les identités des types sont conservés. Le parcours de souhaits par créneau pour les ateliers relève de 23.13.
+
+### BUG-226 — Confirmation d’archivage hors écran et types archivés mélangés aux actifs
+
+- **Status:** Corrigé dans le worktree 23.5. **Severity:** High. **Affected area:** V2, paramètres de la troupe, Types.
+- **Observed behavior:** Sur le téléphone de Patrice, le clic sur Archiver affichait une confirmation après toute la liste. Les archives restaient mêlées aux types utilisables. À 320 px, les onglets longs pouvaient aussi masquer Types.
+- **Expected behavior:** Confirmer ou annuler sans rechercher le bouton. Réserver la liste courante aux types actifs et rendre les archives consultables à la demande.
+- **Fix:** Dialogue Material avec nom et activité, vue Archives séparée, édition en dialogue et barre d’onglets compacte. Essai local sur un type temporaire avec annulation puis confirmation.
+
+### BUG-225 — Les types personnalisés sont tous classés comme spectacles
+
+- **Status:** Corrigé et vérifié dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, catalogue des types et sélecteur d’activité.
+- **Observed behavior:** Lors de la recette sur téléphone, un type « Atelier » créé dans le catalogue était proposé parmi les spectacles, indépendamment de son activité.
+- **Expected behavior:** Un type appartient à une nature d’événement choisie dans les paramètres ; le sélecteur affiche le type dans le groupe correspondant. Le sondage de disponibilité historique reste compatible.
+- **Fix:** Rattachement de nature enregistré dans le catalogue, validation serveur et regroupement par nature ; recette de création d’un Atelier de nature Stage avec disponibilité simple réussie.
+
+### BUG-224 — Parcours de type d’événement trop longs et ambigus
+
+- **Status:** Corrigé et vérifié dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, paramètres du groupe et création d’événement.
+- **Observed behavior:** La recette sur téléphone de Patrice a mis en évidence un formulaire présentant tous les rôles, même à zéro, sans leurs emojis. La création présentait la nature et le type de spectacle dans deux champs éloignés.
+- **Expected behavior:** Un formulaire de type court, avec ajout explicite de rôles et quantité par ligne ; un seul choix d’activité à la création distinguant les types de spectacle et les autres activités dans le sélecteur.
+- **Fix:** Éditeur de besoins clair et compact ; sélection groupée placée après le titre ; distinction nature/type préservée dans les données.
+
+### BUG-223 — Champs de date très étroits dans le dialogue événement sur desktop
+
+- **Status:** Corrigé dans le worktree 23.5. **Severity:** Low. **Affected area:** V2, dialogue de création d’événement.
+- **Observed behavior:** Dans la recette Chromium à 1280 px, la colonne date est comprimée par la colonne heure et les libellés de date sont tronqués ; l’aide de date de fin se répartit sur plusieurs lignes et déborde sur le champ suivant.
+- **Expected behavior:** Dates, libellés et aides entièrement lisibles dans le dialogue desktop.
+- **Fix:** Date et heure en pleine largeur avec aide dynamique. Rendu vérifié sous Chromium à 1280 px avec les champs de fin dépliés.
+
+### BUG-222 — Sélecteur de type désactivé après le chargement du catalogue
+
+- **Status:** Corrigé et vérifié dans le worktree 23.5 (test Angular et recettes Chromium desktop/mobile). **Severity:** Medium. **Affected area:** V2, création d’événement.
+- **Observed behavior:** En recette Chromium, ouvrir directement le sélecteur Type sans renseigner les autres champs restait impossible après la réception du catalogue. Une autre interaction pouvait actualiser la vue.
+- **Expected behavior:** Le sélecteur devient utilisable dès la fin du chargement, sans interaction préalable.
+- **Fix:** Demander explicitement la mise à jour de la vue après le chargement asynchrone, y compris en cas d’erreur.
+
+### BUG-221 — Bannière d’installation masquant le menu de saison sur mobile
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, agenda de saison et bannière d’installation PWA.
+- **Observed behavior:** Lors d’une visite sur Chromium en largeur 390 px, la bannière d’installation intercepte les clics sur le menu « Administration de la saison » tant qu’elle reste affichée.
+- **Expected behavior:** Le menu doit rester accessible sans superposition de contrôles, y compris si la bannière est présente.
+- **Notes:** Constat en recette locale de la story 23.5. Fermer la bannière permet de poursuivre. Pas de modification de la bannière dans cette story.
+
+### BUG-220 — Mock de comptage des événements à venir invalide
+
+- **Status:** Corrigé et vérifié localement (6 tests de la classe réussis). **Severity:** Low. **Affected area:** V2, suite API de gestion des adhésions.
+- **Observed behavior:** La suite complète échouait dans `TroupeMembershipServiceTest` en construisant l'argument `fromDate` par défaut avec `any()` renvoyant `null`, puis dans le test suivant à cause des matchers Mockito résiduels. Le test et la méthode étaient identiques au commit de base 23.3.
+- **Expected behavior:** Vérifier le comptage agrégé sans échec de préparation du mock.
+- **Fix:** Fournir explicitement les quatre arguments du mock, sans changer le code de production.
+
+### BUG-214 — Besoins d'événement et rôles archivés lors d'un changement de type
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** High. **Affected area:** V2, formulaires événement et équipe.
+- **Observed behavior:** Un formulaire pouvait reproposer un rôle historique archivé, tandis que l'autre pouvait ramener un rôle personnalisé déjà offert à zéro lors d'un changement de type.
+- **Expected behavior:** Préserver les besoins personnalisés existants, ne pas augmenter un besoin archivé, présenter les valeurs effectives avant enregistrement.
+
+### BUG-215 — Anciennes PWA bloquées après suppression des besoins personnalisés
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, disponibilités.
+- **Observed behavior:** La présence d'une clé personnalisée à zéro pouvait bloquer indéfiniment une ancienne PWA.
+- **Expected behavior:** Protéger les offres et réponses personnalisées sans bloquer une écriture compatible après leur retrait.
+
+### BUG-216 — Instantané de catalogue périmé lors d'une écriture événement
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, catalogue, événements et audit.
+- **Observed behavior:** Une validation pouvait lire le catalogue sous verrou alors que l'entité du groupe utilisée pour la réponse et l'audit conservait un instantané chargé auparavant.
+- **Expected behavior:** La validation, la réponse et l'audit utilisent des définitions cohérentes dans la transaction.
+
+### BUG-217 — Libellés et décompte des rapports par rôle
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, statistiques et exports.
+- **Observed behavior:** Les abréviations historiques pouvaient masquer les renommages et un retrait pouvait exclure une autre affectation au même rôle. Le ratio global pouvait déduire un retrait partiel d'une disponibilité distincte.
+- **Expected behavior:** Afficher les libellés courants, préserver les affectations survivantes, décompter une seule fois les événements dans chaque total distinct.
+
+### BUG-218 — Interprétation en formule des libellés exportés
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** High. **Affected area:** V2, exports CSV.
+- **Observed behavior:** Un libellé de rôle commençant par un préfixe de formule pouvait être interprété comme une formule dans un tableur.
+- **Expected behavior:** Les cellules textuelles contenant des libellés restent du texte.
+
+### BUG-219 — Renommage des formes grammaticales d'un rôle
+
+- **Status:** Corrigé et vérifié par tests ciblés (revue 23.3). **Severity:** Medium. **Affected area:** V2, paramètres des rôles.
+- **Observed behavior:** La modification du libellé neutre pouvait remplacer une forme grammaticale explicitement conservée par l'administrateur.
+- **Expected behavior:** Les valeurs explicitement fournies restent inchangées.
+
+### BUG-211 — Références historiques de rôle insuffisamment vérifiées dans le catalogue du groupe
+
+- **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Medium. **Affected area:** V2, préparation du catalogue et participation.
+- **Observed behavior:** Avec un catalogue incomplet injecté en recette, une création à besoins partiels pouvait stocker des clés normalisées absentes et les parcours disponibilité, candidats, affectation et tirage continuaient à utiliser les seules clés historiques offertes.
+- **Expected behavior:** Vérifier les références dans le groupe propriétaire après autorisation, y compris les rôles archivés déjà offerts. Les anciennes références restent lisibles.
+- **Fix:** Vérification des besoins normalisés en sélection et garde de référence historique partagée dans les écritures concernées. Cas de recette avec catalogue incomplet et rôle archivé.
+
+### BUG-212 — Les modes sans rôles validaient les champs ignorés des anciens clients
+
+- **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Low. **Affected area:** V2, création d'événement informatif ou à disponibilité simple.
+- **Observed behavior:** La première version de la validation de catalogue refusait une clé inconnue à zéro dans les champs historiques, alors que le mode ne propose aucun rôle et ignorait cette valeur.
+- **Expected behavior:** Conserver l'absence de résolution de besoins dans ces modes et refuser les propositions effectives de rôles.
+- **Fix:** Limiter la validation au mode sélection et vérifier la compatibilité des champs ignorés.
+
+### BUG-213 — Une mise à jour ordinaire du groupe pouvait écraser son instantané de rôles
+
+- **Status:** Corrigé et vérifié localement (revue 23.3a). **Severity:** Medium. **Affected area:** V2, persistance du catalogue.
+- **Observed behavior:** La première version de la colonne autorisait Hibernate à l'inclure dans une écriture du groupe. Une entité chargée avant une modification de l'instantané pouvait le réécrire en sauvegardant uniquement le nom.
+- **Expected behavior:** Les mutations ordinaires du groupe ne touchent pas aux définitions préparées.
+- **Fix:** Exclure la colonne des `UPDATE` ORM jusqu'à l'introduction d'un chemin dédié, avec test sur deux transactions indépendantes.
+
+### BUG-210 — Champ de billetterie proposé pour les activités hors spectacle
+
+- **Status:** Corrigé localement et validé sur téléphone par Patrice le 19 décembre 2026. **Severity:** Medium. **Affected area:** V2, éditeur, fiche, partage et agenda public.
+- **Observed behavior:** La billetterie restait proposée pour une annonce, un stage ou un entraînement. Le serveur acceptait et pouvait exposer des liens non applicables à ces activités.
+- **Expected behavior:** Le champ et le lien sont réservés aux spectacles, indépendamment du mode de participation. Un champ masqué ne bloque pas la création et sa valeur n’est pas envoyée.
+- **Fix:** Choix de la nature en tête du formulaire et contrôle conditionnel de la billetterie, validation serveur pour toute écriture non vide et masquage des liens historiques hors spectacle sans suppression de données.
+- **Validation :** 47 tests API et 109 tests Angular réussis ; recette vidéo locale (quatre natures et retour à Spectacle), puis validation humaine sur téléphone via Tailscale. Correctif intégré dans `v2` au commit `9fb9a280`.
+
+### BUG-209 — Erreur transactionnelle dans le journal lors de la lecture des dispos d’un brouillon
+
+- **Status:** Corrigé localement (recette 23.12). **Severity:** Low. **Affected area:** V2, bootstrap de la fiche en brouillon.
+- **Observed behavior:** Un membre ordinaire reçoit HTTP 403 à la lecture de `/page?tab=dispos` d’un brouillon. Une `UnexpectedRollbackException` est néanmoins enregistrée côté serveur. Reproduit en H2 aussi bien pour AVAILABILITY/TRAINING que pour SELECTION/SHOW.
+- **Expected behavior:** Le lien direct permet de consulter le bandeau de brouillon, sans données de disponibilités. L’accès direct au résumé reste refusé (403) et les listes membre restent filtrées.
+- **Fix:** Vérifier le droit de lecture des dispos avant d’appeler le service transactionnel. Le bootstrap agrégé retourne 200 sans résumé ni indication de relance, permettant le bandeau de brouillon prévu. La lecture directe du résumé reste à 403. Tests de non-régression par identifiant et slug pour les deux modes, et vérification du bandeau côté Angular.
+
+### BUG-208 — Libellé de création orienté spectacle pour les activités associatives
+
+- **Status:** Corrigé localement (recette 23.12). **Severity:** Low. **Affected area:** V2, menu de saison et retour de création.
+- **Observed behavior:** Le menu indique « Nouveau spectacle » et le retour de création peut afficher « Spectacle créé » pour un entraînement ouvert, alors que le formulaire et le détail identifient l’activité.
+- **Expected behavior:** Le menu et la confirmation de création emploient un libellé générique adapté aux activités associatives.
+- **Fix:** « Nouvel événement », « Événement créé » et message de refus générique. Test du menu et du retour de création.
+
+### BUG-203 — Estimation de présence dupliquée ou périmée après réponse
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** High. **Affected area:** V2, cartes d’agenda et accueil.
+- **Observed behavior:** Avec un lieu ou une description, la carte répétait les trois compteurs. Après une réponse depuis un dialogue ouvert sur une carte périmée, le client pouvait modifier le mauvais compteur.
+- **Expected behavior:** Afficher une seule estimation et utiliser les compteurs du serveur après l’écriture.
+- **Fix:** Les réponses d’écriture fournissent les trois agrégats autoritaires, repris par les cartes sans correction arithmétique locale. Tests du rendu et du remplacement d’un état périmé.
+
+### BUG-204 — Réponse personnelle hors roster pour une activité ouverte
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** High. **Affected area:** V2, droits de disponibilité simple.
+- **Observed behavior:** Un membre exclu de l’événement pouvait écrire une réponse personnelle alors que son identité était absente du décompte et que la saisie proxy était refusée.
+- **Expected behavior:** La réponse est enregistrée seulement pour une personne éligible.
+- **Fix:** Vérification du roster éligible avant l’écriture personnelle, circonscrite au mode AVAILABILITY explicite. Le test couvre aussi le refus proxy.
+
+### BUG-205 — Format inapplicable et affichage des anciens sondages
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** Medium. **Affected area:** V2, éditeur et agenda de saison.
+- **Observed behavior:** Un appel de création AVAILABILITY pouvait imposer un format interdit ensuite en modification. La carte d’un sondage historique perdait son icône de format et son badge.
+- **Expected behavior:** Le mode simple explicite utilise la valeur technique neutre et les cartes des sondages historiques gardent leur présentation.
+- **Fix:** Validation à la création et condition d’affichage limitée aux activités hors spectacle. Le marqueur de brouillon de l’agenda personnel reste disponible pour ces activités.
+
+### BUG-206 — Estimation de présence inaccessible au lecteur d’écran
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** Medium. **Affected area:** V2, cartes et historique.
+- **Observed behavior:** Le nom accessible explicite masquait le texte des compteurs incorporés à la carte.
+- **Expected behavior:** Les trois totaux sont annoncés avec les informations de la carte.
+- **Fix:** Libellés accessibles complétés et test du nom de la carte.
+
+### BUG-207 — Chargement répété du roster dans les listes d’activités
+
+- **Status:** Corrigé localement (revue 23.12). **Severity:** Medium. **Affected area:** V2, API agenda et liste de saison.
+- **Observed behavior:** Le calcul individuel pour chaque événement relisait le roster de saison et chargeait aussi les avatars et informations de présentation inutiles aux totaux.
+- **Expected behavior:** Charger les ensembles de données nécessaires en lots et réutiliser le roster par saison.
+- **Fix:** Lecture des exclusions, invités et réponses par lot. Les projections de décompte évitent les informations de présentation.
+
+### BUG-200 — Sollicitation de disponibilité possible sur une annonce informative
+
+- **Status:** Corrigé localement (revue 23.11). **Severity:** High. **Affected area:** V2, publication et partage.
+- **Observed behavior:** L’intention historique de notification manuelle `event` pouvait solliciter des disponibilités malgré le mode INFORMATION. La notification de création de brouillon invitait également à ouvrir les dispos.
+- **Expected behavior:** Aucun envoi de demande de disponibilité ni rappel pour une annonce. Le partage informatif reste disponible.
+- **Fix:** Refus serveur de l’intention historique et suppression du déclencheur de brouillon spécifique aux spectacles, couverture intégrée avec vérification de non-dispatch.
+
+### BUG-201 — Les annonces consomment la limite de calcul des tâches de disponibilité
+
+- **Status:** Corrigé localement (revue 23.11). **Severity:** Medium. **Affected area:** V2, accueil membre.
+- **Observed behavior:** Une série d’annonces avant un spectacle pouvait repousser ce spectacle au-delà de la page de 50 événements et masquer sa tâche de disponibilité.
+- **Expected behavior:** L’accueil inclut les annonces dans ses prochains événements et calcule les réponses attendues sur les événements concernés.
+- **Fix:** Page complémentaire filtrée en amont lorsque des annonces occupent la page initiale.
+
+### BUG-202 — Date et état accessible incohérents pour une annonce plurijournalière
+
+- **Status:** Corrigé localement (revue 23.11). **Severity:** Low. **Affected area:** V2, filtre événement, historique et audit.
+- **Observed behavior:** Le sélecteur classait une annonce au second jour comme passée. L’historique annonçait une disponibilité non renseignée au lecteur d’écran et l’audit nommait une ouverture de disponibilités.
+- **Expected behavior:** La fin civile détermine le classement, et les libellés accessibles et d’audit décrivent la publication informative.
+- **Fix:** Fin civile du calendrier et libellés adaptés au mode, sans changer les identifiants historiques d’audit.
+
+
+### BUG-197 — Chance de restauration non retrouvée après changement d’identité d’un participant invité
+
+- **Status:** Ouvert, anomalie antérieure à 23.6a. **Severity:** Low. **Affected area:** V2, restauration d’un retrait dans une composition de spectacle.
+- **Observed behavior:** Lorsqu’un participant anciennement invité est maintenant intégré à la saison, `resolveAssignee` peut retrouver une autre identité pour le même compte. La recherche d’une chance utilise encore l’identifiant historique du retrait au lieu de l’identifiant éligible résolu. La chance de restauration peut donc rester vide.
+- **Expected behavior:** Une restauration légitime associe la chance à l’identité résolue si une chance a été calculée pour cette identité.
+- **Notes/context:** Constat lors de la revue 23.6a. La provenance manuelle historique du spectacle est préservée par le correctif 23.6a ; le traitement de l’alias est indépendant.
+
+### BUG-198 — Mode historique des sondages figé lors de la transition V108
+
+- **Status:** Corrigé localement, test de migration réussi. **Severity:** High. **Affected area:** V2, compatibilité de l’éligibilité au tirage.
+- **Observed behavior:** La migration initiale figeait un sondage historique vide en disponibilité simple. Un ancien écrivain pouvait ensuite ajouter des rôles sans rétablir son mode de sélection.
+- **Expected behavior:** La résolution du mode des sondages historiques reflète toujours leur format et leurs places, y compris après une écriture ancienne. Les futurs modes explicites restent indépendants.
+- **Notes/context:** Revue 23.6a avant publication V108.
+
+### BUG-199 — Affichage résiduel des chances en mode sélection manuelle
+
+- **Status:** Corrigé localement, tests ciblés réussis. **Severity:** Medium. **Affected area:** V2, onglets Équipe et Dispos.
+- **Observed behavior:** Un aperçu ouvert pouvait rester visible après désactivation du tirage et les indications pouvaient proposer un tirage indisponible. Une réponse de disponibilité pouvait aussi supprimer ou dupliquer temporairement une affectation publiée.
+- **Expected behavior:** Aucun aperçu ni consigne de tirage sur un événement sans tirage ; conserver une seule ligne par affectation publiée avec son statut.
+- **Notes/context:** Revue 23.6a, corrigé avant publication.
+
+
+### BUG-192 — Perte de précision d’un début historique lors de la modification de sa fin
+
+- **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Formulaire de modification d’événement et calendrier interne.
+- **Observed behavior:** La conversion d’un événement historique en calendrier interne reconstruit le début à la minute et choisit la première occurrence d’une heure répétée. Modifier uniquement la fin peut ainsi modifier l’instant historique, notamment ses secondes ou la seconde occurrence du changement d’heure.
+- **Expected behavior:** Préserver exactement le début historique lorsque seul le calendrier de fin change.
+
+### BUG-193 — Limites de dates et fuseaux de l’export calendrier
+
+- **Status:** Corrigé localement pour les dates représentables ; limite explicitement signalée pour les bornes hors années 1–9999. **Affected area:** Export ICS, Google et Outlook.
+- **Observed behavior:** Le calendrier interne accepte les années 1 à 9999, mais l’export suppose des décalages de Paris de une ou deux heures et calcule incorrectement le lendemain du 31 décembre 9999. Certaines dates acceptées ne peuvent donc pas être exportées correctement.
+- **Expected behavior:** Exporter les dates acceptées en respectant les règles historiques du fuseau et les limites de représentation.
+
+### BUG-194 — Heure inconnue et préremplissage dans les parcours existants
+
+- **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Agenda personnel, accueil et confirmation de fiche publique.
+- **Observed behavior:** Des projections existantes utilisent uniquement l’instant de début et ne transportent pas le statut de l’horaire. Le préremplissage public utilise le fuseau du navigateur, ce qui peut diverger du calendrier civil Europe/Paris.
+- **Expected behavior:** Conserver la distinction entre heure inconnue et minuit dans les parcours concernés et respecter le calendrier civil lors du préremplissage.
+
+### BUG-195 — Délégation de composition sans contrôle d’adhésion active
+
+- **Status:** Corrigé localement, vérifications ciblées réussies. **Affected area:** Autorisation de gestion de composition et publication.
+- **Observed behavior:** La requête `canManageCompositionForUser` accepte des délégations de saison ou d’événement sans vérifier l’adhésion active correspondante. Les mutations de format et de publication réutilisent ce contrôle.
+- **Expected behavior:** Appliquer les droits de délégation seulement lorsque l’accès correspondant reste valide.
+
+### BUG-191 — Export calendrier ignore le calendrier interne d’un événement
+
+- **Status:** Corrigé localement, tests ciblés réussis. **Affected area:** Export Google, Outlook et ICS depuis le détail d’événement.
+- **Observed behavior:** L’export utilise uniquement `startsAt` et ajoute quatre heures. Pour un événement avec horaire inconnu, il exporte le minuit technique comme horaire réel ; pour un événement de plusieurs jours, il ignore la date de fin interne.
+- **Expected behavior:** L’export représente fidèlement les dates et les horaires connus, sans inventer une heure pour un événement dont elle est absente.
+- **Notes/context:** Constat lors de la revue locale de la story 23.10. L’export utilise les dates internes et les heures connues. Une plage dont une heure manque est exportée sur journée entière avec les heures connues dans la description.
+
+### BUG-196 — Le bouton d’administration de saison chevauche le sélecteur à 320 px
+
+- **Status:** Ouvert. **Affected area:** En-tête de saison, volet agenda sur écran étroit.
+- **Observed behavior:** Sur la pile locale hors ligne, sous Chromium avec un écran tactile simulé de 320 × 640, la cible tactile du sélecteur de contexte intercepte le clic au centre du bouton « Administration de la saison ». Sélectionner le bouton au clavier puis appuyer sur Entrée ouvre le menu.
+- **Expected behavior:** Les deux commandes restent accessibles au toucher sans chevauchement.
+### BUG-190 — Description du spectacle différente de celle diffusée
+
+- **Status:** Clos localement après validation par Patrice de la description renvoyée par l’API ; déploiement à faire. La cause de la valeur initiale reste à établir. **Severity:** Élevée. **Affected area:** Édition des spectacles et agenda public.
+- **Observed behavior:** Pour le spectacle de la salle Capranie, Patrice a constaté sur le site une description provenant du spectacle contre l'Abîme, absente du formulaire de modification du spectacle ; le champ rencontré lors de la publication paraissait vide et optionnel. Le flux public consulté le 17 décembre 2026 renvoie une description de la rencontre contre Solycate ; il ne permet pas de retrouver la valeur antérieure.
+- **Expected behavior:** Une seule description du spectacle est éditable et diffusée par l'API ; la publication ne présente pas une deuxième description indépendante.
+- **Notes/context:** Le code conserve actuellement `description` et `public_description` séparément ; le formulaire de modification lit la première, le flux public la seconde. La source exacte du texte précédent et le décalage entre le champ observé et le formulaire public requis par le code restent à vérifier.
+
 ### BUG-189 — Échecs des tests API sur la candidate 2.11.1
 
 - **Status:** Correctifs locaux validés par la suite API complète : 1479 tests, aucun échec, 19 ignorés. **Severity:** Moyenne (gate de release). **Affected area:** Fixtures Avent, identité simulée et résumé des disponibilités.
@@ -342,6 +777,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Observed behavior:** Replaying a daily quiz returns an error when the same member has answered its bonus quiz.
 - **Expected behavior:** Reset the member's daily and bonus answers for that day together, so both can be replayed.
 - **Cause:** The replay endpoint explicitly rejected the daily reset when a bonus answer existed.
+
+### BUG-191 — Production instances terminate while Advent loads
+
+- **Status:** Production mitigation applied; durable fix under validation. **Severity:** High. **Affected area:** Production Advent and requests sharing the same Cloud Run instances.
+- **Observed behavior:** On 18 December 2026, the Advent quiz displays “Le lutin est indisponible”. Cloud Run revision `hatcast-v2-00039-mnd` repeatedly exceeded its 1024 MiB memory limit and was terminated; Advent door and ranking portrait requests returned 503 during instance termination.
+- **Expected behavior:** Advent opens without the service exhausting its memory limit or interrupting requests.
+- **Context:** Production logs confirm memory exhaustion; the precise cause of the memory consumption remains under investigation. Concurrent ranking portrait requests are observed when some instances terminate, but causality has not been established. Revision `hatcast-v2-00040-lrf` was raised to 2 GiB on 18 December with approval. The local fix preserves that limit in the deploy workflow, bounds concurrent race portrait processing, reuses the storage client and supports private precomputed thumbnails tied to each avatar generation. Thirty-seven thumbnails covering all 29 distinct production race references were published privately with creation-only preconditions and verified on 18 December. The code is not yet deployed; production validation remains necessary.
 
 ### BUG-139 — Advent preview returns 403 in staging
 

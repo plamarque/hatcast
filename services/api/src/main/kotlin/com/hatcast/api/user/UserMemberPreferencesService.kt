@@ -65,7 +65,7 @@ class UserMemberPreferencesService(
         user.updatedAt = now
         userRepository.save(user)
         if (syncMemberships) {
-            syncActiveMemberships(user, now)
+            syncActiveMemberships(user, now, body.preferredRoleKeys != null)
         }
         if (cascadeParticipantGender) {
             participantGenderCascade.syncLinkedParticipantGender(user.id, MemberGender.effective(user.gender))
@@ -112,11 +112,15 @@ class UserMemberPreferencesService(
     private fun syncActiveMemberships(
         user: UserEntity,
         now: Instant,
+        validateRoleReferences: Boolean,
     ) {
         val displayName = resolvedMemberDisplayName(user)
         val roleKeys = user.preferredRoleKeys
         val memberships = membershipRepository.findActiveByUserId(user.id)
         memberships.forEach { membership ->
+            if (validateRoleReferences) {
+                roleKeys.forEach { membership.troupe.roleCatalog.requireHistoricalRole(it) }
+            }
             membership.displayName = displayName
             membership.preferredRoleKeys = roleKeys
             membership.updatedAt = now

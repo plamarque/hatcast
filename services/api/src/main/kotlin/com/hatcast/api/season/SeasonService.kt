@@ -8,6 +8,7 @@ import com.hatcast.api.season.dto.PlatformAdminSeasonResolutionDto
 import com.hatcast.api.season.dto.SeasonResponseDto
 import com.hatcast.api.season.dto.UpdateSeasonRequest
 import com.hatcast.api.participant.GuestInvitationAccessService
+import com.hatcast.api.participant.SeasonParticipantService
 import com.hatcast.api.troupe.TroupeAccessService
 import com.hatcast.api.troupe.TroupeRepository
 import com.hatcast.api.troupe.dto.TroupeAdminSummaryDto
@@ -31,6 +32,7 @@ class SeasonService(
     private val seasonAccess: SeasonAccessService,
     private val platformAdminService: PlatformAdminService,
     private val guestInvitationAccess: GuestInvitationAccessService,
+    private val seasonParticipantService: SeasonParticipantService,
 ) {
     private val log = LoggerFactory.getLogger(SeasonService::class.java)
     @Transactional(readOnly = true)
@@ -119,7 +121,10 @@ class SeasonService(
                 createdAt = now,
                 updatedAt = now,
             )
-        return SeasonResponseDto.from(seasonRepository.save(entity))
+        val saved = seasonRepository.save(entity)
+        // Summary and candidate queries must see the roster on their first read.
+        seasonParticipantService.ensureMembershipParticipants(saved)
+        return SeasonResponseDto.from(saved)
     }
 
     @Transactional(readOnly = true)

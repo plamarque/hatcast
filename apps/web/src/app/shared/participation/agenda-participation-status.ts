@@ -20,6 +20,7 @@ import { ParticipationEventCell } from './participation-event-cell'
 export class AgendaParticipationStatus implements OnInit {
   private readonly mePreferencesApi = inject(MePreferencesApiService)
 
+  readonly wide = input(false)
   readonly myAvailabilityStatus = input<AvailabilityStatus | null | undefined>(undefined)
   readonly participantFocus = input<ParticipantFocusSummary | null | undefined>(undefined)
   readonly canEditAvailability = input(false)

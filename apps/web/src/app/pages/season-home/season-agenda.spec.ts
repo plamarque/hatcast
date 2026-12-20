@@ -51,6 +51,15 @@ describe('SeasonAgenda', () => {
     fixture.detectChanges()
   })
 
+  it('shows the workshop team badge instead of an autonomous poll after activation', () => {
+    const group = monthGroups[0]
+    const event = { ...group.events[0], eventNature: 'STAGE', rolePoll: true, manualSelection: true }
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [event] }])
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('app-composition-status-badge')).toBeTruthy()
+    expect(fixture.nativeElement.textContent).not.toContain('Sondage avec souhaits')
+  })
+
   it('emits the event id when a card is clicked', () => {
     const spy = vi.fn()
     fixture.componentInstance.eventClick.subscribe(spy)
@@ -119,6 +128,19 @@ describe('SeasonAgenda', () => {
 
     const card = fixture.nativeElement.querySelector('.agenda-card')
     expect(card?.classList.contains('agenda-card--draft')).toBe(true)
+  })
+
+  it('does not announce missing availability on an informational history card', () => {
+    fixture.componentRef.setInput('monthGroups', [{
+      ...monthGroups[0],
+      events: [{ ...monthGroups[0].events[0], participationMode: 'INFORMATION' }],
+    }])
+    fixture.componentRef.setInput('variant', 'history')
+    fixture.detectChanges()
+    const card = fixture.nativeElement.querySelector('.agenda-card')
+    expect(card.getAttribute('aria-label')).toContain('Information, aucune réponse attendue')
+    expect(card.getAttribute('aria-label')).not.toContain('Non renseigné')
+    expect(card.querySelector('.agenda-card__status')).toBeNull()
   })
 
   it('n’affiche pas le lieu sur les cartes agenda et historique', () => {

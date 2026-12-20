@@ -96,6 +96,20 @@ class PublicAgendaIntegrationTest {
     }
 
     @Test
+    fun `public activity remains listed without exposing a legacy booking URL`() {
+        whenever(clock.instant()).thenReturn(now)
+        val troupe = troupes.save(TroupeEntity(id = UUID.randomUUID(), name = "Troupe fictive A", slug = "fictive-a"))
+        val event = save(season(troupe, "home"), "atelier", "2032-01-04T19:00:00Z", bookingUrl = "https://example.test/tickets")
+        event.eventNature = "TRAINING"
+        event.participationMode = "AVAILABILITY"
+        events.save(event)
+        mvc.perform(get(route))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.events[0].id").value(event.id.toString()))
+            .andExpect(jsonPath("$.events[0].bookingUrl").doesNotExist())
+    }
+
+    @Test
     fun `invalid parameters fail and a successful empty response has no cursor`() {
         whenever(clock.instant()).thenReturn(now)
         troupes.save(TroupeEntity(id = UUID.randomUUID(), name = "Troupe fictive A", slug = "fictive-a"))
@@ -162,7 +176,7 @@ class PublicAgendaIntegrationTest {
         season = season,
         slug = slug,
         title = "Titre interne",
-        description = "Informations privées",
+        description = description,
         bookingUrl = bookingUrl,
         location = "Lieu de rendez-vous",
         startsAt = now,
@@ -170,7 +184,7 @@ class PublicAgendaIntegrationTest {
         templateType = type,
         availabilityOpenedAt = now.takeIf { open },
         publicTitle = slug,
-        publicDescription = description,
+        publicDescription = "Ancienne description publique à ignorer",
         publicLocation = "Salle",
         publicStartsAt = Instant.parse(publicStart),
         publicEndsAt = publicEnd?.let(Instant::parse),

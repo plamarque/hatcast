@@ -488,6 +488,27 @@ class SeasonGlanceStatsProviderTest {
         )
     }
 
+    @Test
+    fun `manual activity contributes to general role counts without show statistics`() {
+        val seasonId = UUID.randomUUID()
+        val userId = UUID.randomUUID()
+        val participantId = UUID.randomUUID()
+        val now = Instant.parse("2026-03-15T20:00:00Z")
+        val season = mock<SeasonEntity>()
+        val participant = SeasonParticipantEntity(id = participantId, season = season, displayName = "Patrice")
+        val stage = EventEntity(season = season, title = "Stage", slug = "stage", startsAt = now,
+            roleSlots = mapOf("player" to 1), eventNature = "STAGE", drawEnabled = false)
+        stubScope(seasonId, userId, participant, listOf(stage),
+            listOf(EventCompositionEntity(eventId = stage.id, validatedAt = now)),
+            listOf(EventCompositionSlotEntity(eventId = stage.id, roleKey = "player", slotIndex = 0,
+                seasonParticipantId = participantId, participationStatus = SlotParticipationStatus.CONFIRMED)), emptyList())
+        assertEquals(null, provider.loadStats(seasonId, userId))
+        assertEquals(emptyList<Any>(), provider.loadMonthlyChart(seasonId, userId))
+        val roleCounts = provider.loadFavoriteRoleCounts(seasonId, userId)
+        assertEquals("player", roleCounts.single().roleKey)
+        assertEquals(1, roleCounts.single().count)
+    }
+
     private fun stubScope(
         seasonId: UUID,
         userId: UUID,
@@ -497,6 +518,9 @@ class SeasonGlanceStatsProviderTest {
         slots: List<EventCompositionSlotEntity>,
         declines: List<EventCompositionDeclineEntity>,
     ) {
+        whenever(participant.season.troupe).thenReturn(
+            com.hatcast.api.troupe.TroupeEntity(UUID.randomUUID(), "Group", "group"),
+        )
         whenever(
             seasonParticipantRepository.findActiveForSeasonLinkedToUser(
                 seasonId = eq(seasonId),

@@ -27,7 +27,7 @@ object SpectacleCategory {
         event: EventEntity,
         categorySlug: String,
     ): Boolean =
-        when (categorySlug) {
+        event.eventNature == "SHOW" && when (categorySlug) {
             PRINCIPAL -> event.category == null && event.templateType != "deplacement"
             DEPLACEMENTS ->
                 event.category == DEPLACEMENTS ||

@@ -2,6 +2,13 @@
   <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" aria-label="Informations du spectacle">
     <div class="event-infos__toolbar">
       <div class="event-infos__banner-meta">
+        @if (event().participationMode === 'INFORMATION') {
+          <span>{{ isDraft() ? 'Brouillon' : 'Information · aucune réponse attendue' }}</span>
+        } @else if (event().rolePoll && !event().manualSelection) {
+          <span>{{ isDraft() ? 'Brouillon' : 'Sondage avec souhaits' }}</span>
+        } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') {
+          <span>{{ isDraft() ? 'Brouillon' : 'Disponibilité simple' }}</span>
+        } @else {
         <button type="button" mat-button class="event-infos__status-trigger"
           data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
           [attr.aria-label]="'Comprendre le statut : ' + (isDraft() ? 'Brouillon' : (eventStatus()?.label || event().teamStatusBadge?.label || 'Collecte'))"
@@ -18,6 +25,7 @@
             <app-composition-status-badge [badge]="event().teamStatusBadge" />
           }
         </button>
+        }
       </div>
       @if (!isDraft() && event().templateType !== 'survey') {
         @if (canManageComposition() && (event().publicListingEligible || event().publicListing)) {
@@ -65,8 +73,8 @@
     <div class="event-infos__summary" [class.event-infos__summary--without-artwork]="event().templateType === 'survey'">
       @if (event().templateType !== 'survey') {
         <div class="event-infos__thumbnail">
-          <img [src]="thumbnailUrl()" alt="Vignette du spectacle" />
-          @if (canManageComposition() && !event().archived) {
+          <img [src]="thumbnailUrl()" [alt]="activity() ? 'Vignette : ' + typeLabel() : 'Vignette du spectacle'" />
+          @if (canManageComposition() && !event().archived && (!activity() || event().publicListingEligible)) {
             <button type="button" mat-icon-button aria-label="Modifier la vignette" (click)="managePublicThumbnail()">
               <span class="event-infos__thumbnail-pencil"><mat-icon aria-hidden="true">edit</mat-icon></span>
             </button>
@@ -75,6 +83,9 @@
       }
       <div class="event-infos__date">
         <p class="event-infos__title">{{ event().title }}</p>
+        @if (activity(); as kind) {
+          <span><span aria-hidden="true">{{ kind.icon }}</span> {{ kind.label }}</span>
+        }
         @if (dateParts(); as date) {
           <time [attr.datetime]="event().startsAt">
             @if (dateExportEnabled()) {
@@ -86,7 +97,7 @@
                 <mat-icon aria-hidden="true">event</mat-icon>
                 <span class="event-infos__date-line">
                   <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
-                  @if (date.time !== '00:00') {
+                  @if (date.time) {
                     <span class="event-infos__time">· {{ date.time }}</span>
                   }
                 </span>
@@ -100,12 +111,15 @@
             } @else {
               <span class="event-infos__date-line">
                 <span>{{ date.weekday }} {{ date.day }} {{ date.monthYear }}</span>
-                @if (date.time !== '00:00') {
+                @if (date.time) {
                   <span class="event-infos__time">· {{ date.time }}</span>
                 }
               </span>
             }
           </time>
+          @if (date.end) {
+            <p class="event-infos__time">Fin {{ date.end }}</p>
+          }
         } @else {
           <span class="event-infos__empty">Date invalide</span>
         }
@@ -155,7 +169,7 @@
   @if (detailsExpanded()) {
   <section id="event-infos-extra" class="event-infos__expanded" aria-label="Informations complémentaires">
   <div class="event-infos__format-summary">
-    <span class="event-infos__label">Type de spectacle</span>
+    <span class="event-infos__label">{{ activity() ? 'Nature de l’événement' : 'Type de spectacle' }}</span>
     <span>{{ typeIcon() }} {{ typeLabel() }}</span>
   </div>
   @if (event().description?.trim(); as description) {
@@ -165,7 +179,7 @@
   }
 
 
-  @if (event().bookingUrl; as bookingUrl) {
+  @if ((event().eventNature ?? 'SHOW') === 'SHOW' ? event().bookingUrl : null; as bookingUrl) {
     <div class="event-infos__field">
       <span class="event-infos__label">Billetterie</span>
       <a mat-button class="event-infos__booking-link" [href]="bookingUrl"
