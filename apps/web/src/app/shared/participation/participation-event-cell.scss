@@ -75,3 +75,18 @@
     min-height: 4rem;
   }
 }
+
+:host.participation-event-cell-host--wide { display: block; width: 100%; }
+:host.participation-event-cell-host--wide .participation-event-cell { box-sizing: border-box; width: 100%; max-width: none; min-height: 48px; flex-direction: row; }
+
+// Strengthen contrast for the small labels on the wide timeline bands.
+:host.participation-event-cell-host--wide .participation-event-cell {
+  font: var(--mat-sys-label-large);
+  --timeline-shade: color-mix(in srgb, var(--mat-sys-scrim) 40%, transparent);
+}
+:host.participation-event-cell-host--wide .participation-event-cell--available { background-image: linear-gradient(var(--timeline-shade), var(--timeline-shade)), var(--hatcast-participation-available-gradient-strong); }
+:host.participation-event-cell-host--wide .participation-event-cell--selected { background-image: linear-gradient(var(--timeline-shade), var(--timeline-shade)), var(--hatcast-participation-selected-gradient-strong); }
+:host.participation-event-cell-host--wide .participation-event-cell--pending { background-image: linear-gradient(var(--timeline-shade), var(--timeline-shade)), var(--hatcast-participation-pending-gradient-strong); }
+:host.participation-event-cell-host--wide .participation-event-cell--declined { background-image: linear-gradient(var(--timeline-shade), var(--timeline-shade)), var(--hatcast-participation-declined-gradient-strong); }
+:host.participation-event-cell-host--wide .participation-event-cell--unavailable { background-image: linear-gradient(var(--timeline-shade), var(--timeline-shade)), var(--hatcast-participation-unavailable-gradient-strong); }
+:host.participation-event-cell-host--wide .participation-event-cell--neutral { background-image: linear-gradient(var(--timeline-shade), var(--timeline-shade)), var(--hatcast-participation-neutral-gradient-strong); }

@@ -1083,3 +1083,5 @@ La planification détaillée et les statuts utilisent le contrôleur prévu : ne
 ## Avent — préparation des quiz en base
 
 À planifier après la correction de trajectoire approuvée : définir la procédure de préparation et de transfert des seuls quiz entre les bases distinctes, puis adapter l’application et vérifier l’isolation, les parcours de réponse et de révélation et les protections de confidentialité. Préserver l’historique des stories 25.1, 25.2, 25.2a et 25.3 ainsi que le travail non committé du catalogue. Le mécanisme de transfert et les éventuelles migrations restent à préciser avant mise en œuvre ; aucune opération sur les données de production n’est autorisée par ce plan.
+
+- **Epic 23 — story 23.16 :** explorer puis livrer les vignettes dans les cartes Accueil et Mon agenda selon la variante A validée. À développer dans un worktree dédié ; vérifier au démarrage l'état du correctif du mois `032f3679` et préserver son résultat s'il a été intégré. Aucune dépendance d'ordre imposée avec 23.13–23.15.

@@ -1,18 +1,16 @@
 @let view = statusView();
 
-<div class="agenda-participation-status">
+<div class="agenda-participation-status" [class.agenda-participation-status--wide]="wide()">
   @if (isInteractive()) {
     <button
       type="button"
       class="agenda-participation-status__trigger"
       [attr.aria-label]="ariaLabel()"
       (click)="onActivate($event)"
-      (keydown.enter)="onActivate($event)"
-      (keydown.space)="onActivate($event); $event.preventDefault()"
     >
-      <app-participation-event-cell [cell]="view.cell" [square]="true" />
+      <app-participation-event-cell [cell]="view.cell" [square]="!wide()" [wide]="wide()" />
     </button>
   } @else {
-    <app-participation-event-cell [cell]="view.cell" [square]="true" />
+    <app-participation-event-cell [cell]="view.cell" [square]="!wide()" [wide]="wide()" />
   }
 </div>

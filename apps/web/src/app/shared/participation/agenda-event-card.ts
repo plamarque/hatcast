@@ -8,6 +8,7 @@ import { isEventDraft } from '../../core/events/event-draft'
 import { formatEventDateParts } from '../../pages/season-home/season-events.utils'
 import { CompositionStatusBadge } from '../composition/composition-status-badge'
 import { AgendaParticipationStatus } from './agenda-participation-status'
+import { eventPublicThumbnailPath } from '../public-thumbnail/public-thumbnail-panel'
 
 const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'Europe/Paris' })
 
@@ -26,6 +27,7 @@ export class AgendaEventCard {
   readonly openEvent = output<void>()
   readonly availabilityClick = output<void>()
   readonly participationClick = output<void>()
+  protected readonly thumbnail = computed(() => eventPublicThumbnailPath(this.item().seasonId, this.item().eventId) + '?size=small')
   protected readonly activity = computed(() => activityPresentation(this.item().eventNature))
   protected readonly endDateLabel = computed(() => formatAgendaEndDate(this.item().endDate, this.item().startsAt))
   protected readonly date = computed(() => formatEventDateParts(this.item().startsAt))

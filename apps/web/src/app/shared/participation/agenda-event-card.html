@@ -9,9 +9,15 @@
       <span class="agenda-card__weekday">{{ date().dayName }}</span>
       @if (time(); as time) { <span class="agenda-card__time">{{ time }}</span> }
     </div>
-    @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }
-    @else { <h2 class="agenda-card__title">{{ item().title }}</h2> }
     <div class="agenda-card__body">
+      <div class="agenda-card__heading">
+        <img class="agenda-card__thumbnail" [src]="thumbnail()" alt="" loading="lazy" (error)="$any($event.target).hidden = true" (load)="$any($event.target).hidden = false" />
+        @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }
+        @else { <h2 class="agenda-card__title">{{ item().title }}</h2> }
+      </div>
+      @if (item().participationMode !== 'INFORMATION' && item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
+        <div class="agenda-card__badges"><app-composition-status-badge [badge]="badge" /></div>
+      }
       @if (endDateLabel(); as end) { <p>Jusqu’au {{ end }}</p> }
       @if (activity(); as kind) {
         <div class="agenda-card__badges">
@@ -40,15 +46,12 @@
     </div>
   </div>
   @if (item().participationMode !== 'INFORMATION') {
-  <div class="agenda-card__status">
+  <div class="agenda-card__status agenda-card__status--wide">
     <app-agenda-participation-status
-      [myAvailabilityStatus]="item().myAvailabilityStatus" [participantFocus]="item().participantFocus"
+      [wide]="true" [myAvailabilityStatus]="item().myAvailabilityStatus" [participantFocus]="item().participantFocus"
       [viewerGender]="viewerGender()" [canEditAvailability]="canEditAvailability()"
       [canConfirmParticipation]="canConfirmParticipation()"
       (availabilityClick)="availabilityClick.emit()" (participationClick)="participationClick.emit()" />
-    @if (item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
-      <app-composition-status-badge [badge]="badge" />
-    }
   </div>
   }
 </article>

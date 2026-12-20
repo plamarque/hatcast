@@ -452,3 +452,9 @@ En tant que personne sélectionnée pour un stage ou un entraînement, je veux c
 3. **Étant donné** des places inutilisées, **lorsqu’une** composition est suivie, **alors** aucun rappel de vacance ne part. Les libellés de rôles et les événements d’audit restent cohérents.
 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile, libellés longs et absence de tâches inapplicables ; documenter les points non applicables ou dérogations.
+
+### Story 23.16 : Reconnaître les événements dans les timelines
+
+En tant que membre, je veux voir la vignette de chaque événement dans les timelines Accueil et Mon agenda, afin de reconnaître rapidement sa nature tout en retrouvant facilement la date et ma disponibilité ou mon rôle.
+
+**Direction UX validée :** vignette à côté du titre ; disponibilité ou rôle en bandeau allongé sous le contenu de la carte (variante A du [comparatif](../ux-timeline-vignettes-comparatif.html)). Préserver les actions et états existants, les images complètes et la lisibilité mobile en clair et sombre. UX-DR11 et checklist Material 3 applicables. Voir la story détaillée 23.16.
