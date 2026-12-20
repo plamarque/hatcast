@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core'
 
 import type { MemberGender } from '../account/member-gender'
-import type { GroupRoleCatalog, GroupRoleLabels } from '../events/event-types'
+import type { GroupRoleCatalog, GroupRoleLabels, GroupEventTypeCatalog, GroupEventTypeRequest } from '../events/event-types'
 import { csrfHeaders } from '../http/hatcast-csrf'
 
 export type TroupeMembershipStatus = 'ACTIVE' | 'INACTIVE'
@@ -242,6 +242,32 @@ export class TroupeApiService {
       })
       if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
       return { ok: true, status: res.status, data: (await res.json()) as GroupRoleCatalog }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
+  listEventTypes(troupeId: string): ApiResult<GroupEventTypeCatalog> {
+    return this.eventTypeRequest(troupeId, '', 'GET')
+  }
+
+  saveEventType(troupeId: string, key: string, request: GroupEventTypeRequest): ApiResult<GroupEventTypeCatalog> {
+    return this.eventTypeRequest(troupeId, key ? '/' + encodeURIComponent(key) : '', key ? 'PATCH' : 'POST', request)
+  }
+
+  archiveEventType(troupeId: string, key: string): ApiResult<GroupEventTypeCatalog> {
+    return this.eventTypeRequest(troupeId, '/' + encodeURIComponent(key) + '/archive', 'POST')
+  }
+
+  private async eventTypeRequest(troupeId: string, suffix: string, method: 'GET' | 'POST' | 'PATCH', request?: GroupEventTypeRequest): ApiResult<GroupEventTypeCatalog> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/event-types${suffix}`, {
+        method, credentials: 'include',
+        ...(method !== 'GET' ? { headers: { 'Content-Type': 'application/json', ...csrfHeaders() } } : {}),
+        ...(request ? { body: JSON.stringify(request) } : {}),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: await res.json() as GroupEventTypeCatalog }
     } catch {
       return { ok: false, status: 0 }
     }

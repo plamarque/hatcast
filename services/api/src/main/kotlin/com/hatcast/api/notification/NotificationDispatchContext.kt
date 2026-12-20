@@ -37,7 +37,10 @@ data class EventDetailsChangeSummary(
         val newTimeKnown: Boolean = true,
     )
     data class LocationChange(val oldValue: String?, val newValue: String?)
-    data class TemplateTypeChange(val oldValue: String, val newValue: String)
+    data class TemplateTypeChange(
+        val oldValue: String, val newValue: String,
+        val oldLabel: String? = null, val newLabel: String? = null,
+    )
 }
 
 sealed class ProxyChangeSummary {

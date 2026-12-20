@@ -1,5 +1,5 @@
 import { parisInstant } from '../../core/events/paris-civil-time'
-import { Component, inject, Injectable, OnDestroy, OnInit, output } from '@angular/core'
+import { afterNextRender, ChangeDetectorRef, Component, ElementRef, inject, Injectable, Injector, OnDestroy, OnInit, output, viewChild } from '@angular/core'
 import { Subscription } from 'rxjs'
 import {
   type AbstractControl,
@@ -27,8 +27,7 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSelectModule } from '@angular/material/select'
 import { TroupeApiService, type TroupeCategory } from '../../core/troupes/troupe-api.service'
-import { ACTIVITY_PRESENTATION, applyGroupRoleTemplate, detectTemplateFromRoles, EVENT_TYPE_IDS, getEventTypeIcon, getEventTypeLabel, normalizeRoleSlots, roleSlotsEqual, rolesWithSlots, TEMPLATE_DISPLAY_ORDER, type EventTypeId } from '../../core/events/event-types'
-import { getRoleLabel } from '../../shared/event-roles/event-roles'
+import { ACTIVITY_PRESENTATION, EVENT_NATURES, EVENT_NATURE_LABELS, EVENT_NATURE_ICONS, eventTypeChoices, type GroupEventTypeCatalog, type EventNature, typeNature, getEventTypeIcon, getEventTypeLabel } from '../../core/events/event-types'
 import { buildEventCategoryOptions } from '../event-detail/event-category.constants'
 import { MatInputModule } from '@angular/material/input'
 import {
@@ -220,6 +219,7 @@ function bookingUrlValidator(control: AbstractControl<string>): ValidationErrors
 })
 export class EventFormDialog implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder)
+  private readonly changeDetector = inject(ChangeDetectorRef)
   private formChangeSub?: Subscription
   private initialSchedule?: EventSchedule
   private initialPublicStart?: string
@@ -237,14 +237,85 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected organizerSaving = false
   protected organizersError = ''
 
-  protected readonly templateOrder = TEMPLATE_DISPLAY_ORDER
-  protected readonly getEventTypeIcon = getEventTypeIcon
-  protected readonly getEventTypeLabel = getEventTypeLabel
+  protected typeCatalog: GroupEventTypeCatalog | undefined = this.data.event?.eventTypeCatalog
+  protected typesLoading = false
+  protected typesError = ''
+  protected readonly agendaNatures = EVENT_NATURES.filter(nature => nature !== 'SHOW')
+  protected readonly compactCreate = this.data.mode === 'create' && !this.data.publicListing
+  private readonly injector = inject(Injector)
+  private readonly details = viewChild.required<ElementRef<HTMLElement>>('details')
+  protected detailsOpen = false
+
+  protected toggleDetails(): void {
+    const { endDate, endTime, description, bookingUrl } = this.form.controls
+    if (this.detailsOpen && [endDate, endTime, description, bookingUrl].some(control => control.invalid)) {
+      this.formError = 'Corrige les détails avant de les masquer.'
+      return
+    }
+    this.detailsOpen = !this.detailsOpen
+    if (this.detailsOpen) {
+      afterNextRender(() => this.details().nativeElement.scrollIntoView?.({ block: 'nearest' }), { injector: this.injector })
+    }
+  }
+
+  protected readonly natureLabels = EVENT_NATURE_LABELS
+  protected readonly natureIcons = EVENT_NATURE_ICONS
+  protected get eventChoice(): string {
+    if (this.selectedNature !== 'SHOW') return this.selectedTemplate === 'custom' ? this.selectedNature : 'type:' + this.selectedTemplate
+    if (!this.data.troupeId) return 'SHOW'
+    return this.selectedTemplate ? 'show:' + this.selectedTemplate : ''
+  }
+  protected typeOptions(nature: string): string[] {
+    if (this.typesLoading || this.typesError || !this.typeCatalog) return []
+    return eventTypeChoices(this.typeCatalog, undefined, nature)
+  }
+  protected get showTypeOptions(): string[] { return this.typeOptions('SHOW').filter(key => key !== 'survey') }
+  protected get hasLegacySurvey(): boolean { return this.typeOptions('SHOW').includes('survey') }
+  protected onEventChoiceChange(choice: string): void {
+    if (choice.startsWith('show:') || choice.startsWith('type:')) {
+      this.selectedTemplate = choice.slice(5)
+      this.onNatureChange(typeNature(this.typeCatalog, this.selectedTemplate))
+    } else {
+      this.selectedTemplate = choice === 'SHOW' ? 'cabaret' : 'custom'
+      this.onNatureChange(choice)
+    }
+  }
+  protected get editingNature(): EventNature { return (this.data.event?.eventNature ?? 'SHOW') as EventNature }
+  protected get templateOrder(): string[] {
+    return eventTypeChoices(this.typeCatalog, this.data.mode === 'edit' ? this.initialTemplate : undefined, this.editingNature)
+  }
+  protected async loadTypes(): Promise<void> {
+    if (!this.data.troupeId) return
+    this.typesLoading = true
+    this.typesError = ''
+    try {
+      const result = await this.troupeApi.listEventTypes(this.data.troupeId)
+      if (!result.ok || !result.data) {
+        this.typesError = 'Impossible de charger les types.'
+        return
+      }
+      this.typeCatalog = result.data
+      if (this.selectedNature === 'SHOW') {
+        const options = eventTypeChoices(this.typeCatalog, undefined, 'SHOW').filter(key => key !== 'survey')
+        this.selectedTemplate = options.includes('cabaret') ? 'cabaret' : options[0] ?? ''
+      }
+    } catch {
+      this.typesError = 'Impossible de charger les types.'
+    } finally {
+      this.typesLoading = false
+      this.changeDetector.markForCheck()
+    }
+  }
+  protected showTypeIcon(type: string): string {
+    const icon = getEventTypeIcon(type)
+    return icon === '❓' ? '🎭' : icon
+  }
+  protected getEventTypeLabel(type: string): string { return getEventTypeLabel(type, this.typeCatalog) }
   protected readonly activityPresentation = ACTIVITY_PRESENTATION
   protected selectedNature = "SHOW"
   protected selectedParticipationMode = "INFORMATION"
-  protected selectedTemplate!: EventTypeId
-  protected initialTemplate!: EventTypeId
+  protected selectedTemplate = "cabaret"
+  protected initialTemplate = "cabaret"
   protected selectedCategory: string | null = null
   protected categoryOptions: ReturnType<typeof buildEventCategoryOptions> = []
   protected categoriesLoading = false
@@ -258,6 +329,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected onNatureChange(nature: string): void {
     this.selectedNature = nature
     this.syncBookingControl()
+    if (this.form.controls.bookingUrl.invalid) this.detailsOpen = true
     this.formError = ''
   }
   private syncBookingControl(): void {
@@ -265,18 +337,8 @@ export class EventFormDialog implements OnInit, OnDestroy {
     if (this.canEditBooking) control.enable({ emitEvent: false })
     else control.disable({ emitEvent: false })
   }
-  protected get canEditFormat(): boolean { return this.data.canManageComposition === true }
+  protected get canEditFormat(): boolean { return this.editingNature === 'SHOW' ? this.data.canManageComposition === true : this.canEditDetails }
   protected get formatChanged(): boolean { return this.selectedTemplate !== this.initialTemplate }
-  protected get formatWarning(): boolean {
-    return this.formatChanged && !!this.data.event && !roleSlotsEqual(normalizeRoleSlots(this.data.event.roleSlots), this.formatPreset)
-  }
-  private get formatPreset() {
-    return applyGroupRoleTemplate(this.selectedTemplate, this.data.event?.roleSlots ?? {}, this.data.event?.roleCatalog)
-  }
-  protected get presetSummary(): string {
-    const slots = this.formatPreset
-    return rolesWithSlots(slots).map((role) => `${getRoleLabel(role, null, slots[role] > 1, this.data.event?.roleCatalog)} : ${slots[role]}`).join(', ')
-  }
   protected saving = false
   protected formError = ''
   protected readonly timepickerFormat24 = 24 as const
@@ -308,10 +370,10 @@ export class EventFormDialog implements OnInit, OnDestroy {
   })
 
   ngOnInit(): void {
+    if (this.data.mode === 'create' && this.data.troupeId) void this.loadTypes()
     if (this.data.mode === 'edit' && this.data.event) {
       const e = this.data.event
-      const type = e.templateType as EventTypeId
-      this.initialTemplate = EVENT_TYPE_IDS.includes(type) ? type : detectTemplateFromRoles(normalizeRoleSlots(e.roleSlots))
+      this.initialTemplate = e.templateType
       this.selectedTemplate = this.initialTemplate
       this.selectedCategory = e.category ?? null
       this.categoryOptions = buildEventCategoryOptions([], this.selectedCategory)
@@ -431,6 +493,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
       return
     }
     if (this.canEditDetails && schedule.endDate && schedule.endDate < schedule.startDate) {
+      this.detailsOpen = true
       this.formError = 'La date de fin doit être le jour du début ou après.'
       return
     }
@@ -444,11 +507,15 @@ export class EventFormDialog implements OnInit, OnDestroy {
       Object.assign(payload, { bookingUrl })
     }
     if (this.data.mode === 'edit' && this.canEditDetails && this.data.troupeId && this.selectedCategory !== (this.data.event?.category ?? null)) Object.assign(payload, { category: this.selectedCategory })
-    if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, roleSlots: normalizeRoleSlots(this.formatPreset) })
+    if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, eventTypeCatalogAware: true })
     this.saving = true
     try {
       if (this.data.mode === 'create') {
-        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(bookingUrl ? { bookingUrl } : {}) })
+        if (this.selectedNature === 'SHOW' && (this.typesLoading || this.typesError || !this.selectedTemplate)) {
+          this.formError = 'Choisis un type actif.'
+          return
+        }
+        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(bookingUrl ? { bookingUrl } : {}), ...(this.typeCatalog && (this.selectedNature === "SHOW" || this.selectedTemplate !== "custom") ? { templateType: this.selectedTemplate } : {}) })
         if (!r.ok) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

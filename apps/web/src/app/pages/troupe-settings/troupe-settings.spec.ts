@@ -91,6 +91,7 @@ describe('TroupeSettings', () => {
           provide: TroupeApiService,
           useValue: {
             listCategories: vi.fn().mockResolvedValue({ ok: true, status: 200, data: [] }),
+            listEventTypes: vi.fn().mockResolvedValue({ ok: true, status: 200, data: {} }),
             listRoles: vi.fn().mockResolvedValue({ ok: true, status: 200, data: {} }),
           },
         },
@@ -164,7 +165,14 @@ describe('TroupeSettings', () => {
     const tabLabels = Array.from(
       fixture.nativeElement.querySelectorAll('.mdc-tab__text-label') as NodeListOf<HTMLElement>,
     ).map((el) => el.textContent?.trim())
-    expect(tabLabels).toEqual(['Catégories', 'Formules de tirage', 'Rôles'])
+    expect(tabLabels).toEqual(['Catégories', 'Formules de tirage', 'Rôles', 'Types'])
+  })
+
+  it('opens the group type catalog from its deep link', async () => {
+    queryParamMap$.next(convertToParamMap({ tab: 'types' }))
+    const { fixture } = await setup()
+    await fixture.whenStable()
+    expect(fixture.nativeElement.textContent).toContain('Ajouter un type')
   })
 
   it('defaults to categories tab without query param', async () => {

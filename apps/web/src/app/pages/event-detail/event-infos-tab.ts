@@ -177,7 +177,13 @@ export class EventInfosTab {
 
   protected readonly activity = computed(() => activityPresentation(this.event().eventNature))
   protected readonly typeIcon = computed(() => this.activity()?.icon ?? getEventTypeIcon(this.event().templateType))
-  protected readonly typeLabel = computed(() => this.activity()?.label ?? getEventTypeLabel(this.event().templateType))
+  protected readonly typeLabel = computed(() => {
+    const event = this.event()
+    const nature = this.activity()
+    return nature
+      ? (event.templateType === 'custom' ? nature.label : nature.label + ' · ' + getEventTypeLabel(event.templateType, event.eventTypeCatalog))
+      : getEventTypeLabel(event.templateType, event.eventTypeCatalog)
+  })
   protected readonly summaryRoleKeys = computed((): RoleKey[] =>
     rolesWithSlots(normalizeRoleSlots(this.event().roleSlots)),
   )

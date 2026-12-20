@@ -81,6 +81,14 @@ class GroupRoleCatalogMigrationTest {
                     buildList { while (result.next()) add(result.getObject(1, UUID::class.java)) }
                 }
                 groupIds.forEach { assertEquals(defaults, catalog(it)) }
+                val typeConverter = com.hatcast.api.event.GroupEventTypeCatalogConverter()
+                groupIds.forEach { id ->
+                    sql.executeQuery("SELECT event_type_catalog FROM troupes WHERE id = '$id'").use { rows ->
+                        assertTrue(rows.next())
+                        assertEquals(com.hatcast.api.event.GroupEventTypeCatalog.historicalDefaults(),
+                            typeConverter.convertToEntityAttribute(rows.getString(1)))
+                    }
+                }
                 val player = defaults.resolve("player")!!
                 val modified = GroupRoleCatalog(defaults.definitions + ("player" to player.copy(label = "Membre", archived = true)) +
                     ("workshop" to player.copy(label = "Atelier")))

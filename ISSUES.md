@@ -10,6 +10,55 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-227 — Retrait silencieux des besoins lors du changement de nature et doublons de noms
+
+- **Status:** Corrigé côté interface dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, types d’événements.
+- **Observed behavior:** Un Atelier rattaché à Spectacle avec des besoins par défaut est passé à Entraînement lors de la recette. Les besoins ont été retirés sans avertissement et un Atelier de même nom déjà actif est resté visible.
+- **Expected behavior:** Prévenir avant d’enregistrer un type dont les besoins seront retirés et signaler un nom identique déjà actif dans l’activité.
+- **Fix:** Confirmation explicite dans le formulaire et avertissement de doublon. Les rôles du catalogue et les identités des types sont conservés. Le parcours de souhaits par créneau pour les ateliers relève de 23.13.
+
+### BUG-226 — Confirmation d’archivage hors écran et types archivés mélangés aux actifs
+
+- **Status:** Corrigé dans le worktree 23.5. **Severity:** High. **Affected area:** V2, paramètres de la troupe, Types.
+- **Observed behavior:** Sur le téléphone de Patrice, le clic sur Archiver affichait une confirmation après toute la liste. Les archives restaient mêlées aux types utilisables. À 320 px, les onglets longs pouvaient aussi masquer Types.
+- **Expected behavior:** Confirmer ou annuler sans rechercher le bouton. Réserver la liste courante aux types actifs et rendre les archives consultables à la demande.
+- **Fix:** Dialogue Material avec nom et activité, vue Archives séparée, édition en dialogue et barre d’onglets compacte. Essai local sur un type temporaire avec annulation puis confirmation.
+
+### BUG-225 — Les types personnalisés sont tous classés comme spectacles
+
+- **Status:** Corrigé et vérifié dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, catalogue des types et sélecteur d’activité.
+- **Observed behavior:** Lors de la recette sur téléphone, un type « Atelier » créé dans le catalogue était proposé parmi les spectacles, indépendamment de son activité.
+- **Expected behavior:** Un type appartient à une nature d’événement choisie dans les paramètres ; le sélecteur affiche le type dans le groupe correspondant. Le sondage de disponibilité historique reste compatible.
+- **Fix:** Rattachement de nature enregistré dans le catalogue, validation serveur et regroupement par nature ; recette de création d’un Atelier de nature Stage avec disponibilité simple réussie.
+
+### BUG-224 — Parcours de type d’événement trop longs et ambigus
+
+- **Status:** Corrigé et vérifié dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, paramètres du groupe et création d’événement.
+- **Observed behavior:** La recette sur téléphone de Patrice a mis en évidence un formulaire présentant tous les rôles, même à zéro, sans leurs emojis. La création présentait la nature et le type de spectacle dans deux champs éloignés.
+- **Expected behavior:** Un formulaire de type court, avec ajout explicite de rôles et quantité par ligne ; un seul choix d’activité à la création distinguant les types de spectacle et les autres activités dans le sélecteur.
+- **Fix:** Éditeur de besoins clair et compact ; sélection groupée placée après le titre ; distinction nature/type préservée dans les données.
+
+### BUG-223 — Champs de date très étroits dans le dialogue événement sur desktop
+
+- **Status:** Corrigé dans le worktree 23.5. **Severity:** Low. **Affected area:** V2, dialogue de création d’événement.
+- **Observed behavior:** Dans la recette Chromium à 1280 px, la colonne date est comprimée par la colonne heure et les libellés de date sont tronqués ; l’aide de date de fin se répartit sur plusieurs lignes et déborde sur le champ suivant.
+- **Expected behavior:** Dates, libellés et aides entièrement lisibles dans le dialogue desktop.
+- **Fix:** Date et heure en pleine largeur avec aide dynamique. Rendu vérifié sous Chromium à 1280 px avec les champs de fin dépliés.
+
+### BUG-222 — Sélecteur de type désactivé après le chargement du catalogue
+
+- **Status:** Corrigé et vérifié dans le worktree 23.5 (test Angular et recettes Chromium desktop/mobile). **Severity:** Medium. **Affected area:** V2, création d’événement.
+- **Observed behavior:** En recette Chromium, ouvrir directement le sélecteur Type sans renseigner les autres champs restait impossible après la réception du catalogue. Une autre interaction pouvait actualiser la vue.
+- **Expected behavior:** Le sélecteur devient utilisable dès la fin du chargement, sans interaction préalable.
+- **Fix:** Demander explicitement la mise à jour de la vue après le chargement asynchrone, y compris en cas d’erreur.
+
+### BUG-221 — Bannière d’installation masquant le menu de saison sur mobile
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, agenda de saison et bannière d’installation PWA.
+- **Observed behavior:** Lors d’une visite sur Chromium en largeur 390 px, la bannière d’installation intercepte les clics sur le menu « Administration de la saison » tant qu’elle reste affichée.
+- **Expected behavior:** Le menu doit rester accessible sans superposition de contrôles, y compris si la bannière est présente.
+- **Notes:** Constat en recette locale de la story 23.5. Fermer la bannière permet de poursuivre. Pas de modification de la bannière dans cette story.
+
 ### BUG-220 — Mock de comptage des événements à venir invalide
 
 - **Status:** Corrigé et vérifié localement (6 tests de la classe réussis). **Severity:** Low. **Affected area:** V2, suite API de gestion des adhésions.

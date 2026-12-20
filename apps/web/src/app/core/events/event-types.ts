@@ -43,6 +43,35 @@ export function groupRoleKeys(catalog?: GroupRoleCatalog): RoleKey[] {
   return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position).filter((key): key is RoleKey => (ROLE_KEYS as readonly string[]).includes(key) || isCustomRoleKey(key))
 }
 
+export const EVENT_NATURES = ['SHOW', 'TRAINING', 'STAGE', 'ANNOUNCEMENT'] as const
+export type EventNature = (typeof EVENT_NATURES)[number]
+export const EVENT_NATURE_LABELS: Record<EventNature, string> = {
+  ANNOUNCEMENT: 'Annonce', STAGE: 'Stage', TRAINING: 'Entraînement', SHOW: 'Spectacle',
+}
+export const EVENT_NATURE_ICONS: Record<EventNature, string> = {
+  ANNOUNCEMENT: '📣', STAGE: '🎓', TRAINING: '🏃', SHOW: '🎭',
+}
+
+export interface GroupEventTypeDefinition {
+  position: number
+  label: string
+  roleSlots: RoleSlots
+  archived: boolean
+  nature?: EventNature
+}
+export type GroupEventTypeCatalog = Record<string, GroupEventTypeDefinition>
+export type GroupEventTypeRequest = Pick<GroupEventTypeDefinition, 'label' | 'roleSlots'> & { nature: EventNature }
+
+export function typeNature(catalog: GroupEventTypeCatalog | undefined, key: string): EventNature {
+  return catalog?.[key]?.nature ?? 'SHOW'
+}
+
+export function eventTypeChoices(catalog?: GroupEventTypeCatalog, current?: string, nature: string = 'SHOW'): string[] {
+  if (!catalog) return nature === 'SHOW' ? [...TEMPLATE_DISPLAY_ORDER] : []
+  return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position)
+    .filter(key => typeNature(catalog, key) === nature && (!catalog[key].archived || key === current))
+}
+
 export type EventTypeId =
   | 'cabaret'
   | 'longform'
@@ -333,7 +362,8 @@ export function getEventTypeIcon(typeId: string): string {
   return EVENT_TYPE_ICONS.custom
 }
 
-export function getEventTypeLabel(typeId: string): string {
+export function getEventTypeLabel(typeId: string, catalog?: GroupEventTypeCatalog): string {
+  if (catalog?.[typeId]) return catalog[typeId].label
   if (typeId in EVENT_TYPE_LABELS) {
     return EVENT_TYPE_LABELS[typeId as EventTypeId]
   }

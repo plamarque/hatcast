@@ -507,6 +507,103 @@ class EventControllerIntegrationTest {
     }
 
     @Test
+    fun `custom event types match their nature and preserve historic references`() {
+        val admin = memberCookie("type-nature-admin")
+        val seasonId = createSeasonForEventsTests(admin)
+        val catalog = "/v1/troupes/$seedTroupeId/event-types"
+        val events = "/v1/seasons/$seasonId/events"
+        val type = mockMvc.perform(post(catalog).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"label":"Atelier de recette","nature":"STAGE","roleSlots":{}}"""))
+            .andExpect(status().isCreated).andReturn()
+        val key = mapper.readTree(type.response.contentAsString).fields().asSequence()
+            .first { it.value["label"].asText() == "Atelier de recette" }.key
+        val base = """{"title":"Stage de recette","startsAt":"2030-06-15T18:00:00Z","templateType":"$key"}"""
+        mockMvc.perform(post(events).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(base))
+            .andExpect(status().isBadRequest)
+        val stage = mockMvc.perform(post(events).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(base.dropLast(1) + ""","eventNature":"STAGE","participationMode":"AVAILABILITY"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.templateType").value(key))
+            .andExpect(jsonPath("$.eventNature").value("STAGE")).andExpect(jsonPath("$.drawAllowed").value(false)).andReturn()
+        val eventId = mapper.readTree(stage.response.contentAsString)["id"].asText()
+        mockMvc.perform(patch("$catalog/$key").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"label":"Atelier de recette","nature":"SHOW","roleSlots":{}}"""))
+            .andExpect(status().isConflict)
+        mockMvc.perform(patch("$events/$eventId").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"cabaret","eventTypeCatalogAware":true}"""))
+            .andExpect(status().isBadRequest)
+        mockMvc.perform(get("$events/$eventId").cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.templateType").value(key)).andExpect(jsonPath("$.eventNature").value("STAGE"))
+        mockMvc.perform(patch("$events/$eventId").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"custom","eventTypeCatalogAware":true}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.templateType").value("custom"))
+        mockMvc.perform(post(catalog).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"label":"Annonce avec rôle","nature":"ANNOUNCEMENT","roleSlots":{"player":1}}"""))
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `group event types retain identities and copy default needs only on creation`() {
+        val admin = memberCookie("type-catalog-admin")
+        val seasonId = createSeasonForEventsTests(admin)
+        val catalog = "/v1/troupes/$seedTroupeId/event-types"
+        val events = "/v1/seasons/$seasonId/events"
+        val createdType = mockMvc.perform(post(catalog).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"label":"Hockey","roleSlots":{"player":6}}"""))
+            .andExpect(status().isCreated).andReturn()
+        val key = mapper.readTree(createdType.response.contentAsString).fields().asSequence()
+            .first { it.value["label"].asText() == "Hockey" }.key
+        val body = """{"title":"Activité hockey","startsAt":"2030-06-15T18:00:00Z","templateType":"$key"}"""
+        val otherGroup = mockMvc.perform(post("/v1/troupes").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"name":"Groupe types ${UUID.randomUUID()}"}"""))
+            .andExpect(status().isCreated).andReturn()
+        val otherId = mapper.readTree(otherGroup.response.contentAsString)["id"].asText()
+        val otherCatalog = "/v1/troupes/$otherId/event-types"
+        mockMvc.perform(get(otherCatalog).cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.cabaret.label").value("Cabaret"))
+            .andExpect(jsonPath("$.$key").doesNotExist())
+        mockMvc.perform(patch("$otherCatalog/$key").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"label":"Autre","roleSlots":{}}"""))
+            .andExpect(status().isBadRequest)
+        val otherSeason = mockMvc.perform(post("/v1/troupes/$otherId/seasons").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"title":"Autre saison"}"""))
+            .andExpect(status().isOk).andReturn()
+        val otherSeasonId = mapper.readTree(otherSeason.response.contentAsString)["id"].asText()
+        mockMvc.perform(post("/v1/seasons/$otherSeasonId/events").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest)
+
+        val created = mockMvc.perform(post(events).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.player").value(6)).andReturn()
+        val id = mapper.readTree(created.response.contentAsString)["id"].asText()
+        mockMvc.perform(patch("$catalog/$key").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"label":"Hockey sur glace","roleSlots":{"player":8}}"""))
+            .andExpect(status().isOk)
+        mockMvc.perform(get("$events/$id").cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.eventTypeCatalog.$key.label").value("Hockey sur glace"))
+            .andExpect(jsonPath("$.roleSlots.player").value(6))
+        mockMvc.perform(post(events).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.player").value(8))
+        mockMvc.perform(post(events).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body.dropLast(1) + ""","roleSlots":{"player":3}}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.player").value(3))
+        mockMvc.perform(post("$catalog/$key/archive").cookie(admin).with(csrf())).andExpect(status().isOk)
+        mockMvc.perform(post(events).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest)
+        mockMvc.perform(patch("$events/$id").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"cabaret"}""")).andExpect(status().isConflict)
+        mockMvc.perform(patch("$events/$id").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"cabaret","eventTypeCatalogAware":true}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.roleSlots.player").value(6))
+        mockMvc.perform(patch("$events/$id").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"$key","eventTypeCatalogAware":true}"""))
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
     fun `create event with cabaret type and role slots`() {
         val cookie = memberCookie("sub-event-4")
         val seasonId = createSeasonForEventsTests(cookie)

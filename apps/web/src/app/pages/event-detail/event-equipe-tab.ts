@@ -666,6 +666,7 @@ export class EventEquipeTab {
         templateType: ev.templateType,
         roleSlots: ev.roleSlots,
         roleCatalog: ev.roleCatalog,
+        eventTypeCatalog: ev.eventTypeCatalog,
       },
       width: 'min(100vw - 2rem, 32rem)',
     })
@@ -687,7 +688,8 @@ export class EventEquipeTab {
     try {
       const apiResult = await this.eventsApi.updateEvent(seasonId, eventId, {
         templateType: result.templateType,
-        roleSlots: normalizeRoleSlots(result.roleSlots),
+        eventTypeCatalogAware: true,
+        ...(result.roleSlots ? { roleSlots: normalizeRoleSlots(result.roleSlots) } : {}),
       })
       if (this.event().id !== eventId) {
         return
@@ -703,7 +705,7 @@ export class EventEquipeTab {
         action: 'slot',
         outcome: 'succeeded',
       })
-      this.snack.open('Format et besoins enregistrés.', 'OK', { duration: 4000 })
+      this.snack.open('Type et besoins enregistrés.', 'OK', { duration: 4000 })
     } finally {
       this.updatingFormat.set(false)
     }

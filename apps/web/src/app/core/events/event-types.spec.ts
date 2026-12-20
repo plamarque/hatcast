@@ -1,3 +1,4 @@
+import { eventTypeChoices, getEventTypeLabel } from './event-types'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -66,5 +67,18 @@ describe('event-types', () => {
     const n = normalizeRoleSlots({ player: 3 })
     expect(n['player']).toBe(3)
     expect(n['mc']).toBe(0)
+  })
+})
+
+describe('group event type choices', () => {
+  const catalog = {
+    abc: { label: 'Hockey', position: 1, archived: false, roleSlots: { player: 6 } },
+    def: { label: 'Ancien type', position: 0, archived: true, roleSlots: {} },
+  }
+
+  it('resolves group names and keeps archived choices only on their existing event', () => {
+    expect(eventTypeChoices(catalog)).toEqual(['abc'])
+    expect(eventTypeChoices(catalog, 'def')).toEqual(['def', 'abc'])
+    expect(getEventTypeLabel('abc', catalog)).toBe('Hockey')
   })
 })

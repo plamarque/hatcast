@@ -121,7 +121,7 @@ class PublicAgendaService(
         val rows = try {
             events.findPublicAgenda(
                 troupeId = troupe.id,
-                showTypes = PublicListingScope.showTypes,
+                showTypes = troupe.eventTypeCatalog.definitions.keys - "survey",
                 fromInclusive = request.fromInstant,
                 toExclusive = request.toInstant,
                 now = now,

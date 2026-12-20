@@ -11,7 +11,8 @@ internal object PublicListingScope {
         troupe.listedInDirectory && !troupe.isDemo
 
     fun eligible(event: EventEntity): Boolean =
-        eligibleTroupe(event.season.troupe) && event.templateType in showTypes && !event.archived
+        eligibleTroupe(event.season.troupe) && event.templateType != "survey" &&
+            event.templateType in event.season.troupe.eventTypeCatalog.definitions && !event.archived
 }
 
 internal fun EventEntity.publicListing(): PublicListingDto? {

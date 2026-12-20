@@ -2,7 +2,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 1rem;
   max-width: 24rem;
   padding-top: 0.5rem;
   width: 100%;
@@ -26,54 +26,27 @@
   width: 100%;
 }
 
-.datetime-section__legend {
-  font-size: 0.875rem;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
-  padding: 0;
+.datetime-row,
+.details:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 }
 
-.datetime-row {
-  align-items: flex-start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+@media (max-height: 760px) {
+  .form, .datetime-row, .details:not([hidden]) {
+    gap: .75rem;
+  }
+}
+
+.datetime-row > mat-form-field {
   min-width: 0;
   width: 100%;
 }
 
-.datetime-row__date,
-.datetime-row__time {
-  min-width: 0;
-  width: auto;
-}
-
-.datetime-row__date {
-  flex: 1 1 9rem;
-  max-width: 100%;
-}
-
-.datetime-row__time {
-  flex: 0 1 6.75rem;
-  max-width: 6.75rem;
-}
-
-@media (min-width: 26rem) {
-  .datetime-row {
-    flex-wrap: nowrap;
-  }
-
-  .datetime-row__date {
-    flex: 1 1 0;
-    max-width: 13rem;
-  }
-}
-
-/* Internal labels need room for the optional qualifier. */
 .datetime-row__internal-time {
   --mat-form-field-container-vertical-padding: 0px;
-  flex: 1 1 12rem;
-  min-width: 0;
 }
 
 .internal-time-input {
@@ -82,16 +55,21 @@
   padding-top: 0.375rem;
 }
 
-@media (max-width: 480px) {
-  .datetime-row {
-    flex-direction: column;
-  }
+.availability {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
 
-  .datetime-row > mat-form-field {
-    flex: none;
-    max-width: none;
-    width: 100%;
-  }
+.details-toggle {
+  align-self: flex-start;
+  min-height: 48px;
+  height: auto;
+  text-align: left;
+}
+
+.datetime-section + .form-hint {
+  margin-top: -.5rem;
 }
 
 mat-dialog-actions {

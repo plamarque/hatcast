@@ -1200,7 +1200,8 @@ export class SeasonHome implements OnDestroy, OnInit {
     const ref = this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | boolean | undefined>(
       EventFormDialog,
       {
-        data: { mode: 'create', seasonId: s.id },
+        data: { mode: 'create', seasonId: s.id, troupeId: s.troupeId },
+        autoFocus: 'first-heading',
         width: 'min(100vw - 2rem, 28rem)',
       },
     )

@@ -212,6 +212,9 @@ function buildVisuals(row: AuditEventRow): { pills: AuditVisualPill[]; transitio
     case 'SLOT_DELETED':
     case 'DECLINE_RESTORED':
       return buildSlotVisuals(row.before, row.after, snapshotLabels)
+    case 'TROUPE_EVENT_TYPE_CREATED':
+    case 'TROUPE_EVENT_TYPE_UPDATED':
+    case 'TROUPE_EVENT_TYPE_ARCHIVED':
     case 'TROUPE_ROLE_CREATED':
     case 'TROUPE_ROLE_RENAMED':
     case 'TROUPE_ROLE_ARCHIVED': {

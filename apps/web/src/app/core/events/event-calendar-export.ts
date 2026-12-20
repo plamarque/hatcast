@@ -26,6 +26,7 @@ export interface CalendarExportEvent {
   location: string | null
   startsAt: string
   templateType: string
+  eventTypeCatalog?: import("./event-types").GroupEventTypeCatalog
   eventNature?: string
   schedule?: EventSchedule | null
 }
@@ -119,7 +120,7 @@ export function buildCalendarDescription(
   )
   const activity = activityPresentation(event.eventNature)
   const typeIcon = activity?.icon ?? getEventTypeIcon(event.templateType)
-  const typeLabel = activity?.label ?? getEventTypeLabel(event.templateType)
+  const typeLabel = activity ? (event.templateType === 'custom' ? activity.label : activity.label + ' · ' + getEventTypeLabel(event.templateType, event.eventTypeCatalog)) : getEventTypeLabel(event.templateType, event.eventTypeCatalog)
   const parts: string[] = []
   if (event.description?.trim()) {
     parts.push(event.description.trim())

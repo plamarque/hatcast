@@ -24,6 +24,7 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
             throw JsonMappingException.from(p, "Corps JSON attendu : objet")
         }
         return UpdateEventRequest(
+            eventTypeCatalogAware = node["eventTypeCatalogAware"]?.asBoolean() == true,
             title = stringField(p, node, "title"),
             startsAt = instantField(p, node, "startsAt"),
             schedule = when {
