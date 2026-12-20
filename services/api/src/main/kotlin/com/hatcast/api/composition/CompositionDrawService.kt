@@ -97,7 +97,9 @@ class CompositionDrawService(
         val drawPipeline = resolveDrawPipeline(event, body)
         val mode = parseDrawMode(body?.mode)
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
-        val requiredRoles = AvailabilityRoleRules.rolesRequiredForEvent(normalizedSlots)
+        val requiredRoles = com.hatcast.api.draw.DrawRolePriority.forEvent(
+            event.season.troupe, AvailabilityRoleRules.rolesRequiredForEvent(normalizedSlots),
+        )
         requiredRoles.forEach { event.season.troupe.roleCatalog.requireRole(it) }
 
         val composition =

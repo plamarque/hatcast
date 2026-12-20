@@ -324,11 +324,13 @@ class EventService(
                 rolePoll = rolePoll,
                 eventNature = nature,
                 participationMode = mode,
-                drawEnabled = nature == "SHOW" && needsRoles,
+                drawEnabled = nature == "SHOW" && needsRoles && season.troupe.drawEnabledDefault,
                 category = category,
                 createdAt = now,
                 updatedAt = now,
             )
+        // Resolve legacy roleless surveys as simple availability before persisting the effective default.
+        entity.drawEnabled = EventDrawEligibility.allowsDraw(entity)
         body.schedule?.storeOn(entity)
         val saved = eventRepository.save(entity)
         season.eventCount += 1

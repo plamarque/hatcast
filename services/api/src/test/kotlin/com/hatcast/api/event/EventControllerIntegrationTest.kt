@@ -617,6 +617,60 @@ class EventControllerIntegrationTest {
     }
 
     @Test
+    fun `draw default applies only to newly created shows and priority is group owned`() {
+        val admin = memberCookie("draw-settings-admin")
+        val group = mockMvc.perform(post("/v1/troupes").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"name":"Groupe tirage ${UUID.randomUUID()}"}"""))
+            .andExpect(status().isCreated).andReturn()
+        val groupId = mapper.readTree(group.response.contentAsString)["id"].asText()
+        val settings = "/v1/troupes/$groupId/draw-settings"
+        val season = mockMvc.perform(post("/v1/troupes/$groupId/seasons").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"title":"Saison tirage"}"""))
+            .andExpect(status().isOk).andReturn()
+        val seasonId = mapper.readTree(season.response.contentAsString)["id"].asText()
+        val events = "/v1/seasons/$seasonId/events"
+        fun create(title: String, allowed: Boolean): String {
+            val result = mockMvc.perform(post(events).cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"$title","startsAt":"2031-07-12T18:00:00Z","roleSlots":{"player":1,"mc":1}}"""))
+                .andExpect(status().isOk).andExpect(jsonPath("$.drawAllowed").value(allowed)).andReturn()
+            return mapper.readTree(result.response.contentAsString)["id"].asText()
+        }
+        mockMvc.perform(get(settings).cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.enabledByDefault").value(true)).andExpect(jsonPath("$.roles[0].key").value("referee"))
+        val old = create("Spectacle historique", true)
+        val legacySurvey = mockMvc.perform(post(events).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Sondage historique compatible","startsAt":"2031-07-12T18:00:00Z","templateType":"survey","roleSlots":{}}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.drawAllowed").value(false)).andReturn()
+        val surveyId = mapper.readTree(legacySurvey.response.contentAsString)["id"].asText()
+        assertEquals(false, jdbcTemplate.queryForObject("SELECT draw_enabled FROM events WHERE id = ?", Boolean::class.java, UUID.fromString(surveyId)))
+        mockMvc.perform(put(settings).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"enabledByDefault":false,"rolePriority":["player","mc"]}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.enabledByDefault").value(false))
+            .andExpect(jsonPath("$.roles[0].key").value("player"))
+        val manual = create("Sélection manuelle", false)
+        val root = "$events/$manual"
+        mockMvc.perform(post("$root/composition/draw").cookie(admin).with(csrf())).andExpect(status().isConflict)
+        mockMvc.perform(get("$root/draw-policy/effective").cookie(admin)).andExpect(status().isConflict)
+        mockMvc.perform(get("$events/$old").cookie(admin)).andExpect(jsonPath("$.drawAllowed").value(true))
+        mockMvc.perform(put(settings).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"rolePriority":["player"]}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put(settings).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"enabledByDefault":true,"rolePriority":["unknown"]}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put(settings).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"enabledByDefault":true,"rolePriority":["player","player"]}""")).andExpect(status().isBadRequest)
+        mockMvc.perform(put(settings).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"enabledByDefault":true,"rolePriority":["player","mc"]}""")).andExpect(status().isOk)
+        create("Nouveau spectacle", true)
+        mockMvc.perform(get(root).cookie(admin)).andExpect(jsonPath("$.drawAllowed").value(false))
+        val unauthorized = memberCookie("draw-settings-other-admin")
+        mockMvc.perform(get(settings).cookie(unauthorized)).andExpect(status().isForbidden)
+        mockMvc.perform(put(settings).cookie(unauthorized).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"enabledByDefault":false,"rolePriority":[]}""")).andExpect(status().isForbidden)
+    }
+
+    @Test
     fun `create event with cabaret type and role slots`() {
         val cookie = memberCookie("sub-event-4")
         val seasonId = createSeasonForEventsTests(cookie)
