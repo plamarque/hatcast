@@ -26,13 +26,14 @@
           <span>Arrivée · {{ lastDay() === 1 ? '1ᵉʳ' : lastDay() }} décembre</span>
         </div>
         @for (sleigh of sleighs(); track sleigh.entry) {
-          <div #motion class="advent-race__motion" [style.left.%]="(sleigh.lane + .5) * 100 / laneCount">
-            <button mat-button class="advent-race__sleigh" type="button" [style.--sleigh-stack]="sleigh.slot"
+          <div #motion class="advent-race__motion" [style.left.%]="sleigh.lane * 100 / laneCount"
+            [style.--side]="sleigh.side">
+            <button mat-button class="advent-race__sleigh" type="button"
               [attr.aria-label]="sleigh.entry.name + ', couloir ' + (sleigh.lane + 1)"
               [attr.aria-expanded]="selected() === sleigh" (click)="inspect(sleigh, $event)">
               <span class="advent-race__vehicle" aria-hidden="true">
                 @if (elfPortrait(sleigh); as portrait) {
-                  <span class="advent-race__portrait"><img [src]="portrait" alt="" (error)="onPortraitError(portrait)"></span>
+                  <img class="advent-race__portrait" [src]="portrait" alt="" (error)="onPortraitError(portrait)">
                 } @else {
                   <img class="advent-race__elf" src="/advent/welcome-elf-v1.webp" alt="">
                 }
@@ -40,7 +41,7 @@
                 <span class="advent-race__runner"></span>
               </span>
             </button>
-            <span class="advent-race__name" aria-hidden="true" [style.--sleigh-stack]="sleigh.slot">{{ sleigh.firstName }}</span>
+            <span class="advent-race__name" aria-hidden="true">{{ sleigh.firstName }}</span>
           </div>
         }
       </div>

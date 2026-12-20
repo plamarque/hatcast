@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-231 — Portraits peu lisibles dans la course de l’Avent
+
+- **Status:** Corrigé localement. **Severity:** Low. **Affected area:** V2, classement de l’Avent.
+- **Observed behavior:** Sur la capture du 20 décembre, le traîneau de profil recouvre le bas du portrait et certains prénoms masquent le lutin suivant. La largeur affichée des portraits reste à 29 px même sur grand écran. Après agrandissement, les lutins proches se masquent encore sur mobile.
+- **Expected behavior:** Le portrait domine la luge vue de face, les deux patins indiquent sa position et les prénoms laissent les visages dégagés.
+- **Fix:** Taille adaptée au couloir, deux positions latérales sur piste large et décalage progressif des lutins proches sur piste étroite. Masquage des prénoms sans espace libre. Une superposition partielle reste possible, surtout à partir de trois lutins groupés. Un appui donne accès à tout le couloir.
+
 ### BUG-230 — Incohérences lors de la modification des souhaits
 
 - **Status:** Corrigé en revue 23.13. **Severity:** High. **Affected area:** V2, sondages Stage/Entraînement.
