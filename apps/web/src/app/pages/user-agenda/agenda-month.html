@@ -1,0 +1,45 @@
+<div class="month-controls">
+  <button mat-icon-button aria-label="Mois précédent" (click)="changeMonth(-1)"><mat-icon>chevron_left</mat-icon></button>
+  <button mat-button class="month-title" [attr.aria-expanded]="choosingPeriod()" (click)="togglePeriod()">{{ title() }} <mat-icon>expand_more</mat-icon></button>
+  <button mat-icon-button aria-label="Mois suivant" (click)="changeMonth(1)"><mat-icon>chevron_right</mat-icon></button>
+  <button mat-button (click)="choose.emit(today())">Aujourd’hui</button>
+</div>
+@if (choosingPeriod()) {
+  <div class="period-picker">
+    <mat-form-field>
+      <mat-label>Mois</mat-label>
+      <mat-select [value]="draftMonth()" (selectionChange)="draftMonth.set($event.value)">
+        @for (month of months; track month.value) { <mat-option [value]="month.value">{{ month.label }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Année</mat-label>
+      <mat-select [value]="draftYear()" (selectionChange)="draftYear.set($event.value)">
+        @for (year of years; track year) { <mat-option [value]="year">{{ year }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <button mat-button (click)="applyPeriod()">Aller</button>
+  </div>
+}
+<div class="calendar-grid" role="group" [attr.aria-label]="title()" [attr.aria-busy]="loading()" (touchstart)="startSwipe($event)" (touchend)="endSwipe($event)">
+  @for (weekday of ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']; track weekday) {
+    <span class="weekday" aria-hidden="true">{{ weekday }}</span>
+  }
+  @for (day of days(); track $index) {
+    @if (day) {
+      <button mat-button class="day" [class.before]="day.before" [class.after]="day.after"
+        [class.busy]="day.count > 0" [attr.aria-label]="day.label"
+        [attr.aria-current]="day.date === today() ? 'date' : null"
+        [attr.aria-pressed]="day.date === selected()" [attr.data-day]="day.date"
+        [attr.tabindex]="day.date === selected() ? 0 : -1"
+        (keydown)="keyDay($event, day.date)" (click)="choose.emit(day.date)">
+        <span class="day-circle">{{ day.number }}
+          <span class="dots" aria-hidden="true">
+            @for (dot of day.dots; track $index) { <i></i> }
+            @if (day.count > 3) { <small>+{{ day.count - 3 }}</small> }
+          </span>
+        </span>
+      </button>
+    } @else { <span aria-hidden="true"></span> }
+  }
+</div>

@@ -140,6 +140,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     WHERE e.archived = false
       AND s.archived = false
       AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
+      AND (:bounded = false OR e.startsAt < :untilExclusive)
       AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
       AND $USER_AGENDA_GUEST_EVENT_VISIBILITY
       AND (:troupeId IS NULL OR t.id = :troupeId)
@@ -155,6 +156,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     WHERE e.archived = false
       AND s.archived = false
       AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
+      AND (:bounded = false OR e.startsAt < :untilExclusive)
       AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
       AND $USER_AGENDA_GUEST_EVENT_VISIBILITY
       AND (:troupeId IS NULL OR t.id = :troupeId)
@@ -172,6 +174,8 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     pageable: Pageable,
     @Param("includeInformational") includeInformational: Boolean = true,
     @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(com.hatcast.api.event.EventService.AGENDA_ZONE).toLocalDate(),
+    @Param("untilExclusive") untilExclusive: Instant = fromInclusive,
+    @Param("bounded") bounded: Boolean = false,
   ): Page<UserAgendaRow>
 
   @Query(

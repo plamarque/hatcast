@@ -641,6 +641,12 @@ class GuestInvitationAccessIntegrationTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.content", hasSize<Any>(1)))
             .andExpect(jsonPath("$.content[0].eventId").value(published.toString()))
+
+        mockMvc
+            .perform(get("/v1/me/agenda?scope=range&fromDate=2030-07-01&toDate=2030-07-03").cookie(laetitia.cookie))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].eventId").value(published.toString()))
     }
 
     @Test

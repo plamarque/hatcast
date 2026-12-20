@@ -22,9 +22,11 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
+import java.time.LocalDate
 
 enum class UserAgendaScope {
   UPCOMING,
+  RANGE,
 }
 
 @Service
@@ -45,15 +47,24 @@ class UserAgendaService(
     scope: UserAgendaScope,
     troupeId: UUID?,
     seasonId: UUID?,
+    fromDate: LocalDate? = null,
+    toDate: LocalDate? = null,
   ): UserAgendaResponse {
     validatePagination(page, size)
-    if (scope != UserAgendaScope.UPCOMING) {
-      throw ResponseStatusException(HttpStatus.BAD_REQUEST, "scope doit être upcoming")
+    if (scope == UserAgendaScope.RANGE &&
+      (fromDate == null || toDate == null || toDate < fromDate ||
+        fromDate.year !in 1..9998 || toDate.year !in 1..9998 || toDate > fromDate.plusYears(1))
+    ) {
+      throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Plage de dates invalide (un an maximum)")
+    }
+    if (scope == UserAgendaScope.UPCOMING && (fromDate != null || toDate != null)) {
+      throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les dates nécessitent scope=range")
     }
 
     val participationContext = participationContext(principal.userId)
     val filterBarVisible = participationContext.filterBarVisible
-    val from = AgendaTimeBoundary.startOfTodayInclusive()
+    val from = fromDate?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
+      ?: AgendaTimeBoundary.startOfTodayInclusive()
     val pageable = PageRequest.of(page, size)
     val applyDraftVisibility = draftVisibility.applyDraftVisibilityFilter(principal)
     val eventsPage =
@@ -65,6 +76,8 @@ class UserAgendaService(
         viewerUserId = principal.userId,
         applyDraftVisibility = applyDraftVisibility,
         pageable = pageable,
+        untilExclusive = toDate?.plusDays(1)?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant() ?: from,
+        bounded = scope == UserAgendaScope.RANGE,
       )
 
     val visibleRows = eventsPage.content
