@@ -482,3 +482,47 @@ En tant qu’organisateur de stage ou d’entraînement, je veux prévisualiser 
 **À préciser avant développement :** le départage entre volontaires équivalents quand toutes les demandes ne peuvent être satisfaites, la règle d’équilibrage lorsqu’un créneau est sans plafond et la façon de désigner les créneaux alternatifs dans l’interface. Ces décisions ne doivent pas introduire de calcul d’équité des spectacles.
 
 **Acceptance Criteria — Material 3 (UI) :** réutiliser la grille Équipe, les sélecteurs et les contrôles Material partagés (M3-1), conserver les tokens et thèmes existants (M3-2), rendre la prévisualisation, les compteurs, les conflits et les ajustements lisibles et accessibles au clavier et sur mobile avec cibles de 48 dp (M3-3). Navigation globale inchangée (M3-4 non applicable). Vérifier la checklist `docs/v2/technical/FRONTEND_UI.md` et documenter les écarts (M3-5, UX-DR11).
+
+### Story 23.18 : Reprendre l’agenda de La Malice en préproduction
+
+En tant qu’organisateur de La Malice, je veux retrouver la saison 2026–2027 dans l’Historique et l’Agenda de HatCast pour vérifier que le bureau peut y gérer les activités de l’association tout en conservant les réponses et les équipes existantes.
+
+**Références** — CAP-4, CAP-5, CAP-10, AD-7, AD-8, AD-14 à AD-16. Prérequis de reprise et ordre des opérations dans [PLAN.md](../../../PLAN.md). Le bureau peut répartir les groupes manuellement avec 23.14 et recueillir les confirmations avec 23.15. La proposition automatique de 23.17 est facultative.
+
+**Relevé de référence du 20 décembre 2026**
+
+Le document privé `agenda-la-malice-2026-2027.md` contient les dates, les intervenants et les rapprochements. Garder la capture, le relevé nominatif, le fichier d’import et les rapports détaillés hors du dépôt public. Les volumes incluent les brouillons de l’agenda et dépendent des arbitrages et des évolutions de la saison.
+
+| Famille | Cible | Fiches à réutiliser | Créations prévues |
+|---|---:|---:|---:|
+| Spectacles, matchs, déplacements, CCAS et Aperock hors festival | 21 | 20 | 1 |
+| Festibask à Bidart | 4 | 1 | 3 |
+| Ateliers | 20 | 0 | 20 |
+| Stages | 2 | 0 | 2 |
+| Vie associative | 6 | 0 | 6 |
+| **Total** | **53** | **21** | **32** |
+
+Au relevé, 19 événements sont passés (12 à ajouter) et 34 à venir (20 à ajouter). Deux brouillons d’essai hors calendrier sont à conserver à part, soit 55 fiches techniques si le scénario se confirme. Recalculer les volumes et la frontière passé/avenir en Europe/Paris sur la copie du jour.
+
+**Critères d’acceptation**
+
+1. **Préproduction.** Vérifier la cible, sauvegarder les données et paramètres propres à la préproduction, isoler les tâches planifiées, intégrations, courriels et notifications réelles avant la synchronisation depuis la production V2. Vérifier la version du schéma puis appliquer les migrations de la version intégrée à la copie. Tester la restauration. Les écritures de cette story sont limitées à la préproduction.
+2. **Simulation.** Cibler la saison existante `la-malice / malice-2026-2027` par ses identifiants vérifiés, indépendamment du marqueur d’activation (BUG-237). Produire un plan sans écriture avec une clé stable par occurrence, les dates civiles, la nature, le type, les choix et la visibilité. Rapprocher par identifiant, puis examiner date, lieu, catégorie et alias ensemble. Distinguer conservation, modification, création et arbitrage. Suspendre les lignes ambiguës ou modifiées depuis la simulation. Expliquer tout écart au relevé.
+3. **Historique et visibilité.** Rendre les activités passées accessibles dans l’Historique aux membres autorisés avec les informations connues. Éviter toute réponse, présence individuelle, affectation ou confirmation fictive et toute relance rétroactive. Garder les horaires inconnus vides, les nouvelles dates en négociation en brouillon et les publications publiques existantes sous contrôle distinct. Préserver les types, catégories et règles de tirage des spectacles conservés.
+4. **Ateliers.** Présaisir une fiche par mardi retenu, de nature Entraînement et type Atelier, avec l’intervenant dans le titre. Réutiliser le catalogue du groupe et les libellés « Groupe 18 h 20 » et « Groupe 20 h 30 ». Conserver les deux horaires dans le descriptif historique. Pour les ateliers à venir, permettre un ou deux choix, le refus ou l’effacement, pour soi ou par procuration. Compter une fois chaque personne dans le total. Vérifier les plafonds avant sélection et distinguer l’intervenant annoncé d’une candidature Coach.
+5. **Stages.** Conserver une fiche par week-end. Pour les 26–27 septembre, mentionner la participation de tout le groupe dans le descriptif historique. Pour les 9–10 janvier, proposer samedi et dimanche comme deux souhaits datés. Une personne peut choisir les deux jours. Avant de valider, le bureau vérifie une seule journée attribuée par personne, les disponibilités contraintes, les capacités et l’équilibre obtenu grâce aux volontaires flexibles. Accepter un écart si les souhaits l’imposent.
+6. **Festibask.** Préparer quatre brouillons indépendants à Bidart, un format long et un match par jour les 1er et 2 mai 2027. Préfixer les titres par « Festibask: » et indiquer le format provisoire et le jour. Après vérification du brouillon Tikifestibask, réutiliser son identifiant et son slug pour le format long du samedi, revoir le format Cabaret hérité et l’horaire de 8 h. Configurer sur chacune des quatre fiches joueurs, bénévoles, arbitres, coaches et autres besoins propres au spectacle. Compléter les rôles absents des modèles, notamment Long Form, à l’échelle de l’événement. Valider les effectifs et les horaires avant ouverture.
+7. **Vie associative.** Reprendre l’apéro de rentrée, les week-ends d’intégration et de désintégration, l’AG avec Secret Santa, la raclette et la cidrerie comme annonces internes. Utiliser les disponibilités simples pour estimer les présences souhaitées par le bureau. Vérifier si l’AG du 15 décembre se termine le 15 ou le 16.
+8. **Dates à rapprocher.** Conserver le Centro du 12 mars déjà ouvert avec ses réponses et vérifier son statut. Préparer le CCAS manquant du 16 avril en brouillon, catégorie `ccas`. Garder provisoirement le brouillon Aperock du mardi 1er juin et vérifier l’écart avec le 2 juin sur la capture. Traiter les 17 et 25 juin comme deux options probables pour un seul CCAS. Garder le brouillon du 17 et déplacer cette fiche si le 25 est confirmé.
+9. **Application et reprise.** Appliquer le lot approuvé avec contrôle des droits, audit et transaction ou journal de reprise par fiche. Intercepter aussi les notifications de création de brouillon et d’ouverture. Vérifier les compteurs, la reprise après interruption, puis une seconde simulation et un rejeu sans doublon, modification supplémentaire ni envoi réel.
+10. **Intégrité et recette.** Comparer avant et après sur la copie, avant toute réponse de test. Le relevé initial compte 23 fiches, 339 réponses, 10 équipes validées, 8 autres fiches ouvertes, 5 brouillons et 29 participants actifs. Préserver les identifiants, slugs, réponses, compositions, confirmations, droits et publications existants. Vérifier que les activités hors spectacle laissent intactes les chances et statistiques des spectacles. Consigner les résultats et les écarts pour la décision de bascule.
+
+**Cas de recette**
+
+- Vérifier avec les profils membre et organisateur, sur téléphone et ordinateur, l’Accueil, Mon agenda, l’Historique, le deuxième jour d’une activité, les horaires inconnus, les brouillons et la séparation entre agenda interne et site public.
+- Pour le stage, avec 6 personnes disponibles uniquement le samedi, 4 uniquement le dimanche et 6 les deux jours, obtenir 8 personnes par jour et 16 personnes distinctes si les capacités le permettent. Tester aussi un déséquilibre imposé, un plafond atteint, la confirmation, le refus et le remplacement.
+- Pour le Festibask, retrouver deux spectacles par jour et quatre identifiants distincts. Vérifier qu’une réponse ou une affectation sur une fiche préserve les trois autres.
+
+**Périmètre** — Présaisir les Aperock et ateliers individuellement. Les huit mentions « Vac. Malicieux » indiquent une absence d’atelier. Exclure les jours particuliers, les repères sportifs et les vacances scolaires. Les anniversaires et la vue mensuelle relèvent de stories dédiées. Les libellés des créneaux et le préfixe du festival suffisent pour cette reprise. La récurrence, les horaires structurés par créneau et le regroupement par festival sont hors périmètre.
+
+**UI : N/A** — Paramétrage, reprise de données et recette sur les écrans existants.
