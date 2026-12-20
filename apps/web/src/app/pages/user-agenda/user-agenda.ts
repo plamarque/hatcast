@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal, ElementRef, viewChild, afterNextRender, Injector } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialogModule } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -38,7 +38,8 @@ import { FilterTrigger } from '../../shared/filters/filter-trigger'
 import type { FilterDimensionKey } from '../../shared/filters/filter.types'
 import { AgendaEventCard } from '../../shared/participation/agenda-event-card'
 import { AgendaEventActionsService } from '../../shared/participation/agenda-event-actions.service'
-import { groupEventsByMonth, type MonthEventGroup } from '../season-home/season-events.utils'
+import { AgendaMonth } from './agenda-month'
+import { agendaDate, coversDay, dateLabel, eventEnd, eventStart, monthStart, shiftDay } from './agenda-calendar.utils'
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
 
@@ -62,6 +63,7 @@ const EMPTY_PARTICIPATION_FILTERS: UserAgendaParticipationFilters = {
     FilterCriteriaBar,
     FilterTrigger,
     AgendaEventCard,
+    AgendaMonth,
   ],
   templateUrl: './user-agenda.html',
   styleUrl: './user-agenda.scss',
@@ -83,6 +85,132 @@ export class UserAgenda implements OnInit {
   private lastSeenPreferencesRevision = -1
 
   private readonly user = signal<UserSummary | null>(null)
+  private readonly injector = inject(Injector)
+  private readonly timeline = viewChild<ElementRef<HTMLElement>>('timeline')
+  protected readonly today = agendaDate()
+  protected readonly selectedDate = signal(this.today)
+  protected readonly calendarOpen = signal(false)
+  protected readonly monthLabel = computed(() => dateLabel(this.selectedDate(), { month: 'long', year: 'numeric' }))
+  private readonly anchorDate = signal(this.today)
+  private readonly rangeStart = signal(monthStart(this.today, -1))
+  private readonly rangeEnd = signal(shiftDay(monthStart(this.today, 4), -1))
+  private ignoreScroll = false
+  private scrollGeneration = 0
+  private pendingScroll: number | null = null
+
+  protected readonly timelineDays = computed(() => {
+    const groups = new Map<string, UserAgendaItem[]>()
+    const anchor = this.anchorDate()
+    for (const item of this.items()) {
+      // An ongoing event appears once, at the selected day when it covers that day.
+      const key = coversDay(item, anchor) ? anchor : eventStart(item)
+      const day = key < this.rangeStart() ? this.rangeStart() : key
+      const group = groups.get(day) ?? []
+      group.push(item)
+      groups.set(day, group)
+    }
+    if (!groups.has(anchor)) groups.set(anchor, [])
+    const days = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
+    return days.map(([date, events], index) => {
+      const previousDate = days[index - 1]?.[0]
+      const startsMonth = date.slice(0, 7) !== previousDate?.slice(0, 7)
+      return {
+        date,
+        events,
+        monthLabel: startsMonth ? dateLabel(date, { month: 'long', year: 'numeric' }) : null,
+        label: dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      }
+    })
+  })
+
+  private storageKey(): string | null {
+    const id = this.user()?.id
+    return id ? 'hatcast:agenda-calendar:' + id : null
+  }
+
+  private restoreCalendar(): void {
+    const key = this.storageKey()
+    if (!key) return
+    try {
+      const preference = localStorage.getItem(key)
+      this.calendarOpen.set(preference === 'open')
+      const previous = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+      if (previous && /^\d{4}-\d{2}-\d{2}$/.test(previous.date) &&
+          previous.troupeId === this.selectedTroupeId() && previous.seasonId === this.selectedSeasonId()) {
+        this.selectedDate.set(previous.date)
+        this.anchorDate.set(previous.anchor ?? previous.date)
+        this.rangeStart.set(previous.start ?? monthStart(previous.date, -1))
+        this.rangeEnd.set(previous.end ?? shiftDay(monthStart(previous.date, 4), -1))
+        this.pendingScroll = previous.scroll
+      }
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  }
+
+  private rememberCalendar(): void {
+    const key = this.storageKey()
+    if (!key) return
+    try {
+      localStorage.setItem(key, this.calendarOpen() ? 'open' : 'closed')
+      sessionStorage.setItem(key, JSON.stringify({
+        date: this.selectedDate(), anchor: this.anchorDate(), start: this.rangeStart(), end: this.rangeEnd(),
+        scroll: this.timeline()?.nativeElement.scrollTop ?? 0,
+        troupeId: this.selectedTroupeId(), seasonId: this.selectedSeasonId(),
+      }))
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  }
+
+  protected toggleCalendar(): void {
+    const list = this.timeline()?.nativeElement
+    const date = this.selectedDate()
+    const row = list?.querySelector<HTMLElement>('[data-date="' + date + '"]')
+    const offset = list && row ? row.getBoundingClientRect().top - list.getBoundingClientRect().top : 0
+    this.calendarOpen.update(open => !open)
+    if (row) this.positionTimeline(undefined, date, offset)
+    else this.rememberCalendar()
+  }
+
+  protected async chooseDate(date: string): Promise<void> {
+    this.selectedDate.set(date)
+    this.anchorDate.set(date)
+    if (this.loadingAgenda() || this.loadError() || date < this.rangeStart() || date > this.rangeEnd()) {
+      this.rangeStart.set(monthStart(date, -1))
+      this.rangeEnd.set(shiftDay(monthStart(date, 4), -1))
+      await this.loadAgenda()
+    } else {
+      this.positionTimeline()
+    }
+  }
+
+  protected changePeriod(offset: number): void {
+    void this.chooseDate(offset < 0 ? shiftDay(this.rangeStart(), -1) : shiftDay(this.rangeEnd(), 1))
+  }
+
+  private positionTimeline(scroll?: number, date = this.anchorDate(), offset = 0): void {
+    this.ignoreScroll = true
+    const generation = ++this.scrollGeneration
+    afterNextRender(() => {
+      if (generation !== this.scrollGeneration) return
+      const list = this.timeline()?.nativeElement
+      if (list) {
+        const target = list.querySelector<HTMLElement>('[data-date="' + date + '"]')
+        if (scroll != null) list.scrollTop = scroll
+        else if (target) list.scrollTop += target.getBoundingClientRect().top - list.getBoundingClientRect().top - offset
+      }
+      this.rememberCalendar()
+      requestAnimationFrame(() => { if (generation === this.scrollGeneration) this.ignoreScroll = false })
+    }, { injector: this.injector })
+  }
+
+  protected timelineScrolled(): void {
+    if (this.ignoreScroll || this.loadingAgenda()) return
+    const list = this.timeline()?.nativeElement
+    if (!list) return
+    const top = list.getBoundingClientRect().top
+    const day = [...list.querySelectorAll<HTMLElement>('[data-date]')]
+      .find(row => row.getBoundingClientRect().bottom > top + 8)
+    if (day?.dataset['date']) this.selectedDate.set(day.dataset['date'])
+    this.rememberCalendar()
+  }
 
   constructor() {
     effect(() => {
@@ -149,10 +277,6 @@ export class UserAgenda implements OnInit {
       !this.loadingSession(),
   )
 
-  protected readonly monthGroups = computed<MonthEventGroup<UserAgendaItem>[]>(() =>
-    groupEventsByMonth(this.items()),
-  )
-
   protected readonly viewerGender = signal<MemberGender | undefined>(undefined)
 
   async ngOnInit(): Promise<void> {
@@ -161,7 +285,6 @@ export class UserAgenda implements OnInit {
 
     const [session] = await Promise.all([
       this.auth.ensureHatcastSession(),
-      this.loadAgenda(),
       this.loadViewerGender(),
     ])
 
@@ -175,23 +298,39 @@ export class UserAgenda implements OnInit {
       return
     }
     this.user.set(user)
+    this.restoreCalendar()
     this.loadingSession.set(false)
+    await this.loadAgenda()
 
     // Troupe catalog is only needed for edit-availability checks — not for filter bar (API catalog).
-    void this.troupeContext.load()
+    if (!this.destroyRef.destroyed && !this.loadError()) void this.troupeContext.load()
   }
 
   protected async loadAgenda(preserveOnFailure = false): Promise<void> {
     const generation = ++this.loadGeneration
     this.loadingAgenda.set(true)
     this.loadError.set(false)
-    const r = await this.api.listAgenda({
-      page: 0,
+    const scroll = preserveOnFailure ? this.timeline()?.nativeElement.scrollTop : this.pendingScroll
+    this.pendingScroll = null
+    if (!preserveOnFailure) this.items.set([])
+    const params = {
       size: PAGE_SIZE,
-      scope: 'upcoming',
+      scope: 'range' as const,
+      fromDate: this.rangeStart(),
+      toDate: this.rangeEnd(),
       troupeId: this.selectedTroupeId() ?? undefined,
       seasonId: this.selectedSeasonId() ?? undefined,
-    })
+    }
+    const r = await this.api.listAgenda({ ...params, page: 0 })
+    if (generation !== this.loadGeneration || this.destroyRef.destroyed) return
+    const items = [...(r.data?.content ?? [])]
+    let failure = r.ok && r.data ? null : r
+    for (let page = 1; !failure && page < (r.data?.totalPages ?? 0); page++) {
+      const next = await this.api.listAgenda({ ...params, page })
+      if (generation !== this.loadGeneration || this.destroyRef.destroyed) return
+      if (!next.ok || !next.data) failure = next
+      else items.push(...next.data.content)
+    }
 
     if (generation !== this.loadGeneration) {
       return
@@ -199,17 +338,20 @@ export class UserAgenda implements OnInit {
 
     this.loadingAgenda.set(false)
 
-    if (r.ok && r.data) {
-      this.items.set(r.data.content)
+    if (!failure && r.data) {
+      this.items.set([...new Map(items.map(item => [item.eventId, item])).values()])
+      this.positionTimeline(scroll ?? undefined)
       this.noParticipation.set(r.data.noParticipation ?? false)
       this.filterBarVisible.set(r.data.filterBarVisible ?? false)
       this.participationFilters.set(r.data.participationFilters ?? null)
 
       if (!r.data.filterBarVisible) {
+        const hadFilters = this.hasActiveFilters()
         this.selectedTroupeId.set(null)
         this.selectedSeasonId.set(null)
         clearStoredUserAgendaFilters()
         await this.syncFilterQueryParams()
+        if (hadFilters) await this.loadAgenda()
         return
       }
 
@@ -217,7 +359,7 @@ export class UserAgenda implements OnInit {
       return
     }
 
-    if (r.status === 401) {
+    if (failure?.status === 401) {
       await this.redirectToLogin()
       return
     }
@@ -313,6 +455,7 @@ export class UserAgenda implements OnInit {
   }
 
   protected async onClearFilters(): Promise<void> {
+    this.anchorDate.set(this.selectedDate())
     this.selectedTroupeId.set(null)
     this.selectedSeasonId.set(null)
     clearStoredUserAgendaFilters()
@@ -321,15 +464,16 @@ export class UserAgenda implements OnInit {
   }
 
   protected openEvent(item: UserAgendaItem): void {
+    this.rememberCalendar()
     void this.router.navigate(saisonEventPath(item.troupeSlug, item.seasonSlug, item.eventSlug))
   }
 
   protected canEditAvailabilityForItem(item: UserAgendaItem): boolean {
-    return this.eventActions.canEditAvailability(item)
+    return eventEnd(item) >= this.today && this.eventActions.canEditAvailability(item)
   }
 
   protected canConfirmParticipationForItem(item: UserAgendaItem): boolean {
-    return this.eventActions.canConfirmParticipation(item)
+    return eventEnd(item) >= this.today && this.eventActions.canConfirmParticipation(item)
   }
 
   protected async openAvailability(item: UserAgendaItem, _status?: AvailabilityStatus): Promise<void> {
@@ -386,6 +530,7 @@ export class UserAgenda implements OnInit {
   }
 
   private async applyFilterChange(): Promise<void> {
+    this.anchorDate.set(this.selectedDate())
     this.persistFilterSelection()
     await this.syncFilterQueryParams()
     await this.loadAgenda()
