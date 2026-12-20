@@ -263,8 +263,8 @@ describe('EventEquipeTab', () => {
     getCompositionCandidates.mockReturnValue(new Promise(resolve => { resolveCandidates = resolve }))
     fixture.detectChanges()
     const root: HTMLElement = fixture.nativeElement
-    await vi.waitFor(() => expect(root.querySelector('.event-equipe-tab__workshop-role button')).toBeTruthy())
-    root.querySelector<HTMLButtonElement>('.event-equipe-tab__workshop-role button')!.click()
+    await vi.waitFor(() => expect(root.querySelector('.event-equipe-tab__row--empty .event-equipe-tab__row-hit')).toBeTruthy())
+    root.querySelector<HTMLButtonElement>('.event-equipe-tab__row--empty .event-equipe-tab__row-hit')!.click()
     const ref = dialogOpen.mock.results[0].value
     dialogAfterClosed.next(undefined)
     dialogAfterClosed.complete()
@@ -287,7 +287,7 @@ describe('EventEquipeTab', () => {
     expect(root.querySelector('.event-equipe-tab__row-hit, .event-equipe-tab__clear, .event-equipe-tab__workshop-role button, .event-equipe-tab__actions-toolbar')).toBeNull()
   })
 
-  it('uses actual workshop assignments and one add action per role with room', async () => {
+  it('shows bounded workshop places and an add action only for unlimited roles', async () => {
     fixture.componentRef.setInput('canManageComposition', true)
     fixture.componentRef.setInput('event', ev({
       eventNature: 'TRAINING', participationMode: 'SELECTION', rolePoll: true, manualSelection: true,
@@ -303,21 +303,23 @@ describe('EventEquipeTab', () => {
     } })
     fixture.detectChanges()
     const root: HTMLElement = fixture.nativeElement
-    await vi.waitFor(() => expect(root.querySelectorAll('.event-equipe-tab__row').length).toBe(3))
-    expect(root.querySelectorAll('.event-equipe-tab__assignment-role')).toHaveLength(3)
+    await vi.waitFor(() => expect(root.querySelectorAll('.event-equipe-tab__row').length).toBe(14))
+    expect(root.querySelectorAll('.event-equipe-tab__row--filled .event-equipe-tab__assignment-role')).toHaveLength(3)
     const labels = root.querySelectorAll('.event-equipe-tab__assignment-status')
     expect(Array.from(labels, (label) => label.textContent?.trim())).toEqual(['Confirmé', 'Confirmé', 'Confirmé'])
-    expect(root.querySelector('.event-equipe-tab__row-hit')?.getAttribute('aria-label')).toContain('Confirmé')
+    expect(root.querySelector('.event-equipe-tab__row--filled .event-equipe-tab__row-hit')?.getAttribute('aria-label')).toContain('Confirmé')
     expect(root.textContent).toContain('1 / 12')
     expect(root.textContent).toContain('sans plafond')
     expect(root.textContent).toContain('Équipe complète')
     expect(root.textContent).not.toContain('À compléter')
     expect(root.textContent).not.toContain('Tirer au sort')
     const actions = root.querySelectorAll<HTMLButtonElement>('.event-equipe-tab__workshop-role button')
-    expect(actions.length).toBe(2)
+    expect(actions.length).toBe(1)
+    expect(actions[0].getAttribute('aria-label')).toContain('Bénévole')
     expect(root.querySelector('.event-equipe-tab__add-slot')).toBeNull()
-    actions[0].click()
-    expect(getCompositionCandidates).toHaveBeenCalledWith('season-1', 'event-1', 'player', 0, null)
+    const empty = root.querySelector<HTMLButtonElement>('[data-slot-key="player:4"]')!
+    empty.click()
+    expect(getCompositionCandidates).toHaveBeenCalledWith('season-1', 'event-1', 'player', 4, null)
   })
 
   it('shows empty state when member has no visible slots', async () => {

@@ -322,7 +322,7 @@ export class EventDetail implements OnDestroy, OnInit {
   protected readonly visibleTabs = computed((): EventDetailTab[] => {
     const ev = this.event()
     const workshop = ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
-    const surveyOnly = ((workshop || ev?.rolePoll) && !ev?.manualSelection) ||
+    const surveyOnly = (workshop && !ev?.rolePoll && !ev?.manualSelection) ||
       (ev?.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW')
     const tabs: EventDetailTab[] = surveyOnly ? ['dispos'] : ['dispos', 'equipe']
     if (this.showActiviteTab()) {
@@ -401,26 +401,6 @@ export class EventDetail implements OnDestroy, OnInit {
 
   protected onCompositionInteractionBlockedChange(blocked: boolean): void {
     this.compositionInteractionBlocked.set(blocked)
-  }
-
-  protected readonly startingSelection = signal(false)
-
-  protected async startSelection(): Promise<void> {
-    const ev = this.event()
-    if (!ev?.rolePoll || ev.manualSelection || ev.archived || !this.canManageComposition() || this.startingSelection()) return
-    this.startingSelection.set(true)
-    try {
-      const result = await this.eventsApi.startSelection(ev.seasonId, ev.id)
-      if (this.event()?.id !== ev.id) return
-      if (!result.ok || !result.data) {
-        this.snack.open('Impossible de démarrer la sélection. Actualise la page et réessaie.', 'OK', { duration: 6000 })
-        return
-      }
-      this.event.set(result.data)
-      this.onTabChange(this.visibleTabs().indexOf('equipe'))
-    } finally {
-      this.startingSelection.set(false)
-    }
   }
 
   protected onTabChange(index: number): void {

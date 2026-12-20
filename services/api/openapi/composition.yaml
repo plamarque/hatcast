@@ -20,7 +20,8 @@ paths:
   /seasons/{seasonId}/events/{eventId}/composition:
     get:
       tags: [Composition]
-      summary: Lire la composition d’un spectacle
+      summary: Lire la composition d’un événement
+      description: Un sondage par rôle sans affectation renvoie une composition vide, sans activation de la sélection.
       security:
         - cookieAuth: []
       parameters:
@@ -217,8 +218,8 @@ paths:
       summary: Candidats éligibles pour assignation manuelle d’un rôle
       description: >
         Requiert `canManageComposition`. Tri par chance décroissante pour les spectacles avec tirage.
-        Pour les sondages par rôle, exige une sélection active et retourne les volontaires éligibles
-        sans exposer de chances. Une sélection manuelle validée accepte des ajouts dans la limite
+        Pour les sondages par rôle, retourne les volontaires éligibles sans exposer de chances,
+        même avant la première affectation. Une sélection manuelle validée accepte des ajouts dans la limite
         de capacité du rôle. Pour les autres compositions validées, un slot requis doit être vide.
       security:
         - cookieAuth: []
@@ -388,9 +389,9 @@ paths:
         vide (`participantId` non null) ou libérer un slot occupé (`participantId` null).
         Affecter un participant à un slot déjà occupé ou libérer un slot déjà vide renvoie 409.
         L’affectation après validation déclenche `requestConfirmationForAssignees` pour le nouvel assigné.
-        En sélection manuelle de stage ou entraînement, utiliser le plus petit indice
-        libre du rôle pour ajouter un volontaire. Un retrait conserve les indices des
-        autres personnes. Un indice périmé ou un dépassement de capacité entraîne un conflit 409.
+        Pour un stage ou entraînement à souhaits, la première affectation réussie active la sélection
+        dans la même transaction. Un rôle plafonné accepte un indice libre parmi les places disponibles.
+        Un rôle sans plafond utilise le plus petit indice libre. Un retrait conserve les autres indices. Un indice périmé ou un dépassement de capacité entraîne un conflit 409.
       security:
         - cookieAuth: []
       parameters:

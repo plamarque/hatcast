@@ -7,7 +7,7 @@
     Impossible de charger la composition.
   </p>
 } @else if (showEmptyState()) {
-  @if (event().manualSelection) {
+  @if (workshopSelection()) {
     <p>Aucune sélection à afficher pour le moment.</p>
   } @else {
     <app-event-equipe-empty />
@@ -16,7 +16,7 @@
   <div
     class="event-equipe-tab"
     [class.event-equipe-tab--busy]="compositionInteractionBlocked()"
-    [class.event-equipe-tab--workshop]="event().manualSelection"
+    [class.event-equipe-tab--workshop]="workshopSelection()"
     [attr.aria-busy]="showBusyOverlay()"
   >
     @if (showBusyOverlay()) {
@@ -55,7 +55,7 @@
           [gender]="row.slot?.participantGender ?? null"
           [size]="32"
         />
-        @if (event().manualSelection) {
+        @if (workshopSelection()) {
           <span>
             <span class="event-equipe-tab__assignment-role">{{ row.roleLabel }}</span>
             <span class="event-equipe-tab__name">{{ name }}</span>
@@ -68,7 +68,12 @@
         }
       } @else {
         <span class="event-equipe-tab__slot-vacant" aria-hidden="true"></span>
-        <span class="event-equipe-tab__placeholder">{{ emptySlotPlaceholder }}</span>
+        <span class="event-equipe-tab__placeholder">
+          @if (workshopSelection()) {
+            <span class="event-equipe-tab__assignment-role">{{ row.roleLabel }}</span>
+            Place disponible
+          } @else { {{ emptySlotPlaceholder }} }
+        </span>
       }
     </ng-template>
 
@@ -208,7 +213,7 @@
         </div>
       }
 
-      @if (event().manualSelection && canManageComposition()) {
+      @if (workshopSelection() && canManageComposition()) {
         <section class="event-equipe-tab__workshop" aria-label="Sélection par rôle">
           @for (role of workshopRoles(); track role.roleKey) {
             <div class="event-equipe-tab__workshop-role">
@@ -218,7 +223,7 @@
               </div>
               @if (role.full) {
                 <span>Complet</span>
-              } @else {
+              } @else if (role.capacity == null) {
                 <button mat-stroked-button type="button" [disabled]="!canEditSlots() && !canFillGapsManually()"
                   [attr.aria-label]="'Ajouter une personne pour ' + role.roleLabel"
                   (click)="openSlotPicker(role.next)">Ajouter</button>
@@ -297,14 +302,14 @@
                     type="button"
                     mat-icon-button
                     class="event-equipe-tab__clear"
-                    [attr.aria-label]="event().manualSelection ? 'Libérer la place de ' + row.slot?.participantDisplayName + ' pour ' + row.roleLabel : 'Libérer la place'"
+                    [attr.aria-label]="workshopSelection() ? 'Libérer la place de ' + row.slot?.participantDisplayName + ' pour ' + row.roleLabel : 'Libérer la place'"
                     matTooltip="Libérer la place"
                     (click)="clearSlot(row, $event)"
                   >
                     <mat-icon aria-hidden="true">close</mat-icon>
                   </button>
                 }
-                @if (!event().manualSelection) {
+                @if (!workshopSelection()) {
                   <button
                     type="button"
                     mat-icon-button
@@ -386,7 +391,7 @@
       }
       </ul>
 
-      @if (canEditSlots() && !event().manualSelection) {
+      @if (canEditSlots() && !workshopSelection()) {
         <button
           type="button"
           mat-stroked-button

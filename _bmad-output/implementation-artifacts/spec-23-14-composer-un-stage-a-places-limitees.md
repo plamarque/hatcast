@@ -17,7 +17,7 @@ Status: review
 
 ## Intent
 
-As an organizer I want to assign volunteers to workshop roles within their respective limits. Reuse manual team selection after an explicit transition from the role survey.
+As an organizer I want to assign volunteers to workshop roles within their respective limits. Reuse the show team grid directly from the role survey, activating manual selection on the first successful explicit assignment.
 
 ## Boundaries & Constraints
 
@@ -32,13 +32,15 @@ From [23.14](../planning-artifacts/association-groups/epics.md), CAP-3/4/10, AD-
 3. Given an uncapped role, when the first wish arrives, then selection is possible and subsequent volunteers remain eligible.
 4. Given a workshop, when viewing candidates, responses or snapshots and validating, then expose no chances and leave show statistics and equity unchanged.
 5. Given Stage or Training, when assigning Coach and sessions, then allow only eligible volunteers for each role.
+6. Given a role poll, the team tab is available immediately. Bounded roles expose available places in the common grid, uncapped roles expose an add action, and only the first successful assignment activates selection.
 
 ## I/O & Edge-Case Matrix
 
 | State | Action | Result |
 |---|---|---|
-| Autonomous survey | Assign before start | Conflict |
-| Member | Start | Forbidden |
+| Autonomous survey | Browse Team or candidates | Remains autonomous |
+| Autonomous survey | First eligible assignment | Selection activated atomically |
+| Member | Assign | Forbidden |
 | Two writes on last seat | Assign different volunteers | One success and one conflict |
 | Existing assignments | Reduce capacity below occupancy | Conflict, assignments retained |
 | Empty optional positions | Validate a partial team | Only actual assignees await confirmation |
@@ -59,7 +61,7 @@ Given the event detail, when starting and editing a selection, then use Material
 
 - [x] AC1–5. Add an additive default-off selection flag under services/api/src/main/resources/db/migration. Authorize and audit activation in event/EventService.kt. Preserve votes and prevent incompatible event edits.
 - [x] AC1–5. Enforce transactional occupancy in composition/CompositionSlotAssignmentService.kt and restore. Adapt composition readers and lifecycle to actual assignments, including unlimited roles.
-- [x] AC1–5, M3-1 to M3-5. Expose activation and manual assignment in pages/event-detail with one available action per role, occupancy and errors.
+- [x] AC1–5, M3-1 to M3-5. Expose activation and manual assignment in pages/event-detail with a shared place grid for bounded roles and one add action per uncapped role, occupancy and errors.
 - [x] AC1–5. Align services/api/openapi, SPEC.md, DOMAIN.md and ARCH.md. Exercise the matrix in event/EventControllerIntegrationTest.kt and add web tests and offline verification.
 
 ## Design Notes
@@ -97,3 +99,7 @@ Review references use B for blind review, E for edge cases and G for verificatio
 - Medium, E5–6 and E11. A validated workshop uses restore for the declined role. A separate active role stays visible. Include event-local labels in the general activity report within the season filter.
 - Verification, B11–13 and G1–2. Exercise first and final seat races, assignment number nine in the summary and activity counts, capacity reduction and reinstatement. Compare the same show before and after the workshop in the offline scenario. The existing recurring reminder job skips role polls. The immediate regression event has a dedicated test.
 - Deferred, B14 and E13. BUG-234 describes the existing mismatch between the OpenAPI text and organizer removal on a validated composition. Resolved after Patrice approved the documentation correction. The OpenAPI contract now describes the existing server behavior.
+
+PO follow-up, 2026-12-20. The separate start button is removed. Browsing the team preserves the autonomous poll. The first successful assignment activates selection under the event lock. Bounded roles expose their optional empty places in the shared team grid and uncapped roles use the add action.
+
+Follow-up verification: 2,461 Angular tests and 124 targeted API tests passed. Chromium mobile via Tailscale verified 13 initially empty bounded places (coach and 12 attendees), an add action only for the unlimited role, cancellation without activation, successful assignment of a non-first vacant index, activation on assignment, release and reassignment, validation with 9/12, and unchanged show statistics and scores. The mobile and desktop grids use the existing Material tab, picker, and slot structure. Mobile hit targets measured at least 48 px with no horizontal overflow. Physical-device validation remains separate.

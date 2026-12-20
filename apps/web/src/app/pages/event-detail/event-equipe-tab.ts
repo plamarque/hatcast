@@ -171,7 +171,8 @@ export class EventEquipeTab {
   readonly actorScope = input<ActorScope | undefined>(undefined)
   readonly event = input.required<EventResponse>()
   readonly managerPermission = input(false, { alias: 'canManageComposition' })
-  private readonly archivedWorkshop = computed(() => this.event().manualSelection && this.event().archived)
+  protected readonly workshopSelection = computed(() => !!(this.event().rolePoll || this.event().manualSelection))
+  private readonly archivedWorkshop = computed(() => this.workshopSelection() && this.event().archived)
   protected readonly canManageComposition = computed(() => this.managerPermission() && !this.archivedWorkshop())
   readonly showConfirmPending = input(false)
   readonly showStatus = input(true)
@@ -297,7 +298,7 @@ export class EventEquipeTab {
     if (this.loading() || this.loadError() || this.animatingDraw() || this.drawing()) {
       return false
     }
-    if (this.showOrganizerPlaceholders() || (this.event().manualSelection && this.canManageComposition())) {
+    if (this.showOrganizerPlaceholders() || (this.workshopSelection() && this.canManageComposition())) {
       return false
     }
     return this.slotRows().length === 0
@@ -351,6 +352,7 @@ export class EventEquipeTab {
     if (this.loading() || this.loadError() || this.animatingDraw() || this.drawing()) {
       return null
     }
+    if (this.workshopSelection() && !this.event().manualSelection && !this.hasAssignedSlot()) return null
     if (this.showEmptyState() && !this.showOrganizerPlaceholders()) {
       return null
     }
@@ -358,7 +360,7 @@ export class EventEquipeTab {
       composition: comp,
       canManageComposition: this.canManageComposition(),
       roleSlots: normalizeRoleSlots(ev.roleSlots),
-      manualSelection: ev.manualSelection,
+      manualSelection: this.workshopSelection(),
       suppressPublishCtaInGuideline: this.canValidate(),
       drawAllowed: this.drawAllowed(),
     })
@@ -485,7 +487,7 @@ export class EventEquipeTab {
 
   protected readonly workshopRoles = computed(() => {
     const event = this.event()
-    if (!event.manualSelection) return []
+    if (!this.workshopSelection()) return []
     return rolesWithSlots(normalizeRoleSlots(event.roleSlots)).map((roleKey) => {
       const roleLabel = this.roleLabel(roleKey)
       const roleEmoji = this.roleEmoji(roleKey)
@@ -497,13 +499,25 @@ export class EventEquipeTab {
       while (indices.has(slotIndex)) slotIndex++
       const capacity = event.roleCapacities?.[roleKey]
       const base = { roleKey, roleLabel, roleEmoji, outsideModel: false }
+      const rows: SlotRow[] = assigned.map((slot) => ({ ...base, slotIndex: slot.slotIndex, slot }))
+      if (capacity != null && this.canManageComposition()) {
+        // Keep assigned indices stable if capacity decreases. Expose only remaining places.
+        let remaining = Math.max(0, capacity - assigned.length)
+        for (let index = 0; index < capacity && remaining > 0; index++) {
+          if (!indices.has(index)) {
+            rows.push({ ...base, slotIndex: index, slot: null })
+            remaining--
+          }
+        }
+        rows.sort((a, b) => a.slotIndex - b.slotIndex)
+      }
       return {
         ...base,
         count: assigned.length,
         capacity,
         full: capacity != null && assigned.length >= capacity,
         next: { ...base, slotIndex, slot: null },
-        rows: assigned.map((slot) => ({ ...base, slotIndex: slot.slotIndex, slot })),
+        rows,
       }
     })
   })
@@ -511,7 +525,7 @@ export class EventEquipeTab {
   protected readonly slotRows = computed((): SlotRow[] => {
     const ev = this.event()
     const comp = this.composition()
-    if (ev.manualSelection) return this.workshopRoles().flatMap((role) => role.rows)
+    if (this.workshopSelection()) return this.workshopRoles().flatMap((role) => role.rows)
     const roleSlots = normalizeRoleSlots(ev.roleSlots)
     const reconciliationItems = this.canManageComposition() ? (comp?.reconciliationItems ?? []) : []
     const hasRequiredSlots = Object.values(roleSlots).some((n) => n > 0)
@@ -781,7 +795,7 @@ export class EventEquipeTab {
   }
 
   protected hasEmptySlotForRole(roleKey: string): boolean {
-    if (this.event().manualSelection) {
+    if (this.workshopSelection()) {
       return this.workshopRoles().some((role) => role.roleKey === roleKey && !role.full)
     }
     return this.slotRows().some(
@@ -806,7 +820,7 @@ export class EventEquipeTab {
 
   protected isSlotRowTappable(row: SlotRow): boolean {
     return (
-      (!this.event().manualSelection && !row.outsideModel && this.canEditSlots()) ||
+      ((!this.workshopSelection() || !row.slot?.participantId) && !row.outsideModel && this.canEditSlots()) ||
       this.canTapGapSlot(row) ||
       this.isParticipationSlotTappable(row) ||
       this.isForeignParticipationSlot(row)
@@ -818,7 +832,7 @@ export class EventEquipeTab {
   }
 
   protected workshopStatusLabel(row: SlotRow): string {
-    if (!this.event().manualSelection || !this.isCompositionLocked()) return ''
+    if (!this.workshopSelection() || !this.isCompositionLocked() || !row.slot?.participantId) return ''
     return row.slot?.participationStatus === 'confirmed' ? 'Confirmé' : 'À confirmer'
   }
 
@@ -833,7 +847,7 @@ export class EventEquipeTab {
     if (this.isParticipationSlotTappable(row)) {
       return name ? `Participation de ${name}, ${role}` : role
     }
-    if ((!this.event().manualSelection && !row.outsideModel && this.canEditSlots()) || this.canTapGapSlot(row)) {
+    if (((!this.workshopSelection() || !row.slot?.participantId) && !row.outsideModel && this.canEditSlots()) || this.canTapGapSlot(row)) {
       return name ? `Modifier ${name}, ${role}` : `Assigner ${role}`
     }
     return name ? `${name}, ${role}` : role
@@ -883,7 +897,7 @@ export class EventEquipeTab {
         return
       }
     }
-    if ((!this.event().manualSelection && !row.outsideModel && this.canEditSlots()) || this.canTapGapSlot(row)) {
+    if (((!this.workshopSelection() || !row.slot?.participantId) && !row.outsideModel && this.canEditSlots()) || this.canTapGapSlot(row)) {
       void this.openSlotPicker(row)
       return
     }
@@ -1102,7 +1116,7 @@ export class EventEquipeTab {
       row.slotIndex,
       status,
       note,
-      ...(this.event().manualSelection && row.slot?.participantId ? [row.slot.participantId] : []),
+      ...(this.workshopSelection() && row.slot?.participantId ? [row.slot.participantId] : []),
     )
     if (result.status === 409) await this.refreshWorkshop(seasonId, eventId)
     this.updatingParticipation.set(false)
@@ -1539,7 +1553,7 @@ export class EventEquipeTab {
   }
 
   protected async openSlotPicker(row: SlotRow): Promise<void> {
-    if (this.event().manualSelection && row.slot?.participantId) return
+    if (this.workshopSelection() && row.slot?.participantId) return
     if (!this.canEditSlots() && !this.canTapGapSlot(row)) {
       return
     }
@@ -1743,9 +1757,18 @@ export class EventEquipeTab {
           row.slotIndex,
           participantId,
           this.activeDrawFormulaId(),
-          ...(this.event().manualSelection && row.slot?.participantId ? [row.slot.participantId] : []),
+          ...(this.workshopSelection() && row.slot?.participantId ? [row.slot.participantId] : []),
         )
     if (result.status === 409) await this.refreshWorkshop(seasonId, eventId)
+    let refreshed = false
+    if (result.ok && result.data && participantId && this.event().rolePoll && !this.event().manualSelection &&
+        !this.destroyRef.destroyed && this.event().id === eventId) {
+      // The server activates selection atomically with the first assignment.
+      refreshed = await this.refreshWorkshop(seasonId, eventId)
+      if (!refreshed && !this.destroyRef.destroyed && this.event().id === eventId) {
+        this.eventUpdated.emit({ ...this.event(), manualSelection: true })
+      }
+    }
     this.assigning.set(false)
     if (this.destroyRef.destroyed || this.event().id !== eventId) {
       return
@@ -1758,7 +1781,7 @@ export class EventEquipeTab {
       )
       return
     }
-    this.applyCompositionUpdate(result.data)
+    if (!refreshed) this.applyCompositionUpdate(result.data)
     this.analytics.captureCompositionMutation(this.analyticsContext(), {
       action: 'slot',
       outcome: 'succeeded',
@@ -1767,12 +1790,13 @@ export class EventEquipeTab {
   }
 
   /** Reload role limits and occupants together while the initiating action is still blocked. */
-  private async refreshWorkshop(seasonId: string, eventId: string): Promise<void> {
-    if (this.destroyRef.destroyed || this.event().id !== eventId || !this.event().manualSelection) return
+  private async refreshWorkshop(seasonId: string, eventId: string): Promise<boolean> {
+    if (this.destroyRef.destroyed || this.event().id !== eventId || !this.workshopSelection()) return false
     const page = await this.eventsApi.getEventPage(seasonId, eventId, { tab: 'equipe' })
-    if (this.destroyRef.destroyed || this.event().id !== eventId || !page.ok || !page.data?.composition) return
+    if (this.destroyRef.destroyed || this.event().id !== eventId || !page.ok || !page.data?.composition) return false
     this.eventUpdated.emit(page.data.event)
     this.applyCompositionUpdate(page.data.composition, false)
+    return true
   }
 
   private focusNewSlot(slotKey: string): void {
@@ -1885,7 +1909,7 @@ export class EventEquipeTab {
         return
       }
       if (!result.ok || !result.data) {
-        if (result.status === 409 && this.event().manualSelection) {
+        if (result.status === 409 && this.workshopSelection()) {
           await this.refreshWorkshop(seasonId, eventId)
         } else if (result.status === 409) {
           // Another client may already have unlocked it. Reconcile rather than
@@ -1934,11 +1958,11 @@ export class EventEquipeTab {
   private applyCompositionUpdate(next: CompositionResponse, refreshChances = true): void {
     const prev = this.composition()
     const roleSlots = normalizeRoleSlots(this.event().roleSlots)
-    const prevLifecycle = computeRawCompositionLifecycle(prev, roleSlots, this.event().manualSelection)
+    const prevLifecycle = computeRawCompositionLifecycle(prev, roleSlots, this.workshopSelection())
     this.composition.set(next)
     if (refreshChances && this.drawAllowed() && (next.publishedAt || next.validatedAt)) void this.refreshRecordedChances(this.seasonId(), this.event().id, next)
     this.compositionPublished.emit(next)
-    const nextLifecycle = computeRawCompositionLifecycle(next, roleSlots, this.event().manualSelection)
+    const nextLifecycle = computeRawCompositionLifecycle(next, roleSlots, this.workshopSelection())
     if (nextLifecycle === 'complete' && prevLifecycle !== 'complete') {
       this.analytics.captureCompositionAllConfirmationsReceived(
         this.analyticsContext(),

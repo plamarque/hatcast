@@ -1,6 +1,11 @@
 package com.hatcast.api.composition
 
 import com.hatcast.api.event.EventEntity
+import com.hatcast.api.event.EventDrawEligibility
+import com.hatcast.api.audit.AuditActionType
+import com.hatcast.api.audit.AuditEventRecorder
+import com.hatcast.api.audit.AuditRecordRequest
+import java.time.Instant
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
@@ -8,8 +13,40 @@ import org.springframework.web.server.ResponseStatusException
 /** Slot indices are stable identifiers. Neither the highest index nor roleSlots measures occupancy. */
 object WorkshopSelection {
     fun requireEditable(event: EventEntity) {
-        if (event.manualSelection && event.archived) {
+        if (EventDrawEligibility.isRolePoll(event) && event.archived) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "La sélection de cet événement archivé est en lecture seule.")
+        }
+    }
+
+    fun activate(event: EventEntity, actorUserId: UUID, auditRecorder: AuditEventRecorder) {
+        if (event.manualSelection) return
+        event.manualSelection = true
+        event.updatedAt = Instant.now()
+        auditRecorder.record(
+            AuditRecordRequest(
+                actionType = AuditActionType.EVENT_UPDATED,
+                actorUserId = actorUserId,
+                troupeId = event.season.troupe.id,
+                seasonId = event.season.id,
+                eventId = event.id,
+                before = mapOf("manualSelection" to false),
+                after = mapOf("manualSelection" to true),
+            ),
+        )
+    }
+
+    /** Bounded roles expose every available position. Unlimited roles expose the next free index. */
+    fun requireFreeIndex(event: EventEntity, role: String, index: Int, slots: List<EventCompositionSlotEntity>) {
+        val taken = slots.filter { it.roleKey == role && it.hasAssignee() }.mapTo(mutableSetOf()) { it.slotIndex }
+        requireCapacity(event, role, taken.size + 1)
+        val limit = event.roleCapacities[role]?.takeIf { it > 0 }
+        val free = if (limit == null) {
+            listOf((0..taken.size).first { it !in taken })
+        } else {
+            (0 until limit).filter { it !in taken }.take(limit - taken.size)
+        }
+        if (index !in free) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cette place a changé. Actualise la sélection.")
         }
     }
 

@@ -689,7 +689,7 @@ paths:
     post:
       tags: [Événements]
       summary: Démarrer la sélection manuelle d’un stage ou entraînement avec souhaits
-      description: Activation idempotente conservant les souhaits et les capacités.
+      description: Activation idempotente conservant les souhaits et les capacités. La première affectation explicite peut également activer la sélection.
       security:
         - cookieAuth: []
       parameters:

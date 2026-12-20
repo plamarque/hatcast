@@ -59,12 +59,6 @@
         @if (activeTab() === 'dispos') {
           <section class="event-detail__tab-panel">
             @if (isDisposBootstrapReady()) {
-              @if (ev.rolePoll && !ev.manualSelection && !ev.archived && canManageComposition()) {
-                <button type="button" mat-stroked-button class="event-detail__start-selection"
-                  [disabled]="startingSelection()" (click)="startSelection()">
-                  Démarrer la sélection
-                </button>
-              }
               <app-event-dispos-tab
               [seasonId]="seasonId()"
               [seasonSlug]="slug()"

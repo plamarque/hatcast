@@ -92,7 +92,7 @@ class CompositionSlotAssignmentService(
         requireManageComposition(eventId, seasonId, principal)
         val composition = compositionRepository.findById(eventId).orElse(null)
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
-        if (composition?.validatedAt != null && !event.manualSelection) {
+        if (composition?.validatedAt != null && !EventDrawEligibility.isRolePoll(event)) {
             if (slotIndex != null) {
                 if (!CompositionGapFillRules.isTargetSlotEmpty(eventId, roleKey, slotIndex, slotRepository)) {
                     throw ResponseStatusException(HttpStatus.CONFLICT, "Composition verrouillée")
@@ -118,16 +118,16 @@ class CompositionSlotAssignmentService(
                 seasonParticipantRepository,
                 eventParticipantRepository,
                 eventParticipantExclusionRepository,
-                distinctUsers = event.manualSelection,
+                distinctUsers = EventDrawEligibility.isRolePoll(event),
             )
         val availabilityIndex =
             availabilityRepository.findByEvent_Id(eventId).toAvailabilityIndex()
         val sameRoleExcluded = sameRoleAssignedParticipantIds(
-            eventId, roleKey, slotIndex, if (event.manualSelection) eligible else emptyList(),
+            eventId, roleKey, slotIndex, if (EventDrawEligibility.isRolePoll(event)) eligible else emptyList(),
         )
         // A validated workshop has a dedicated restore action. Re-adding via the picker
         // would leave a decline and an active assignment for the same person and role.
-        val declined = if (event.manualSelection && composition?.validatedAt != null) {
+        val declined = if (EventDrawEligibility.isRolePoll(event) && composition?.validatedAt != null) {
             declineRepository.findByEventIdOrderByDeclinedAtDesc(eventId)
                 .filter { it.roleKey == roleKey && it.id != restoringDeclineId }
                 .mapNotNull { it.seasonParticipantId ?: it.eventParticipantId }
@@ -237,6 +237,14 @@ class CompositionSlotAssignmentService(
         val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
         requireManageComposition(eventId, seasonId, principal)
         WorkshopSelection.requireEditable(event)
+        if (EventDrawEligibility.isRolePoll(event) && !event.manualSelection) {
+            if (body.participantId == null) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Aucune sélection à modifier.")
+            }
+            // The assignment and activation commit together under the same event lock.
+            WorkshopSelection.activate(event, principal.userId, auditRecorder)
+            eventRepository.save(event)
+        }
         // Role polls use the existing roster. Synchronizing it here would change season statistics.
         if (!event.manualSelection) seasonParticipantService.ensureMembershipParticipants(event.season)
 
@@ -261,10 +269,7 @@ class CompositionSlotAssignmentService(
         WorkshopSelection.checkAssignee(event, body.expectedParticipantId, formerAssigneeId)
         if (event.manualSelection && participantId != null && participantId != formerAssigneeId) {
             // An obsolete picker must never silently replace the winner of a concurrent write.
-            val next = WorkshopSelection.nextIndex(event, roleKey, slotRepository.findByEventId(eventId))
-            if (slotIndex != next) {
-                throw ResponseStatusException(HttpStatus.CONFLICT, "Cette place a changé. Actualise la sélection.")
-            }
+            WorkshopSelection.requireFreeIndex(event, roleKey, slotIndex, slotRepository.findByEventId(eventId))
         }
         val candidatesAtSelection = if (participantId != null && participantId != formerAssigneeId) {
             getCandidates(seasonId, eventId, roleKey, slotIndex, body.formulaId, principal).candidates
@@ -611,7 +616,6 @@ class CompositionSlotAssignmentService(
         if (event == null || event.season.id != seasonId) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         }
-        com.hatcast.api.event.EventDrawEligibility.requireSelectionAvailable(event)
         return event
     }
 }

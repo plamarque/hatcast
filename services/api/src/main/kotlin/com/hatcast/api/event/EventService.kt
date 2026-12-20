@@ -371,22 +371,8 @@ class EventService(
         if (!EventDrawEligibility.isRolePoll(event) || event.archived) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "La sélection manuelle est indisponible pour cet événement.")
         }
-        if (!event.manualSelection) {
-            event.manualSelection = true
-            event.updatedAt = Instant.now()
-            eventRepository.save(event)
-            auditRecorder.record(
-                AuditRecordRequest(
-                    actionType = AuditActionType.EVENT_UPDATED,
-                    actorUserId = principal.userId,
-                    troupeId = event.season.troupe.id,
-                    seasonId = seasonId,
-                    eventId = eventId,
-                    before = mapOf("manualSelection" to false),
-                    after = mapOf("manualSelection" to true),
-                ),
-            )
-        }
+        WorkshopSelection.activate(event, principal.userId, auditRecorder)
+        eventRepository.save(event)
         return getById(seasonId, eventId, principal)
     }
 

@@ -313,7 +313,7 @@ describe('EventDetail', () => {
     expect(fixture.nativeElement.querySelector('.event-detail__start-selection')).toBeNull()
   })
 
-  it('starts a role selection explicitly and opens the team tab', async () => {
+  it('shows the team tab for an inactive role poll without activating it', async () => {
     const poll = ev('event-2', {
       eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true,
       drawAllowed: false, availabilityOpenedAt: '2026-01-01T00:00:00Z',
@@ -321,23 +321,12 @@ describe('EventDetail', () => {
     pagePermissions = { ...defaultSeasonPermissions, eventOrganizerFor: [poll.id] }
     mockEventPageResponse(poll)
     fixture.detectChanges()
-    const start = () => fixture.nativeElement.querySelector('.event-detail__start-selection')
     await vi.waitFor(() => {
       fixture.detectChanges()
-      expect(start()).toBeTruthy()
+      expect(fixture.nativeElement.textContent).toContain('Équipe')
     })
-    expect(fixture.nativeElement.textContent).not.toContain('Équipe')
-    const active = { ...poll, manualSelection: true }
-    mockEventPageResponse(active)
-    const activate = vi.mocked(TestBed.inject(EventApiService).startSelection)
-    activate.mockResolvedValue({ ok: true, status: 200, data: active })
-    start().click()
-    await vi.waitFor(() => {
-      fixture.detectChanges()
-      expect(fixture.nativeElement.querySelector('app-event-equipe-tab')).toBeTruthy()
-    })
-    expect(activate).toHaveBeenCalledWith(poll.seasonId, poll.id)
-    expect(start()).toBeNull()
+    expect(fixture.nativeElement.querySelector('.event-detail__start-selection')).toBeNull()
+    expect(vi.mocked(TestBed.inject(EventApiService).startSelection)).not.toHaveBeenCalled()
   })
 
   it('loads event via getEventBySlug when route segment is a slug', async () => {
