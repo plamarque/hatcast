@@ -8,7 +8,7 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ## Current status summary
 
-- **Epic 23 — agenda associatif :** 23.10 → 23.6a → 23.11 → 23.12, puis 23.13 → 23.14 → 23.15. La préparation 23.3a, 23.3 et les valeurs pertinentes de 23.5 sont requises pour 23.13 ; le parcours manuel de 23.6 est requis pour 23.14 et dépend de 23.6a. Les catalogues peuvent être préparés en parallèle de l’agenda. Le tracker ajoute les entrées en fin de liste et son ordre physique ne représente pas les dépendances. Voir [l’epic 23](_bmad-output/planning-artifacts/association-groups/epics.md).
+- **Epic 23 — agenda associatif :** 23.10 → 23.6a → 23.11 → 23.12, puis 23.13 → 23.14 → 23.15 → 23.17 (proposition de répartition des ateliers). La préparation 23.3a, 23.3 et les valeurs pertinentes de 23.5 sont requises pour 23.13 ; le parcours manuel de 23.6 est requis pour 23.14 et dépend de 23.6a. Les catalogues peuvent être préparés en parallèle de l’agenda. Le tracker ajoute les entrées en fin de liste et son ordre physique ne représente pas les dépendances. Voir [l’epic 23](_bmad-output/planning-artifacts/association-groups/epics.md).
 
 - **Normative docs (v0.1):** AGENTS.md, SPEC.md, DOMAIN.md, ARCH.md, PLAN.md, DEVELOPMENT.md, and `docs/adr/` are in place. Align code and behaviour with them over time.
 - **Monorepo:** Vue 3 SPA (V1) lives under **`legacy/`**; **`apps/web/`** and **`services/api/`** are reserved for the V2 stack. See [docs/shared/technical/MONOREPO.md](docs/shared/technical/MONOREPO.md) and [docs/shared/technical/BRANCH_ENVIRONMENTS.md](docs/shared/technical/BRANCH_ENVIRONMENTS.md).
