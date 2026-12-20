@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.12.0] - 2026-12-21
+
+### 🐛 Bug Fixes
+- fix(staging): Preserve rehearsal isolation
+- fix(agenda): Compact activity cards
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- chore(release): Refresh 2.12.0 notes
+- docs: Record agenda review findings
+- chore(v2): sync release v2.12.0-rc.1 artifacts to v2
+
+---
+
 ## [2.12.0] - 2026-12-20
 
 ### ✨ New Features
