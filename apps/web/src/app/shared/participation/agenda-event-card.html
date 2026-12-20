@@ -5,12 +5,13 @@
     (keydown.space)="openEvent.emit(); $event.preventDefault()">
     <div class="agenda-card__date">
       <span class="agenda-card__day">{{ date().dayNumber }}</span>
+      <abbr class="agenda-card__month" [attr.title]="month()">{{ monthShort() }}</abbr>
       <span class="agenda-card__weekday">{{ date().dayName }}</span>
       @if (time(); as time) { <span class="agenda-card__time">{{ time }}</span> }
     </div>
+    @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }
+    @else { <h2 class="agenda-card__title">{{ item().title }}</h2> }
     <div class="agenda-card__body">
-      @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }
-      @else { <h2 class="agenda-card__title">{{ item().title }}</h2> }
       @if (endDateLabel(); as end) { <p>Jusqu’au {{ end }}</p> }
       @if (activity(); as kind) {
         <div class="agenda-card__badges">
@@ -24,9 +25,6 @@
         </div>
       } @else if (item().participationMode === 'INFORMATION') {
         <p>{{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</p>
-      }
-      @if (item().participationMode !== 'INFORMATION' && item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
-        <div class="agenda-card__badges"><app-composition-status-badge [badge]="badge" /></div>
       }
       @if (item().availabilityCounts; as counts) {
         <p>{{ counts.available }} Dispo · {{ counts.unavailable }} Pas dispo · {{ counts.unknown }} Non renseigné</p>
@@ -48,6 +46,9 @@
       [viewerGender]="viewerGender()" [canEditAvailability]="canEditAvailability()"
       [canConfirmParticipation]="canConfirmParticipation()"
       (availabilityClick)="availabilityClick.emit()" (participationClick)="participationClick.emit()" />
+    @if (item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
+      <app-composition-status-badge [badge]="badge" />
+    }
   </div>
   }
 </article>

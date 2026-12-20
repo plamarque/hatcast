@@ -9,6 +9,8 @@ import { formatEventDateParts } from '../../pages/season-home/season-events.util
 import { CompositionStatusBadge } from '../composition/composition-status-badge'
 import { AgendaParticipationStatus } from './agenda-participation-status'
 
+const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'Europe/Paris' })
+
 @Component({
   selector: 'app-agenda-event-card',
   imports: [MatIconModule, CompositionStatusBadge, AgendaParticipationStatus],
@@ -27,6 +29,11 @@ export class AgendaEventCard {
   protected readonly activity = computed(() => activityPresentation(this.item().eventNature))
   protected readonly endDateLabel = computed(() => formatAgendaEndDate(this.item().endDate, this.item().startsAt))
   protected readonly date = computed(() => formatEventDateParts(this.item().startsAt))
+  protected readonly month = computed(() => monthFormat.format(new Date(this.item().startsAt)))
+  protected readonly monthShort = computed(() => {
+    const month = this.month()
+    return month === 'juillet' ? 'JUL' : month.slice(0, 3).normalize('NFD').replace(/\p{Diacritic}/gu, '').toUpperCase()
+  })
   protected readonly time = computed(() => this.item().startTimeKnown === false ? null : new Intl.DateTimeFormat('fr-FR', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris',
   }).format(new Date(this.item().startsAt)))

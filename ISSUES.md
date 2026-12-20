@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-228 — Mois absent des cartes agenda
+
+- **Status:** Corrigé localement ; recette utilisateur validée. **Severity:** Low. **Affected area:** V2, cartes agenda et accueil.
+- **Observed behavior:** La carte affichait le jour et éventuellement l’heure, sans préciser le mois.
+- **Fix:** Affichage du mois abrégé et adaptation de la disposition des cartes, en conservant les informations et actions des activités. Tests ciblés du composant ; recette utilisateur validée.
+
 ### BUG-227 — Retrait silencieux des besoins lors du changement de nature et doublons de noms
 
 - **Status:** Corrigé côté interface dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, types d’événements.
