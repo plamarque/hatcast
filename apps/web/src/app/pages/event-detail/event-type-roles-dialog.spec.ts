@@ -43,7 +43,6 @@ type Harness = {
   onTemplateSelected: (id: EventTypeId) => void
   submit: () => void
   hasSelectedTemplateChange: boolean
-  shouldWarnAboutTemplateNeeds: boolean
   selectedTemplateType: EventTypeId
 }
 
@@ -71,7 +70,7 @@ describe('EventTypeRolesDialog', () => {
     h.submit()
     expect(close.mock.calls[0][0].roleSlots).toMatchObject({player:1,[active]:3,[archived]:2})
   })
-  it('shows the warning while keeping a changed template selection reversible', async () => {
+  it('explains that changing the type retains current needs', async () => {
     const customSlots = { ...applyTemplate('cabaret'), player: 99 }
     const { fixture } = await setup(
       dialogData({ templateType: 'cabaret', roleSlots: customSlots }),
@@ -82,13 +81,11 @@ describe('EventTypeRolesDialog', () => {
     fixture.detectChanges()
 
     expect(h.hasSelectedTemplateChange).toBe(true)
-    expect(h.shouldWarnAboutTemplateNeeds).toBe(true)
-    expect(fixture.nativeElement.textContent).toContain('Changement de format')
-    expect(fixture.nativeElement.textContent).toContain('Appliquer ce format remplacera')
+    expect(fixture.nativeElement.textContent).toContain('conserve les besoins de cet événement')
     expect(fixture.nativeElement.textContent).not.toContain('Ignorer')
   })
 
-  it('removes the warning when the organizer selects the initial format again', async () => {
+  it('does not save when the organizer selects the initial type again', async () => {
     const customSlots = { ...applyTemplate('cabaret'), player: 99 }
     const { fixture } = await setup(
       dialogData({ templateType: 'cabaret', roleSlots: customSlots }),
@@ -101,10 +98,9 @@ describe('EventTypeRolesDialog', () => {
 
     expect(h.selectedTemplateType).toBe('cabaret')
     expect(h.hasSelectedTemplateChange).toBe(false)
-    expect(h.shouldWarnAboutTemplateNeeds).toBe(false)
   })
 
-  it('closes with the selected template and its normalized needs on apply', async () => {
+  it('closes with only the selected type when needs were not edited', async () => {
     const customSlots = { ...applyTemplate('cabaret'), player: 99 }
     const { fixture, close } = await setup(
       dialogData({ templateType: 'cabaret', roleSlots: customSlots }),
@@ -116,7 +112,6 @@ describe('EventTypeRolesDialog', () => {
 
     expect(close).toHaveBeenCalledWith({
       templateType: 'match',
-      roleSlots: applyTemplate('match'),
     })
   })
 

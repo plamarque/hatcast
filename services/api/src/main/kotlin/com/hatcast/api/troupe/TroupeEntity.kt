@@ -47,6 +47,10 @@ class TroupeEntity(
     // Catalog administration uses a dedicated column-only update; ordinary troupe updates must never overwrite its snapshot.
     @Column(name = "role_catalog", nullable = false, updatable = false, columnDefinition = "TEXT")
     val roleCatalog: GroupRoleCatalog = GroupRoleCatalog.historicalDefaults(),
+    @Convert(converter = com.hatcast.api.event.GroupEventTypeCatalogConverter::class)
+    @Column(name = "event_type_catalog", nullable = false, updatable = false, columnDefinition = "TEXT")
+    val eventTypeCatalog: com.hatcast.api.event.GroupEventTypeCatalog =
+        com.hatcast.api.event.GroupEventTypeCatalog.historicalDefaults(),
 ) {
     companion object {
         const val DEFAULT_CATEGORY_LABEL = "Spectacles ordinaires"

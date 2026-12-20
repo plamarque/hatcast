@@ -234,21 +234,21 @@ class EventService(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce mode de participation ne peut pas proposer de rôles.")
         }
         val requestedType = body.templateType?.trim()?.takeIf { it.isNotEmpty() }
-        if ((information || simpleAvailability) && requestedType != null && requestedType != EventTypes.DEFAULT_LEGACY) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce mode de participation ne peut pas définir de format.")
-        }
-        val templateType = requestedType ?: if (information || simpleAvailability) EventTypes.DEFAULT_LEGACY else EventTypes.DEFAULT_CREATE
-        EventTypes.requireValid(templateType)
+        val needsRoles = !information && !simpleAvailability
+        val typedActivity = !needsRoles && requestedType != null && requestedType != EventTypes.DEFAULT_LEGACY
+        val catalog = if (needsRoles || typedActivity) groupRoleCatalogService.lockCatalogForEvent(season.troupe) else null
+        val types = season.troupe.eventTypeCatalog
+        val templateType = if (needsRoles) requestedType ?: types.defaultType() else requestedType ?: EventTypes.DEFAULT_LEGACY
+        if (typedActivity) types.requireForNature(templateType, nature)
         val roleSlots = if (information || simpleAvailability) {
             RoleTemplates.emptySlots()
         } else {
-            val catalog = groupRoleCatalogService.lockCatalogForEvent(season.troupe)
+            val definition = types.requireForNature(templateType, nature)
+            val roleCatalog = requireNotNull(catalog)
             val requested = if (body.roleSlots != null) RoleTemplates.normalize(body.roleSlots) else {
-                RoleTemplates.slotsFor(templateType).mapValues { (key, count) ->
-                    if (catalog.requireRole(key).archived) 0 else count
-                }
+                RoleTemplates.normalize(definition.roleSlots.filterKeys { !roleCatalog.requireRole(it).archived })
             }
-            catalog.validateNeeds(requested)
+            roleCatalog.validateNeeds(requested)
             requested
         }
         val slugBase =
@@ -324,8 +324,8 @@ class EventService(
             val seasonOrganizer = organizerAccess.isSeasonOrganizer(seasonId, principal)
             val changesDetails = body.title.isPresent || body.startsAt.isPresent || body.schedule.isPresent ||
                 body.description.isPresent || body.location.isPresent ||
-                body.slug.isPresent || body.category.isPresent
-            val changesFormat = body.templateType.isPresent || body.roleSlots.isPresent
+                body.slug.isPresent || body.category.isPresent || (e.eventNature != "SHOW" && body.templateType.isPresent)
+            val changesFormat = (e.eventNature == "SHOW" && body.templateType.isPresent) || body.roleSlots.isPresent
             val changesBooking = body.bookingUrl.isPresent
             if (seasonOrganizer && (changesDetails || changesBooking)) {
                 troupeAccess.requireActiveMember(principal, e.season.troupe.id)
@@ -339,9 +339,9 @@ class EventService(
             }
         }
         if ((e.participationMode == "INFORMATION" || e.participationMode == "AVAILABILITY") &&
-            (body.roleSlots.isPresent || body.templateType.isPresent)
+            body.roleSlots.isPresent
         ) {
-            throw ResponseStatusException(HttpStatus.CONFLICT, "Ce mode de participation ne propose pas de format ni de rôles.")
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Ce mode de participation ne propose pas de rôles.")
         }
         val beforeSnapshot = AuditSnapshots.event(e)
         if (body.bookingUrl.isPresent) {
@@ -427,6 +427,9 @@ class EventService(
                 e.location = raw.trim().takeIf { it.isNotEmpty() }
             }
         }
+        if (body.templateType.isPresent && e.templateType !in EventTypes.ALLOWED && !body.eventTypeCatalogAware) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Actualise HatCast pour modifier le type de cet événement.")
+        }
         if (body.templateType.isPresent) {
             val raw = body.templateType.get()
             if (raw == null) {
@@ -436,9 +439,12 @@ class EventService(
                 )
             }
             val t = raw.trim()
-            EventTypes.requireValid(t)
+            groupRoleCatalogService.lockCatalogForEvent(e.season.troupe)
+            if (e.eventNature == "SHOW" || t != EventTypes.DEFAULT_LEGACY) {
+                e.season.troupe.eventTypeCatalog.requireForNature(t, e.eventNature, e.templateType)
+            }
             e.templateType = t
-            if (t !in PublicListingScope.showTypes) e.setPublicListing(null)
+            if (t == "survey") e.setPublicListing(null)
         }
         if (body.roleSlots.isPresent) {
             val raw = body.roleSlots.get()
@@ -549,7 +555,11 @@ class EventService(
             }
         val templateTypeChange =
             if (saved.templateType != beforeTemplateType) {
-                EventDetailsChangeSummary.TemplateTypeChange(beforeTemplateType, saved.templateType)
+                EventDetailsChangeSummary.TemplateTypeChange(
+                    beforeTemplateType, saved.templateType,
+                    saved.season.troupe.eventTypeCatalog.definitions[beforeTemplateType]?.label,
+                    saved.season.troupe.eventTypeCatalog.definitions[saved.templateType]?.label,
+                )
             } else {
                 null
             }

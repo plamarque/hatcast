@@ -935,8 +935,7 @@ components:
           description: Éligibilité effective au tirage et aux aperçus de chances.
         templateType:
           type: string
-          enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]
-          description: Format du spectacle (cabaret, match, …)
+          description: Clé stable du type dans le catalogue du groupe
         roleSlots:
           type: object
           additionalProperties:
@@ -945,6 +944,8 @@ components:
             maximum: 100
         roleCatalog:
           $ref: './roles.yaml#/components/schemas/GroupRoleCatalog'
+        eventTypeCatalog:
+          $ref: './event-types.yaml#/components/schemas/GroupEventTypeCatalog'
         createdAt:
           type: string
           format: date-time
@@ -1063,15 +1064,14 @@ components:
           type: string
         templateType:
           type: string
-          enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]
-          description: Format du spectacle (cabaret, match, …). Défaut serveur cabaret si absent.
+          description: Clé du type actif correspondant à la nature. Si absent, type spectacle par défaut pour SHOW, aucun type personnalisé pour les autres natures.
         roleSlots:
           type: object
           additionalProperties:
             type: integer
             minimum: 0
             maximum: 100
-          description: Défaut = slots du format (`templateType`). Les clés appartiennent au groupe ; les rôles archivés ne peuvent pas être nouvellement offerts.
+          description: Défaut = besoins du type (`templateType`). Les clés appartiennent au groupe ; les rôles archivés ne peuvent pas être nouvellement offerts.
         slug:
           type: string
           maxLength: 128
@@ -1107,10 +1107,12 @@ components:
           description: Only SHOW events accept a non-null booking URL. Omit to keep the current URL. Send null to clear it.
         location:
           type: string
+        eventTypeCatalogAware:
+          type: boolean
+          description: Requis pour modifier le type d’un événement de type personnalisé.
         templateType:
           type: string
-          enum: [cabaret, longform, freeform, match, catch, deplacement, survey, custom]
-          description: Format du spectacle (cabaret, match, …)
+          description: Clé stable du type dans le catalogue du groupe
         roleSlots:
           type: object
           additionalProperties:

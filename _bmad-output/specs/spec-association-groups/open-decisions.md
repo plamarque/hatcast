@@ -46,6 +46,10 @@ outside a season. Preserve current access and personal agenda scope absent a cha
 Nature presets, a timeline nature filter and permitted changes after responses
 or assignments remain open. Never silently discard answers or assignments.
 
+### Sondages ponctuels — question ouverte (20 décembre 2026)
+
+Clarifier un parcours distinct des souhaits par rôle pour les questions ponctuelles du groupe : choisir une date, organiser le covoiturage, estimer les présences avec accompagnants, recueillir des tailles de t-shirt. Les options de réponse appartiennent au sondage (choix unique ou multiple) et ne doivent pas encombrer le catalogue partagé de rôles. Arbitrer les sondages associés à un événement et les sondages indépendants, leur visibilité et leur clôture. Le sondage de disponibilités historique reste compatible ; cette piste n’introduit aucun nouveau mode dans 23.5.
+
 ## Q-5 — Linked series: deferred
 
 Series were envisaged for training but the need is unconfirmed. The earlier 3.A

@@ -49,6 +49,7 @@ data class EventResponseDto(
     val participationMode: String = "SELECTION",
     val availabilityCounts: AvailabilityCountsDto? = null,
     val roleCatalog: Map<String, com.hatcast.api.role.GroupRoleDefinition> = emptyMap(),
+    val eventTypeCatalog: Map<String, com.hatcast.api.event.GroupEventTypeDefinition> = emptyMap(),
 ) {
     companion object {
         fun from(
@@ -78,6 +79,7 @@ data class EventResponseDto(
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
                 roleCatalog = e.season.troupe.roleCatalog.definitions,
+                eventTypeCatalog = e.season.troupe.eventTypeCatalog.definitions,
                 createdAt = e.createdAt,
                 updatedAt = e.updatedAt,
                 myAvailabilityStatus = myAvailabilityStatus.takeUnless { e.participationMode == "INFORMATION" },
@@ -144,6 +146,7 @@ data class CreateEventRequest(
 @JsonDeserialize(using = UpdateEventRequestDeserializer::class)
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class UpdateEventRequest(
+    val eventTypeCatalogAware: Boolean = false,
     /** Absent = inchangé ; `null` explicite = interdit (titre obligatoire). */
     val title: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = interdit (date obligatoire). */

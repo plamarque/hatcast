@@ -233,6 +233,9 @@ En tant qu’administrateur de groupe, je veux gérer des types d’événements
 6. **Étant donné** un type archivé, **lorsque** je crée un événement, **alors** il n’est plus proposé ; les événements qui le référencent restent lisibles et utilisables. Les clés et comportements historiques, notamment ceux de `deplacement`, sont préservés.
 7. **Étant donné** plusieurs groupes, **lorsqu’un** type est modifié dans l’un, **alors** les autres catalogues restent inchangés et l’API refuse toute référence hors du groupe autorisé.
 8. **Étant donné** une nature et un type d’événement, **lorsque** l’organisateur ouvre l’éditeur, **alors** seuls les champs applicables sont proposés. La billetterie est réservée aux spectacles, indépendamment du nom du type personnalisé ; le changement de contexte ne rend pas un champ masqué obligatoire et n’envoie pas sa valeur.
+9. **Étant donné** un type personnalisé, **lorsque** l’administrateur le définit, **alors** il le rattache à une nature d’événement. Les nouveaux choix sont regroupés par nature ; une activité sans type personnalisé reste possible. L’API refuse les références incompatibles et un type déjà utilisé conserve sa nature. Les clés historiques restent compatibles. Le sondage de disponibilité historique reste un parcours distinct des choix de spectacle.
+10. Les spectacles apparaissent en premier. Un titre et une date suffisent avec le type de spectacle présélectionné. Pour les autres activités, la demande de disponibilités simples reste facultative.
+11. Les archives se consultent séparément. La confirmation d’archivage identifie le type et son activité. L’éditeur signale un homonyme actif et exige une confirmation avant de retirer les besoins lors d’un changement de nature.
 
 Le choix de confirmation associé au type est introduit avec le parcours de confirmation facultative, sans changement rétroactif des événements existants.
 
@@ -403,6 +406,8 @@ En tant que membre, je veux indiquer si je suis disponible, afin que le bureau e
 
 En tant qu’organisateur, je veux proposer des rôles du catalogue de mon groupe, afin que les membres expriment leurs souhaits pour un stage ou un atelier, notamment leurs disponibilités sur plusieurs créneaux.
 
+Le parcours couvre les natures Stage et Entraînement, quel que soit le nom du type personnalisé. Les ateliers utilisent le sélecteur Activité et le catalogue existants.
+
 **Références :** CAP-4, CAP-5, CAP-10, AD-2, AD-3, AD-5, AD-14 à AD-16, Correct Course B1, UX-DR11. **Prérequis :** 23.12, 23.3a, 23.3 et les valeurs initiales pertinentes de 23.5.
 
 **Critères d’acceptation :**
@@ -413,6 +418,8 @@ En tant qu’organisateur, je veux proposer des rôles du catalogue de mon group
 4. **Étant donné** un atelier proposant les rôles personnalisés « Groupe 18 h 20 » et « Groupe 20 h 30 », **lorsqu’un** membre ou un proxy autorisé répond, **alors** il peut cocher l’un ou les deux créneaux, choisir « Pas dispo » (sans créneau) ou effacer sa réponse (Non renseigné). Le parcours conserve les trois états, et les créneaux sont des libellés de rôles, sans imposer un calendrier distinct par rôle.
 5. **Étant donné** un atelier ou stage à plusieurs créneaux, **lorsque** le bureau consulte les réponses, **alors** il voit les effectifs par créneau et le total des personnes disponibles, comptées une seule fois même si elles ont choisi plusieurs créneaux. Accueil, agenda et détail conservent le même état personnel. Les souhaits n’engagent aucune place.
 6. **Étant donné** un atelier ou stage pour lequel l’organisateur souhaite seulement un sondage, **lorsque** les réponses sont collectées, **alors** aucune composition ou validation de sélection n’est obligatoire. Le parcours de sondage peut rester autonome jusqu’à la fin de l’événement, sans affectation, demande de confirmation, tâche d’équipe incomplète ni rappel de vacance. L’organisateur peut choisir explicitement de passer à la sélection manuelle selon les règles de 23.14 et 23.15 ; aucun tirage ni calcul de chances n’est proposé.
+7. Pour un type de nature Stage ou Entraînement, l’administrateur peut préparer des rôles réutilisables, par exemple Coach (1), Groupe 18 h 20 (14) et Groupe 20 h 30 (14). La création en mode souhaits reprend ces valeurs, ajustables par événement. Le passage entre ces deux natures pour un type modifiable conserve ses besoins.
+8. Une activité informative ou à disponibilité simple reste accessible directement, y compris avec un type doté de rôles. Seul le choix explicite des souhaits par rôle active les créneaux. « Pas dispo » est une réponse. Les événements existants conservent leur mode et leurs réponses.
 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile et libellés longs ; documenter les points non applicables ou dérogations.
 
@@ -428,12 +435,13 @@ En tant qu’organisateur, je veux sélectionner manuellement des volontaires da
 2. **Étant donné** un rôle limité à 12 places, **lorsqu’une** treizième affectation est demandée, **alors** le serveur la refuse, y compris en cas de demandes concurrentes.
 3. **Étant donné** un rôle sans plafond, **lorsqu’un** premier souhait est exprimé, **alors** la sélection est possible. Un souhait ne réserve pas de place.
 4. **Étant donné** un stage en sélection manuelle, **lorsqu’on** consulte les candidats, réponses ou snapshots, **alors** aucune chance n’est exposée. La composition validée ne modifie ni l’équité ni les statistiques des spectacles.
+5. Pour un atelier de nature Stage ou Entraînement, l’organisateur peut affecter manuellement une personne volontaire au rôle Coach et répartir les participants entre les créneaux selon leurs souhaits et la capacité de chaque rôle.
 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile et libellés longs ; documenter les points non applicables ou dérogations.
 
 ### Story 23.15 : Confirmer sa sélection pour un stage
 
-En tant que personne sélectionnée, je veux confirmer ou refuser ma place, afin que l’organisateur connaisse la composition retenue.
+En tant que personne sélectionnée pour un stage ou un entraînement, je veux confirmer ou refuser ma place, afin que l’organisateur connaisse la composition retenue.
 
 **Références :** CAP-10, AD-4, AD-14 à AD-16, Correct Course B3, UX-DR11. **Prérequis :** 23.14. La confirmation facultative de 23.8 n’est pas nécessaire.
 

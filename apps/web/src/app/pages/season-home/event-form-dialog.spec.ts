@@ -14,7 +14,7 @@ import { MatSelectHarness } from '@angular/material/select/testing'
 
 import { EventApiService } from '../../core/events/event-api.service'
 import { TroupeApiService } from '../../core/troupes/troupe-api.service'
-import { applyTemplate, emptyRoleSlots } from '../../core/events/event-types'
+import { emptyRoleSlots, type GroupEventTypeCatalog } from '../../core/events/event-types'
 import type { EventResponse } from '../../core/events/event-api.service'
 import {
   buildStartsAtIso,
@@ -47,6 +47,7 @@ function event(id: string): EventResponse {
 async function setup(
   data: EventFormDialogData,
   apiOverrides: Partial<Pick<EventApiService, 'createEvent' | 'updateEvent' | 'openAvailabilityResilient' | 'closeAvailability'>> = {},
+  listEventTypes: TroupeApiService['listEventTypes'] = vi.fn().mockResolvedValue({ ok: true, data: {} }),
 ) {
   const close = vi.fn()
   const organizerApi = {
@@ -60,7 +61,7 @@ async function setup(
       provideNativeDateAdapter(),
       provideRouter([]),
       { provide: OrganizerApiService, useValue: organizerApi },
-      { provide: TroupeApiService, useValue: { listCategories: vi.fn().mockResolvedValue({ ok: true, data: [{ slug: 'deplacements', label: 'Déplacements' }] }) } },
+      { provide: TroupeApiService, useValue: { listEventTypes, listCategories: vi.fn().mockResolvedValue({ ok: true, data: [{ slug: 'deplacements', label: 'Déplacements' }] }) } },
       { provide: MatDialogRef, useValue: { close } },
       { provide: MAT_DIALOG_DATA, useValue: data },
       {
@@ -170,8 +171,10 @@ describe('EventFormDialog datetime pickers', () => {
     const nature = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
     nature.options.find(item => item.value === 'TRAINING')!._selectViaInteraction()
     fixture.detectChanges()
-    const mode = fixture.debugElement.queryAll(By.directive(MatSelect))[1].componentInstance as MatSelect
-    mode.options.find(item => item.value === 'AVAILABILITY')!._selectViaInteraction()
+    expect(fixture.debugElement.queryAll(By.directive(MatSelect))).toHaveLength(1)
+    const toggle = fixture.nativeElement.querySelector('.availability button')
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    toggle.click()
     fixture.detectChanges()
     await dialogHarness(fixture).submit()
     expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
@@ -421,6 +424,121 @@ describe('EventFormDialog type and roles regression', () => {
     expect(fixture.nativeElement.querySelector('.roles-grid')).toBeNull()
     expect(html).not.toMatch(/Personnaliser/)
     expect(html).not.toMatch(/Changement de type/)
+  })
+
+  it('loads the spectacle types into the single activity selector without interaction', async () => {
+    let finish!: (value: { ok: true; status: number; data: GroupEventTypeCatalog }) => void
+    const listEventTypes = vi.fn().mockReturnValue(new Promise(resolve => { finish = resolve }))
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, {}, listEventTypes)
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    expect(activity.disabled).toBe(false)
+    expect(activity.options.some(option => option.value === 'ANNOUNCEMENT')).toBe(true)
+    expect(activity.options.some(option => option.value === 'show:cabaret')).toBe(false)
+    finish({ ok: true, status: 200, data: { cabaret: { label: 'Cabaret local', position: 0, roleSlots: {}, archived: false } } })
+    await fixture.whenStable()
+    expect(activity.options.some(option => option.value === 'show:cabaret')).toBe(true)
+    expect(fixture.nativeElement.textContent).toContain('Cabaret local')
+  })
+
+  it('creates the default show with just a title and date, keeping optional details accessible', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-new') })
+    const listEventTypes = vi.fn().mockResolvedValue({ ok: true, data: {
+      cabaret: { label: 'Cabaret', position: 0, roleSlots: { player: 6 }, archived: false },
+    } })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, { createEvent }, listEventTypes)
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    expect(activity.options.first.value).toBe('show:cabaret')
+    expect(activity.value).toBe('show:cabaret')
+    expect(root.querySelector('.availability')).toBeNull()
+    expect(root.querySelector('#event-details')?.hasAttribute('hidden')).toBe(true)
+    root.querySelector<HTMLButtonElement>('.details-toggle')!.click()
+    fixture.detectChanges()
+    expect(root.querySelector('#event-details')?.hasAttribute('hidden')).toBe(false)
+    dialogHarness(fixture).form.patchValue({ title: 'Vendredi', startDate: CREATE_START_DATE })
+    await dialogHarness(fixture).submit()
+    expect(createEvent.mock.calls[0][1]).toMatchObject({ templateType: 'cabaret', schedule: { startTime: null } })
+  })
+
+  it('keeps invalid optional details visible when returning to a show', async () => {
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' })
+    const root: HTMLElement = fixture.nativeElement
+    const details = root.querySelector<HTMLButtonElement>('.details-toggle')!
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    details.click()
+    dialogHarness(fixture).form.patchValue({ bookingUrl: 'ftp://invalid.test' })
+    details.click()
+    fixture.detectChanges()
+    expect(details.getAttribute('aria-expanded')).toBe('true')
+    activity.options.find(option => option.value === 'STAGE')!._selectViaInteraction()
+    fixture.detectChanges()
+    details.click()
+    fixture.detectChanges()
+    expect(details.getAttribute('aria-expanded')).toBe('false')
+    activity.options.find(option => option.value === 'SHOW')!._selectViaInteraction()
+    fixture.detectChanges()
+    expect(details.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('creates a spectacle from the single activity choice and excludes archived types', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-new') })
+    const listEventTypes = vi.fn().mockResolvedValue({ ok: true, data: {
+      cabaret: { label: 'Cabaret local', position: 0, roleSlots: {}, archived: false },
+      hockey: { label: 'Match de hockey', position: 1, roleSlots: { player: 6 }, archived: false },
+      obsolete: { label: 'Ancien', position: 2, roleSlots: {}, archived: true },
+    } })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, { createEvent }, listEventTypes)
+    fillRequiredCreateFields(fixture)
+    const selects = fixture.debugElement.queryAll(By.directive(MatSelect))
+    expect(selects.length).toBe(1)
+    const activity = selects[0].componentInstance as MatSelect
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(activity.options.some(option => option.value === 'show:hockey')).toBe(true)
+    })
+    expect(activity.options.some(option => option.value === 'show:obsolete')).toBe(false)
+    activity.options.find(option => option.value === 'show:hockey')!._selectViaInteraction()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({ templateType: 'hockey' }))
+    expect(createEvent.mock.calls[0][1]).not.toHaveProperty('roleSlots')
+  })
+
+  it('selects a workshop under the stage nature without sending role needs', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-new') })
+    const listEventTypes = vi.fn().mockResolvedValue({ ok: true, data: {
+      cabaret: { label: 'Cabaret', position: 0, roleSlots: {}, archived: false },
+      atelier: { label: 'Atelier', position: 1, roleSlots: {}, archived: false, nature: 'STAGE' },
+    } })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, { createEvent }, listEventTypes)
+    fillRequiredCreateFields(fixture)
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(activity.options.some(option => option.value === 'type:atelier')).toBe(true)
+    })
+    expect(activity.options.some(option => option.value === 'show:atelier')).toBe(false)
+    activity.options.find(option => option.value === 'type:atelier')!._selectViaInteraction()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent.mock.calls[0][1]).toMatchObject({ eventNature: 'STAGE', participationMode: 'INFORMATION', templateType: 'atelier' })
+    expect(createEvent.mock.calls[0][1]).not.toHaveProperty('roleSlots')
+    expect(createEvent.mock.calls[0][1]).not.toHaveProperty('bookingUrl')
+  })
+
+  it('allows another activity even when the group has no active spectacle type', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    activity.options.find(option => option.value === 'TRAINING')!._selectViaInteraction()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent.mock.calls[0][1]).toMatchObject({ eventNature: 'TRAINING', participationMode: 'INFORMATION' })
+    expect(createEvent.mock.calls[0][1]).not.toHaveProperty('templateType')
+    expect(createEvent.mock.calls[0][1]).not.toHaveProperty('bookingUrl')
   })
 
   it('createEvent payload omits templateType and roleSlots', async () => {
@@ -750,18 +868,15 @@ describe('EventFormDialog unified editing permissions', () => {
     expect(dialogHarness(fixture).form.getRawValue()['title']).toBe('Conservé')
   })
 
-  it('previews preset needs with French role labels', async () => {
+  it('explains that changing the type preserves existing needs', async () => {
     const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: event('ev-1'), canManageComposition: true })
     const component = fixture.componentInstance as unknown as { selectedTemplate: string }
     component.selectedTemplate = 'match'
     fixture.detectChanges()
-    expect(fixture.nativeElement.textContent).toContain('Comédiens·nes : 5')
-    expect(fixture.nativeElement.textContent).toContain('Bénévoles : 5')
-    expect(fixture.nativeElement.textContent).not.toContain('player :')
-    expect(fixture.nativeElement.textContent).not.toContain('volunteer :')
+    expect(fixture.nativeElement.textContent).toContain('Les besoins actuels de l’événement sont conservés.')
   })
 
-  it('previews and saves the same archived-safe preset with retained custom roles', async () => {
+  it('changes type without sending existing archived or custom needs', async () => {
     const custom = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     const role = (label: string, position: number, archived = false) => ({ label, position, archived, pluralLabel: label, masculineLabel: label, feminineLabel: label, masculinePluralLabel: label, femininePluralLabel: label })
     const ev = { ...event('ev-1'), roleSlots: {player: 1, [custom]: 2}, roleCatalog: { player: role('Jeu', 0, true), volunteer: role('Aide', 1, true), [custom]: role('Photo', 9, true) } }
@@ -771,11 +886,9 @@ describe('EventFormDialog unified editing permissions', () => {
     await format.open()
     await format.clickOptions({ text: /Match/ })
     fixture.detectChanges()
-    expect(fixture.nativeElement.textContent).toContain('Jeu : 1')
-    expect(fixture.nativeElement.textContent).toContain('Photo : 2')
-    expect(fixture.nativeElement.textContent).not.toContain('Aide :')
+    expect(fixture.nativeElement.textContent).toContain('Les besoins actuels de l’événement sont conservés.')
     await dialogHarness(fixture).submit()
-    expect(updateEvent.mock.calls[0][2].roleSlots).toMatchObject({player:1,volunteer:0,[custom]:2})
+    expect(updateEvent.mock.calls[0][2]).not.toHaveProperty('roleSlots')
   })
 
   it('lets a composition manager change the format without sending general details', async () => {
@@ -786,7 +899,7 @@ describe('EventFormDialog unified editing permissions', () => {
     await format.clickOptions({ text: /Cabaret/ })
     await dialogHarness(fixture).submit()
     expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', {
-      templateType: 'cabaret', roleSlots: applyTemplate('cabaret'),
+      templateType: 'cabaret', eventTypeCatalogAware: true,
     })
   })
 

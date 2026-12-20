@@ -61,6 +61,8 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         slug: String,
     ): EventEntity?
 
+    fun existsBySeason_Troupe_IdAndTemplateType(troupeId: UUID, templateType: String): Boolean
+
     fun existsBySeason_IdAndSlug(
         seasonId: UUID,
         slug: String,

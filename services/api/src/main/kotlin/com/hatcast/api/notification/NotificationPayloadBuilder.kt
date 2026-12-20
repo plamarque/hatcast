@@ -328,7 +328,7 @@ class NotificationPayloadBuilder {
         }
         summary.templateTypeChange?.let { change ->
             parts.add(
-                "Format : ${templateTypeLabel(change.oldValue)} → ${templateTypeLabel(change.newValue)}",
+                "Type : ${change.oldLabel ?: templateTypeLabel(change.oldValue)} → ${change.newLabel ?: templateTypeLabel(change.newValue)}",
             )
         }
         return parts.joinToString(" · ")

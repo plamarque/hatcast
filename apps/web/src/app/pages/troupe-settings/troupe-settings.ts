@@ -19,6 +19,9 @@ import { TroupeDrawFormulasTab } from './troupe-draw-formulas-tab'
 
 import { TroupeRolesTab } from './troupe-roles-tab'
 
+import { TroupeEventTypesTab } from './troupe-event-types-tab'
+
+const TYPES_TAB = 'types'
 const ROLES_TAB = 'roles'
 const CATEGORIES_TAB = 'categories'
 const FORMULAS_TAB = 'formulas'
@@ -33,6 +36,7 @@ const FORMULAS_TAB = 'formulas'
     TroupeCategoriesTab,
     TroupeDrawFormulasTab,
     TroupeRolesTab,
+    TroupeEventTypesTab,
   ],
   templateUrl: './troupe-settings.html',
   styleUrl: './troupe-settings.scss',
@@ -67,7 +71,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
   )
 
   protected readonly selectedTabIndex = computed(() =>
-    this.activeTab() === FORMULAS_TAB ? 1 : this.activeTab() === ROLES_TAB ? 2 : 0,
+    this.activeTab() === FORMULAS_TAB ? 1 : this.activeTab() === ROLES_TAB ? 2 : this.activeTab() === TYPES_TAB ? 3 : 0,
   )
 
   async ngOnInit(): Promise<void> {
@@ -97,7 +101,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
           distinctUntilChanged(),
         )
         .subscribe((tab) => {
-          this.activeTab.set(tab === FORMULAS_TAB ? FORMULAS_TAB : tab === ROLES_TAB ? ROLES_TAB : CATEGORIES_TAB)
+          this.activeTab.set(tab === FORMULAS_TAB ? FORMULAS_TAB : tab === ROLES_TAB ? ROLES_TAB : tab === TYPES_TAB ? TYPES_TAB : CATEGORIES_TAB)
         }),
     )
   }
@@ -107,7 +111,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
   }
 
   protected onTabChange(index: number): void {
-    const tab = index === 1 ? FORMULAS_TAB : index === 2 ? ROLES_TAB : CATEGORIES_TAB
+    const tab = index === 1 ? FORMULAS_TAB : index === 2 ? ROLES_TAB : index === 3 ? TYPES_TAB : CATEGORIES_TAB
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab },

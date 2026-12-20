@@ -58,6 +58,7 @@ export interface EventResponse {
   availabilityCounts?: AvailabilityCounts | null
   roleSlots: Record<string, number>
   roleCatalog?: import('./event-types').GroupRoleCatalog
+  eventTypeCatalog?: import('./event-types').GroupEventTypeCatalog
   createdAt: string
   updatedAt: string
   myAvailabilityStatus?: AvailabilityStatus
@@ -103,6 +104,7 @@ export interface CreateEventBody {
 }
 
 export interface UpdateEventBody {
+  eventTypeCatalogAware?: boolean
   title?: string | null
   startsAt?: string | null
   schedule?: EventSchedule
