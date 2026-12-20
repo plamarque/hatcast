@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-236 — Heure fictive dans l’annonce de composition d’un stage sans horaire
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, partage de composition et calendrier civil.
+- **Observed behavior:** Lors de la vidéo de recette 23.14, le stage du 30 janvier 2031 a été créé avec `schedule.startDate` sans heure. Après publication, la boîte « Annoncer la compo » inclut « à 00:00 » dans son message.
+- **Expected behavior:** Indiquer la date sans inventer d’heure lorsque l’horaire est inconnu.
+- **Notes:** Reproduit sur la stack H2 de 23.14. Le chemin de partage transmet `ev.startsAt` comme `eventDateIso`. Cette observation complète le périmètre de BUG-194.
+
 ### BUG-235 — Actions périmées après réutilisation d’une place de stage
 
 - **Status:** Corrigé localement en revue 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.
