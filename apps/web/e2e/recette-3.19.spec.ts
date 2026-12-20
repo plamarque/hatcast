@@ -10,9 +10,12 @@ import {
   eventParticipantsPath,
   excludeMemberFromEvent,
   expectEventMemberAbsent,
+  expectEventMemberVisible,
+  expectParticipantListFitsMobile,
   expectSeasonMemberAbsent,
   expectSeasonMemberVisible,
   expectTroupeMemberActive,
+  filterParticipantByEmail,
   promoteToSeasonOrganizer,
   readdExternalByName,
   readdSeasonMemberByEmail,
@@ -121,4 +124,30 @@ test.describe('Recette 3.19 — retrait roster saison (E2E)', () => {
     await page.reload()
     await expectSeasonMemberVisible(page, fx.externalParticipantName)
   })
+
+  test('BUG-234 — roster and controls fit at mobile widths', async ({ page, request }) => {
+    const fx = await resetStory319Fixture(request)
+    const longName = 'ParticipantExterneAvecUnNomDémonstrationVolontairementTrèsLong'
+    const longEmail = 'participant.recette.avec.une.adresse.tres.longue@example.test'
+    const added = await page.request.post(`/v1/seasons/${fx.seasonAId}/participants`, {
+      data: { displayName: longName, email: longEmail },
+    })
+    expect(added.ok()).toBe(true)
+
+    for (const width of [320, 412]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto(seasonParticipantsPath(fx.seasonASlug))
+      await expectSeasonMemberVisible(page, longName)
+      await expectParticipantListFitsMobile(page, 'season')
+      await filterParticipantByEmail(page, 'season', longEmail)
+      await expectParticipantListFitsMobile(page, 'season')
+
+      await page.goto(eventParticipantsPath(fx.seasonASlug, fx.eventSlugForExclusion))
+      await expectEventMemberVisible(page, longName)
+      await expectParticipantListFitsMobile(page, 'event')
+      await filterParticipantByEmail(page, 'event', longEmail)
+      await expectParticipantListFitsMobile(page, 'event')
+    }
+  })
+
 })

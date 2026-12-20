@@ -179,13 +179,26 @@
     <fieldset class="datetime-section">
       <legend class="cdk-visually-hidden">Date et heure de début</legend>
       <div class="datetime-row">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="datetime-row__date">
-          <mat-label>Date de début</mat-label>
-          <input matInput [matDatepicker]="pickerStart" formControlName="startDate" />
-          <mat-datepicker-toggle matIconSuffix [for]="pickerStart" aria-label="Choisir la date de début" />
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" [class.datetime-field]="!data.publicListing"
+          [floatLabel]="data.publicListing ? 'auto' : 'always'">
+          <mat-label>{{ data.publicListing ? 'Date de début' : 'Début' }}</mat-label>
+          <input matInput [matDatepicker]="pickerStart" formControlName="startDate" aria-label="Date de début"
+            [placeholder]="data.publicListing ? '' : 'jj/mm/aaaa'" />
+          <span matIconSuffix class="datetime-suffix">
+            <mat-datepicker-toggle [for]="pickerStart" aria-label="Choisir la date de début" />
+            @if (!data.publicListing) {
+              <span class="time-slot">
+                <input type="time" formControlName="startTime" aria-label="Heure de début (facultative)"
+                  (click)="$event.stopPropagation()" />
+                @if (!form.controls.startTime.value) {
+                  <span aria-hidden="true">Heure <mat-icon>schedule</mat-icon></span>
+                }
+              </span>
+            }
+          </span>
           <mat-datepicker #pickerStart />
           @if (form.controls.startDate.touched && form.controls.startDate.errors?.['required']) {
-            <mat-error>Obligatoire</mat-error>
+            <mat-error>Date obligatoire</mat-error>
           } @else if (form.controls.startDate.hasError('matDatepickerParse')) {
             <mat-error>Date invalide</mat-error>
           }
@@ -208,16 +221,15 @@
             <mat-error>Heure invalide</mat-error>
           }
         </mat-form-field>
-        } @else {
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="datetime-row__internal-time">
-            <mat-label>Heure de début (facultative)</mat-label>
-            <input matInput type="time" class="internal-time-input" formControlName="startTime" />
-            <mat-error>Heure invalide</mat-error>
-          </mat-form-field>
         }
       </div>
     </fieldset>
-    @if (!data.publicListing) { <p class="form-hint">Horaires en heure de Paris.</p> }
+    @if (!data.publicListing) {
+      @if (form.controls.startTime.touched && form.controls.startTime.invalid) {
+        <p class="form-error" role="alert">Heure de début invalide</p>
+      }
+      <p class="form-hint">Horaires facultatifs (heure de Paris).</p>
+    }
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
       <mat-label>{{ data.publicListing ? 'Lieu' : 'Lieu (optionnel)' }}</mat-label>
@@ -240,21 +252,27 @@
       @if (!data.publicListing) {
         <fieldset class="datetime-section">
           <legend class="cdk-visually-hidden">Date et heure de fin</legend>
-          <div class="datetime-row">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="datetime-row__date">
-              <mat-label>Date de fin (facultative)</mat-label>
-              <input matInput [matDatepicker]="pickerEnd" formControlName="endDate" />
-              <mat-datepicker-toggle matIconSuffix [for]="pickerEnd" aria-label="Choisir la date de fin" />
-              <mat-datepicker #pickerEnd />
-              <mat-hint>Par défaut, le jour du début.</mat-hint>
-              <mat-error>Date invalide</mat-error>
-            </mat-form-field>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="datetime-row__internal-time">
-              <mat-label>Heure de fin (facultative)</mat-label>
-              <input matInput type="time" class="internal-time-input" formControlName="endTime" />
-              <mat-error>Heure invalide</mat-error>
-            </mat-form-field>
-          </div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always" class="full datetime-field">
+            <mat-label>Fin (facultative)</mat-label>
+            <input matInput [matDatepicker]="pickerEnd" formControlName="endDate" aria-label="Date de fin (facultative)"
+              placeholder="jj/mm/aaaa" />
+            <span matIconSuffix class="datetime-suffix">
+              <mat-datepicker-toggle [for]="pickerEnd" aria-label="Choisir la date de fin" />
+              <span class="time-slot">
+                <input type="time" formControlName="endTime" aria-label="Heure de fin (facultative)"
+                  (click)="$event.stopPropagation()" />
+                @if (!form.controls.endTime.value) {
+                  <span aria-hidden="true">Heure <mat-icon>schedule</mat-icon></span>
+                }
+              </span>
+            </span>
+            <mat-datepicker #pickerEnd [startAt]="form.controls.endDate.value ?? form.controls.startDate.value" />
+            <mat-hint>Par défaut, le jour du début.</mat-hint>
+            <mat-error>Date invalide</mat-error>
+          </mat-form-field>
+          @if (form.controls.endTime.touched && form.controls.endTime.invalid) {
+            <p class="form-error" role="alert">Heure de fin invalide</p>
+          }
         </fieldset>
       }
 

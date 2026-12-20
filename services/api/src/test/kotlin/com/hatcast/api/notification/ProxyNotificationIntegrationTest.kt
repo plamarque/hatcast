@@ -447,10 +447,11 @@ class ProxyNotificationIntegrationTest {
         val membership =
             membershipRepository.findByTroupe_IdAndUser_Id(seedTroupeId, memberUser.id)
                 ?: error("Missing membership")
-        // Season creation already linked this membership. Exercise the fallback
-        // through that link without inserting a second row for the same person.
+        // Season creation synchronizes members (BUG-232). Reuse that row to exercise
+        // the membership-only account link without inserting a second participant.
         val participant = seasonParticipantRepository.findBySeason_IdAndTroupeMembership_Id(seasonId, membership.id)
-            ?: error("Missing synchronized season participant")
+            ?: error("Missing synchronized participant")
+        participant.displayName = "Membership linked"
         participant.user = null
         val membershipOnlyParticipantId = seasonParticipantRepository.saveAndFlush(participant).id
         val proxyPath =
