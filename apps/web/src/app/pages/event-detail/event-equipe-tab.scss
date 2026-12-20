@@ -317,31 +317,36 @@
     --equipe-structural-actions-col: 48px;
   }
 
-  .event-equipe-tab__row--pending {
-    background: color-mix(in srgb, var(--hatcast-sys-pending-container) 22%, var(--mat-sys-surface));
-    border-color: var(--hatcast-participation-pending-stat-border);
-    color: var(--hatcast-sys-on-pending-container);
-  }
-
-  .event-equipe-tab__row--confirmed {
-    background: var(--mat-sys-primary-container);
-    color: var(--mat-sys-on-primary-container);
-  }
-
+  // The shared show gradients stay intact. Their light colours need a dark
+  // foreground for readable participant names in either theme.
+  .event-equipe-tab__row--pending,
+  .event-equipe-tab__row--confirmed,
   .event-equipe-tab__row--declined {
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
+    color: light-dark(var(--mat-sys-on-surface), var(--mat-sys-surface));
   }
 
   .event-equipe-tab__name {
     display: block;
   }
 
-  .event-equipe-tab__assignment-role,
   .event-equipe-tab__assignment-status {
     display: block;
     font: var(--mat-sys-label-medium);
     overflow-wrap: anywhere;
+  }
+
+  // The standard chip already identifies the role on desktop. On mobile it
+  // collapses to its emoji, so display the label in the existing row body.
+  .event-equipe-tab__assignment-role {
+    display: none;
+  }
+
+  @media (max-width: 480px) {
+    .event-equipe-tab__assignment-role {
+      display: block;
+      font: var(--mat-sys-label-medium);
+      overflow-wrap: anywhere;
+    }
   }
 
   .event-equipe-tab__row-hit,
