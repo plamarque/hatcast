@@ -76,7 +76,7 @@ Members can share an upcoming public show from its event card. The preview uses 
 
 ## Season event drafts (V2)
 
-A troupe administrator, platform administrator or organizer of the target season can create a draft with a title and a start date. The end date defaults to the start date and can be later. Both times, venue and description are optional. Dates and times in the internal form use Europe/Paris. An unknown time is distinct from a known midnight. Drafts follow the existing visibility rules. Public listing requires a separate opt-in and its own confirmed metadata.
+A troupe administrator, platform administrator or organizer of the target season can create a draft with a title and a start date. When creating or editing an internal event, each date shares a row with its optional time. The end date defaults to the start date and can be later. The organizer can enter an end time alone. Venue and description are optional. Dates and times in the internal form use Europe/Paris. An unknown time is distinct from a known midnight. Drafts follow the existing visibility rules. Public listing requires a separate opt-in and its own confirmed metadata.
 
 ## Event detail (V2)
 

@@ -10,6 +10,16 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-235 — Saisie des dates et heures sur quatre lignes dans le formulaire d’événement
+
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, création et modification d’un événement interne.
+- **Observed behavior:** Sur téléphone, chaque date et son heure occupent deux lignes distinctes. La saisie des horaires demande plus de défilement.
+- **Expected behavior:** Réunir chaque date et son heure sur une ligne. Seule la date de début est obligatoire parmi ces quatre valeurs.
+- **Notes:** Signalé le 20 décembre 2026 sur la création d’un stage. La fin reste dans les détails à la création. La publication sur le site conserve son formulaire distinct.
+- **Fix:** Les dates et heures partagent un cadre Material par ligne, avec calendrier et saisie native de l’heure. Les valeurs facultatives restent indépendantes.
+- **Vérification:** Chromium à 320, 375 et 1280 px et WebKit à 390 px, en thèmes clair et sombre. Création avec heure de fin seule puis modification avec début à minuit et date de fin au lendemain sans heure : les deux requêtes API H2 répondent 200 avec les valeurs attendues. Recette sur téléphone validée par Patrice.
+- **Clôture:** Relance ciblée sur la base v2 du 20 décembre 2026 : 70 tests Angular réussis.
+
 ### BUG-234 — Débordement horizontal de la liste des participants sur mobile
 
 - **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, administration des participants de saison et d'événement sur mobile.

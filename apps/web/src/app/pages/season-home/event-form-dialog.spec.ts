@@ -116,14 +116,19 @@ describe('EventFormDialog datetime pickers', () => {
     expect(fixture.nativeElement.querySelector('[formcontrolname="startsAtLocal"]')).toBeNull()
   })
 
-  it('renders Material datepickers and editable optional time fields', async () => {
-    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' })
-    expect(fixture.nativeElement.querySelector('mat-datepicker')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('[formcontrolname="startDate"]')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('[formcontrolname="startTime"]')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('[formcontrolname="endDate"]')).not.toBeNull()
-    expect(fixture.nativeElement.querySelector('[formcontrolname="endTime"]').type).toBe('time')
-    expect(fixture.nativeElement.querySelector('[formcontrolname="startTime"]').readOnly).toBe(false)
+  it.each(['create', 'edit'] as const)('groups each date with its optional time in %s mode', async mode => {
+    const { fixture } = await setup({ mode, seasonId: 'season-1', event: mode === 'edit' ? event('ev-1') : undefined })
+    for (const [part, label] of [['start', 'début'], ['end', 'fin']]) {
+      const date: HTMLInputElement = fixture.nativeElement.querySelector(`[formcontrolname="${part}Date"]`)
+      const field = date.closest('mat-form-field')!
+      expect(field.querySelector('mat-datepicker')).not.toBeNull()
+      expect(date.required).toBe(part === 'start')
+      const time = field.querySelector<HTMLInputElement>(`[formcontrolname="${part}Time"]`)!
+      expect(time.type).toBe('time')
+      expect(time.required).toBe(false)
+      expect(time.readOnly).toBe(false)
+      expect(time.getAttribute('aria-label')).toBe(`Heure de ${label} (facultative)`)
+    }
     expect(fixture.nativeElement.querySelector('[formcontrolname="startHour"]')).toBeNull()
     expect(fixture.nativeElement.querySelector('[formcontrolname="startMinute"]')).toBeNull()
   })
@@ -253,6 +258,24 @@ describe('parseStartsAt / buildStartsAtIso / parseStartTime', () => {
 })
 
 describe('EventFormDialog optional start time', () => {
+  it('accepts an end time alone after clearing the start time', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    fixture.detectChanges()
+    const changeTime = (name: string, value: string) => {
+      const input: HTMLInputElement = fixture.nativeElement.querySelector(`[formcontrolname="${name}"]`)
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+    }
+    changeTime('startTime', '')
+    changeTime('endTime', '18:30')
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      schedule: { startDate: '2030-06-15', startTime: null, endDate: null, endTime: '18:30' },
+    }))
+  })
+
   it('creates a draft without an hour', async () => {
     const createEvent = vi.fn().mockResolvedValue({ ok: true, status: 200, data: event('ev-new') })
     const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent })
