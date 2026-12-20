@@ -993,6 +993,8 @@ export class EventEquipeTab {
     for (const row of this.slotRows()) {
       const slot = row.slot
       if (slot?.participantId && viewerIds.has(slot.participantId)) {
+        // A workshop link may cover several wishes, including one already accepted.
+        if (this.workshopSelection() && slot.participationStatus !== 'pending') continue
         return row
       }
     }
@@ -1063,7 +1065,7 @@ export class EventEquipeTab {
         mode: options.mode,
         assigneeDisplayName: options.mode === 'proxy' ? assigneeName : undefined,
       },
-      autoFocus: 'first-titled-element',
+      autoFocus: 'first-heading',
     })
 
     const result = await firstValueFrom(dialogRef.afterClosed())

@@ -1718,6 +1718,23 @@ describe('EventEquipeTab', () => {
     })
   })
 
+  it('opens the outstanding workshop wish from a confirmation link', async () => {
+    fixture.componentRef.setInput('event', {
+      ...workshop, roleSlots: { coach: 1, player: 1 }, roleCapacities: { coach: 1, player: 5 },
+    })
+    getComposition.mockResolvedValue({ ok: true, data: {
+      visibility: 'validated', validatedAt: '2026-01-01T00:00:00Z', viewerParticipantIds: ['p-1'],
+      slots: [
+        { ...workshopSlot, roleKey: 'coach', participationStatus: 'confirmed' },
+        { ...workshopSlot, slotIndex: 3 },
+      ],
+    } })
+    fixture.componentRef.setInput('showConfirmPending', true)
+    fixture.detectChanges()
+    await vi.waitFor(() => expect(dialogOpen).toHaveBeenCalledTimes(1))
+    expect(dialogOpen.mock.calls[0][1].data).toMatchObject({ roleKey: 'player', currentStatus: 'pending' })
+  })
+
   it('auto-opens participation modal when showConfirmPending and own assigned slot', async () => {
     getComposition.mockResolvedValue({
       ok: true,

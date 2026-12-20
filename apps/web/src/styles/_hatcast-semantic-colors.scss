@@ -282,6 +282,7 @@ $_hatcast-pending-dark: mat.define-theme(
   --hatcast-v1-gray: #6b7280;
 
   // Confirmé / sélection — purple → pink
+  --hatcast-participation-on-strong: #fff;
   --hatcast-participation-selected-gradient-strong: linear-gradient(
     135deg,
     var(--hatcast-v1-purple) 0%,

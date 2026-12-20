@@ -61,6 +61,7 @@ data class NotificationRecipient(
     val userId: UUID?,
     val displayName: String,
     val email: String? = null,
+    val pendingRoleKey: String? = null,
 )
 
 data class NotificationPayload(
