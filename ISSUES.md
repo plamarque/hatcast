@@ -10,12 +10,22 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-233 — Échec de la notification de nomination d’un organisateur de saison
+
+- **Status:** Ouvert. **Severity:** Medium. **Affected area:** V2, notifications de droits organisateur.
+- **Observed behavior:** Sur H2, l’attribution des droits de saison réussit mais le traitement après validation de la transaction échoue sur la clé étrangère `notification_reminder_marks.event_id` (SQLState 23506). Le test de confirmation par procuration passe malgré l’exception du listener.
+- **Expected behavior:** Le traitement de la notification de nomination doit pouvoir enregistrer sa marque de déduplication pour le périmètre concerné.
+- **Notes:** Reproduit sur `425e472f` avant correction du BUG-232 avec `CompositionParticipationIntegrationTest`, cas `season organizer can proxy confirm on foreign slot`. `OrganizerScopeGrantedNotificationService` transmet l’identifiant de saison comme `eventId`, alors que V51 impose une référence à `events.id`. Impact hors H2 non vérifié.
+
 ### BUG-232 — Participants non synchronisés dans une saison neuve lors de la lecture des candidats
 
-- **Status:** Ouvert, reproduit en recette locale 23.6. **Severity:** High. **Affected area:** V2, roster saison et disponibilités de spectacle.
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** High. **Affected area:** V2, roster saison et disponibilités de spectacle.
 - **Observed behavior:** Créer un groupe et une saison via l’API, créer un spectacle, ouvrir les disponibilités et répondre disponible avec le compte administrateur du groupe. `GET .../availability/me` retourne disponible mais le résumé ne contient aucun participant et la liste des candidats est vide. Reproduit avec tirage activé et désactivé. L’ajout explicite d’un participant dans une autre saison de recette permet la sélection manuelle.
 - **Expected behavior:** Un membre actif éligible synchronisé dans la saison apparaît avec sa réponse et peut être proposé pour les rôles choisis.
-- **Notes:** Reproduction sur H2 et compte seed. Le chemin de lecture des candidats appelle `ensureMembershipParticipants` dans une transaction en lecture seule ; la création de saison ne synchronise pas le roster dans sa transaction. Cause exacte à confirmer. Cette anomalie est indépendante du défaut de tirage.
+- **Cause:** La création enregistrait la saison sans ses participants. La réponse du membre était enregistrée par compte, mais le résumé lisait les participants actifs de la saison. Dans `getCandidates`, la synchronisation rejoignait la transaction en lecture seule et ne persistait pas les lignes manquantes. Sur H2 à `425e472f`, le compteur restait à zéro après ces lectures. La liste d’administration des participants le faisait passer à un et rendait la réponse visible sans nouveau vote.
+- **Fix:** `SeasonService.create` appelle `ensureMembershipParticipants` dans sa transaction d’écriture avant de renvoyer le compteur. `getCandidates` lit les participants persistés et conserve les contrôles d’accès et les filtres d’éligibilité. Aucune reprise en masse des saisons existantes.
+- **Vérification:** `TroupeCreationIntegrationTest` couvre les deux modes depuis la création du groupe, sans synchronisation forcée. Recette H2 et Chromium mobile le 20 décembre 2026 avec le même identifiant de participant du résumé à l’équipe publiée. Sans tirage, aucune cote ni commande et refus du tirage par l’API (409). Avec tirage, 100 % pour le seul candidat, puis 50 % chacun sur un autre spectacle avec deux membres sans historique.
+- **Clôture:** Bilan de 752 tests réussis après relance des suites adaptées, trois tests de performance Neon hors recette H2. Les 23 tests ciblés de clôture réussissent également.
 
 ### BUG-231 — Portraits peu lisibles dans la course de l’Avent
 

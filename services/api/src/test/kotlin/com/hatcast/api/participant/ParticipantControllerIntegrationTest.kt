@@ -5,9 +5,11 @@ import com.hatcast.api.auth.GoogleIdTokenService
 import com.hatcast.api.auth.IdpIdTokenVerifier
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.season.SeasonRepository
+import com.hatcast.api.support.EventTestSupport
 import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipRepository
+import com.hatcast.api.troupe.TroupeRepository
 import com.hatcast.api.troupe.TroupeMembershipStatus
 import com.hatcast.api.user.UserEntity
 import com.hatcast.api.user.UserRepository
@@ -51,6 +53,9 @@ class ParticipantControllerIntegrationTest {
 
     @Autowired
     private lateinit var eventRepository: EventRepository
+
+    @Autowired
+    private lateinit var troupeRepository: TroupeRepository
 
     @Autowired
     private lateinit var troupeMembershipRepository: TroupeMembershipRepository
@@ -228,7 +233,7 @@ class ParticipantControllerIntegrationTest {
     fun `season participant links existing user by email`() {
         val admin = signInAdmin("part-admin-2", "part-admin-2@example.com", "Part Admin Two")
         val linked = signIn("part-linked-2", "linked-user@example.com", "Linked User")
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         mockMvc
             .perform(

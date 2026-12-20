@@ -109,7 +109,6 @@ class CompositionSlotAssignmentService(
         }
         event.season.troupe.roleCatalog.requireRole(roleKey)
 
-        seasonParticipantService.ensureMembershipParticipants(event.season)
         val eligible =
             CompositionParticipantPool.loadEligibleParticipants(
                 seasonId,

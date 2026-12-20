@@ -797,6 +797,7 @@ class GuestInvitationAccessIntegrationTest {
         val eventId = createEvent(admin.cookie, seasonId, "Member show")
         openAvailability(admin.cookie, seasonId, eventId)
 
+        // The season already contains this member. A duplicate add must not change access.
         mockMvc
             .perform(
                 post("/v1/seasons/$seasonId/participants")
@@ -804,7 +805,7 @@ class GuestInvitationAccessIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"displayName":"Member Reg","email":"guest-member-reg@example.com"}""")
                     .with(csrf()),
-            ).andExpect(status().isOk)
+            ).andExpect(status().isConflict)
 
         mockMvc
             .perform(get("/v1/me/agenda").cookie(admin.cookie))

@@ -1,5 +1,6 @@
 package com.hatcast.api.troupe
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.hatcast.api.auth.GoogleIdTokenService
 import com.hatcast.api.auth.IdpIdTokenVerifier
@@ -7,12 +8,17 @@ import com.hatcast.api.draw.DrawFormulaIds
 import com.hatcast.api.draw.DrawFormulaRepository
 import com.hatcast.api.draw.DrawFormulaSeedConstants
 import com.hatcast.api.draw.DrawFormulaStatus
+import com.hatcast.api.participant.ParticipantStatus
+import com.hatcast.api.participant.SeasonParticipantRepository
+import com.hatcast.api.participant.SeasonParticipationMode
 import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.role.GroupRoleCatalog
 import com.hatcast.api.role.GroupRoleCatalogJsonConverter
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
@@ -25,6 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
@@ -56,10 +63,7 @@ class TroupeCreationIntegrationTest {
     private lateinit var catalogService: com.hatcast.api.role.GroupRoleCatalogService
 
     @Autowired
-    private lateinit var seasonRepository: com.hatcast.api.season.SeasonRepository
-
-    @Autowired
-    private lateinit var seasonParticipantService: com.hatcast.api.participant.SeasonParticipantService
+    private lateinit var participants: SeasonParticipantRepository
 
     @MockBean
     private lateinit var googleIdTokenService: GoogleIdTokenService
@@ -118,6 +122,69 @@ class TroupeCreationIntegrationTest {
         mockMvc
             .perform(get("/v1/troupes/$troupeId/members/export").cookie(cookie))
             .andExpect(status().isOk)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `new season includes its admin from the first availability through selection`(draw: Boolean) {
+        val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-roster-$draw")
+        fun request(
+            builder: MockHttpServletRequestBuilder,
+            body: String? = null,
+        ): JsonNode {
+            if (body != null) builder.contentType(MediaType.APPLICATION_JSON).content(body)
+            val response = mockMvc.perform(builder.cookie(cookie).with(csrf()))
+                .andExpect(status().is2xxSuccessful).andReturn().response
+            return mapper.readTree(response.contentAsString)
+        }
+
+        val troupe = request(post("/v1/troupes"), """{"name":"Roster $draw"}""")
+        val group = "/v1/troupes/${troupe["id"].asText()}"
+        request(put("$group/draw-settings"), """{"enabledByDefault":$draw,"rolePriority":[]}""")
+        val season = request(post("$group/seasons"), """{"title":"Première saison"}""")
+        assertEquals(1, season["participantCount"].asInt())
+        val seasonId = UUID.fromString(season["id"].asText())
+        val row = participants.findActiveForSeasonWithAssociations(seasonId, ParticipantStatus.ACTIVE).single()
+        assertEquals(SeasonParticipationMode.MEMBER_SYNC, row.participationMode)
+        assertEquals(row.troupeMembership!!.user!!.id, row.user!!.id)
+        val seasonPath = "/v1/seasons/$seasonId"
+        assertEquals(1, request(get(seasonPath))["participantCount"].asInt())
+
+        val event = request(
+            post("$seasonPath/events"),
+            """{"title":"Première","startsAt":"2035-01-01T10:00:00Z","roleSlots":{"player":1}}""",
+        )
+        assertEquals(draw, event["drawAllowed"].asBoolean())
+        val root = "$seasonPath/events/${event["id"].asText()}"
+        request(post("$root/actions/open-availability"))
+        request(put("$root/availability/me"), """{"status":"available","roleKeys":["player"]}""")
+        assertEquals("available", request(get("$root/availability/me"))["status"].asText())
+
+        val summary = request(get("$root/availability/summary?includeChances=true"))
+        val participant = summary["participants"].single()
+        assertEquals("available", participant["status"].asText())
+        assertEquals("player", participant["roleKeys"].single().asText())
+        val id = row.id.toString()
+        assertEquals(id, participant["participantId"].asText())
+        assertEquals(row.user!!.id.toString(), participant["userId"].asText())
+        val composition = "$root/composition"
+        val candidate = request(get("$composition/candidates?roleKey=player&slotIndex=0"))["candidates"].single()
+        assertEquals(id, candidate["participantId"].asText())
+        val roleCandidate = summary["roles"].single()["candidates"].single()
+        assertEquals(id, roleCandidate["participantId"].asText())
+        if (draw) {
+            assertEquals(100, candidate["chancePercent"].asInt())
+            assertEquals(100, roleCandidate["chancePercent"].asInt())
+            request(post("$composition/draw"))
+        } else {
+            assertTrue(summary.path("chanceSource").isNull)
+            assertTrue(roleCandidate.path("chancePercent").isNull)
+            assertTrue(candidate.path("chancePercent").isNull)
+            assertTrue(candidate.path("pastSelectionCount").isNull)
+            mockMvc.perform(post("$composition/draw").cookie(cookie).with(csrf())).andExpect(status().isConflict)
+            request(put("$composition/slots/player/0"), """{"participantId":"$id"}""")
+        }
+        assertEquals(id, request(get(composition))["slots"].single()["participantId"].asText())
     }
 
     @Test
@@ -197,7 +264,6 @@ class TroupeCreationIntegrationTest {
             .andExpect(status().isBadRequest)
         val seasonA = createSeason(groupA)
         val seasonB = createSeason(groupB)
-        seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(UUID.fromString(seasonA)).orElseThrow())
         val eventBody = """{"title":"Catalog event","startsAt":"2035-01-01T10:00:00Z","roleSlots":{"$key":1}}"""
         mockMvc.perform(post("/v1/seasons/$seasonB/events").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(eventBody))
             .andExpect(status().isBadRequest)

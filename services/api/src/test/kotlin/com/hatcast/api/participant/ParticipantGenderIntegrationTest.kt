@@ -3,9 +3,12 @@ package com.hatcast.api.participant
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.hatcast.api.auth.GoogleIdTokenService
 import com.hatcast.api.auth.IdpIdTokenVerifier
+import com.hatcast.api.season.SeasonRepository
+import com.hatcast.api.support.EventTestSupport
 import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipRepository
+import com.hatcast.api.troupe.TroupeRepository
 import com.hatcast.api.user.MemberGender
 import com.hatcast.api.user.UserRepository
 import org.hamcrest.Matchers.hasItem
@@ -48,6 +51,12 @@ class ParticipantGenderIntegrationTest {
 
     @Autowired
     private lateinit var seasonParticipantRepository: SeasonParticipantRepository
+
+    @Autowired
+    private lateinit var troupeRepository: TroupeRepository
+
+    @Autowired
+    private lateinit var seasonRepository: SeasonRepository
 
     @Autowired
     private lateinit var troupeMembershipRepository: TroupeMembershipRepository
@@ -174,7 +183,7 @@ class ParticipantGenderIntegrationTest {
             gender = MemberGender.MALE
             userRepository.save(this)
         }
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         val createResult =
             mockMvc
@@ -208,7 +217,7 @@ class ParticipantGenderIntegrationTest {
             gender = MemberGender.MALE
             userRepository.save(this)
         }
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         mockMvc
             .perform(
@@ -231,7 +240,7 @@ class ParticipantGenderIntegrationTest {
     fun `linked user without account gender allows organizer row gender`() {
         val admin = signInAdmin("pg-admin-3", "pg-admin-3@example.com", "PG Admin Three")
         signIn("pg-member-ns", "pg-member-ns@example.com", "NS Member")
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         mockMvc
             .perform(
@@ -250,7 +259,7 @@ class ParticipantGenderIntegrationTest {
     fun `mon compte gender change cascades to linked participant rows`() {
         val admin = signInAdmin("pg-admin-4", "pg-admin-4@example.com", "PG Admin Four")
         val member = signIn("pg-cascade", "pg-cascade@example.com", "Cascade Member")
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         val createResult =
             mockMvc
@@ -291,7 +300,7 @@ class ParticipantGenderIntegrationTest {
             gender = MemberGender.FEMALE
             userRepository.save(this)
         }
-        val seasonId = createSeason(admin.cookie)
+        val seasonId = EventTestSupport.legacySeasonWithoutRoster(seasonRepository, troupeRepository, seedTroupeId)
 
         val createResult =
             mockMvc

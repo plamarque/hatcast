@@ -1,5 +1,8 @@
 package com.hatcast.api.support
 
+import com.hatcast.api.season.SeasonEntity
+import com.hatcast.api.season.SeasonRepository
+import com.hatcast.api.troupe.TroupeRepository
 import jakarta.servlet.http.Cookie
 import org.springframework.http.MediaType
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
@@ -10,6 +13,20 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.util.UUID
 
 object EventTestSupport {
+    /** Explicit member-add tests need a season predating automatic roster creation (BUG-232). */
+    fun legacySeasonWithoutRoster(
+        seasons: SeasonRepository,
+        troupes: TroupeRepository,
+        troupeId: UUID,
+    ): UUID =
+        seasons.save(
+            SeasonEntity(
+                troupe = troupes.findById(troupeId).orElseThrow(),
+                title = "Legacy season",
+                slug = "legacy-${UUID.randomUUID()}",
+            ),
+        ).id
+
     fun openEventAvailability(
         mockMvc: MockMvc,
         cookie: Cookie,
