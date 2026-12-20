@@ -10,12 +10,22 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-234 — Débordement horizontal de la liste des participants sur mobile
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, administration des participants d'une saison sur mobile.
+- **Observed behavior:** En recette H2 du BUG-233, après connexion et filtrage sur un participant seed, Chromium mobile émulé à 412 px présente une largeur de document de 468 px, y compris après fermeture du bandeau d'installation. Le champ de recherche et les commandes de fin de ligne dépassent de l'écran. Le menu de nomination reste utilisable.
+- **Expected behavior:** Les champs et les commandes de la liste restent accessibles dans la largeur de l'écran, sans défilement horizontal de la page.
+- **Notes:** Reproduit sur le front inchangé de `06166190` dans le worktree BUG-233. Cause et comportement sur téléphone physique à vérifier.
+
 ### BUG-233 — Échec de la notification de nomination d’un organisateur de saison
 
-- **Status:** Ouvert. **Severity:** Medium. **Affected area:** V2, notifications de droits organisateur.
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, notifications de droits organisateur.
 - **Observed behavior:** Sur H2, l’attribution des droits de saison réussit mais le traitement après validation de la transaction échoue sur la clé étrangère `notification_reminder_marks.event_id` (SQLState 23506). Le test de confirmation par procuration passe malgré l’exception du listener.
 - **Expected behavior:** Le traitement de la notification de nomination doit pouvoir enregistrer sa marque de déduplication pour le périmètre concerné.
-- **Notes:** Reproduit sur `425e472f` avant correction du BUG-232 avec `CompositionParticipationIntegrationTest`, cas `season organizer can proxy confirm on foreign slot`. `OrganizerScopeGrantedNotificationService` transmet l’identifiant de saison comme `eventId`, alors que V51 impose une référence à `events.id`. Impact hors H2 non vérifié.
+- **Cause:** Reproduit de nouveau sur `06166190` avec `CompositionParticipationIntegrationTest`, cas `season organizer can proxy confirm on foreign slot`. Le test passe malgré `TransactionSynchronization.afterCompletion threw exception`, SQLState 23506. `OrganizerScopeGrantedNotificationService` transmet l’identifiant du périmètre comme `eventId`, alors que V51 impose une référence à `events.id`. La promotion admin de groupe présente le même défaut de clé étrangère ; une nomination d'événement possède la référence valide.
+- **Fix:** V114 ajoute les références de saison et de groupe à `notification_reminder_marks`, conserve les marques d'événement et impose exactement un périmètre. La réservation atomique dans une transaction indépendante ignore les doublons de clé unique et laisse remonter les autres violations d'intégrité. L'envoi reste après commit, limité au compte promu, email transactionnel et push selon l'éligibilité existante. Aucune reprise rétroactive.
+- **Vérification:** Les tests d'intégration capturent les emails MIME et les requêtes push avec transport de test et vérifient les trois périmètres, la déduplication, les droits persistés, les refus et les annulations de transaction. Suite ciblée élargie H2 : 297 réussis, quatre tests PostgreSQL Avent optionnels non exécutés. `ProxyNotificationIntegrationTest` réutilise le participant synchronisé par BUG-232 pour maintenir sa fixture de compte lié via l'adhésion. PostgreSQL 17 jetable valide V114 sur des marques V51/V61 existantes, y compris les échéances et dates civiles des rappels, les clés étrangères, les suppressions en cascade et la réservation concurrente. Recette API H2 locale sur une saison sans événement : deux nominations renvoient 200, une seule tentative de notification est traitée, Charlène obtient les droits de saison. Chromium mobile : Angie peut être promue et conserve son rôle après reconnexion.
+- **Clôture:** 39 tests ciblés réussis le 20 décembre 2026, dont la migration, les nominations et les notifications par procuration. Aucune exception du listener après commit dans les rapports.
 
 ### BUG-232 — Participants non synchronisés dans une saison neuve lors de la lecture des candidats
 

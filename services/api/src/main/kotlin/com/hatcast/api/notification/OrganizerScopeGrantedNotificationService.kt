@@ -28,17 +28,17 @@ class OrganizerScopeGrantedNotificationService(
             return
         }
         if (
-            !reminderMarkService.tryClaimReminderMark(
-                intent = NotificationIntent.ORGANIZER_SCOPE_GRANTED,
-                eventId = event.scopeId,
+            !reminderMarkService.tryClaimOrganizerScopeGrantedMark(
+                scopeKind = event.scopeKind,
+                scopeId = event.scopeId,
                 userId = event.userId,
-                reminderWindow = NotificationReminderWindow.ONCE,
             )
         ) {
             return
         }
 
         val roleLabel = roleLabelFor(event.scopeKind)
+        val eventId = event.scopeId.takeIf { event.scopeKind == OrganizerScopeKind.EVENT }
         val scopeName = event.scopeName.trim().ifEmpty { "HatCast" }
         val subject = "Tu es désormais $roleLabel sur HatCast"
         val pushBody =
@@ -64,7 +64,7 @@ class OrganizerScopeGrantedNotificationService(
             subject = subject,
             htmlBody = htmlBody,
             intent = NotificationIntent.ORGANIZER_SCOPE_GRANTED,
-            eventId = event.scopeId,
+            eventId = eventId,
         )
 
         if (!isPushAllowed(event.userId)) {
@@ -75,7 +75,7 @@ class OrganizerScopeGrantedNotificationService(
                 event.userId,
                 payload,
                 NotificationIntent.ORGANIZER_SCOPE_GRANTED,
-                event.scopeId,
+                eventId,
             )
         } catch (ex: Exception) {
             log.warn(
