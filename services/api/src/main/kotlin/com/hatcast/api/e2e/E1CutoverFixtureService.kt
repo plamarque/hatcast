@@ -74,6 +74,9 @@ class E1CutoverFixtureService(
         val drawEvent = loadEvent(EVENT_DRAW_ID, season.id)
         drawEvent.eventNature = if (manualActivity) "STAGE" else "SHOW"
         drawEvent.title = if (manualActivity) "Stage d’improvisation" else "Duo impro musical"
+        drawEvent.rolePoll = manualActivity
+        drawEvent.roleCapacities = if (manualActivity) drawEvent.roleSlots.filterValues { it > 0 } else emptyMap()
+        drawEvent.manualSelection = false
         eventRepository.save(drawEvent)
         val activiteEvent = loadEvent(EVENT_ACTIVITE_ID, season.id)
         val pendingEvent = loadEvent(EVENT_PENDING_ID, season.id)

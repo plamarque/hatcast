@@ -10,6 +10,22 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-249 — Fixture PostgreSQL de confidentialité Avent incomplète après V105
+
+- **Status:** Corrigé localement, CI à confirmer. **Severity:** High (gate de release). **Affected area:** V2, CI Advent privacy regression.
+- **Observed behavior:** Le run GitHub 50679395438 échoue dans `AdventMemberPostgresTest`, test de prévisualisation privée, avec une erreur SQL PostgreSQL à la lecture du résultat. La fixture s’arrête à V99 tandis que le calcul du score consulte la table de compensations créée en V105.
+- **Expected behavior:** Vérifier la prévisualisation isolée avec les migrations utilisées par le calcul courant, sans modifier les assertions de confidentialité.
+- **Fix:** Appliquer V105 à la fixture PostgreSQL isolée du test de prévisualisation.
+- **Vérification:** Les cinq suites PostgreSQL du gate (12 tests, zéro échec ni test ignoré) passent après recompilation propre sur PostgreSQL 16 local jetable.
+
+### BUG-248 — Fixtures et assertions E2E obsolètes lors de la release 2.12.0
+
+- **Status:** Corrigé localement, suite complète et CI à confirmer. **Severity:** Medium. **Affected area:** V2, gate de release E2E local et CI.
+- **Observed behavior:** Le test de sélection manuelle 23.6a attend l’onglet Équipe sur un stage sans sondage de souhaits ni capacité configurée. Le test 19.20 attend deux onglets de paramètres alors que les stories 23.3 et 23.5 ont ajouté Rôles et Types. Le passage T1 du 20 décembre 2026 échoue sur ces deux tests (142 réussis, 7 ignorés, 2 non exécutés).
+- **Expected behavior:** Vérifier une sélection manuelle de stage à places limitées, sans tirage ni exposition des chances, et vérifier les quatre onglets de paramètres actuels avec absence de l’ancien onglet Politiques.
+- **Fix:** Initialiser et réinitialiser les paramètres de souhaits et capacités de la fixture E1, et vérifier explicitement les libellés des onglets actuels.
+- **Vérification:** Projets Playwright `e1-desktop-orga` et `chromium-19-20`, 13 tests réussis.
+
 
 ### BUG-247 — Compteur d’un groupe d’atelier sur une ligne séparée
 
