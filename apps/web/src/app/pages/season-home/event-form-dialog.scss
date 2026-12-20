@@ -130,3 +130,40 @@ mat-dialog-actions button {
 .format-warning__summary {
   margin-top: 0.5rem;
 }
+
+.wish-editor { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.wish-editor h3 { margin: 0; font: var(--mat-sys-title-small); }
+.wish-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.wish-heading .wish-add { align-self: center; flex-shrink: 0; }
+.wish-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.3rem 2.5rem; align-items: center; gap: .25rem; min-width: 0; }
+.wish-editor--with-reuse .wish-row { grid-template-columns: minmax(0, 1fr) 5.7rem 5rem; }
+.wish-label { overflow-wrap: anywhere; font: var(--mat-sys-body-medium); }
+.wish-label > span { margin-inline-end: .12rem; }
+.wish-preview { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; min-width: 0; }
+.wish-preview > mat-chip-set { flex: 0 0 auto; max-width: 100%; }
+.wish-preview .wish-inline-add { align-self: center; flex-shrink: 0; padding-inline: .5rem; }
+.wish-inline-add mat-icon { margin-inline-end: .25rem; }
+.wish-capacity { min-width: 0; width: 100%; }
+.wish-capacity input[type='number'] {
+  appearance: textfield;
+  &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; }
+}
+.wish-actions button {
+  --mdc-icon-button-state-layer-size: 2.5rem;
+  --mdc-icon-button-icon-size: 1.25rem;
+  --mat-icon-button-touch-target-size: 2.5rem;
+  width: 40px;
+  height: 48px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.wish-actions button mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.wish-add { align-self: flex-start; min-height: 48px; }
+
+.wish-actions { display: flex; justify-content: flex-end; align-items: center; }
+.wish-reuse--selected { color: var(--mat-sys-on-primary-container); background: var(--mat-sys-primary-container); }
+
+.wish-name-edit { min-width: 0; min-height: 48px; height: auto; justify-content: flex-start; text-align: left; padding-inline: 0; white-space: normal; color: var(--mat-sys-on-surface); font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
+.wish-name-edit > span { margin-inline-end: .12rem; }

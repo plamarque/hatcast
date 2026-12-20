@@ -546,6 +546,8 @@ export class TroupeHub implements OnInit, OnDestroy {
       roleCatalog: ev.roleCatalog,
       templateType: ev.templateType,
       participationMode: ev.participationMode,
+      eventNature: ev.eventNature,
+      rolePoll: ev.rolePoll,
       fallbackStatus: payload.status,
       availabilityOpenedAt: ev.availabilityOpenedAt ?? null,
     })

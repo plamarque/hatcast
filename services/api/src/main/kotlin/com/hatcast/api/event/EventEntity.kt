@@ -47,6 +47,12 @@ class EventEntity(
     @Convert(converter = RoleSlotsJsonConverter::class)
     @Column(name = "role_slots", nullable = false, length = 4096)
     var roleSlots: Map<String, Int> = RoleTemplates.emptySlots(),
+    /** Optional capacity per offered role for stage/training wishes (zero or absent = unlimited). */
+    @Convert(converter = RoleSlotsJsonConverter::class)
+    @Column(name = "role_capacities", nullable = false, length = 4096)
+    var roleCapacities: Map<String, Int> = emptyMap(),
+    @Column(name = "role_poll", nullable = false)
+    var rolePoll: Boolean = false,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)

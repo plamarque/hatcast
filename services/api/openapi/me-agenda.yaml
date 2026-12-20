@@ -188,6 +188,9 @@ components:
           type: string
           format: date
           nullable: true
+        rolePoll:
+          type: boolean
+          description: Event collects autonomous wishes without composition.
         eventNature:
           type: string
           description: Nature used to label the activity independently of its participation mode.

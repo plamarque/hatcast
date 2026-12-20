@@ -65,6 +65,8 @@
                 }
                 @if (ev.participationMode === 'INFORMATION') {
                   <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Information' }}</span>
+                } @else if (ev.rolePoll) {
+                  <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Sondage avec souhaits' }}</span>
                 } @else if (ev.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW') {
                   <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Disponibilité simple' }}</span>
                 } @else {

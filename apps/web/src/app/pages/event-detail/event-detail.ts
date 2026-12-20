@@ -320,7 +320,7 @@ export class EventDetail implements OnDestroy, OnInit {
     )
   })
   protected readonly visibleTabs = computed((): EventDetailTab[] => {
-    const tabs: EventDetailTab[] = this.event()?.participationMode === 'AVAILABILITY' && this.event()?.eventNature !== 'SHOW' ? ['dispos'] : ['dispos', 'equipe']
+    const tabs: EventDetailTab[] = this.event()?.rolePoll || (this.event()?.participationMode === 'AVAILABILITY' && this.event()?.eventNature !== 'SHOW') ? ['dispos'] : ['dispos', 'equipe']
     if (this.showActiviteTab()) {
       tabs.push('activite')
     }
@@ -571,7 +571,7 @@ export class EventDetail implements OnDestroy, OnInit {
       return 'Spectacle remis en brouillon.'
     }
     if (!wasOpen && isOpen) {
-      return 'Spectacle publié.'
+      return after.participationMode === 'INFORMATION' ? 'Annonce publiée.' : after.eventNature === 'SHOW' || !after.eventNature ? 'Spectacle publié.' : 'Événement publié.'
     }
     return 'Spectacle mis à jour.'
   }

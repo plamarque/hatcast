@@ -14,7 +14,7 @@
     <button mat-button type="button" (click)="retryLoad()">Réessayer</button>
   </div>
 } @else if (summary(); as s) {
-  @if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') {
+  @if ((event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') || (event().rolePoll)) {
     <p role="status">{{ simpleCounts().available }} Dispo · {{ simpleCounts().unavailable }} Pas dispo · {{ simpleCounts().unknown }} Non renseigné</p>
   }
   <div class="event-dispos__toolbar">
@@ -48,6 +48,7 @@
       [eventId]="event().id"
       [troupeId]="troupeId()"
       [roleSlots]="event().roleSlots"
+      [rolePoll]="event().rolePoll ?? false"
       [roleCatalog]="event().roleCatalog"
       [summary]="s"
       [subject]="subject"

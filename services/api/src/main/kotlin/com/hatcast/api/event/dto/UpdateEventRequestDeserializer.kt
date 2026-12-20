@@ -1,6 +1,7 @@
 package com.hatcast.api.event.dto
 
 import com.fasterxml.jackson.core.JsonParser
+import com.fasterxml.jackson.core.JsonToken
 import com.fasterxml.jackson.databind.DeserializationContext
 import com.fasterxml.jackson.databind.JsonDeserializer
 import com.fasterxml.jackson.databind.JsonMappingException
@@ -37,6 +38,19 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
             location = stringField(p, node, "location"),
             templateType = stringField(p, node, "templateType"),
             roleSlots = roleSlotsField(p, node, "roleSlots"),
+            roleCapacities = roleSlotsField(p, node, "roleCapacities"),
+            newWishes = node["newWishes"]?.let { value ->
+                if (!value.isArray || value.any { !it.isObject }) throw JsonMappingException.from(p, "newWishes : tableau d’objets attendu")
+                value.map { p.codec.treeToValue(it, NewWishOptionRequest::class.java) }
+            }.orEmpty(),
+            reusableWishKeys = node["reusableWishKeys"]?.let { value ->
+                if (!value.isArray || value.any { !it.isTextual }) throw JsonMappingException.from(p, "reusableWishKeys : tableau de chaînes attendu")
+                value.map { it.asText() }
+            }.orEmpty(),
+            renamedWishLabels = node["renamedWishLabels"]?.let { value ->
+                if (!value.isObject || value.any { !it.isTextual }) throw JsonMappingException.from(p, "renamedWishLabels : objet de chaînes attendu")
+                value.fields().asSequence().associate { it.key to it.value.asText() }
+            }.orEmpty(),
             slug = stringField(p, node, "slug"),
             category = stringField(p, node, "category"),
         )
@@ -55,7 +69,7 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
         }
         val map = mutableMapOf<String, Int>()
         v.fields().forEachRemaining { (key, value) ->
-            if (!value.isNumber) {
+            if (!value.isIntegralNumber || !value.canConvertToInt()) {
                 throw JsonMappingException.from(p, "Champ « $name.$key » : entier attendu")
             }
             map[key] = value.asInt()
@@ -93,5 +107,15 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
         } catch (_: DateTimeParseException) {
             throw JsonMappingException.from(p, "Champ « $name » : instant invalide")
         }
+    }
+}
+
+/** JSON capacities are integers; Jackson's default numeric coercion would silently truncate decimal input. */
+class StrictEventIntegerDeserializer : JsonDeserializer<Int>() {
+    override fun deserialize(p: JsonParser, ctxt: DeserializationContext): Int {
+        if (p.currentToken() != JsonToken.VALUE_NUMBER_INT) {
+            throw JsonMappingException.from(p, "Entier attendu")
+        }
+        return p.intValue
     }
 }

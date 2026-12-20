@@ -63,7 +63,7 @@ components:
       required: [label, roleSlots]
       properties:
         label: {type: string, minLength: 1, maxLength: 128}
-        nature: {type: string, enum: [SHOW, STAGE, TRAINING, ANNOUNCEMENT], default: SHOW, description: Nature à laquelle le type appartient.}
+        nature: {type: string, enum: [SHOW, STAGE, TRAINING, ANNOUNCEMENT], default: SHOW, description: Nature à laquelle le type appartient. Les annonces ne proposent pas de rôles.}
         roleSlots:
           type: object
           additionalProperties: {type: integer, minimum: 0, maximum: 100}

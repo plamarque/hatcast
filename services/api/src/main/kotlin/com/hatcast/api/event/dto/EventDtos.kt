@@ -50,6 +50,8 @@ data class EventResponseDto(
     val availabilityCounts: AvailabilityCountsDto? = null,
     val roleCatalog: Map<String, com.hatcast.api.role.GroupRoleDefinition> = emptyMap(),
     val eventTypeCatalog: Map<String, com.hatcast.api.event.GroupEventTypeDefinition> = emptyMap(),
+    val roleCapacities: Map<String, Int>? = null,
+    val rolePoll: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -78,7 +80,9 @@ data class EventResponseDto(
                 archived = e.archived,
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
-                roleCatalog = e.season.troupe.roleCatalog.definitions,
+                rolePoll = com.hatcast.api.event.EventDrawEligibility.isRolePoll(e),
+                roleCapacities = e.roleCapacities.filterValues { it > 0 }.takeIf { com.hatcast.api.event.EventDrawEligibility.isRolePoll(e) },
+                roleCatalog = e.season.troupe.roleCatalog.forEvent(e.id).definitions,
                 eventTypeCatalog = e.season.troupe.eventTypeCatalog.definitions,
                 createdAt = e.createdAt,
                 updatedAt = e.updatedAt,
@@ -122,6 +126,13 @@ data class PagedEventsResponse(
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
+data class NewWishOptionRequest(
+    val label: String,
+    @field:JsonDeserialize(using = StrictEventIntegerDeserializer::class)
+    val capacity: Int? = null,
+    val reusable: Boolean = false,
+)
+
 data class CreateEventRequest(
     @field:NotBlank
     @field:Size(max = 255)
@@ -134,6 +145,9 @@ data class CreateEventRequest(
     val location: String? = null,
     val templateType: String? = null,
     val roleSlots: Map<String, Int>? = null,
+    @field:JsonDeserialize(contentUsing = StrictEventIntegerDeserializer::class)
+    val roleCapacities: Map<String, Int>? = null,
+    val newWishes: List<NewWishOptionRequest?> = emptyList(),
     @field:Size(max = 128)
     val slug: String? = null,
     @field:Size(max = 64)
@@ -163,6 +177,10 @@ data class UpdateEventRequest(
      * Présent = remplacement complet de la map (pas de merge partiel).
      */
     val roleSlots: JsonNullable<Map<String, Int>> = JsonNullable.undefined(),
+    val roleCapacities: JsonNullable<Map<String, Int>> = JsonNullable.undefined(),
+    val newWishes: List<NewWishOptionRequest?> = emptyList(),
+    val reusableWishKeys: List<String> = emptyList(),
+    val renamedWishLabels: Map<String, String> = emptyMap(),
     /** Absent = inchangé ; `null` explicite = interdit (400). */
     val slug: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = effacer (compartiment principal). */

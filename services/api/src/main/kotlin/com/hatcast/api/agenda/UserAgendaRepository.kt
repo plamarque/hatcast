@@ -34,6 +34,7 @@ interface UserAgendaRow {
   val scheduleEndDate: java.time.LocalDate?
   val participationMode: String
   val eventNature: String
+  val rolePoll: Boolean
   val location: String?
   val description: String?
   val troupeId: UUID
@@ -124,6 +125,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.scheduleEndDate AS scheduleEndDate,
       e.participationMode AS participationMode,
       e.eventNature AS eventNature,
+      e.rolePoll AS rolePoll,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,
@@ -185,6 +187,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.scheduleEndDate AS scheduleEndDate,
       e.participationMode AS participationMode,
       e.eventNature AS eventNature,
+      e.rolePoll AS rolePoll,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,

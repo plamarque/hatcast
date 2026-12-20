@@ -11,6 +11,16 @@ object EventDrawEligibility {
             event.roleSlots.values.none { it > 0 }
         ) "AVAILABILITY" else event.participationMode
 
+    /** Stage and training collect wishes until the explicit selection workflow is enabled. */
+    fun isRolePoll(event: EventEntity): Boolean =
+        event.rolePoll && event.eventNature in setOf("STAGE", "TRAINING") && event.participationMode == "SELECTION"
+
+    fun requireSelectionAvailable(event: EventEntity) {
+        if (isRolePoll(event)) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement collecte uniquement des souhaits.")
+        }
+    }
+
     fun allowsDraw(event: EventEntity): Boolean =
         event.eventNature == "SHOW" && resolvedMode(event) == "SELECTION" && event.drawEnabled
 

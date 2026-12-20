@@ -94,6 +94,7 @@ class AvailabilityService(
     private val drawPolicyResolutionService: DrawPolicyResolutionService,
     private val unfulfilledRoleRequestService: UnfulfilledRoleRequestService,
     private val immediatePredecessorRoleReplayService: ImmediatePredecessorRoleReplayService,
+    private val entityManager: jakarta.persistence.EntityManager,
 ) {
     @Transactional(readOnly = true)
     fun getMyStatus(
@@ -115,12 +116,13 @@ class AvailabilityService(
     ): MyAvailabilityResponse {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         guestInvitationAccess.requireParticipationAccess(seasonId, principal)
+        if (EventDrawEligibility.isRolePoll(event)) entityManager.refresh(event, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
         requireAvailabilityOpenForWrite(event, seasonId, principal)
         val user =
             userRepository.findById(principal.userId).orElseThrow {
                 ResponseStatusException(HttpStatus.UNAUTHORIZED, "Utilisateur inconnu")
             }
-        if (event.participationMode == "AVAILABILITY" &&
+        if ((event.participationMode == "AVAILABILITY" || EventDrawEligibility.isRolePoll(event)) &&
             loadEligibleParticipants(seasonId, event.id, distinctUsers = true).none { it.userId == user.id }
         ) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Participant non éligible à cet événement")
@@ -144,6 +146,7 @@ class AvailabilityService(
         principal: SessionUserPrincipal,
     ): MyAvailabilityResponse {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        if (EventDrawEligibility.isRolePoll(event)) entityManager.refresh(event, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
         requireAvailabilityOpenForWrite(event, seasonId, principal)
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
@@ -278,7 +281,7 @@ class AvailabilityService(
             row.user?.id == principal.userId ||
                 (row.troupeMembership?.status == TroupeMembershipStatus.ACTIVE && row.troupeMembership?.user?.id == principal.userId)
         }
-        val eligible = loadEligibleParticipants(seasonId, event.id, seasonRows, distinctUsers = event.participationMode == "AVAILABILITY")
+        val eligible = loadEligibleParticipants(seasonId, event.id, seasonRows, distinctUsers = (event.participationMode == "AVAILABILITY" || EventDrawEligibility.isRolePoll(event)))
         val availabilityIndex =
             availabilityRepository
                 .findByEvent_IdWithAssociations(event.id)
@@ -494,6 +497,7 @@ class AvailabilityService(
                     roleKey = roleKey,
                     requiredCount = requiredCount,
                     candidates = candidates,
+                    capacity = event.roleCapacities[roleKey]?.takeIf { it > 0 && EventDrawEligibility.isRolePoll(event) },
                     hasPartialEstimatedChances = roleUsedEstimatedFallback,
                     chanceSnapshotAt = reconstructions[roleKey]?.let { reconstruction ->
                         val partial = runCatching { objectMapper.readTree(reconstruction.evidence).path("partial").asBoolean(false) }.getOrDefault(false)
@@ -522,7 +526,7 @@ class AvailabilityService(
             participants = participants,
             roles = roles,
             chanceSource = chanceSource,
-            roleCatalog = event.season.troupe.roleCatalog.definitions,
+            roleCatalog = event.season.troupe.roleCatalog.forEvent(event.id).definitions,
         )
     }
 
@@ -893,6 +897,17 @@ class AvailabilityService(
         }
     }
 
+    /** EventService holds the same event lock as wish responses. Preserve every existing requested choice. */
+    fun requireNoWishVotesRemoved(event: EventEntity, nextSlots: Map<String, Int>) {
+        val removed = event.roleSlots.filter { (key, count) -> count > 0 && (nextSlots[key] ?: 0) <= 0 }.keys
+        if (removed.isEmpty()) return
+        if (availabilityRepository.findByEvent_Id(event.id).any { row ->
+                row.status == StoredAvailabilityStatus.AVAILABLE && row.roleKeys.any { it in removed }
+            }) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Un souhait a déjà reçu des réponses et ne peut pas être retiré.")
+        }
+    }
+
     private fun roleKeysForWrite(
         event: EventEntity,
         stored: StoredAvailabilityStatus,
@@ -902,6 +917,7 @@ class AvailabilityService(
         val roles = AvailabilityRoleRules.normalizeRoleKeys(
             event.roleSlots,
             body.roleKeys,
+            mandatoryVolunteer = !EventDrawEligibility.isRolePoll(event),
         )
         if (roles.isEmpty() && AvailabilityRoleRules.rolesRequiredForEvent(event.roleSlots).isNotEmpty()) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis au moins un rôle pour cet événement.")
@@ -925,7 +941,7 @@ class AvailabilityService(
 
     @Transactional(readOnly = true)
     fun simpleAvailabilityCountsByEvent(events: Collection<EventEntity>): Map<UUID, com.hatcast.api.event.dto.AvailabilityCountsDto> {
-        val openEvents = events.filter { it.participationMode == "AVAILABILITY" && it.isAvailabilityOpen() }
+        val openEvents = events.filter { (it.participationMode == "AVAILABILITY" || EventDrawEligibility.isRolePoll(it)) && it.isAvailabilityOpen() }
         if (openEvents.isEmpty()) return emptyMap()
         val eventIds = openEvents.map { it.id }
         val seasonIds = openEvents.map { it.season.id }.distinct()

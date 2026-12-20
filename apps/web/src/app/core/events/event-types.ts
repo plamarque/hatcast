@@ -29,10 +29,11 @@ export interface GroupRoleDefinition {
   femininePluralLabel: string
   archived: boolean
   emoji?: string | null
+  wishEventId?: string | null
 }
 
 export type GroupRoleCatalog = Record<string, GroupRoleDefinition>
-export type GroupRoleLabels = Omit<GroupRoleDefinition, 'position' | 'archived'>
+export type GroupRoleLabels = Omit<GroupRoleDefinition, 'position' | 'archived' | 'wishEventId'>
 
 export function isCustomRoleKey(key: string): key is `role_${string}` {
   return /^role_[0-9]{10}_[a-f0-9]{32}$/.test(key)

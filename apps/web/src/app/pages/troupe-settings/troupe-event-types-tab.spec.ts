@@ -86,7 +86,7 @@ describe('TroupeEventTypesTab', () => {
     expect(root.textContent).not.toContain('Cabaret')
   })
 
-  it('warns about the duplicate and requires explicit confirmation before dropping role defaults', async () => {
+  it('preserves role defaults for workshops and training and confirms removal for announcements', async () => {
     const { fixture, saveEventType } = await setup(true)
     const show = fixture.nativeElement.querySelector('section[aria-label="Spectacle"]')
     show.querySelector('button[aria-label="Modifier Atelier"]').click()
@@ -97,23 +97,23 @@ describe('TroupeEventTypesTab', () => {
     await nature.clickOptions({ text: /Stage/ })
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog.textContent).toContain('Un type du même nom existe déjà')
-    expect(dialog.textContent).toContain('Les rôles par défaut de ce type seront retirés')
+    expect(dialog.querySelector<HTMLInputElement>('input[type=number]')?.value).toBe('14')
     const save = dialog.querySelector<HTMLButtonElement>('button[type=submit]')!
-    expect(save.disabled).toBe(true)
-    expect(saveEventType).not.toHaveBeenCalled()
-    const confirmation = await loader.getHarness(MatCheckboxHarness)
-    await confirmation.check()
     expect(save.disabled).toBe(false)
     await nature.open()
-    await nature.clickOptions({ text: /Spectacle/ })
-    expect(dialog.querySelector<HTMLInputElement>('input[type=number]')?.value).toBe('14')
-    await nature.open()
-    await nature.clickOptions({ text: /Stage/ })
+    await nature.clickOptions({ text: /Annonce/ })
+    expect(dialog.textContent).toContain('Les rôles par défaut de ce type seront retirés')
     expect(save.disabled).toBe(true)
     await (await loader.getHarness(MatCheckboxHarness)).check()
+    expect(save.disabled).toBe(false)
+    await nature.open()
+    await nature.clickOptions({ text: /Stage/ })
+    await nature.open()
+    await nature.clickOptions({ text: /Entraînement/ })
+    expect(dialog.querySelector<HTMLInputElement>('input[type=number]')?.value).toBe('14')
     save.click()
     await fixture.whenStable()
-    expect(saveEventType).toHaveBeenCalledWith('group', 'atelierShow', { label: 'Atelier', roleSlots: {}, nature: 'STAGE' })
+    expect(saveEventType).toHaveBeenCalledWith('group', 'atelierShow', { label: 'Atelier', roleSlots: { player: 14 }, nature: 'TRAINING' })
   })
 
   it('starts empty and adds only the chosen active role with its emoji and quantity', async () => {

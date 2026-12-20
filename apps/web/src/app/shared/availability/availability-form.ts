@@ -63,6 +63,7 @@ export class AvailabilityForm {
   readonly eventId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly roleSlots = input.required<RoleSlots>()
+  readonly rolePoll = input(false)
   readonly roleCatalog = input<import('../../core/events/event-types').GroupRoleCatalog>()
   readonly subjectDisplayName = input.required<string>()
   readonly subjectParticipantId = input<string | null>(null)
@@ -187,7 +188,7 @@ export class AvailabilityForm {
   protected async choose(status: AvailabilityStatus): Promise<void> {
     if (this.saving() || this.readOnly() || this.archived()) return
     this.selected.set(status)
-    if (status === 'available') this.selectedRoleKeys.set(normalizeCandidateRoleKeys(this.roleSlots(), this.selectedRoleKeys()))
+    if (status === 'available') this.selectedRoleKeys.set(normalizeCandidateRoleKeys(this.roleSlots(), this.selectedRoleKeys(), !this.rolePoll()))
     this.error.set(null)
   }
 
@@ -203,10 +204,10 @@ export class AvailabilityForm {
     if (this.saving() || this.readOnly() || this.archived() || this.selected() !== 'available') {
       return
     }
-    if (roleKey === 'volunteer' && !checked) return
+    if (!this.rolePoll() && roleKey === 'volunteer' && !checked) return
     const current = this.selectedRoleKeys()
     const next = checked ? [...current, roleKey] : current.filter(key => key !== roleKey)
-    this.selectedRoleKeys.set(normalizeCandidateRoleKeys(this.roleSlots(), next))
+    this.selectedRoleKeys.set(normalizeCandidateRoleKeys(this.roleSlots(), next, !this.rolePoll()))
     this.error.set(null)
   }
 
@@ -226,7 +227,7 @@ export class AvailabilityForm {
 
   private draftRoles(status: AvailabilityStatus, roles: RoleKey[]): RoleKey[] {
     return status === 'available' && !this.readOnly() && !this.archived()
-      ? normalizeCandidateRoleKeys(this.roleSlots(), roles)
+      ? normalizeCandidateRoleKeys(this.roleSlots(), roles, !this.rolePoll())
       : roles
   }
 
@@ -256,7 +257,7 @@ export class AvailabilityForm {
     const body = {
       status,
       roleKeys,
-      applyVolunteerRule: true,
+      applyVolunteerRule: !this.rolePoll(),
       comment: this.normalizedComment(),
     }
     let r

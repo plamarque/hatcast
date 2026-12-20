@@ -71,7 +71,7 @@ export class EventDetailDraftBanner {
         return
       }
       this.eventUpdated.emit(result.data)
-      this.snack.open('Spectacle publié.', 'OK', { duration: 4000 })
+      this.snack.open(ev.participationMode === 'INFORMATION' ? 'Annonce publiée.' : ev.eventNature === 'SHOW' || !ev.eventNature ? 'Spectacle publié.' : 'Événement publié.', 'OK', { duration: 4000 })
       openEventAnnounceDialog(this.dialog, {
         seasonId: this.seasonId(),
         seasonSlug: this.seasonSlug(),

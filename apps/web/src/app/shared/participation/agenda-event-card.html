@@ -25,6 +25,8 @@
           <span>{{ kind.label }}</span>
           @if (item().participationMode === 'INFORMATION') {
             <span>· {{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</span>
+          } @else if (item().rolePoll) {
+            <span>· {{ isEventDraft(item()) ? 'Brouillon' : 'Sondage avec souhaits' }}</span>
           } @else if (item().participationMode === 'AVAILABILITY') {
             <span>· {{ isEventDraft(item()) ? 'Brouillon' : 'Disponibilité simple' }}</span>
           }

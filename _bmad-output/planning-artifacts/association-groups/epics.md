@@ -421,6 +421,8 @@ Le parcours couvre les natures Stage et Entraînement, quel que soit le nom du t
 7. Pour un type de nature Stage ou Entraînement, l’administrateur peut préparer des rôles réutilisables, par exemple Coach (1), Groupe 18 h 20 (14) et Groupe 20 h 30 (14). La création en mode souhaits reprend ces valeurs, ajustables par événement. Le passage entre ces deux natures pour un type modifiable conserve ses besoins.
 8. Une activité informative ou à disponibilité simple reste accessible directement, y compris avec un type doté de rôles. Seul le choix explicite des souhaits par rôle active les créneaux. « Pas dispo » est une réponse. Les événements existants conservent leur mode et leurs réponses.
 
+9. Le formulaire de création conserve le switch « Demander les disponibilités ». Les souhaits sont facultatifs : sans proposition le sondage reste simple. Un type Stage ou Entraînement fournit les souhaits habituels à l’activation du switch, retirables ou adaptables sur l’événement. Une proposition se choisit parmi les choix réutilisables ou se crée à la volée ; elle est ponctuelle par défaut, et une action explicite peut la rendre réutilisable dans le groupe, sans modifier les valeurs du type ni perdre les réponses.
+
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI.md` ; vérifier clavier, mobile et libellés longs ; documenter les points non applicables ou dérogations.
 
 ### Story 23.14 : Composer un stage à places limitées

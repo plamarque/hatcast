@@ -200,6 +200,7 @@ class CompositionSlotStructureService(
         if (event.season.id != seasonId) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         }
+        com.hatcast.api.event.EventDrawEligibility.requireSelectionAvailable(event)
         return event
     }
 }

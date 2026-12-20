@@ -1,5 +1,5 @@
 <h2 mat-dialog-title>
-  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : data.event?.participationMode === 'AVAILABILITY' && data.event?.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle') }}
+  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : data.event?.eventNature && data.event?.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle') }}
 </h2>
 <mat-dialog-content>
   <form [formGroup]="form" class="form">
@@ -50,8 +50,8 @@
       @if (data.troupeId && typesError) { <p role="alert">{{ typesError }}</p><button type="button" mat-button (click)="loadTypes()">Réessayer</button> }
       @if (data.troupeId && !typesLoading && !typesError && selectedNature === 'SHOW' && !selectedTemplate && !showTypeOptions.length) { <p role="status">Aucun type de spectacle actif. Tu peux choisir une autre activité.</p> }
       @if (selectedNature !== 'SHOW') {
-        <mat-slide-toggle class="availability" [checked]="selectedParticipationMode === 'AVAILABILITY'"
-          [disabled]="saving" (change)="selectedParticipationMode = $event.checked ? 'AVAILABILITY' : 'INFORMATION'">
+        <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
+          [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
           Demander les disponibilités
         </mat-slide-toggle>
       }
@@ -68,12 +68,104 @@
           }
         </mat-select>
       </mat-form-field>
-      @if (formatChanged && editingNature === 'SHOW') {
+      @if (formatChanged && (editingNature === 'SHOW' || rolePoll)) {
         <p>Les besoins actuels de l’événement sont conservés.</p>
       }
       }
     }
 
+    @if (showWishEditor && !data.publicListing && canEditDetails) {
+      <section class="wish-editor" [class.wish-editor--with-reuse]="hasWishReuseAction" aria-label="Choix du sondage">
+        <div class="wish-heading">
+          <h3>Choix du sondage</h3>
+          @if (data.mode === 'create' && offeredRoleKeys.length + draftWishes.length > 1) {
+            <button type="button" mat-button class="wish-add" aria-label="Retirer tous les souhaits" (click)="clearWishes()">Tout retirer</button>
+          }
+        </div>
+        <div class="wish-preview">
+          <mat-chip-set aria-label="Réponses proposées">
+            <mat-chip>Pas dispo</mat-chip>
+            @if (!hasWishChoices) { <mat-chip>Dispo</mat-chip> }
+          </mat-chip-set>
+          @if (!wishPickerOpen && !rolesLoading && !rolesError) {
+            <button type="button" mat-button class="wish-add wish-inline-add" (click)="openWishPicker()" [disabled]="saving">
+              <mat-icon aria-hidden="true">add</mat-icon>Ajouter un choix
+            </button>
+          }
+        </div>
+        @if (rolesLoading) { <p class="form-hint" role="status">Chargement des souhaits…</p> }
+        @else if (rolesError) { <p role="alert">{{ rolesError }}</p><button mat-button type="button" (click)="loadRoles()">Réessayer</button> }
+        @else {
+          @if (hasWishChoices) {
+            @for (key of offeredRoleKeys; track key) {
+              <div class="wish-row">
+                @if (renamingWishKey === key) {
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wish-capacity">
+                    <mat-label>Libellé</mat-label>
+                    <input #renameWishInput matInput maxlength="128" [value]="renameWishText" (input)="renameWishText = $any($event.target).value"
+                      (blur)="finishWishRename()" (keydown.enter)="finishWishRenameOnEnter($event)" (keydown.escape)="finishWishRenameOnEscape($event)" />
+                  </mat-form-field>
+                } @else if (roleCatalog?.[key]?.wishEventId && !roleCatalog?.[key]?.archived) {
+                  <button type="button" mat-button class="wish-name-edit" (click)="beginWishRename(key)" [disabled]="saving"
+                    [attr.aria-label]="'Renommer ' + wishLabel(key)" matTooltip="Renommer ce choix"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ wishLabel(key) }}</button>
+                } @else {
+                  <span class="wish-label"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ wishLabel(key) }}</span>
+                }
+                <mat-form-field appearance="outline" class="wish-capacity" subscriptSizing="dynamic" floatLabel="always">
+                  <mat-label>Places</mat-label>
+                  <input matInput type="number" inputmode="numeric" min="1" [max]="maxRoleCount" [value]="roleCapacities[key] || ''" placeholder="Illimité"
+                    [attr.aria-invalid]="invalidWishCapacities.has(key)" [attr.aria-label]="'Places pour ' + wishLabel(key)" (input)="setRoleNeed(key, $any($event.target).value)" [disabled]="saving" />
+                </mat-form-field>
+                <div class="wish-actions">
+                  @if (roleCatalog?.[key]?.wishEventId) {
+                    <button mat-icon-button type="button" class="wish-reuse" [class.wish-reuse--selected]="reusableWishKeys.includes(key)"
+                      [attr.aria-pressed]="reusableWishKeys.includes(key)" [attr.aria-label]="'Rendre ' + wishLabel(key) + ' réutilisable'"
+                      [matTooltip]="wishReuseTooltip(reusableWishKeys.includes(key))" (click)="markWishReusable(key, !reusableWishKeys.includes(key))" [disabled]="saving">
+                      <mat-icon aria-hidden="true">{{ reusableWishKeys.includes(key) ? 'check' : 'save' }}</mat-icon>
+                    </button>
+                  }
+                  <button mat-icon-button type="button" [attr.aria-label]="'Retirer ' + wishLabel(key)" (click)="removeWish(key)"
+                    [disabled]="saving || (data.mode === 'edit' && offeredRoleKeys.length + draftWishes.length === 1)"><mat-icon aria-hidden="true">close</mat-icon></button>
+                </div>
+              </div>
+            }
+            @for (wish of draftWishes; track wish.key) {
+              <div class="wish-row">
+                <span class="wish-label">{{ wish.label }}</span>
+                <mat-form-field appearance="outline" class="wish-capacity" subscriptSizing="dynamic" floatLabel="always">
+                  <mat-label>Places</mat-label>
+                  <input matInput type="number" inputmode="numeric" min="1" [max]="maxRoleCount" [value]="wish.capacity ?? ''" placeholder="Illimité"
+                    [attr.aria-invalid]="invalidWishCapacities.has(wish.key)" [attr.aria-label]="'Places pour ' + wish.label" (input)="setDraftWishCapacity(wish.key, $any($event.target).value)" [disabled]="saving" />
+                </mat-form-field>
+                <div class="wish-actions">
+                  <button mat-icon-button type="button" class="wish-reuse" [class.wish-reuse--selected]="wish.reusable"
+                    [attr.aria-pressed]="wish.reusable" [attr.aria-label]="'Rendre ' + wish.label + ' réutilisable'"
+                    [matTooltip]="wishReuseTooltip(wish.reusable)" (click)="setDraftWishReusable(wish.key, !wish.reusable)" [disabled]="saving">
+                    <mat-icon aria-hidden="true">{{ wish.reusable ? 'check' : 'save' }}</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" [attr.aria-label]="'Retirer ' + wish.label" (click)="removeDraftWish(wish.key)" [disabled]="saving || (data.mode === 'edit' && offeredRoleKeys.length + draftWishes.length === 1)"><mat-icon aria-hidden="true">close</mat-icon></button>
+                </div>
+              </div>
+            }
+            <p class="form-hint">Places vides = sans limite.</p>
+            @if (invalidWishCapacities.size) { <p class="form-error" role="alert">Indique des places entières de 1 à 100, ou laisse le champ vide.</p> }
+          }
+          @if (wishPickerOpen) {
+            <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
+              <mat-label>Nouveau choix</mat-label>
+              <input #wishInput matInput [value]="wishQuery" (input)="wishQuery = $any($event.target).value" maxlength="128" [matAutocomplete]="wishOptions" [disabled]="saving" />
+              <mat-autocomplete #wishOptions="matAutocomplete" (optionSelected)="chooseWish($event.option.value)">
+                @for (key of matchingWishes; track key) { <mat-option [value]="key"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ roleCatalog?.[key]?.label }}</mat-option> }
+              </mat-autocomplete>
+            </mat-form-field>
+            @if (canCreateWish) {
+              <button type="button" mat-button class="wish-add" (click)="chooseWish('__create__')"><mat-icon aria-hidden="true">add</mat-icon>Ajouter « {{ wishQuery.trim() }} »</button>
+            }
+            <button type="button" mat-button class="wish-add" (click)="wishPickerOpen = false; wishQuery = ''">Annuler</button>
+          }
+        }
+      </section>
+    }
     <fieldset class="datetime-section">
       <legend class="cdk-visually-hidden">Date et heure de début</legend>
       <div class="datetime-row">

@@ -342,7 +342,7 @@ export class EventInfosTab {
         return
       }
       this.eventUpdated.emit(result.data)
-      this.snack.open(ev.participationMode === 'INFORMATION' ? 'Annonce publiée.' : 'Spectacle publié.', 'OK', { duration: 4000 })
+      this.snack.open(ev.participationMode === 'INFORMATION' ? 'Annonce publiée.' : ev.eventNature === 'SHOW' || !ev.eventNature ? 'Spectacle publié.' : 'Événement publié.', 'OK', { duration: 4000 })
       if (!listing && ev.participationMode !== 'INFORMATION') openEventAnnounceDialog(this.dialog, { seasonId, seasonSlug: this.seasonSlug(), troupeSlug: this.troupeSlug(), event: result.data })
     } finally { this.publishing.set(false) }
   }

@@ -47,6 +47,7 @@ export interface SummaryRoleCandidate {
 export interface SummaryRole {
   roleKey: string
   requiredCount: number
+  capacity?: number | null
   candidates: SummaryRoleCandidate[]
   /** Some candidate % use retrospective recalc instead of draw snapshot. */
   hasPartialEstimatedChances?: boolean
