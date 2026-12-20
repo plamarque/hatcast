@@ -1,36 +1,39 @@
+// Shared by the ranking shortcut and the replay. The runners mark the score.
 .advent-race__vehicle {
   position: relative;
-  width: 43px;
-  height: 43px;
   display: block;
-  transform: scale(.82);
-  filter: drop-shadow(0 3px 2px var(--advent-shadow));
+  width: var(--sleigh-size, 43px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 -1px 1px var(--advent-snow)) drop-shadow(0 2px 2px var(--advent-shadow));
 }
-.advent-race__elf {
+
+.advent-race__elf, .advent-race__portrait {
   position: absolute;
-  width: 35px;
-  height: 35px;
-  left: 1px;
-  top: -3px;
-  object-fit: cover;
-  object-position: 50% 32%;
-  border-radius: 45%;
+  inset: 0;
+  width: 100%;
+  height: 91%;
+  object-fit: contain;
 }
+
+// A shallow, symmetrical deck in front of the bottom edge of the portrait.
 .advent-race__body {
   position: absolute;
-  inset: auto 2px 6px 3px;
-  height: 16px;
-  border-radius: 3px 2px 17px 7px;
-  border-bottom: 3px solid var(--advent-gold-ink);
-  background: var(--hatcast-avent-red);
-  transform: skewX(-10deg);
+  inset: 84% 13% 7%;
+  border-radius: 20% 20% 45% 45% / 50%;
+  background: linear-gradient(var(--hatcast-avent-red) 60%, var(--advent-error) 60%);
+  box-shadow: inset 0 1px var(--hatcast-avent-gold);
 }
-.advent-race__runner {
+
+.advent-race__runner::before, .advent-race__runner::after {
+  content: '';
   position: absolute;
-  inset: auto 0 2px;
-  height: 12px;
-  border: 2px solid var(--advent-gold-ink);
-  border-top: 0;
-  border-left: 0;
-  border-radius: 0 0 15px 3px;
+  bottom: 0;
+  width: 10%;
+  height: 19%;
+  border-radius: 50% 50% 35% 35%;
+  background: linear-gradient(var(--hatcast-avent-gold) 55%, var(--advent-gold-ink) 55%);
+  box-shadow: inset 0 0 0 1px var(--advent-gold-ink), inset 0 2px var(--advent-glow);
 }
+
+.advent-race__runner::before { left: 13%; transform: rotate(7deg); }
+.advent-race__runner::after { right: 13%; transform: rotate(-7deg); }
