@@ -6,6 +6,23 @@ import { AgendaEventCard } from './agenda-event-card'
 const item = { eventId: 'e', eventSlug: 'e', title: 'Cabaret', startsAt: '2030-01-01T18:00:00Z', location: 'Salle', description: 'Description', seasonId: 's', seasonSlug: 's', seasonTitle: 'Saison', troupeId: 't', troupeSlug: 't', troupeName: 'Troupe', myAvailabilityStatus: 'unknown' }
 
 describe('AgendaEventCard', () => {
+  it('uses the member thumbnail and leaves the card usable when it fails', async () => {
+    await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
+    const fixture = TestBed.createComponent(AgendaEventCard)
+    fixture.componentRef.setInput('item', item)
+    fixture.componentRef.setInput('viewerGender', 'non_specified')
+    fixture.detectChanges()
+    const image: HTMLImageElement = fixture.nativeElement.querySelector('.agenda-card__thumbnail')
+    expect(image.getAttribute('src')).toBe('/v1/seasons/s/events/e/public-listing/thumbnail?size=small')
+    expect(image.alt).toBe('')
+    image.dispatchEvent(new Event('error'))
+    expect(image.hidden).toBe(true)
+    expect(fixture.nativeElement.textContent).toContain('Cabaret')
+    image.dispatchEvent(new Event('load'))
+    expect(image.hidden).toBe(false)
+    expect(fixture.nativeElement.querySelector('.agenda-participation-status--wide')).toBeTruthy()
+  })
+
   it('distinguishes an unknown time from a known midnight', async () => {
     await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
     const fixture = TestBed.createComponent(AgendaEventCard)

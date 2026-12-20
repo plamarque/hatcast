@@ -20,3 +20,6 @@
     outline-offset: 2px;
   }
 }
+
+.agenda-participation-status--wide { width: 100%; }
+.agenda-participation-status--wide .agenda-participation-status__trigger { width: 100%; height: auto; min-height: 48px; }
