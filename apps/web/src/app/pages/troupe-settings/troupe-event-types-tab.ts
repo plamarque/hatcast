@@ -84,7 +84,7 @@ export class TroupeEventTypesTab implements OnDestroy {
 
   protected removesRoleDefaults(): boolean {
     const original = this.catalog()[this.editing() ?? '']
-    return this.draft.nature !== 'SHOW' && (
+    return this.draft.nature === 'ANNOUNCEMENT' && (
       Object.values(original?.roleSlots ?? {}).some(count => count > 0) ||
       Object.values(this.draft.roleSlots).some(count => count > 0)
     )
@@ -152,7 +152,7 @@ export class TroupeEventTypesTab implements OnDestroy {
   protected async save(): Promise<void> {
     const key = this.editing()
     if (key === null || this.saving() || (this.removesRoleDefaults() && !this.roleRemovalConfirmed)) return
-    const roleSlots = this.draft.nature === 'SHOW' ? Object.fromEntries(Object.entries(this.draft.roleSlots).map(([role, count]) => [role, count ?? 0])) : {}
+    const roleSlots = this.draft.nature !== 'ANNOUNCEMENT' ? Object.fromEntries(Object.entries(this.draft.roleSlots).map(([role, count]) => [role, count ?? 0])) : {}
     if (Object.entries(roleSlots).some(([role, count]) => !Number.isInteger(count) || count < 1 || count > this.maxNeeds(role))) {
       this.snack.open('Vérifie les nombres de places.', 'OK', { duration: 5000 })
       return

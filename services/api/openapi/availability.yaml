@@ -336,6 +336,10 @@ components:
           type: string
         requiredCount:
           type: integer
+        capacity:
+          type: integer
+          nullable: true
+          description: Optional capacity for a role in a workshop or training poll.
         candidates:
           type: array
           items:

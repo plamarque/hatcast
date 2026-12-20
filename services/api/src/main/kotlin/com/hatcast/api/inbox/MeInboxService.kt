@@ -158,7 +158,7 @@ class MeInboxService(
           myAvailabilityStatus = availability,
           teamStatusBadge = lifecycleByEvent[row.eventId]?.teamStatusBadge?.toDto(),
           participantFocus = participantFocusForRow(row, availability, principal),
-          availabilityCounts = if (row.participationMode == "AVAILABILITY") {
+          availabilityCounts = if (row.participationMode == "AVAILABILITY" || row.rolePoll) {
             eventRepository.findById(row.eventId).orElse(null)?.let(availabilityService::simpleAvailabilityCounts)
           } else null,
         )

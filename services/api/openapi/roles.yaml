@@ -111,3 +111,4 @@ components:
           properties:
             position: { type: integer, minimum: 0 }
             archived: { type: boolean }
+            wishEventId: { type: string, format: uuid, nullable: true, description: Event-local wish scope; omitted for reusable roles. }

@@ -59,7 +59,12 @@ class GroupRoleCatalogMigrationTest {
                     "event_role_chance_reconstructions", "event_role_chance_reconstruction_entries",
                     "event_selection_origin_reconstructions",
                 )
-                val before = tables.associateWith { rows(sql, "SELECT * FROM $it") }
+                val originalColumns = tables.associateWith { table ->
+                    sql.executeQuery("SELECT * FROM $table WHERE 1 = 0").use { result ->
+                        (1..result.metaData.columnCount).map { result.metaData.getColumnName(it) }.joinToString(",")
+                    }
+                }
+                val before = tables.associateWith { rows(sql, "SELECT ${originalColumns.getValue(it)} FROM $it") }
                 assertTrue(before.getValue("events").isNotEmpty())
                 assertTrue(before.getValue("event_availability").isNotEmpty())
                 assertTrue(before.getValue("event_composition_slots").isNotEmpty())
@@ -68,7 +73,13 @@ class GroupRoleCatalogMigrationTest {
 
                 flyway().migrate()
                 for ((table, snapshot) in before) {
-                    assertEquals(snapshot, rows(sql, "SELECT * FROM $table"), table)
+                    assertEquals(snapshot, rows(sql, "SELECT ${originalColumns.getValue(table)} FROM $table"), table)
+                }
+                sql.executeQuery("SELECT DISTINCT role_capacities, role_poll FROM events").use { result ->
+                    assertTrue(result.next())
+                    assertEquals("{}", result.getString(1), "V112 must preserve legacy events without capacity overrides")
+                    assertEquals(false, result.getBoolean(2), "V112 must preserve legacy selections")
+                    assertFalse(result.next())
                 }
                 sql.execute("INSERT INTO troupes (id, name, slug, created_at) VALUES ('$createdLater', 'Old writer group', 'old-writer-group', CURRENT_TIMESTAMP)")
                 fun catalog(id: UUID): GroupRoleCatalog =

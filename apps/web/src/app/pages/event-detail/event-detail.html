@@ -89,7 +89,7 @@
         }
       </mat-tab>
 
-      @if (ev.participationMode !== 'AVAILABILITY' || ev.eventNature === 'SHOW') {
+      @if ((ev.participationMode !== 'AVAILABILITY' || ev.eventNature === 'SHOW') && ev.eventNature !== 'STAGE' && ev.eventNature !== 'TRAINING') {
       <mat-tab>
         <ng-template mat-tab-label>
           <mat-icon class="event-detail__tab-icon" aria-hidden="true">groups</mat-icon>

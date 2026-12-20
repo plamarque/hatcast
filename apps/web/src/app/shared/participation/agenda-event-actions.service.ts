@@ -65,6 +65,8 @@ export class AgendaEventActionsService {
         roleCatalog: event.data.roleCatalog,
         templateType: event.data.templateType,
         participationMode: event.data.participationMode,
+        eventNature: event.data.eventNature,
+      rolePoll: event.data.rolePoll,
         subjectDisplayName: this.troupes.currentUserDisplayLabel(this.auth.sessionUser()),
         fallbackStatus: item.myAvailabilityStatus ?? 'unknown',
         availabilityOpenedAt: event.data.availabilityOpenedAt ?? null,

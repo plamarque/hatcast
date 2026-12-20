@@ -10,6 +10,21 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-229 — Incohérences lors de la modification des souhaits
+
+- **Status:** Corrigé en revue 23.13. **Severity:** High. **Affected area:** V2, sondages Stage/Entraînement.
+- **Observed behavior:** Le retrait d’un choix voté laissait des réponses disponibles sans choix ; un souhait ponctuel ne pouvait pas être renommé ; des libellés ambigus et des capacités non entières pouvaient être soumis ; un choix ponctuel apparaissait dans les statistiques d’autres saisons.
+- **Expected behavior:** Préserver les réponses et leurs identités, refuser les valeurs ambiguës, limiter les choix ponctuels aux événements concernés.
+- **Fix:** Protection transactionnelle du retrait, renommage stable, validation des données, filtrage des statistiques et mode de sondage explicite préservant les anciennes sélections.
+
+### BUG-228 — Libellé de publication orienté spectacle pour les stages
+
+- **Status:** Corrigé en revue 23.13. **Severity:** Low. **Affected area:** V2, confirmation de publication d'une activité.
+- **Observed behavior:** La recette vidéo de la story 23.13 montre le message « Spectacle publié. » après publication réussie d'un stage à disponibilité simple et d'un stage avec souhaits.
+- **Expected behavior:** Le message de confirmation décrit la publication de l'événement avec un libellé adapté à sa nature.
+- **Notes:** Constat dans `event-infos-tab.ts`, `event-detail-draft-banner.ts` et `event-detail.ts`; le parcours de publication reste fonctionnel.
+- **Fix:** Les trois chemins affichent une confirmation adaptée à la nature de l’événement.
+
 ### BUG-227 — Retrait silencieux des besoins lors du changement de nature et doublons de noms
 
 - **Status:** Corrigé côté interface dans le worktree 23.5. **Severity:** Medium. **Affected area:** V2, types d’événements.

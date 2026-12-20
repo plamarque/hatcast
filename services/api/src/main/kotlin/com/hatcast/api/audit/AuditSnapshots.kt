@@ -42,6 +42,7 @@ object AuditSnapshots {
             "participationMode" to entity.participationMode,
             "drawEnabled" to entity.drawEnabled,
             "roleSlots" to entity.roleSlots,
+            "roleCapacities" to entity.roleCapacities.filterValues { it > 0 },
             "category" to entity.category,
             "archived" to entity.archived,
             "availabilityOpenedAt" to entity.availabilityOpenedAt?.toString(),

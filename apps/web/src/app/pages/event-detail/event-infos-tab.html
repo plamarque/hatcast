@@ -4,6 +4,8 @@
       <div class="event-infos__banner-meta">
         @if (event().participationMode === 'INFORMATION') {
           <span>{{ isDraft() ? 'Brouillon' : 'Information · aucune réponse attendue' }}</span>
+        } @else if (event().rolePoll) {
+          <span>{{ isDraft() ? 'Brouillon' : 'Sondage avec souhaits' }}</span>
         } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') {
           <span>{{ isDraft() ? 'Brouillon' : 'Disponibilité simple' }}</span>
         } @else {

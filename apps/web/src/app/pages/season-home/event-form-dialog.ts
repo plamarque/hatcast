@@ -26,9 +26,12 @@ import { MatDatepickerModule } from '@angular/material/datepicker'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSelectModule } from '@angular/material/select'
+import { MatAutocompleteModule } from '@angular/material/autocomplete'
+import { MatTooltipModule } from '@angular/material/tooltip'
 import { TroupeApiService, type TroupeCategory } from '../../core/troupes/troupe-api.service'
-import { ACTIVITY_PRESENTATION, EVENT_NATURES, EVENT_NATURE_LABELS, EVENT_NATURE_ICONS, eventTypeChoices, type GroupEventTypeCatalog, type EventNature, typeNature, getEventTypeIcon, getEventTypeLabel } from '../../core/events/event-types'
+import { ACTIVITY_PRESENTATION, EVENT_NATURES, EVENT_NATURE_LABELS, EVENT_NATURE_ICONS, eventTypeChoices, type GroupEventTypeCatalog, type EventNature, type GroupRoleCatalog, type RoleKey, groupRoleKeys, ROLE_COUNT_MAX, typeNature, getEventTypeIcon, getEventTypeLabel } from '../../core/events/event-types'
 import { buildEventCategoryOptions } from '../event-detail/event-category.constants'
+import { roleEmoji } from '../../shared/event-roles/event-roles'
 import { MatInputModule } from '@angular/material/input'
 import {
   NgxMatTimepickerComponent,
@@ -210,6 +213,8 @@ function bookingUrlValidator(control: AbstractControl<string>): ValidationErrors
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    MatAutocompleteModule,
+    MatTooltipModule,
     NgxMatTimepickerComponent,
     NgxMatTimepickerDirective,
     NgxMatTimepickerToggleComponent,
@@ -314,6 +319,214 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected readonly activityPresentation = ACTIVITY_PRESENTATION
   protected selectedNature = "SHOW"
   protected selectedParticipationMode = "INFORMATION"
+  protected roleCatalog: GroupRoleCatalog | undefined = this.data.event?.roleCatalog
+  protected roleNeeds: Record<string, number> = {}
+  protected roleCapacities: Record<string, number> = {}
+  protected rolesLoading = false
+  protected rolesError = ''
+  protected readonly maxRoleCount = ROLE_COUNT_MAX
+  protected wishQuery = ''
+  protected wishPickerOpen = false
+  private readonly wishInput = viewChild<ElementRef<HTMLInputElement>>('wishInput')
+  protected draftWishes: Array<{ key: string; label: string; capacity: number | null; reusable: boolean }> = []
+  protected reusableWishKeys: string[] = []
+  protected renamedWishLabels: Record<string, string> = {}
+  protected renamingWishKey: RoleKey | null = null
+  protected renameWishText = ''
+  private readonly renameWishInput = viewChild<ElementRef<HTMLInputElement>>('renameWishInput')
+  protected invalidWishCapacities = new Set<string>()
+  private wishSequence = 0
+  private wishesInitialized = false
+  protected get supportsWishes(): boolean {
+    const nature = this.data.mode === 'edit' ? this.editingNature : this.selectedNature
+    return nature === 'STAGE' || nature === 'TRAINING'
+  }
+  protected get showWishEditor(): boolean {
+    return this.supportsWishes && (this.data.mode === 'create'
+      ? this.selectedParticipationMode !== 'INFORMATION'
+      : this.rolePoll)
+  }
+  protected get rolePoll(): boolean { return this.supportsWishes && (this.data.mode === 'edit' ? (this.data.event?.rolePoll ?? false) : this.selectedParticipationMode === 'SELECTION') }
+  protected get editableRoleKeys(): RoleKey[] {
+    if (!this.roleCatalog) return []
+    return groupRoleKeys(this.roleCatalog).filter(key => !this.roleCatalog![key].archived || (this.data.event?.roleSlots[key] ?? 0) > 0)
+  }
+  protected get offeredRoleKeys(): RoleKey[] {
+    return this.editableRoleKeys.filter(key => (this.roleNeeds[key] ?? 0) > 0)
+  }
+  protected get hasWishReuseAction(): boolean {
+    return this.draftWishes.length > 0 || this.offeredRoleKeys.some(key => !!this.roleCatalog?.[key]?.wishEventId)
+  }
+  protected wishReuseTooltip(selected: boolean): string {
+    return selected ? 'Sera réutilisable à l’enregistrement · Annuler' : 'Rendre ce choix réutilisable dans le groupe'
+  }
+  protected get hasWishChoices(): boolean {
+    return this.offeredRoleKeys.length + this.draftWishes.length > 0
+  }
+  protected wishEmoji(key: RoleKey): string { return roleEmoji(key, this.roleCatalog) }
+  protected wishLabel(key: RoleKey): string { return this.renamedWishLabels[key] ?? this.roleCatalog?.[key]?.label ?? key }
+  protected beginWishRename(key: RoleKey): void {
+    this.renamingWishKey = key
+    this.renameWishText = this.wishLabel(key)
+    afterNextRender(() => this.renameWishInput()?.nativeElement.focus(), { injector: this.injector })
+  }
+  protected finishWishRename(): void {
+    const key = this.renamingWishKey
+    if (!key) return
+    const label = this.renameWishText.trim()
+    if (!label || label.length > 128) {
+      this.formError = 'Renseigne un libellé de souhait.'
+      return
+    }
+    this.renamedWishLabels = { ...this.renamedWishLabels, [key]: label }
+    if (label === this.roleCatalog?.[key]?.label) delete this.renamedWishLabels[key]
+    this.renamingWishKey = null
+  }
+  protected finishWishRenameOnEnter(event: Event): void { event.preventDefault(); this.finishWishRename() }
+  protected finishWishRenameOnEscape(event: Event): void { event.preventDefault(); event.stopPropagation(); this.renamingWishKey = null }
+  private normalizeWishSearch(value: string): string {
+    return value.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  }
+  protected get matchingWishes(): RoleKey[] {
+    const query = this.normalizeWishSearch(this.wishQuery)
+    if (!query) return []
+    const catalog = this.roleCatalog
+    if (!catalog) return []
+    const defaults = this.typeCatalog?.[this.selectedTemplate]?.roleSlots ?? {}
+    const label = (key: RoleKey) => this.normalizeWishSearch(catalog[key].label)
+    const rank = (key: RoleKey) => {
+      const value = label(key)
+      return value === query ? 0 : value.startsWith(query) ? 1 : value.split(/\s+/).some(word => word.startsWith(query)) ? 2 : 3
+    }
+    return this.editableRoleKeys
+      .filter(key => !catalog[key].archived && !(this.roleNeeds[key] > 0) && (query.length === 1 ? label(key) === query : label(key).includes(query)))
+      .sort((a, b) => rank(a) - rank(b)
+        || Number((defaults[b] ?? 0) > 0) - Number((defaults[a] ?? 0) > 0)
+        || catalog[a].label.localeCompare(catalog[b].label, 'fr', { sensitivity: 'base', numeric: true }))
+      .slice(0, 8)
+  }
+  protected get canCreateWish(): boolean {
+    const label = this.normalizeWishSearch(this.wishQuery)
+    return !!label && !Object.values(this.roleCatalog ?? {}).some(role => !role.archived && this.normalizeWishSearch(role.label) === label)
+      && !this.draftWishes.some(wish => this.normalizeWishSearch(wish.label) === label)
+  }
+  protected openWishPicker(): void {
+    this.wishPickerOpen = true
+    afterNextRender(() => this.wishInput()?.nativeElement.focus(), { injector: this.injector })
+  }
+  protected addExistingWish(key: RoleKey): void {
+    if (!this.matchingWishes.includes(key)) return
+    this.roleNeeds = { ...this.roleNeeds, [key]: 1 }
+    this.wishQuery = ''
+    this.wishPickerOpen = false
+    this.syncWishMode()
+  }
+  protected chooseWish(value: string): void {
+    if (value !== '__create__') {
+      this.addExistingWish(value as RoleKey)
+      return
+    }
+    if (!this.canCreateWish || this.wishQuery.trim().length > 128) return
+    this.draftWishes = [...this.draftWishes, { key: `draft-${++this.wishSequence}`, label: this.wishQuery.trim(), capacity: null, reusable: false }]
+    this.wishQuery = ''
+    this.wishPickerOpen = false
+    this.syncWishMode()
+  }
+  protected removeDraftWish(key: string): void {
+    this.draftWishes = this.draftWishes.filter(wish => wish.key !== key)
+    this.invalidWishCapacities.delete(key)
+    this.syncWishMode()
+  }
+  protected setDraftWishCapacity(key: string, value: string): void {
+    const capacity = this.parseWishCapacity(key, value)
+    if (capacity === undefined) return
+    this.draftWishes = this.draftWishes.map(wish => wish.key === key ? { ...wish, capacity } : wish)
+  }
+  protected setDraftWishReusable(key: string, reusable: boolean): void {
+    this.draftWishes = this.draftWishes.map(wish => wish.key === key ? { ...wish, reusable } : wish)
+  }
+  protected clearWishes(): void {
+    this.roleNeeds = Object.fromEntries(Object.keys(this.roleNeeds).map(key => [key, 0]))
+    this.roleCapacities = {}
+    this.draftWishes = []
+    this.reusableWishKeys = []
+    this.invalidWishCapacities.clear()
+    this.syncWishMode()
+  }
+  protected markWishReusable(key: string, checked: boolean): void {
+    this.reusableWishKeys = checked ? [...this.reusableWishKeys, key] : this.reusableWishKeys.filter(item => item !== key)
+  }
+  protected removeWish(key: RoleKey): void {
+    this.roleNeeds = { ...this.roleNeeds, [key]: 0 }
+    this.invalidWishCapacities.delete(key)
+    this.reusableWishKeys = this.reusableWishKeys.filter(item => item !== key)
+    const renames = { ...this.renamedWishLabels }
+    delete renames[key]
+    this.renamedWishLabels = renames
+    const next = { ...this.roleCapacities }
+    delete next[key]
+    this.roleCapacities = next
+    this.syncWishMode()
+  }
+  protected setRoleNeed(key: RoleKey, value: string): void {
+    const capacity = this.parseWishCapacity(key, value)
+    if (capacity === undefined) return
+    const next = { ...this.roleCapacities }
+    if (capacity !== null) {
+      next[key] = capacity
+      if (!this.roleCatalog?.[key]?.archived) this.roleNeeds = { ...this.roleNeeds, [key]: capacity }
+    } else delete next[key]
+    this.roleCapacities = next
+  }
+  private parseWishCapacity(key: string, value: string): number | null | undefined {
+    if (!value.trim()) {
+      this.invalidWishCapacities.delete(key)
+      return null
+    }
+    const capacity = Number(value)
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > this.maxRoleCount) {
+      this.invalidWishCapacities.add(key)
+      return undefined
+    }
+    this.invalidWishCapacities.delete(key)
+    return capacity
+  }
+  protected onAvailabilityChange(enabled: boolean): void {
+    this.selectedParticipationMode = enabled ? 'AVAILABILITY' : 'INFORMATION'
+    this.wishPickerOpen = false
+    if (!enabled || !this.supportsWishes) return
+    if (!this.wishesInitialized) this.loadRoleDefaults()
+    if (!this.roleCatalog) void this.loadRoles()
+    this.syncWishMode()
+  }
+  private syncWishMode(): void {
+    if (this.data.mode === 'create' && this.showWishEditor) {
+      this.selectedParticipationMode = (Object.values(this.roleNeeds).some(count => count > 0) || this.draftWishes.length > 0) ? 'SELECTION' : 'AVAILABILITY'
+    }
+  }
+  private loadRoleDefaults(): void {
+    this.roleNeeds = Object.fromEntries(Object.entries(this.typeCatalog?.[this.selectedTemplate]?.roleSlots ?? {})
+      .filter(([key, count]) => count > 0 && !this.roleCatalog?.[key]?.archived))
+    this.roleCapacities = { ...this.roleNeeds }
+    this.wishesInitialized = true
+    this.syncWishMode()
+  }
+  protected async loadRoles(): Promise<void> {
+    if (!this.data.troupeId) return
+    this.rolesLoading = true
+    this.rolesError = ''
+    try {
+      const result = await this.troupeApi.listRoles(this.data.troupeId)
+      if (!result.ok || !result.data) { this.rolesError = 'Impossible de charger les souhaits.'; return }
+      this.roleCatalog = result.data
+      if (this.data.mode === 'create') {
+        this.roleNeeds = Object.fromEntries(Object.entries(this.roleNeeds).filter(([key]) => !!this.roleCatalog?.[key] && !this.roleCatalog[key].archived))
+        this.roleCapacities = Object.fromEntries(Object.entries(this.roleCapacities).filter(([key]) => (this.roleNeeds[key] ?? 0) > 0))
+        this.syncWishMode()
+      }
+    } catch { this.rolesError = 'Impossible de charger les souhaits.' }
+    finally { this.rolesLoading = false; this.changeDetector.markForCheck() }
+  }
   protected selectedTemplate = "cabaret"
   protected initialTemplate = "cabaret"
   protected selectedCategory: string | null = null
@@ -328,6 +541,14 @@ export class EventFormDialog implements OnInit, OnDestroy {
   }
   protected onNatureChange(nature: string): void {
     this.selectedNature = nature
+    this.wishesInitialized = false
+    this.draftWishes = []
+    this.invalidWishCapacities.clear()
+    if (!this.supportsWishes && this.selectedParticipationMode === 'SELECTION') this.selectedParticipationMode = 'AVAILABILITY'
+    if (this.showWishEditor) {
+      this.loadRoleDefaults()
+      if (!this.roleCatalog && !this.rolesLoading) void this.loadRoles()
+    }
     this.syncBookingControl()
     if (this.form.controls.bookingUrl.invalid) this.detailsOpen = true
     this.formError = ''
@@ -373,6 +594,9 @@ export class EventFormDialog implements OnInit, OnDestroy {
     if (this.data.mode === 'create' && this.data.troupeId) void this.loadTypes()
     if (this.data.mode === 'edit' && this.data.event) {
       const e = this.data.event
+      this.selectedParticipationMode = e.participationMode ?? 'SELECTION'
+      this.roleNeeds = { ...e.roleSlots }
+      this.roleCapacities = { ...e.roleCapacities }
       this.initialTemplate = e.templateType
       this.selectedTemplate = this.initialTemplate
       this.selectedCategory = e.category ?? null
@@ -508,6 +732,29 @@ export class EventFormDialog implements OnInit, OnDestroy {
     }
     if (this.data.mode === 'edit' && this.canEditDetails && this.data.troupeId && this.selectedCategory !== (this.data.event?.category ?? null)) Object.assign(payload, { category: this.selectedCategory })
     if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, eventTypeCatalogAware: true })
+    if (this.renamingWishKey) {
+      this.finishWishRename()
+      if (this.renamingWishKey) return
+    }
+    if (this.rolePoll && this.invalidWishCapacities.size) {
+      this.formError = 'Indique des places entières de 1 à 100, ou laisse le champ vide.'
+      return
+    }
+    if (this.rolePoll && (this.rolesLoading || this.rolesError)) {
+      this.formError = 'Attends le chargement des souhaits ou réessaie.'
+      return
+    }
+    if (this.rolePoll && !this.data.publicListing && this.canEditDetails) {
+      if (this.rolesLoading || this.rolesError || !this.offeredRoleKeys.length && !this.draftWishes.length) {
+        this.formError = 'Conserve au moins un souhait pour cet événement.'
+        return
+      }
+      if (this.draftWishes.length) payload.newWishes = this.draftWishes.map(({ label, capacity, reusable }) => ({ label, capacity, reusable }))
+      if (this.reusableWishKeys.length) payload.reusableWishKeys = this.reusableWishKeys
+      if (Object.keys(this.renamedWishLabels).length) payload.renamedWishLabels = this.renamedWishLabels
+      if (JSON.stringify(this.roleNeeds) !== JSON.stringify(this.data.event?.roleSlots)) payload.roleSlots = { ...this.roleNeeds }
+      if (JSON.stringify(this.roleCapacities) !== JSON.stringify(this.data.event?.roleCapacities)) payload.roleCapacities = { ...this.roleCapacities }
+    }
     this.saving = true
     try {
       if (this.data.mode === 'create') {
@@ -515,7 +762,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
           this.formError = 'Choisis un type actif.'
           return
         }
-        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(bookingUrl ? { bookingUrl } : {}), ...(this.typeCatalog && (this.selectedNature === "SHOW" || this.selectedTemplate !== "custom") ? { templateType: this.selectedTemplate } : {}) })
+        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(this.rolePoll ? { roleSlots: this.roleNeeds, roleCapacities: this.roleCapacities, ...(payload.newWishes?.length ? { newWishes: payload.newWishes } : {}) } : {}), ...(bookingUrl ? { bookingUrl } : {}), ...(this.typeCatalog && (this.selectedNature === "SHOW" || this.selectedTemplate !== "custom") ? { templateType: this.selectedTemplate } : {}) })
         if (!r.ok) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

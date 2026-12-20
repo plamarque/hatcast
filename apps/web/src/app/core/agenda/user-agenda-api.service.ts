@@ -13,6 +13,7 @@ export interface UserAgendaItem {
   participationMode?: string
   availabilityCounts?: import('../events/event-api.service').AvailabilityCounts | null
   eventNature?: string
+  rolePoll?: boolean
   location: string | null
   description?: string | null
   troupeId: string

@@ -177,6 +177,7 @@ class SeasonStatisticsService(
                 )
             }
 
+        val visibleEventIds = events.map { it.id }.toSet()
         return SeasonStatisticsResponseDto(
             participants =
                 allParticipants.map {
@@ -184,7 +185,7 @@ class SeasonStatisticsService(
                 },
             monthKeys = monthKeys,
             events = eventDtos,
-            roleCatalog = season.troupe.roleCatalog.definitions,
+            roleCatalog = season.troupe.roleCatalog.definitions.filterValues { it.wishEventId == null || it.wishEventId in visibleEventIds },
             rows = rows,
             confirmedCompositionsCount =
                 countConfirmedCompositions(

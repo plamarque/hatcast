@@ -88,9 +88,9 @@
           </mat-checkbox>
         </div>
       }
-      @if (draft.nature === 'SHOW' && editing() !== 'survey') {
-        <section aria-label="Rôles par défaut" class="role-list">
-          <h3>Équipe habituelle</h3>
+      @if (draft.nature !== 'ANNOUNCEMENT' && editing() !== 'survey') {
+        <section [attr.aria-label]="draft.nature === 'SHOW' ? 'Rôles par défaut' : 'Souhaits habituels'" class="role-list">
+          <h3>{{ draft.nature === 'SHOW' ? 'Équipe habituelle' : 'Souhaits habituels' }}</h3>
           @for (key of selectedRoles(); track key) {
             <div class="role-row">
               <span class="role-name"><span aria-hidden="true">{{ emojiFor(key) }}</span>
@@ -107,7 +107,7 @@
           }
           @if (availableRoles().length) {
             <button mat-stroked-button type="button" [matMenuTriggerFor]="roleMenu" [disabled]="saving()">
-              <mat-icon aria-hidden="true">add</mat-icon>Ajouter un rôle
+              <mat-icon aria-hidden="true">add</mat-icon>{{ draft.nature === 'SHOW' ? 'Ajouter un rôle' : 'Ajouter un souhait' }}
             </button>
             <mat-menu #roleMenu="matMenu">
               @for (key of availableRoles(); track key) {
@@ -118,7 +118,7 @@
             </mat-menu>
           }
         </section>
-        <p class="form-hint">Tu pourras ajuster les places pour chaque spectacle.</p>
+        <p class="form-hint">Tu pourras ajuster les places pour chaque événement.</p>
       }
     </form>
   </mat-dialog-content>

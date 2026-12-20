@@ -11,6 +11,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { of } from 'rxjs'
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed'
 import { MatSelectHarness } from '@angular/material/select/testing'
+import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing'
+import { MatButtonHarness } from '@angular/material/button/testing'
 
 import { EventApiService } from '../../core/events/event-api.service'
 import { TroupeApiService } from '../../core/troupes/troupe-api.service'
@@ -48,6 +50,7 @@ async function setup(
   data: EventFormDialogData,
   apiOverrides: Partial<Pick<EventApiService, 'createEvent' | 'updateEvent' | 'openAvailabilityResilient' | 'closeAvailability'>> = {},
   listEventTypes: TroupeApiService['listEventTypes'] = vi.fn().mockResolvedValue({ ok: true, data: {} }),
+  listRoles: TroupeApiService['listRoles'] = vi.fn().mockResolvedValue({ ok: true, data: {} }),
 ) {
   const close = vi.fn()
   const organizerApi = {
@@ -61,7 +64,7 @@ async function setup(
       provideNativeDateAdapter(),
       provideRouter([]),
       { provide: OrganizerApiService, useValue: organizerApi },
-      { provide: TroupeApiService, useValue: { listEventTypes, listCategories: vi.fn().mockResolvedValue({ ok: true, data: [{ slug: 'deplacements', label: 'Déplacements' }] }) } },
+      { provide: TroupeApiService, useValue: { listEventTypes, listRoles, listCategories: vi.fn().mockResolvedValue({ ok: true, data: [{ slug: 'deplacements', label: 'Déplacements' }] }) } },
       { provide: MatDialogRef, useValue: { close } },
       { provide: MAT_DIALOG_DATA, useValue: data },
       {
@@ -171,8 +174,7 @@ describe('EventFormDialog datetime pickers', () => {
     const nature = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
     nature.options.find(item => item.value === 'TRAINING')!._selectViaInteraction()
     fixture.detectChanges()
-    expect(fixture.debugElement.queryAll(By.directive(MatSelect))).toHaveLength(1)
-    const toggle = fixture.nativeElement.querySelector('.availability button')
+    const toggle = fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement
     expect(toggle.getAttribute('aria-checked')).toBe('false')
     toggle.click()
     fixture.detectChanges()
@@ -526,6 +528,94 @@ describe('EventFormDialog type and roles regression', () => {
     expect(createEvent.mock.calls[0][1]).toMatchObject({ eventNature: 'STAGE', participationMode: 'INFORMATION', templateType: 'atelier' })
     expect(createEvent.mock.calls[0][1]).not.toHaveProperty('roleSlots')
     expect(createEvent.mock.calls[0][1]).not.toHaveProperty('bookingUrl')
+  })
+
+  it('copies workshop wishes only after activating availability and allows an unlimited wish', async () => {
+    const first = 'role_0000000010_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const second = 'role_0000000011_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    const role = (label: string, position: number) => ({ label, position, archived: false,
+      pluralLabel: label, masculineLabel: label, feminineLabel: label, masculinePluralLabel: label, femininePluralLabel: label })
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, { createEvent },
+      vi.fn().mockResolvedValue({ ok: true, data: { atelier: { label: 'Atelier', position: 1, roleSlots: { [first]: 14, [second]: 14 }, archived: false, nature: 'STAGE' } } }),
+      vi.fn().mockResolvedValue({ ok: true, data: { [first]: role('Groupe 18 h 20', 10), [second]: role('Groupe 20 h 30', 11) } }))
+    fillRequiredCreateFields(fixture)
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    await vi.waitFor(() => { fixture.detectChanges(); expect(activity.options.some(option => option.value === 'type:atelier')).toBe(true) })
+    activity.options.find(option => option.value === 'type:atelier')!._selectViaInteraction()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelectorAll('input[type=number]')).toHaveLength(0)
+    const toggle = fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement
+    toggle.click()
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelectorAll('input[type=number]')).toHaveLength(2) })
+    const inputs = fixture.nativeElement.querySelectorAll('input[type=number]') as NodeListOf<HTMLInputElement>
+    expect(inputs[0].value).toBe('14')
+    expect(inputs[1].value).toBe('14')
+    inputs[1].value = ''
+    inputs[1].dispatchEvent(new Event('input'))
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      participationMode: 'SELECTION', templateType: 'atelier', roleSlots: { [first]: 14, [second]: 14 }, roleCapacities: { [first]: 14 },
+    }))
+  })
+
+  it('keeps new wishes local unless explicitly marked reusable', async () => {
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: event('ev-new') })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, { createEvent })
+    fillRequiredCreateFields(fixture)
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    activity.options.find(option => option.value === 'STAGE')!._selectViaInteraction()
+    fixture.detectChanges()
+    ;(fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement).click()
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelector('.wish-editor mat-chip-set')?.textContent).toMatch(/Pas dispo.*Dispo/s) })
+    const loader = TestbedHarnessEnvironment.loader(fixture)
+    async function addWish(label: string) {
+      await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter un choix/ }))).click()
+      const picker = await loader.getHarness(MatAutocompleteHarness)
+      await picker.enterText(label)
+      await (await loader.getHarness(MatButtonHarness.with({ text: new RegExp(`Ajouter.*${label}`) }))).click()
+    }
+    await addWish('Groupe 19 h 00')
+    expect(fixture.nativeElement.textContent).toContain('Groupe 19 h 00')
+    await addWish('Coach invité')
+    const reuseButtons = await loader.getAllHarnesses(MatButtonHarness.with({ selector: '.wish-reuse' }))
+    expect(reuseButtons.length).toBe(2)
+    expect(await (await reuseButtons[0].host()).getAttribute('aria-pressed')).toBe('false')
+    await reuseButtons[1].click()
+    expect(await (await reuseButtons[1].host()).getAttribute('aria-pressed')).toBe('true')
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledWith('season-1', expect.objectContaining({
+      participationMode: 'SELECTION', newWishes: [
+        { label: 'Groupe 19 h 00', capacity: null, reusable: false },
+        { label: 'Coach invité', capacity: null, reusable: true },
+      ],
+    }))
+  })
+
+  it('shows the simple poll choices and searches catalog suggestions only after typing', async () => {
+    const group20 = 'role_0000000010_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const group18 = 'role_0000000011_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'
+    const other = 'role_0000000012_cccccccccccccccccccccccccccccccc'
+    const role = (label: string, position: number) => ({ label, position, archived: false,
+      pluralLabel: label, masculineLabel: label, feminineLabel: label, masculinePluralLabel: label, femininePluralLabel: label, emoji: '🎭' })
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1', troupeId: 'group-1' }, {},
+      vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      vi.fn().mockResolvedValue({ ok: true, data: { [group20]: role('Groupe 20 h 30', 10), [group18]: role('Groupe 18 h 20', 11), [other]: role('Coach', 12) } }))
+    const activity = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect
+    activity.options.find(option => option.value === 'STAGE')!._selectViaInteraction()
+    fixture.detectChanges()
+    ;(fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement).click()
+    const loader = TestbedHarnessEnvironment.loader(fixture)
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelector('.wish-editor mat-chip-set')?.textContent).toMatch(/Pas dispo.*Dispo/s) })
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter un choix/ }))).click()
+    const picker = await loader.getHarness(MatAutocompleteHarness)
+    expect(await picker.isOpen()).toBe(false)
+    const component = fixture.componentInstance as any
+    expect(component.matchingWishes).toEqual([])
+    await picker.enterText('gr')
+    expect(component.matchingWishes).toEqual([group18, group20])
+    expect(component.wishEmoji(group18)).toBe('🎭')
   })
 
   it('allows another activity even when the group has no active spectacle type', async () => {

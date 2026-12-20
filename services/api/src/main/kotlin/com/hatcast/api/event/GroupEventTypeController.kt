@@ -59,8 +59,8 @@ class GroupEventTypeService(
             ) {
                 throw ResponseStatusException(HttpStatus.CONFLICT, "Ce type a déjà été utilisé. Crée un autre type pour cette nature.")
             }
-            if (nature != "SHOW" && request.roleSlots.values.any { it != 0 }) {
-                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce type ne propose pas encore de rôles.")
+            if (nature == "ANNOUNCEMENT" && request.roleSlots.values.any { it != 0 }) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Une annonce ne propose pas de rôles.")
             }
             roleCatalog.validateNeeds(request.roleSlots, previous?.roleSlots.orEmpty())
             GroupEventTypeDefinition(

@@ -924,7 +924,7 @@ components:
         availabilityCounts:
           type: object
           nullable: true
-          description: Counts of distinct eligible participants in simple availability mode.
+          description: Counts of distinct eligible participants in simple availability or stage/training role wishes.
           required: [available, unavailable, unknown]
           properties:
             available: {type: integer, minimum: 0}
@@ -936,6 +936,14 @@ components:
         templateType:
           type: string
           description: Clé stable du type dans le catalogue du groupe
+        rolePoll:
+          type: boolean
+          description: Event collects autonomous wishes without composition.
+        roleCapacities:
+          type: object
+          nullable: true
+          description: Event-specific optional capacity for each offered stage/training role. Absent keys have no limit.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
         roleSlots:
           type: object
           additionalProperties:
@@ -1042,7 +1050,7 @@ components:
         participationMode:
           type: string
           enum: [SELECTION, INFORMATION, AVAILABILITY]
-          description: SELECTION for shows, INFORMATION or simple AVAILABILITY for the other natures.
+          description: SELECTION for shows and explicit role wishes for STAGE/TRAINING. INFORMATION or simple AVAILABILITY for other activities.
         title:
           type: string
           minLength: 1
@@ -1065,6 +1073,20 @@ components:
         templateType:
           type: string
           description: Clé du type actif correspondant à la nature. Si absent, type spectacle par défaut pour SHOW, aucun type personnalisé pour les autres natures.
+        roleCapacities:
+          type: object
+          description: Capacities for offered stage/training roles. Omission copies initial role needs; an explicit empty map sets no limits. Absent keys have no limit.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
+        newWishes:
+          type: array
+          description: New wish options created with the event. Event-local by default; reusable true explicitly shares the option in the group.
+          items:
+            type: object
+            required: [label]
+            properties:
+              label: {type: string, minLength: 1, maxLength: 128}
+              capacity: {type: integer, nullable: true, minimum: 1, maximum: 100}
+              reusable: {type: boolean, default: false}
         roleSlots:
           type: object
           additionalProperties:
@@ -1113,6 +1135,28 @@ components:
         templateType:
           type: string
           description: Clé stable du type dans le catalogue du groupe
+        roleCapacities:
+          type: object
+          description: Replace capacities for offered stage/training roles. Omit the field to retain existing capacities; omit individual role keys to remove their limit.
+          additionalProperties: {type: integer, minimum: 0, maximum: 100}
+        renamedWishLabels:
+          type: object
+          description: Rename event-local wishes without changing their identity or votes.
+          additionalProperties: {type: string, minLength: 1, maxLength: 128}
+        reusableWishKeys:
+          type: array
+          description: Explicitly promote existing event-local wishes to reusable group options without changing their identity.
+          items: {type: string}
+        newWishes:
+          type: array
+          description: New wish options created with the event. Event-local by default; reusable true explicitly shares the option in the group.
+          items:
+            type: object
+            required: [label]
+            properties:
+              label: {type: string, minLength: 1, maxLength: 128}
+              capacity: {type: integer, nullable: true, minimum: 1, maximum: 100}
+              reusable: {type: boolean, default: false}
         roleSlots:
           type: object
           additionalProperties:

@@ -57,6 +57,8 @@ export interface EventResponse {
   participationMode?: string
   availabilityCounts?: AvailabilityCounts | null
   roleSlots: Record<string, number>
+  roleCapacities?: Record<string, number> | null
+  rolePoll?: boolean
   roleCatalog?: import('./event-types').GroupRoleCatalog
   eventTypeCatalog?: import('./event-types').GroupEventTypeCatalog
   createdAt: string
@@ -88,6 +90,12 @@ export interface PagedEventsResponse {
   totalPages: number
 }
 
+export interface NewWishOption {
+  label: string
+  capacity?: number | null
+  reusable?: boolean
+}
+
 export interface CreateEventBody {
   eventNature?: string
   participationMode?: string
@@ -99,6 +107,8 @@ export interface CreateEventBody {
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
+  roleCapacities?: Record<string, number>
+  newWishes?: NewWishOption[]
   slug?: string
   category?: string | null
 }
@@ -113,6 +123,10 @@ export interface UpdateEventBody {
   location?: string | null
   templateType?: string
   roleSlots?: Record<string, number>
+  roleCapacities?: Record<string, number>
+  newWishes?: NewWishOption[]
+  reusableWishKeys?: string[]
+  renamedWishLabels?: Record<string, string>
   slug?: string
   /** Send JSON `null` to clear; omit field to leave unchanged. */
   category?: string | null
