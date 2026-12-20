@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-242 — Confirmation de stage ouverte sur le mauvais rôle
+
+- **Status:** Corrigé localement en 23.15. **Severity:** Medium. **Affected area:** V2, notifications, agenda et dialogue de participation.
+- **Observed behavior:** Le lien de confirmation ouvrait le premier rôle de la personne, même déjà confirmé. La demande ne précisait pas le rôle restant. Depuis l’agenda, la réponse ne transmettait pas l’identité attendue après réutilisation de la place (voir BUG-241). Sur Chromium, le focus restait sur le document et Tab atteignait Annuler avant Confirmer.
+- **Expected behavior:** Ouvrir un rôle encore en attente, protéger la nouvelle affectation et placer le focus sur le titre du dialogue.
+- **Fix:** Vérification des places en attente lors de l’envoi, filtrage du lien de stage, identité attendue depuis l’agenda et focus Material sur le titre.
+
 ### BUG-241 — Actions périmées après réutilisation d’une place de stage
 
 - **Status:** Clos localement avec la story 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.

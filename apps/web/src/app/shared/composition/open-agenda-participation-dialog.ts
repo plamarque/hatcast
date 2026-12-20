@@ -68,8 +68,8 @@ export async function openAgendaParticipationDialog(
   }
 
   const slot = findViewerParticipationSlot(compositionResult.data, params.roleKey)
-  if (!slot) {
-    snack.open('Aucun rôle assigné trouvé pour ce spectacle.', 'OK', { duration: 6000 })
+  if (!slot?.participantId || compositionResult.data.visibility !== 'validated') {
+    snack.open('Cette participation n’est plus ouverte. Actualise ton agenda.', 'OK', { duration: 6000 })
     return undefined
   }
 
@@ -92,7 +92,7 @@ export async function openAgendaParticipationDialog(
       currentStatus: slot.participationStatus,
       mode: 'self',
     },
-    autoFocus: 'first-titled-element',
+    autoFocus: 'first-heading',
   })
 
   const result = await firstValueFrom(dialogRef.afterClosed())
@@ -127,6 +127,7 @@ export async function openAgendaParticipationDialog(
     slot.slotIndex,
     result.status,
     result.note,
+    slot.participantId,
   )
   if (!updateResult.ok) {
     snack.open(

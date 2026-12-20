@@ -48,10 +48,80 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 
+@org.springframework.test.context.event.RecordApplicationEvents
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class EventControllerIntegrationTest {
+    @Autowired
+    private lateinit var requests: com.hatcast.api.notification.NotificationRecipientResolver
+
+    @Autowired
+    private lateinit var published: org.springframework.test.context.event.ApplicationEvents
+
+    @Test
+    fun `workshop confirmations survive revalidation and refusals allow a targeted replacement`() {
+        val admin = memberCookie("stage-confirm-admin")
+        fun login(sub: String) = TestAuthSupport.memberSessionCookieFromGoogleSignIn(
+            mockMvc, googleIdTokenService, sub, email = "$sub@example.com", name = sub,
+        )
+        val member = login("stage-confirm-member")
+        val other = login("stage-confirm-other")
+        val seasonId = createSeasonForEventsTests(admin)
+        val collection = "/v1/seasons/$seasonId/events"
+        val created = mockMvc.perform(post(collection).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Stage","eventNature":"STAGE","participationMode":"SELECTION","roleSlots":{"coach":1,"player":1},"roleCapacities":{"player":5},"schedule":{"startDate":"2032-01-03"}}"""))
+            .andExpect(status().isOk).andReturn()
+        val id = UUID.fromString(mapper.readTree(created.response.contentAsString)["id"].asText())
+        val url = "$collection/$id"
+        fun action(path: String) = mockMvc.perform(post("$url/$path").cookie(admin).with(csrf())).andExpect(status().isOk)
+        action("actions/open-availability")
+        fun volunteer(cookie: jakarta.servlet.http.Cookie, sub: String): UUID {
+            mockMvc.perform(put("$url/availability/me").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"status":"available","roleKeys":["player","coach"],"roleCatalogAware":true}""")).andExpect(status().isOk)
+            return seasonParticipantRepository.findActiveForSeasonLinkedToUser(
+                seasonId, com.hatcast.api.participant.ParticipantStatus.ACTIVE, userRepository.findByGoogleSub(sub)!!.id,
+            ).single().id
+        }
+        val first = volunteer(member, "stage-confirm-member")
+        val second = volunteer(other, "stage-confirm-other")
+        fun assign(place: String, person: UUID) = mockMvc.perform(put("$url/composition/slots/$place").cookie(admin)
+            .with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"participantId":"$person"}""")).andExpect(status().isOk)
+        fun answer(cookie: jakarta.servlet.http.Cookie, place: String, person: UUID, answer: String) =
+            mockMvc.perform(post("$url/composition/slots/$place/participation").cookie(cookie).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"status":"$answer","expectedParticipantId":"$person"}"""))
+        fun confirmations() = published.stream(com.hatcast.api.composition.CompositionConfirmationRequestedEvent::class.java)
+            .filter { it.eventId == id }.map { it.assigneeParticipantIds }.toList()
+        assign("player/3", first)
+        assign("coach/0", first)
+        action("composition/validate")
+        action("composition/validate")
+        assertEquals(listOf(listOf(first)), confirmations())
+        assertEquals(null, requests.resolveWorkshopRequests(id, listOf(first)).single().pendingRoleKey)
+        answer(other, "player/3", first, "confirmed").andExpect(status().isForbidden)
+        answer(member, "coach/0", first, "confirmed").andExpect(status().isOk)
+        action("composition/unlock")
+        assertEquals(0, requests.resolveWorkshopRequests(id, listOf(first)).size)
+        action("composition/validate")
+        assertEquals(listOf(listOf(first)), published.stream(com.hatcast.api.composition.CompositionReconfirmationRequestedEvent::class.java)
+            .filter { it.eventId == id }.map { it.assigneeParticipantIds }.toList())
+        assertEquals("player", requests.resolveWorkshopRequests(id, listOf(first)).single().pendingRoleKey)
+        assertEquals(SlotParticipationStatus.CONFIRMED, slotRepository.findByEventIdAndRoleKeyAndSlotIndex(id, "coach", 0)?.participationStatus)
+        answer(member, "player/3", first, "declined").andExpect(status().isOk)
+        assign("player/3", second)
+        assertEquals(listOf(listOf(first), listOf(second)), confirmations())
+        assertEquals(0, requests.resolveWorkshopRequests(id, listOf(first)).size)
+        answer(admin, "player/3", first, "confirmed").andExpect(status().isConflict)
+        answer(admin, "player/3", second, "confirmed").andExpect(status().isOk)
+        assertEquals(0, requests.resolveWorkshopRequests(id, listOf(second)).size)
+        val audit = auditEventRepository.findByEventIdOrderByOccurredAtDesc(id)
+        assertEquals(first, audit.single { it.actionType == AuditActionType.PARTICIPATION_DECLINED }.subjectSeasonParticipantId)
+        assertEquals(userRepository.findByGoogleSub("stage-confirm-admin")!!.id,
+            audit.single { it.actionType == AuditActionType.PARTICIPATION_CONFIRMED && it.subjectSeasonParticipantId == second }.actorUserId)
+        assertEquals(1L, published.stream(com.hatcast.api.notification.ProxyParticipationRecordedEvent::class.java)
+            .filter { it.eventId == id }.count())
+    }
+
     @Autowired
     private lateinit var mockMvc: MockMvc
 
