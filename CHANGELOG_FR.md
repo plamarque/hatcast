@@ -1,5 +1,10 @@
 # Journal des modifications (FR)
 
+## [2.12.0] - 2026-12-20
+
+> Journal technique aligné sur CHANGELOG.md (entrée anglaise pour cette version).
+
+
 ## [2.11.1] - 2026-12-17
 
 > Journal technique aligné sur CHANGELOG.md (entrée anglaise pour cette version).

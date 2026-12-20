@@ -1,4 +1,4 @@
-2.11.1
-Staging RC build - 2026-12-17
-Git: 89ca6a02
-Build: 2026-12-17T00:32:56+0100
+2.12.0
+Staging RC build - 2026-12-20
+Git: 2f76dd73
+Build: 2026-12-20T22:36:48+0100
