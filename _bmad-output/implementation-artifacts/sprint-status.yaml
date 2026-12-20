@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-14-2026 17:55
-last_updated: "2026-10-30T00:31:05+01:00"
+last_updated: "12-20-2026 19:16"
 project: hatcast
 project_key: NOKEY
 tracking_system: file-system
@@ -362,3 +362,21 @@ development_status:
   23-18-reprendre-l-agenda-de-la-malice-en-préproduction: backlog
   23-19-créer-et-modifier-un-événement-en-pleine-page: backlog
   23-20-naviguer-dans-mon-agenda-avec-un-calendrier-mensuel: backlog
+
+  epic-26: backlog
+  26-1-choisir-de-partager-son-anniversaire: backlog
+  26-2-retrouver-un-anniversaire-dans-mon-agenda: backlog
+  26-3-recevoir-une-attention-et-ouvrir-sa-loge: backlog
+  26-4-participer-sans-relance: backlog
+  26-5-découvrir-la-catégorie-du-jour: backlog
+  26-6-donner-une-idée-en-trente-secondes: backlog
+  26-7-lever-le-rideau-à-20-h-même-sans-ia: backlog
+  26-8-deviner-qui-a-inventé-quoi: backlog
+  26-9-emporter-le-film-et-la-fiche-d-impro: backlog
+  26-10-signaler-et-retirer-un-cadeau: backlog
+  26-11-garantir-un-cadeau-dans-les-limites-du-budget: backlog
+  26-12-renouveler-les-questions-sans-attendre: backlog
+  26-13-relier-les-idées-sans-trahir-leurs-auteurs: backlog
+  26-14-changer-de-spectacle-à-chaque-tirage: backlog
+  26-15-découvrir-un-documentaire-une-prédiction-ou-une-cérémonie: backlog
+  epic-26-retrospective: optional

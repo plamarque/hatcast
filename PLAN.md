@@ -22,6 +22,19 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 - **Known gaps:** Some docs in `docs/` are topic-heavy and not yet cross-referenced with SPEC/DOMAIN. No formal "definition of done" for feature work beyond "tests pass and deploy works."
 - **V2 deploy (Cloud Run + Neon):** **Release train V2.0.x** validé (**E3**, prod **v2.4.1** sur **`https://hatcast.app`**). **Epic 19** Wave D livré (**19.15→19.21** done ; **19.11–19.14** parked). **M4** bascule audience — **préparation immédiate** (décision PO **2026-07-11** : plus de spectacles été ; membres inactifs jusqu’à fin été ; fenêtre technique ouverte). Correctifs patch **v2.4.2** sur branche `v2` (non publiés). Pipeline : [DEPLOYMENT_WORKFLOW.md](docs/v2/technical/DEPLOYMENT_WORKFLOW.md) + **OPS-11**.
 
+## Anniversaires
+
+**[Epic 26 — Les anniversaires de la troupe](_bmad-output/planning-artifacts/birthdays/epics.md)** · Backlog. L’idée initialement appelée 23.21 devient un epic autonome. Aucun import via 23.18. Ordre interne proposé, sans changement de priorité des autres epics.
+
+| Étape | Dépendances et ordre | Sortie vérifiable |
+|---|---|---|
+| Choix et attention | Démarrer par 26.1. Puis 26.3 → 26.4. Raccorder 26.2 après 26.1 et 23.20, indépendamment du parcours depuis l’accueil. | Deux groupes fictifs, choix distincts, loge privée et grille inchangée. |
+| Première locale | Après 26.1 et 26.3, enchaîner 26.5 → 26.6 → 26.7. Puis 26.8 et 26.9 en parallèle, enfin 26.10. | Répéter le Malice Matin avec 0, 1, 3 et beaucoup d’idées. Vérifier les droits, la première à 20 h, le retrait et les deux téléchargements sans IA payante. |
+| IA maîtrisée | Après la première locale, 26.11 puis 26.12 et 26.13. | Comparer secours et mise en scène sur les mêmes idées. Simuler échec, retrait en cours de montage et deux fêtes concurrentes. Aucune dépense sans plafonds explicites. |
+| Répertoire | Après validation de la chaîne locale et des limites IA, 26.14 → 26.15. | Six catégories jouables, chacune éprouvée sans fournisseur. |
+
+Avant tout pilote réel, valider rétention, retrait, audience historique et 29 février. Avant traitement externe, valider les conditions du fournisseur, le coût maximal et la capacité du rendu isolé. Le suivi reste au statut backlog. Préparer les fiches de développement dans leurs worktrees au démarrage des stories.
+
 ## Current roadmap (2026-10-16)
 
 This index separates current candidate work from the historical slice record
