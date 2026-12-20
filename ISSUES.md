@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-251 — Résumé collectif et libellés de mode superflus sur les cartes événement
+
+- **Status:** Corrigé et intégré localement dans v2. Recette sur téléphone acceptée par Patrice. **Severity:** Low. **Affected area:** V2, cartes d’atelier en sondage avec souhaits dans Accueil, Mon agenda, l’agenda de saison et le détail de l’atelier.
+- **Observed behavior:** La recette 23.18 sur staging affiche « 0 Dispo · 0 Pas dispo · 29 Non renseigné » et « Sondage avec souhaits » dans les cartes d’atelier, en plus du statut personnel.
+- **Expected behavior:** Les cartes d’événement restent compactes, avec le statut personnel et l’accès aux détails de participation. Les compteurs collectifs sont réservés à Dispos, y compris pour les annonces et les disponibilités simples. Les états de brouillon et d’équipe restent visibles. Le détail de l’activité évite aussi de répéter son nom lorsque la nature et le type se nomment Atelier.
+- **Notes:** Correction demandée par Patrice après recette de la reprise provisoire. La présentation est partagée entre les cartes et leurs libellés accessibles pour toutes les natures, y compris la disponibilité simple.
+
+### BUG-250 — Raccourci Avent au-dessus du bouton Mois sur mobile
+
+- **Status:** Ouvert, constat visuel lors de la recette 23.18 sur staging 2.12.0. **Severity:** Low. **Affected area:** V2, Mon agenda et raccourci Avent sur mobile.
+- **Observed behavior:** Sur Chromium émulé à 393 × 851 px, le pictogramme cadeau Avent chevauche le bord supérieur droit du bouton « Mois ». Le parcours du calendrier reste possible et les points correspondent aux cartes.
+- **Expected behavior:** Le raccourci Avent et les commandes de Mon agenda disposent de cibles distinctes sans recouvrement, y compris quand le calendrier est déplié.
+- **Notes:** Constat dans la recette filmée de staging, données privées conservées hors du dépôt. Aucun correctif dans la story de reprise.
+
 ### BUG-249 — Fixture PostgreSQL de confidentialité Avent incomplète après V105
 
 - **Status:** Corrigé localement, CI à confirmer. **Severity:** High (gate de release). **Affected area:** V2, CI Advent privacy regression.

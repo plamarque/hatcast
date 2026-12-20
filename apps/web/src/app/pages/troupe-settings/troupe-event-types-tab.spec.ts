@@ -109,7 +109,7 @@ describe('TroupeEventTypesTab', () => {
     await nature.open()
     await nature.clickOptions({ text: /Stage/ })
     await nature.open()
-    await nature.clickOptions({ text: /Entraînement/ })
+    await nature.clickOptions({ text: /Atelier/ })
     expect(dialog.querySelector<HTMLInputElement>('input[type=number]')?.value).toBe('14')
     save.click()
     await fixture.whenStable()

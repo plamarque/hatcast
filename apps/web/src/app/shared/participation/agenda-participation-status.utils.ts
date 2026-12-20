@@ -1,4 +1,5 @@
 import type { AvailabilityStatus } from '../../core/availability/availability-status'
+import type { MatTooltip } from '@angular/material/tooltip'
 import type { StatisticsEventCell } from '../../core/seasons/season-statistics-api.service'
 import { getRoleLabel, type RoleKey } from '../event-roles/event-roles'
 import type { MemberGender } from '../../core/account/member-gender'
@@ -14,6 +15,15 @@ export interface AgendaParticipationStatusView {
   cell: StatisticsEventCell
   availabilityEditable: boolean
   participationEditable: boolean
+}
+
+export function showAgendaActivityTooltip(event: MouseEvent, tooltip: MatTooltip): void {
+  event.stopPropagation()
+  const trigger = event.currentTarget as HTMLElement
+  // Open after the touch-generated click has finished dismissing existing overlays.
+  setTimeout(() => {
+    if (trigger.isConnected) tooltip.show(0)
+  }, 0)
 }
 
 export function agendaParticipationStatusFromFocus(
