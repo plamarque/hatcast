@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
+
+- **Status:** Corrigé localement, 5 tests E2E ciblés réussis. **Severity:** High (gate de release). **Affected area:** V2, E1-ORG-010 et consultation des statistiques.
+- **Observed behavior:** Le gate du RC 2.12.0-rc.2 (run GitHub 50695735693) échoue deux fois sur E1-ORG-010, car le sélecteur commun correspond à la grille principale et au tableau de participation par rôle.
+- **Expected behavior:** Vérifier le chargement effectif de la grille de participation principale et ses lignes, y compris lorsque la table des rôles est présente.
+- **Fix:** Cibler la région accessible de la grille principale, attendre la grille ou son état vide et compter uniquement ses lignes dans les assertions E1 et migration.
+
 ### BUG-251 — Résumé collectif et libellés de mode superflus sur les cartes événement
 
 - **Status:** Corrigé et intégré localement dans v2. Recette sur téléphone acceptée par Patrice. **Severity:** Low. **Affected area:** V2, cartes d’atelier en sondage avec souhaits dans Accueil, Mon agenda, l’agenda de saison et le détail de l’atelier.
