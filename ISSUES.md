@@ -19,10 +19,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-234 — Retrait manuel sur une composition validée et contrat OpenAPI
 
-- **Status:** Ouvert. **Severity:** Medium. **Affected area:** V2, contrat de composition.
+- **Status:** Corrigé localement (contrat OpenAPI). **Severity:** Medium. **Affected area:** V2, contrat de composition.
 - **Observed behavior:** Avant la story 23.14, `services/api/openapi/composition.yaml` annonçait déjà un conflit 409 pour le retrait sur une place occupée après validation. Dans `CompositionSlotAssignmentService.assignSlot`, un organisateur peut libérer cette place avec `participantId: null`. Le remplacement direct est refusé.
 - **Expected behavior:** Le contrat et le serveur doivent indiquer la même règle pour ce retrait.
-- **Notes:** Vérifié dans le code de `06166190` après BUG-232 et reproduit sur H2 avec la sélection manuelle de stage. Le remplacement direct est refusé avec 409. Le retrait puis la nouvelle affectation réussissent. Règle conservée en attente de clarification.
+- **Notes:** Vérifié dans le code de `06166190` après BUG-232 et reproduit sur H2 avec la sélection manuelle de stage. Le remplacement direct est refusé avec 409. Le retrait puis la nouvelle affectation réussissent. Patrice a confirmé la mise en conformité de la documentation. Le contrat OpenAPI décrit le retrait autorisé et les conflits 409 conformément au serveur.
 
 ### BUG-233 — Échec de la notification de nomination d’un organisateur de saison
 

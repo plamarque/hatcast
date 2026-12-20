@@ -73,3 +73,4 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-23-14-composer-un-stage-a-places-limitees.md`
   summary: Resolve the existing OpenAPI discrepancy for clearing occupied slots after validation (BUG-234).
   evidence: At 06166190 the assignment service accepts organizer removal of an occupied slot, while the PUT description says the server returns 409.
+  resolution: Fixed locally. The PUT contract describes the permitted removal and the conflict for direct replacement after validation.
