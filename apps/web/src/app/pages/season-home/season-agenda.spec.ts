@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { By } from '@angular/platform-browser'
+import { MatTooltip } from '@angular/material/tooltip'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
@@ -141,6 +143,55 @@ describe('SeasonAgenda', () => {
     expect(card.getAttribute('aria-label')).toContain('Information, aucune réponse attendue')
     expect(card.getAttribute('aria-label')).not.toContain('Non renseigné')
     expect(card.querySelector('.agenda-card__status')).toBeNull()
+  })
+
+  it.each(['agenda', 'history'])('omits collective workshop wish counts in %s', variant => {
+    const group = monthGroups[0]
+    const event = { ...group.events[0], eventNature: 'TRAINING', participationMode: 'SELECTION', rolePoll: true, availabilityOpenedAt: group.events[0].startsAt,
+      availabilityCounts: { available: 2, unavailable: 3, unknown: 24 } }
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [event] }])
+    fixture.componentRef.setInput('variant', variant)
+    fixture.detectChanges()
+    const card = fixture.nativeElement.querySelector('.agenda-card')
+    expect(card.textContent).not.toContain('24 Non renseigné')
+    expect(card.textContent).not.toContain('Sondage avec souhaits')
+    expect(card.getAttribute('aria-label')).toContain('Atelier')
+    expect(card.getAttribute('aria-label') ?? '').not.toContain('24 Non renseigné')
+    expect(card.querySelector('app-agenda-participation-status')).toBeTruthy()
+
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [{ ...event, availabilityOpenedAt: null }] }])
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.agenda-card').textContent).toContain('Brouillon')
+  })
+
+  it('displays the activity emoji and opens its tooltip on tap independently of navigation', async () => {
+    const group = monthGroups[0]
+    const event = { ...group.events[0], title: 'Raclette', eventNature: 'ANNOUNCEMENT', participationMode: 'AVAILABILITY', availabilityOpenedAt: group.events[0].startsAt }
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [event] }])
+    fixture.detectChanges()
+    const icon = fixture.debugElement.query(By.css('.agenda-card__activity-icon'))
+    const tooltip = icon.injector.get(MatTooltip)
+    const show = vi.spyOn(tooltip, 'show')
+    const navigate = vi.fn()
+    fixture.componentInstance.eventClick.subscribe(navigate)
+    expect(tooltip.message).toBe('Annonce')
+    expect(fixture.nativeElement.textContent).not.toContain('Disponibilité simple')
+    icon.nativeElement.click()
+    await vi.waitFor(() => expect(show).toHaveBeenCalledWith(0))
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it.each(['agenda', 'history'])('omits collective simple availability counts in %s', variant => {
+    const group = monthGroups[0]
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [{ ...group.events[0],
+      eventNature: 'ANNOUNCEMENT', participationMode: 'AVAILABILITY',
+      availabilityCounts: { available: 0, unavailable: 0, unknown: 32 } }] }])
+    fixture.componentRef.setInput('variant', variant)
+    fixture.detectChanges()
+    const card = fixture.nativeElement.querySelector('.agenda-card')
+    expect(card.textContent).not.toContain('32 Non renseigné')
+    expect(card.getAttribute('aria-label')).not.toContain('32 Non renseigné')
+    expect(card.querySelector('app-agenda-participation-status')).toBeTruthy()
   })
 
   it('n’affiche pas le lieu sur les cartes agenda et historique', () => {

@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { MatRadioModule } from '@angular/material/radio'
 import { EventApiService, type ThumbnailLibraryEntry } from '../../core/events/event-api.service'
+import { EVENT_NATURE_LABELS } from '../../core/events/event-types'
 import { HatcastDialogDismiss } from '../dialog-chrome/hatcast-dialog-dismiss'
 import { eventPublicThumbnailPath } from './public-thumbnail-panel'
 
@@ -130,9 +131,9 @@ export class EventThumbnailDialog {
     { id: 'format:catch', name: 'Catch' },
     { id: 'format:deplacement', name: 'Déplacement' },
     { id: 'format:custom', name: 'Spectacle personnalisé' },
-    { id: 'format:announcement', name: 'Annonce' },
-    { id: 'format:stage', name: 'Stage' },
-    { id: 'format:training', name: 'Entraînement' },
+    { id: 'format:announcement', name: EVENT_NATURE_LABELS.ANNOUNCEMENT },
+    { id: 'format:stage', name: EVENT_NATURE_LABELS.STAGE },
+    { id: 'format:training', name: EVENT_NATURE_LABELS.TRAINING },
   ]
   protected readonly error = signal('')
   protected readonly loaded = signal(false)

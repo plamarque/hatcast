@@ -1,6 +1,7 @@
 import { formatAgendaEndDate } from '../../pages/season-home/season-events.utils'
 import { Component, computed, input, output } from '@angular/core'
 import { MatIconModule } from '@angular/material/icon'
+import { MatTooltipModule } from '@angular/material/tooltip'
 import type { UserAgendaItem } from '../../core/agenda/user-agenda-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
 import { activityPresentation } from '../../core/events/event-types'
@@ -8,13 +9,14 @@ import { isEventDraft } from '../../core/events/event-draft'
 import { formatEventDateParts } from '../../pages/season-home/season-events.utils'
 import { CompositionStatusBadge } from '../composition/composition-status-badge'
 import { AgendaParticipationStatus } from './agenda-participation-status'
+import { showAgendaActivityTooltip } from './agenda-participation-status.utils'
 import { eventPublicThumbnailPath } from '../public-thumbnail/public-thumbnail-panel'
 
 const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'Europe/Paris' })
 
 @Component({
   selector: 'app-agenda-event-card',
-  imports: [MatIconModule, CompositionStatusBadge, AgendaParticipationStatus],
+  imports: [MatIconModule, MatTooltipModule, CompositionStatusBadge, AgendaParticipationStatus],
   templateUrl: './agenda-event-card.html',
   styleUrl: './agenda-event-card.scss',
 })
@@ -29,6 +31,7 @@ export class AgendaEventCard {
   readonly participationClick = output<void>()
   protected readonly thumbnail = computed(() => eventPublicThumbnailPath(this.item().seasonId, this.item().eventId) + '?size=small')
   protected readonly activity = computed(() => activityPresentation(this.item().eventNature))
+  protected readonly showActivityTooltip = showAgendaActivityTooltip
   protected readonly endDateLabel = computed(() => formatAgendaEndDate(this.item().endDate, this.item().startsAt))
   protected readonly date = computed(() => formatEventDateParts(this.item().startsAt))
   protected readonly month = computed(() => monthFormat.format(new Date(this.item().startsAt)))

@@ -132,6 +132,24 @@
   overflow-wrap: anywhere;
 }
 
+.agenda-card__title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+// The tooltip repeats the activity's accessible name on the surrounding card.
+.agenda-card__activity-icon {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  min-height: 1.75rem;
+  margin-inline-end: 0.125rem;
+  align-items: center;
+  justify-content: center;
+  font: var(--mat-sys-title-medium);
+  cursor: pointer;
+}
+
 .agenda-card__loc {
   margin: 0.25rem 0 0;
   font-size: 0.85rem;
