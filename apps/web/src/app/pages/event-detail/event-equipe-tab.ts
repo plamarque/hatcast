@@ -89,6 +89,7 @@ import {
 } from '../../shared/share-announce/share-announce-dialog'
 import { UserAvatarComponent } from '../../shared/user-avatar/user-avatar'
 import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
+import { WorkshopAllocationScopeDialog } from './workshop-allocation-scope-dialog'
 import { EventEquipeEmpty } from './event-equipe-empty'
 import {
   EventTypeRolesDialog,
@@ -377,6 +378,7 @@ export class EventEquipeTab {
     canFillGaps: this.canFillGaps(),
     canAnnounceComposition: this.canAnnounceComposition(),
     canDraw: this.canDraw(),
+    canAllocateWorkshop: this.canAllocateWorkshop(),
     canUnlock: this.canUnlock(),
     canShareDraw: this.canShareDraw(),
     hasAssignedSlot: this.hasAssignedSlot(),
@@ -435,6 +437,7 @@ export class EventEquipeTab {
       this.canAnnounceComposition() ||
       this.canFillGaps() ||
       this.canDraw() ||
+      this.canAllocateWorkshop() ||
       this.canValidate() ||
       this.canUnlock() ||
       this.drawFormulaSelectorVisible(),
@@ -520,6 +523,24 @@ export class EventEquipeTab {
         rows,
       }
     })
+  })
+
+  // Coach is an independent role in the standard catalog. Any other ambiguity is
+  // resolved explicitly by the organizer; never infer alternatives from the labels.
+  protected readonly workshopAllocationRoles = computed(() =>
+    this.workshopRoles().filter(role => role.roleKey !== 'coach'),
+  )
+
+  protected readonly canAllocateWorkshop = computed(() =>
+    !!this.event().rolePoll && this.workshopAllocationRoles().length >= 2 &&
+    this.canEditSlots() && !this.loading() && !this.loadError(),
+  )
+
+  protected readonly slotGroups = computed(() => {
+    if (!this.workshopSelection()) return [{ key: 'composition', role: null, rows: this.slotRows() }]
+    return this.workshopRoles()
+      .filter(role => this.canManageComposition() || role.rows.length > 0)
+      .map(role => ({ key: role.roleKey, role, rows: role.rows }))
   })
 
   protected readonly slotRows = computed((): SlotRow[] => {
@@ -1740,6 +1761,45 @@ export class EventEquipeTab {
       this.snack.open('Place supprimée.', 'OK', { duration: 4000 })
     } finally {
       this.updatingStructure.set(false)
+    }
+  }
+
+  protected async allocateWorkshop(): Promise<void> {
+    if (!this.canAllocateWorkshop()) return
+    const eventId = this.event().id
+    const seasonId = this.seasonId()
+    const roles = this.workshopAllocationRoles()
+    const selected = roles.length === 2 ? roles.map(role => role.roleKey) :
+      await firstValueFrom(this.dialog.open(WorkshopAllocationScopeDialog, {
+        data: roles.map(role => ({ roleKey: role.roleKey, roleLabel: role.roleLabel })),
+      }).afterClosed())
+    if (!selected || this.destroyRef.destroyed || eventId !== this.event().id || !this.canAllocateWorkshop()) return
+
+    this.assigning.set(true)
+    try {
+      const result = await this.compositionApi.allocateWorkshop(seasonId, eventId, selected)
+      if (this.destroyRef.destroyed || eventId !== this.event().id) return
+      if (!result.ok || !result.data) {
+        if (result.status === 409) await this.refreshWorkshop(seasonId, eventId)
+        if (!this.destroyRef.destroyed && eventId === this.event().id) {
+          this.snack.open(result.errorMessage ?? 'Répartition impossible. Actualise les places et réessaie.', 'OK', { duration: 6000 })
+        }
+        return
+      }
+      this.applyCompositionUpdate(result.data.composition)
+      if (!this.event().manualSelection && result.data.composition.slots.some(slot => slot.participantId)) {
+        if (!await this.refreshWorkshop(seasonId, eventId) && !this.destroyRef.destroyed && eventId === this.event().id) {
+          this.eventUpdated.emit({ ...this.event(), manualSelection: true })
+        }
+      }
+      if (!this.destroyRef.destroyed && eventId === this.event().id) {
+        const unassigned = result.data.unassigned
+        this.snack.open(unassigned.length
+          ? `${unassigned.length} sans place (créneaux souhaités complets) : ${unassigned.join(', ')}`
+          : 'Répartition effectuée.', 'OK', { duration: unassigned.length ? 12000 : 4000 })
+      }
+    } finally {
+      this.assigning.set(false)
     }
   }
 

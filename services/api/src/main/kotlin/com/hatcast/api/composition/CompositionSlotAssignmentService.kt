@@ -391,6 +391,94 @@ class CompositionSlotAssignmentService(
         return compositionService.getCompositionStateAfterMutation(seasonId, eventId, principal)
     }
 
+    @Transactional
+    fun allocateWorkshop(
+        seasonId: UUID, eventId: UUID, body: WorkshopAllocationRequest, principal: SessionUserPrincipal,
+    ): WorkshopAllocationResponse {
+        val event = loadAuthorizedEvent(seasonId, eventId, principal, forUpdate = true)
+        requireManageComposition(eventId, seasonId, principal)
+        WorkshopSelection.requireEditable(event)
+        if (!EventDrawEligibility.isRolePoll(event)) workshopConflict("Ce sondage ne permet pas une répartition d’atelier.")
+        val composition = compositionRepository.findByEventIdForUpdate(eventId).orElse(null)
+        if (composition?.validatedAt != null) workshopConflict("Déverrouille la composition avant de la répartir.")
+        val roleKeys = body.roleKeys.distinct().sorted()
+        if (roleKeys.size < 2 || roleKeys.any { it == "coach" || (event.roleSlots[it] ?: 0) <= 0 }) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis au moins deux groupes proposés. Le Coach reste géré manuellement.")
+        }
+        val roles = roleKeys.map { WorkshopAllocationRole(it, event.roleCapacities[it]?.takeIf { cap -> cap > 0 }) }
+        val eligible = CompositionParticipantPool.loadEligibleParticipants(
+            seasonId, eventId, seasonParticipantRepository, eventParticipantRepository,
+            eventParticipantExclusionRepository, distinctUsers = true,
+        )
+        val availability = availabilityRepository.findByEvent_Id(eventId).toAvailabilityIndex()
+        val wishes = roleKeys.associateWith { key ->
+            CompositionParticipantPool.buildRolePool(eligible, availability, key, emptySet())
+                .filter { key in availability.forParticipant(it.participantId, it.userId)?.roleKeys.orEmpty() }
+                .map { it.participantId }.toSet()
+        }
+        val slots = slotRepository.findByEventId(eventId).filter { it.hasAssignee() }
+            .sortedWith(compareBy({ it.roleKey }, { it.slotIndex }))
+        val identities = CompositionParticipantIdentityResolver.identitiesForSlots(
+            slots, seasonParticipantRepository, eventParticipantRepository,
+        )
+        val byId = eligible.associateBy { it.participantId }
+        val existing = slots.filter { it.roleKey in roleKeys }.map { slot ->
+            val id = requireNotNull(slot.assignedParticipantId())
+            val identity = identities[id]
+            val canonical = byId[id] ?: eligible.firstOrNull {
+                it.participantId == identity?.seasonParticipantId || (it.userId != null && it.userId == identity?.userId)
+            }
+            slot to (canonical?.participantId ?: id)
+        }
+        // Keep compatible occupants in their exact slots. Existing duplicate assignments
+        // across the chosen alternatives consume at most one place, using the stable slot order.
+        val capacityByRole = roles.associate { it.roleKey to it.capacity }
+        val retainedIds = mutableSetOf<UUID>()
+        val retainedCounts = mutableMapOf<String, Int>()
+        val retained = existing.filter { (slot, personId) ->
+            val count = retainedCounts[slot.roleKey] ?: 0
+            val capacity = capacityByRole[slot.roleKey]
+            val keep = personId in wishes.getValue(slot.roleKey) &&
+                personId !in retainedIds && (capacity == null || count < capacity)
+            if (keep) {
+                retainedIds.add(personId)
+                retainedCounts[slot.roleKey] = count + 1
+            }
+            keep
+        }
+        val current = retained.groupBy({ it.second }, { it.first.roleKey })
+        val volunteers = eligible.map { person ->
+            WorkshopVolunteer(person.participantId, person.displayName,
+                roleKeys.filter { person.participantId in wishes.getValue(it) }, current[person.participantId].orEmpty())
+        }.filter { it.wishes.isNotEmpty() || it.existingRoles.isNotEmpty() }
+        val assignments = WorkshopAllocation.propose(eventId, roles, volunteers)
+        val alreadyAssigned = retained.mapTo(mutableSetOf()) { (slot, personId) ->
+            WorkshopRoleChoice(personId, slot.roleKey)
+        }
+        val retainedSlotIds = retained.mapTo(mutableSetOf()) { (slot, _) -> slot.id }
+        // Clear incompatible choices before filling, including those originally made manually.
+        // Reuse the audited manual slot mutation so the whole operation can be rolled back.
+        for ((slot, _) in existing.filterNot { (slot, _) -> slot.id in retainedSlotIds }) {
+            assignSlot(
+                seasonId, eventId, slot.roleKey, slot.slotIndex,
+                AssignSlotRequestDto(expectedParticipantId = slot.assignedParticipantId()), principal,
+            )
+        }
+        // The entire calculation and all writes share the event lock of manual selection.
+        for (choice in assignments.filterNot { it in alreadyAssigned }) {
+            val index = WorkshopSelection.nextIndex(event, choice.roleKey, slotRepository.findByEventId(eventId))
+            assignSlot(seasonId, eventId, choice.roleKey, index, AssignSlotRequestDto(participantId = choice.participantId), principal)
+        }
+        val assignedIds = assignments.mapTo(mutableSetOf()) { it.participantId }
+        val unassigned = volunteers.filter { it.participantId !in assignedIds }.map { it.displayName }
+        return WorkshopAllocationResponse(
+            compositionService.getCompositionStateAfterMutation(seasonId, eventId, principal), unassigned,
+        )
+    }
+
+    private fun workshopConflict(message: String): Nothing =
+        throw ResponseStatusException(HttpStatus.CONFLICT, message)
+
     private fun recordSlotAudit(
         event: EventEntity,
         seasonId: UUID,

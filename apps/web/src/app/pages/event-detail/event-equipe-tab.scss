@@ -302,9 +302,10 @@
   overflow-wrap: anywhere;
   font: var(--mat-sys-body-medium);
 
-  strong {
-    display: block;
-    font: var(--mat-sys-title-small);
+  h3 {
+    min-width: 0;
+    margin: 0;
+    font: var(--mat-sys-title-medium);
   }
 
   button {
@@ -312,9 +313,31 @@
   }
 }
 
+.event-equipe-tab__workshop-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.event-equipe-tab__workshop-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.event-equipe-tab__workshop-role:not(:first-child) {
+  margin-top: 0.75rem;
+}
+
 .event-equipe-tab--workshop {
   .event-equipe-tab__row {
+    --equipe-role-col: 0px;
     --equipe-structural-actions-col: 48px;
+  }
+
+  .event-equipe-tab__row-hit,
+  .event-equipe-tab__row > .event-equipe-tab__slot--readonly {
+    grid-column: 1 / 3;
   }
 
   // The shared show gradients stay intact. Their light colours need a dark
@@ -333,20 +356,6 @@
     display: block;
     font: var(--mat-sys-label-medium);
     overflow-wrap: anywhere;
-  }
-
-  // The standard chip already identifies the role on desktop. On mobile it
-  // collapses to its emoji, so display the label in the existing row body.
-  .event-equipe-tab__assignment-role {
-    display: none;
-  }
-
-  @media (max-width: 480px) {
-    .event-equipe-tab__assignment-role {
-      display: block;
-      font: var(--mat-sys-label-medium);
-      overflow-wrap: anywhere;
-    }
   }
 
   .event-equipe-tab__row-hit,

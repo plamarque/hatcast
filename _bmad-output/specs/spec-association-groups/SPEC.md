@@ -107,6 +107,19 @@ while preserving existing theatre use, data and access.
     one distinct total of available people, and may stop at the survey or start
     manual selection with optional limits per role. No assignment, confirmation
     or incomplete-team alert is produced by a survey alone.
+    The organizer can fill vacant workshop places in Team using automatic
+    allocation of alternative roles. When exactly two non-Coach roles are
+    offered, both are used directly. Otherwise choose the scope when more than
+    two are offered. Coach remains manual. The calculation preserves compatible
+    existing assignments and releases incompatible ones, including manual
+    assignments, before reallocating eligible volunteers. Subject to retained
+    assignments, it maximizes the number assigned, prioritizes single-choice
+    volunteers and balances occupancy. With any unlimited role, balance
+    headcounts within the available limits. Otherwise balance occupancy rates.
+    Equivalent wishes use a stable event-specific pseudo-random order.
+    Results appear directly in the editable draft with the existing slot
+    controls, grouped by role. Current wishes, rights, eligibility and limits
+    are checked atomically. Explicit validation remains required.
 
 ## Constraints
 
