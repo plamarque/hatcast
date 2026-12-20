@@ -1,0 +1,17 @@
+{
+  "command": "HATCAST_E2E_NO_BROWSER_INSTALL=1 PLAYWRIGHT_REUSE_SERVERS=0 scripts/run_e2e.sh -- --project=chromium-23-19",
+  "discovered": [
+    "project:chromium-23-19",
+    "spec:apps/web/e2e/story-23-19-event-form-page.spec.ts"
+  ],
+  "disposition": "run",
+  "outcome": "passed",
+  "rationale": "Cr\u00e9ation et modification pleine page, souhaits, retour gard\u00e9, erreur API et cible tactile",
+  "report_reference": "apps/web/playwright-report/index.html",
+  "schema": "hatcast.story-e2e-evidence.v1",
+  "selection": [
+    "project:chromium-23-19"
+  ],
+  "story_key": "23-19-creer-et-modifier-un-evenement-en-pleine-page",
+  "target": "23-19"
+}

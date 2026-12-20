@@ -5,7 +5,7 @@ import { signal, WritableSignal } from '@angular/core'
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router'
 import { MatDialog } from '@angular/material/dialog'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
-import { BehaviorSubject, Subject } from 'rxjs'
+import { BehaviorSubject } from 'rxjs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthApiService } from '../../core/auth/auth-api.service'
@@ -1232,38 +1232,25 @@ describe('EventDetail', () => {
     expect(component.equipeStatus()).toBeNull()
   })
 
-  it('refreshes organizer data immediately even if the form is later cancelled', async () => {
+  it('opens the full-page event editor from the actions menu', async () => {
     pagePermissions = { ...defaultSeasonPermissions, isTroupeAdmin: true, canManageEvents: true }
     fixture.detectChanges()
     await vi.waitFor(() => expect((fixture.componentInstance as unknown as EventDetailHarness).event()).not.toBeNull())
-    await fixture.whenStable()
-    const changes = new Subject<void>()
-    dialogOpen.mockReturnValueOnce({ componentInstance: { organizersChanged: changes }, afterClosed: () => new BehaviorSubject(undefined).asObservable() })
     const selector = 'button[aria-label="Actions du spectacle"]'
-    expect(fixture.nativeElement.querySelector(`.event-infos__banner ${selector}`)).not.toBeNull()
     const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness.with({ selector }))
     await menu.clickItem({ text: /Modifier/ })
-    getEventPage.mockClear()
-    changes.next()
-    await vi.waitFor(() => expect(getEventPage).toHaveBeenCalledWith('season-1', 'event-2', expect.objectContaining({ tab: 'infos' })))
+    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe', 'season-a', 'event', 'event-2', 'modifier'], { queryParams: { returnTab: 'dispos' } })
+    expect(dialogOpen).not.toHaveBeenCalled()
   })
 
-  it('opens the unified editor and tracks a saved format change', async () => {
-    pagePermissions = { ...defaultSeasonPermissions, isTroupeAdmin: true, canManageEvents: true }
+  it('opens the editor for an event organizer with partial rights', async () => {
+    pagePermissions = { ...defaultSeasonPermissions, eventOrganizerFor: ['event-2'] }
     fixture.detectChanges()
     await vi.waitFor(() => expect((fixture.componentInstance as unknown as EventDetailHarness).event()).not.toBeNull())
-    const updated = ev('event-2', { templateType: 'match', roleSlots: { ...emptyRoleSlots(), player: 5 } })
-    dialogOpen.mockReturnValueOnce({ afterClosed: () => new BehaviorSubject(updated).asObservable() })
-    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureCompositionMutation')
-    const selector = 'button[aria-label="Actions du spectacle"]'
-    expect(fixture.nativeElement.querySelector(`.event-infos__banner ${selector}`)).not.toBeNull()
-    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness.with({ selector }))
-    await menu.clickItem({ text: /Modifier/ })
-    expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      data: expect.objectContaining({ mode: 'edit', canManageEvents: true, canManageComposition: true }),
-    }))
-    expect((fixture.componentInstance as unknown as EventDetailHarness).event()?.templateType).toBe('match')
-    expect(capture).toHaveBeenCalledWith(expect.anything(), { action: 'slot', outcome: 'succeeded' })
+    const component = fixture.componentInstance as unknown as { canOpenEdit(): boolean; openEdit(): void }
+    expect(component.canOpenEdit()).toBe(true)
+    component.openEdit()
+    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe', 'season-a', 'event', 'event-2', 'modifier'], expect.anything())
   })
 
   it('syncs tab changes to URL query', async () => {

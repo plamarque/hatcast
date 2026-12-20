@@ -21,6 +21,8 @@ import type { EventResponse } from '../../core/events/event-api.service'
 import {
   buildStartsAtIso,
   EventFormDialog,
+  EVENT_FORM_PAGE_HOST,
+  type EventFormPageHost,
   formatStartTime,
   parseStartsAt,
   parseStartTime,
@@ -51,6 +53,7 @@ async function setup(
   apiOverrides: Partial<Pick<EventApiService, 'createEvent' | 'updateEvent' | 'openAvailabilityResilient' | 'closeAvailability'>> = {},
   listEventTypes: TroupeApiService['listEventTypes'] = vi.fn().mockResolvedValue({ ok: true, data: {} }),
   listRoles: TroupeApiService['listRoles'] = vi.fn().mockResolvedValue({ ok: true, data: {} }),
+  pageHost?: EventFormPageHost,
 ) {
   const close = vi.fn()
   const organizerApi = {
@@ -67,6 +70,7 @@ async function setup(
       { provide: TroupeApiService, useValue: { listEventTypes, listRoles, listCategories: vi.fn().mockResolvedValue({ ok: true, data: [{ slug: 'deplacements', label: 'Déplacements' }] }) } },
       { provide: MatDialogRef, useValue: { close } },
       { provide: MAT_DIALOG_DATA, useValue: data },
+      ...(pageHost ? [{ provide: EVENT_FORM_PAGE_HOST, useValue: pageHost }] : []),
       {
         provide: EventApiService,
         useValue: {
@@ -1103,4 +1107,68 @@ describe('EventFormDialog unified editing permissions', () => {
     expect(updateEvent.mock.calls[0][2]).not.toHaveProperty('templateType')
     expect(updateEvent.mock.calls[0][2]).not.toHaveProperty('roleSlots')
   })
+})
+
+
+describe('Event form page hosting', () => {
+  it('shows all sections and delegates a successful creation to the page host', async () => {
+    const host = { complete: vi.fn(), cancel: vi.fn(), persisted: vi.fn() }
+    const created = event('created')
+    const createEvent = vi.fn().mockResolvedValue({ ok: true, data: created })
+    const { fixture, close } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent }, undefined, undefined, host)
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Créer un spectacle')
+    expect(fixture.nativeElement.querySelector('.page-columns')?.textContent).toContain('Date et lieu')
+    expect(fixture.nativeElement.querySelector('.details-toggle')).toBeNull()
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false)
+    const title = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input[formControlName="title"]')!
+    title.value = 'Spectacle test'
+    title.dispatchEvent(new Event('input'))
+    fixture.detectChanges()
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true)
+    fillRequiredCreateFields(fixture)
+    await dialogHarness(fixture).submit()
+    expect(host.complete).toHaveBeenCalledWith(created)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('prevents a second create request during an in-flight save', async () => {
+    const host = { complete: vi.fn(), cancel: vi.fn(), persisted: vi.fn() }
+    let resolveCreate!: (result: { ok: true; data: EventResponse }) => void
+    const createEvent = vi.fn().mockImplementation(() => new Promise(resolve => { resolveCreate = resolve }))
+    const { fixture } = await setup({ mode: 'create', seasonId: 'season-1' }, { createEvent }, undefined, undefined, host)
+    fillRequiredCreateFields(fixture)
+    const first = dialogHarness(fixture).submit()
+    await dialogHarness(fixture).submit()
+    expect(createEvent).toHaveBeenCalledTimes(1)
+    resolveCreate({ ok: true, data: event('created') })
+    await first
+    expect(host.complete).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries failed publication without recreating a wish already saved', async () => {
+    const host = { complete: vi.fn(), cancel: vi.fn(), persisted: vi.fn() }
+    const original = { ...event('ev-1'), eventNature: 'STAGE' as const, participationMode: 'AVAILABILITY' }
+    const wishKey = 'role_0000000001_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const saved = { ...original, participationMode: 'SELECTION', rolePoll: true, roleSlots: { [wishKey]: 1 }, roleCapacities: {},
+      roleCatalog: { [wishKey]: { label: 'Observer', position: 0, archived: false, pluralLabel: 'Observer', masculineLabel: 'Observer', feminineLabel: 'Observer', masculinePluralLabel: 'Observer', femininePluralLabel: 'Observer' } } }
+
+    const published = { ...saved, availabilityOpenedAt: '2030-01-01T00:00:00Z' }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: saved })
+    const openAvailabilityResilient = vi.fn().mockResolvedValueOnce({ ok: false, errorMessage: 'Publication impossible.' }).mockResolvedValueOnce({ ok: true, data: published })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: original, canManagePublication: true }, { updateEvent, openAvailabilityResilient }, undefined, undefined, host)
+    const loader = TestbedHarnessEnvironment.loader(fixture)
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter un choix/ }))).click()
+    await (await loader.getHarness(MatAutocompleteHarness)).enterText('Observer')
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter.*Observer/ }))).click()
+    ;(fixture.componentInstance as unknown as { publishDraft: boolean }).publishDraft = true
+    await dialogHarness(fixture).submit()
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({ newWishes: [{ label: 'Observer', capacity: null, reusable: false }] }))
+    expect(host.persisted).toHaveBeenCalledWith(saved)
+    expect(host.complete).not.toHaveBeenCalled()
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true)
+    await dialogHarness(fixture).submit()
+    expect(updateEvent.mock.calls[1][2]).not.toHaveProperty('newWishes')
+    expect(host.complete).toHaveBeenCalledWith(published)
+  })
+
 })

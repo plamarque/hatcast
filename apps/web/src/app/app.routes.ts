@@ -136,6 +136,16 @@ export const routes: Routes = [
           import('./pages/admin-membres/admin-membres').then((m) => m.AdminMembres),
       },
       {
+        path: 'saison/:troupeSlug/:seasonSlug/evenement/nouveau',
+        canDeactivate: [(component: { canLeaveEditor(): boolean | Promise<boolean> }) => component.canLeaveEditor()],
+        loadComponent: () => import('./pages/season-home/event-form-page').then(m => m.EventFormPage),
+      },
+      {
+        path: 'saison/:troupeSlug/:seasonSlug/event/:eventSlug/modifier',
+        canDeactivate: [(component: { canLeaveEditor(): boolean | Promise<boolean> }) => component.canLeaveEditor()],
+        loadComponent: () => import('./pages/season-home/event-form-page').then(m => m.EventFormPage),
+      },
+      {
         path: 'saison/:troupeSlug/:seasonSlug/event/:eventSlug/admin/participants',
         loadComponent: () =>
           import('./pages/admin-event-participants/admin-event-participants').then(

@@ -308,3 +308,10 @@ a.context-breadcrumb__mobile-event-title {
     }
   }
 }
+
+:host(.event-editor-breadcrumb) {
+  .context-breadcrumb__troupe, .context-breadcrumb__link {
+    min-height: 48px;
+    line-height: 48px;
+  }
+}
