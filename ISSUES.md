@@ -12,10 +12,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-234 — Débordement horizontal de la liste des participants sur mobile
 
-- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, administration des participants d'une saison sur mobile.
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, administration des participants de saison et d'événement sur mobile.
 - **Observed behavior:** En recette H2 du BUG-233, après connexion et filtrage sur un participant seed, Chromium mobile émulé à 412 px présente une largeur de document de 468 px, y compris après fermeture du bandeau d'installation. Le champ de recherche et les commandes de fin de ligne dépassent de l'écran. Le menu de nomination reste utilisable.
 - **Expected behavior:** Les champs et les commandes de la liste restent accessibles dans la largeur de l'écran, sans défilement horizontal de la page.
-- **Notes:** Reproduit sur le front inchangé de `06166190` dans le worktree BUG-233. Cause et comportement sur téléphone physique à vérifier.
+- **Cause:** Reproduit sur `276af038` à 412 px avec une identité de test longue : largeur de document de 501 px dans les deux écrans. Les colonnes implicites des grilles conservaient leur minimum intrinsèque et le nom sans rupture débordait de sa ligne. À 320 px, un titre de saison long pouvait également élargir le fil d'Ariane au-delà de son conteneur flex.
+- **Fix:** Les grilles partagées des deux écrans utilisent une colonne `minmax(0, 1fr)`. En mobile, l'identité peut se replier et les puces de rôle et boutons disposent d'une ligne dédiée. Le fil d'Ariane peut se contracter à côté du bouton de compte. Les menus de rôle et les cibles tactiles des icônes mesurent 48 px.
+- **Vérification:** Chromium sur H2 isolé, liste et filtrage à 320, 360, 390, 412, 480, 768 et 1280 px pour la saison et l'événement. Les 42 mesures de largeur égalent le viewport, toutes les actions tiennent à l'écran. Nomination réelle d'Angie et ouverture des dialogues Ajouter, Modifier et Retirer vérifiées. 28 tests unitaires Angular et les cinq tests Playwright du projet 3.19 réussis (dont un test de préparation). Les mesures et captures de cette recette automatisée ont été effectuées sous Chromium émulé.
+- **Clôture:** Relance ciblée le 20 décembre 2026 : 28 tests unitaires Angular et 2 tests Playwright réussis (préparation et régression BUG-234).
 
 ### BUG-233 — Échec de la notification de nomination d’un organisateur de saison
 

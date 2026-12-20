@@ -192,3 +192,5 @@
     gap: 0.5rem;
   }
 }
+
+@include organizer-row.participant-list-layout('admin-participants');
