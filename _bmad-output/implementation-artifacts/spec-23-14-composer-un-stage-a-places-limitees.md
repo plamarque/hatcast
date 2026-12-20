@@ -73,14 +73,14 @@ Keep rolePoll for wish semantics. A separate manualSelection flag distinguishes 
 - Angular on Node 20 passed all 2,461 tests across 209 files, including the conflict refresh, active and historical workshop tabs, agenda cards and visible confirmation labels.
 - The full offline API run used a separate build directory and identical sources with three Gradle test workers. Of 1,534 cases, 1,514 passed initially, 19 PostgreSQL or Neon cases required external configuration, and one notification fixture attempted to recreate a participant now synchronized by BUG-232. The fixture now uses the synchronized participant with the direct user link cleared. All 36 tests in the targeted rerun passed, including all ten proxy notification cases. The full suite was not repeated after the test-only change.
 - Targeted Kotlin tests passed 380 cases. Three Neon performance tests require external configuration. The five reminder tests use the updated lifecycle signature.
-- V114 passed on disposable PostgreSQL 17 and local H2. Existing rows default to false. Both modified OpenAPI documents parsed successfully.
+- V115 passed on disposable PostgreSQL 17 and local H2. Existing rows default to false. Both modified OpenAPI documents parsed successfully.
 - Offline Chromium at 390 × 844 and 1280 × 900 exercised keyboard selection, release and reuse, publication with nine of twelve seats, a coach and two people on an unlimited session. No horizontal overflow or uncaught page errors. The same 21 participants (20 volunteers and the admin) remained visible throughout. Show statistics and scored candidates matched before the poll and after publication.
 - Concurrent H2 requests returned one success and one conflict for the first seat, last seat, a capacity reduction racing with an addition, and a restoration racing with an addition. Regression checks included an obsolete occupant ID and a thirteenth assignment.
-- Verification on a validated workshop reproduced BUG-234. Direct replacement returned 409, removal succeeded and the empty position accepted a new assignment.
+- Verification on a validated workshop reproduced BUG-240. Direct replacement returned 409, removal succeeded and the empty position accepted a new assignment.
 
 ## Implementation Notes
 
-The worktree started at 425e472f and fast-forwarded to 06166190 to include the season roster fix (BUG-232). V114 is additive. Existing role polls remain standalone. The event lock covers the first seat, subsequent changes, capacity edits and reinstatement. Workshop participants come from the same distinct roster as the survey. An expected participant ID protects an occupied position against stale browser actions.
+The worktree started at 425e472f and fast-forwarded to 06166190 to include the season roster fix (BUG-232). V115 is additive. Existing role polls remain standalone. The event lock covers the first seat, subsequent changes, capacity edits and reinstatement. Workshop participants come from the same distinct roster as the survey. An expected participant ID protects an occupied position against stale browser actions.
 
 The workshop UI uses Material buttons and the existing team picker. No change to global navigation or the show draw controls. Checks cover keyboard activation, a long event-local label, touch targets of at least 48 px and horizontal overflow in mobile Chromium. No M3 waiver. Physical-device validation is separate.
 
@@ -98,7 +98,7 @@ Review references use B for blind review, E for edge cases and G for verificatio
 - Medium, B9–10 and E12. Skip chance reloads, distinguish active selections on agenda cards and keep the original tabs for older workshops.
 - Medium, E5–6 and E11. A validated workshop uses restore for the declined role. A separate active role stays visible. Include event-local labels in the general activity report within the season filter.
 - Verification, B11–13 and G1–2. Exercise first and final seat races, assignment number nine in the summary and activity counts, capacity reduction and reinstatement. Compare the same show before and after the workshop in the offline scenario. The existing recurring reminder job skips role polls. The immediate regression event has a dedicated test.
-- Deferred, B14 and E13. BUG-234 describes the existing mismatch between the OpenAPI text and organizer removal on a validated composition. Resolved after Patrice approved the documentation correction. The OpenAPI contract now describes the existing server behavior.
+- Deferred, B14 and E13. BUG-240 describes the existing mismatch between the OpenAPI text and organizer removal on a validated composition. Resolved after Patrice approved the documentation correction. The OpenAPI contract now describes the existing server behavior.
 
 PO follow-up, 2026-12-20. The separate start button is removed. Browsing the team preserves the autonomous poll. The first successful assignment activates selection under the event lock. Bounded roles expose their optional empty places in the shared team grid and uncapped roles use the add action.
 

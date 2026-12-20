@@ -32,14 +32,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Expected behavior:** Indiquer la date sans inventer d’heure lorsque l’horaire est inconnu.
 - **Notes:** Reproduit sur la stack H2 de 23.14. Le chemin de partage transmet `ev.startsAt` comme `eventDateIso`. Cette observation complète le périmètre de BUG-194.
 
-### BUG-235 — Actions périmées après réutilisation d’une place de stage
+### BUG-241 — Actions périmées après réutilisation d’une place de stage
 
 - **Status:** Corrigé localement en revue 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.
 - **Observed behavior:** Lors de la revue, une action ouverte avant le remplacement d’une personne pouvait viser le nouvel occupant de la même place. Le rafraîchissement après conflit pouvait garder une ancienne capacité à l’écran.
 - **Expected behavior:** Préserver le nouvel occupant et présenter les capacités et affectations actuelles après un conflit.
 - **Fix:** Le client transmet l’identité attendue lors du retrait ou de la réponse par procuration. Le serveur la compare sous verrou. Le client recharge les deux données avant de réactiver les commandes. Tests de réutilisation de place et de conflit HTTP 409.
 
-### BUG-234 — Retrait manuel sur une composition validée et contrat OpenAPI
+### BUG-240 — Retrait manuel sur une composition validée et contrat OpenAPI
 
 - **Status:** Corrigé localement (contrat OpenAPI). **Severity:** Medium. **Affected area:** V2, contrat de composition.
 - **Observed behavior:** Avant la story 23.14, `services/api/openapi/composition.yaml` annonçait déjà un conflit 409 pour le retrait sur une place occupée après validation. Dans `CompositionSlotAssignmentService.assignSlot`, un organisateur peut libérer cette place avec `participantId: null`. Le remplacement direct est refusé.
