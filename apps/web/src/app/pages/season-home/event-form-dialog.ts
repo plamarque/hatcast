@@ -341,12 +341,17 @@ export class EventFormDialog implements OnInit, OnDestroy {
     const nature = this.data.mode === 'edit' ? this.editingNature : this.selectedNature
     return nature === 'STAGE' || nature === 'TRAINING'
   }
-  protected get showWishEditor(): boolean {
-    return this.supportsWishes && (this.data.mode === 'create'
-      ? this.selectedParticipationMode !== 'INFORMATION'
-      : this.rolePoll)
+  protected get canChangeAvailabilityMode(): boolean {
+    const event = this.data.event
+    return this.data.mode === 'edit' && this.editingNature !== 'SHOW' && this.canEditDetails &&
+      !this.data.publicListing && !event?.archived &&
+      (event?.participationMode !== 'SELECTION' || event.rolePoll === true)
   }
-  protected get rolePoll(): boolean { return this.supportsWishes && (this.data.mode === 'edit' ? (this.data.event?.rolePoll ?? false) : this.selectedParticipationMode === 'SELECTION') }
+  protected get showWishEditor(): boolean {
+    return this.supportsWishes && this.selectedParticipationMode !== 'INFORMATION' &&
+      (this.data.mode === 'create' || this.data.event?.rolePoll === true || this.data.event?.participationMode !== 'SELECTION')
+  }
+  protected get rolePoll(): boolean { return this.showWishEditor && this.selectedParticipationMode === 'SELECTION' }
   protected get editableRoleKeys(): RoleKey[] {
     if (!this.roleCatalog) return []
     return groupRoleKeys(this.roleCatalog).filter(key => !this.roleCatalog![key].archived || (this.data.event?.roleSlots[key] ?? 0) > 0)
@@ -500,7 +505,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.syncWishMode()
   }
   private syncWishMode(): void {
-    if (this.data.mode === 'create' && this.showWishEditor) {
+    if (this.showWishEditor) {
       this.selectedParticipationMode = (Object.values(this.roleNeeds).some(count => count > 0) || this.draftWishes.length > 0) ? 'SELECTION' : 'AVAILABILITY'
     }
   }
@@ -597,6 +602,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
       this.selectedParticipationMode = e.participationMode ?? 'SELECTION'
       this.roleNeeds = { ...e.roleSlots }
       this.roleCapacities = { ...e.roleCapacities }
+      this.wishesInitialized = e.participationMode !== "INFORMATION" || Object.values(this.roleNeeds).some(count => count > 0)
       this.initialTemplate = e.templateType
       this.selectedTemplate = this.initialTemplate
       this.selectedCategory = e.category ?? null
@@ -731,6 +737,9 @@ export class EventFormDialog implements OnInit, OnDestroy {
       Object.assign(payload, { bookingUrl })
     }
     if (this.data.mode === 'edit' && this.canEditDetails && this.data.troupeId && this.selectedCategory !== (this.data.event?.category ?? null)) Object.assign(payload, { category: this.selectedCategory })
+    if (this.canChangeAvailabilityMode && this.selectedParticipationMode !== this.data.event?.participationMode) {
+      payload.participationMode = this.selectedParticipationMode
+    }
     if (this.data.mode === 'edit' && this.canEditFormat && this.formatChanged) Object.assign(payload, { templateType: this.selectedTemplate, eventTypeCatalogAware: true })
     if (this.renamingWishKey) {
       this.finishWishRename()

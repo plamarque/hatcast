@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-238 — Disponibilités non modifiables après création d'un événement
+
+- **Status:** Corrigé localement selon la règle validée par Patrice. **Severity:** Medium. **Affected area:** V2, modification d'un événement hors spectacle.
+- **Observed behavior:** Le formulaire de création propose « Demander les disponibilités », mais le formulaire de modification n'expose pas ce réglage. Un stage créé comme annonce ne peut pas ouvrir les disponibilités ensuite, et un stage créé avec des choix ne peut pas être rebasculé en mode informatif.
+- **Expected behavior:** L'organisateur peut corriger le choix du mode après la création, activer les disponibilités et, lorsque les règles de conservation des données le permettent, les désactiver.
+- **Notes:** Le PATCH accepte désormais le mode de participation. La désactivation conserve les souhaits, capacités et réponses, et la réactivation du même mode les retrouve. Patrice a confirmé que la pause est permise même pour une composition validée et que tout l’historique doit être conservé. La pause suspend donc les actions et rappels, conserve les affectations et confirmations et permet de retrouver la composition à la reprise. La conversion qui réinterpréterait des réponses ou des affectations reste refusée. Vérifications : 191 tests API ciblés, 2 463 tests Angular, recette Chromium mobile de pause et reprise d’une composition validée.
+
 ### BUG-236 — Heure fictive dans l’annonce de composition d’un stage sans horaire
 
 - **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, partage de composition et calendrier civil.

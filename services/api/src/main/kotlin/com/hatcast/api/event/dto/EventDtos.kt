@@ -82,8 +82,8 @@ data class EventResponseDto(
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
                 rolePoll = com.hatcast.api.event.EventDrawEligibility.isRolePoll(e),
-                manualSelection = e.manualSelection,
-                roleCapacities = e.roleCapacities.filterValues { it > 0 }.takeIf { com.hatcast.api.event.EventDrawEligibility.isRolePoll(e) },
+                manualSelection = e.manualSelection && com.hatcast.api.event.EventDrawEligibility.isRolePoll(e),
+                roleCapacities = e.roleCapacities.filterValues { it > 0 }.takeIf { e.rolePoll },
                 roleCatalog = e.season.troupe.roleCatalog.forEvent(e.id).definitions,
                 eventTypeCatalog = e.season.troupe.eventTypeCatalog.definitions,
                 createdAt = e.createdAt,
@@ -163,6 +163,7 @@ data class CreateEventRequest(
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class UpdateEventRequest(
     val eventTypeCatalogAware: Boolean = false,
+    val participationMode: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = interdit (titre obligatoire). */
     val title: JsonNullable<String> = JsonNullable.undefined(),
     /** Absent = inchangé ; `null` explicite = interdit (date obligatoire). */

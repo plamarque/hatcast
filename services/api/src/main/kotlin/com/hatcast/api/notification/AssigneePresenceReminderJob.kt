@@ -65,6 +65,7 @@ class AssigneePresenceReminderJob(
         val candidates = eventRepository.findValidatedOpenEventsStartingFrom(fromInclusive)
         val result = mutableListOf<NotificationDispatchContext>()
         for (event in candidates) {
+            if (event.participationMode == "INFORMATION") continue
             val daysUntil = AgendaTimeBoundary.calendarDaysBetween(event.startsAt, reference, EventService.AGENDA_ZONE)
             val window =
                 when (daysUntil) {

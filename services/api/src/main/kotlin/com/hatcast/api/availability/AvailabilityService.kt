@@ -115,7 +115,7 @@ class AvailabilityService(
     ): MyAvailabilityResponse {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         guestInvitationAccess.requireParticipationAccess(seasonId, principal)
-        if (EventDrawEligibility.isRolePoll(event)) entityManager.refresh(event, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        if (event.eventNature != "SHOW") entityManager.refresh(event, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
         requireAvailabilityOpenForWrite(event, seasonId, principal)
         val user =
             userRepository.findById(principal.userId).orElseThrow {
@@ -145,7 +145,7 @@ class AvailabilityService(
         principal: SessionUserPrincipal,
     ): MyAvailabilityResponse {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
-        if (EventDrawEligibility.isRolePoll(event)) entityManager.refresh(event, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+        if (event.eventNature != "SHOW") entityManager.refresh(event, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
         requireAvailabilityOpenForWrite(event, seasonId, principal)
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Droits insuffisants")
@@ -895,6 +895,10 @@ class AvailabilityService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "Actualise HatCast avant de modifier cette disponibilité.")
         }
     }
+
+    /** Mode changes use the same event lock as responses, including proxy responses. */
+    fun hasRecordedResponses(event: EventEntity): Boolean =
+        availabilityRepository.findByEvent_Id(event.id).isNotEmpty()
 
     /** EventService holds the same event lock as wish responses. Preserve every existing requested choice. */
     fun requireNoWishVotesRemoved(event: EventEntity, nextSlots: Map<String, Int>) {

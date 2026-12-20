@@ -74,6 +74,16 @@
       }
     }
 
+    @if (canChangeAvailabilityMode) {
+      <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
+        [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
+        Demander les disponibilités
+      </mat-slide-toggle>
+      @if (data.event?.participationMode !== 'INFORMATION' && selectedParticipationMode === 'INFORMATION') {
+        <p class="form-hint">Les choix, réponses et affectations enregistrés seront conservés. Les demandes de réponse et de confirmation sont suspendues jusqu’à la réactivation.</p>
+      }
+    }
+
     @if (showWishEditor && !data.publicListing && canEditDetails) {
       <section class="wish-editor" [class.wish-editor--with-reuse]="hasWishReuseAction" aria-label="Choix du sondage">
         <div class="wish-heading">

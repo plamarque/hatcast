@@ -26,6 +26,7 @@ class UpdateEventRequestDeserializer : JsonDeserializer<UpdateEventRequest>() {
         }
         return UpdateEventRequest(
             eventTypeCatalogAware = node["eventTypeCatalogAware"]?.asBoolean() == true,
+            participationMode = stringField(p, node, "participationMode"),
             title = stringField(p, node, "title"),
             startsAt = instantField(p, node, "startsAt"),
             schedule = when {

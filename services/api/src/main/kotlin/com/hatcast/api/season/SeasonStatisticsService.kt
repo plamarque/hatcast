@@ -127,7 +127,8 @@ class SeasonStatisticsService(
             .filter { eventId == null || it.id == eventId }
         val events = filteredEvents.filter { it.eventNature == "SHOW" }
         val activities = filteredEvents.filter {
-            com.hatcast.api.event.EventDrawEligibility.resolvedMode(it) == "SELECTION" && it.roleSlots.values.any { count -> count > 0 }
+            (com.hatcast.api.event.EventDrawEligibility.resolvedMode(it) == "SELECTION" ||
+                (it.rolePoll && it.participationMode == "INFORMATION")) && it.roleSlots.values.any { count -> count > 0 }
         }
 
         val eventIds = (events + activities).map { it.id }.distinct()

@@ -30,6 +30,7 @@ interface MeInboxRepository : JpaRepository<EventCompositionSlotEntity, UUID> {
       AND s.participationStatus = com.hatcast.api.composition.SlotParticipationStatus.PENDING
       AND (s.seasonParticipantId IS NOT NULL OR s.eventParticipantId IS NOT NULL)
       AND e.archived = false
+      AND e.participationMode <> 'INFORMATION'
       AND season.archived = false
       AND e.startsAt >= :fromInclusive
       AND (

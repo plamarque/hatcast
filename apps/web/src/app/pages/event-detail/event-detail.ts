@@ -562,8 +562,12 @@ export class EventDetail implements OnDestroy, OnInit {
   }
 
   private applyEventDetailUpdate(before: EventResponse, after: EventResponse): void {
-    this.event.set(after)
-    this.refreshDisposSummaryIfLoaded(after)
+    if (before.participationMode !== after.participationMode) {
+      this.onEventInfosUpdated(after)
+    } else {
+      this.event.set(after)
+      this.refreshDisposSummaryIfLoaded(after)
+    }
     const message = this.eventUpdateSnackMessage(before, after)
     this.snack.open(message, 'OK', { duration: 4000 })
   }
@@ -659,6 +663,20 @@ export class EventDetail implements OnDestroy, OnInit {
 
   protected onEventInfosUpdated(updated: EventResponse): void {
     const previous = this.event()
+    if (previous?.id === updated.id && previous.participationMode !== updated.participationMode) {
+      this.event.set(updated)
+      this.composition.set(null)
+      this.compositionLoaded.set(false)
+      this.compositionLoadRequestId += 1
+      this.compositionLoadInFlight = false
+      this.tabBootstrapInFlight = null
+      this.equipeStatus.set(null)
+      this.disposSummary.set(null)
+      this.disposBootstrapSummary.set(null)
+      this.tabBootstrapLoaded.set({ infos: true, dispos: false, equipe: false })
+      this.onTabChange(0)
+      return
+    }
     const current = updated.teamStatusBadge == null && previous?.id === updated.id
       ? { ...updated, teamStatusBadge: previous.teamStatusBadge, compositionLifecycle: previous.compositionLifecycle }
       : updated

@@ -1141,6 +1141,15 @@ components:
         Ne pas envoyer startsAt avec schedule. Si le calendrier est déjà enregistré,
         une écriture historique de startsAt doit répéter l’instant existant.
       properties:
+        participationMode:
+          type: string
+          enum: [INFORMATION, AVAILABILITY, SELECTION]
+          description: >
+            Change availability collection for non-show events. INFORMATION pauses collection and
+            selection while retaining wishes, capacities, responses, assignments, confirmations
+            and publication and validation history. SELECTION is available for stage and training
+            with offered wishes. Resuming the same mode restores the previous state. Changes that
+            reinterpret recorded responses or assignments return 409.
         title:
           type: string
           minLength: 1

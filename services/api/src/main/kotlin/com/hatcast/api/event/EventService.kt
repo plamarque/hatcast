@@ -386,7 +386,7 @@ class EventService(
         val e = loadEventForPublicationUpdate(seasonId, eventId)
         if (!troupeAccess.isTroupeAdmin(principal, e.season.troupe.id)) {
             val seasonOrganizer = organizerAccess.isSeasonOrganizer(seasonId, principal)
-            val changesDetails = body.title.isPresent || body.startsAt.isPresent || body.schedule.isPresent ||
+            val changesDetails = body.participationMode.isPresent || body.title.isPresent || body.startsAt.isPresent || body.schedule.isPresent ||
                 body.description.isPresent || body.location.isPresent ||
                 body.slug.isPresent || body.category.isPresent || (e.eventNature != "SHOW" && body.templateType.isPresent) ||
                 (EventDrawEligibility.isRolePoll(e) && (body.roleSlots.isPresent || body.roleCapacities.isPresent || body.newWishes.isNotEmpty() || body.reusableWishKeys.isNotEmpty() || body.renamedWishLabels.isNotEmpty()))
@@ -403,6 +403,14 @@ class EventService(
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
         }
+        val beforeSnapshot = AuditSnapshots.event(e)
+        val modeBefore = e.participationMode
+        val resumingRolePoll = e.rolePoll
+        if (body.participationMode.isPresent) {
+            val mode = body.participationMode.get()
+                ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le mode de participation est obligatoire.")
+            changeParticipationMode(e, mode)
+        }
         if (body.roleSlots.isPresent || body.roleCapacities.isPresent || body.newWishes.isNotEmpty() ||
             body.reusableWishKeys.isNotEmpty() || body.renamedWishLabels.isNotEmpty()
         ) WorkshopSelection.requireEditable(e)
@@ -414,7 +422,6 @@ class EventService(
         if ((body.roleCapacities.isPresent || body.newWishes.isNotEmpty() || body.reusableWishKeys.isNotEmpty() || body.renamedWishLabels.isNotEmpty()) && !EventDrawEligibility.isRolePoll(e)) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Les capacités concernent uniquement les souhaits par rôle.")
         }
-        val beforeSnapshot = AuditSnapshots.event(e)
         if (body.bookingUrl.isPresent) {
             if (e.archived) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Le spectacle est archivé.")
@@ -548,7 +555,12 @@ class EventService(
             val capacities = if (body.roleCapacities.isPresent) body.roleCapacities.get() ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "roleCapacities doit être un objet.") else e.roleCapacities
             e.roleCapacities = validateRoleCapacities(e.roleSlots, capacities + newWishes.mapNotNull { (key, capacity) -> capacity?.let { key to it } }.toMap())
         }
-        if (EventDrawEligibility.isRolePoll(e)) validateWishStorage(e.roleSlots, e.roleCapacities)
+        if (EventDrawEligibility.isRolePoll(e)) {
+            if (e.roleSlots.values.none { it > 0 }) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un rôle pour recueillir les souhaits.")
+            }
+            validateWishStorage(e.roleSlots, e.roleCapacities)
+        }
         if (e.manualSelection && (body.roleSlots.isPresent || body.roleCapacities.isPresent)) {
             WorkshopSelection.checkOccupancy(e, slotRepository.findByEventId(eventId))
         }
@@ -604,7 +616,54 @@ class EventService(
             beforeLocation = beforeLocation,
             beforeTemplateType = beforeTemplateType,
         )
+        if (modeBefore == "INFORMATION" && saved.participationMode != "INFORMATION" && saved.isPublished() &&
+            !resumingRolePoll && !availabilityService.hasRecordedResponses(saved) && !saved.manualSelection
+        ) {
+            eventPublisher.publishEvent(
+                EventAvailabilityOpenedEvent(
+                    eventId = saved.id,
+                    seasonId = seasonId,
+                    troupeId = saved.season.troupe.id,
+                    actorUserId = principal.userId,
+                ),
+            )
+        }
         return eventResponse(saved)
+    }
+
+    private fun changeParticipationMode(event: EventEntity, mode: String) {
+        if (mode == event.participationMode) return
+        val allowed = when (event.eventNature) {
+            "STAGE", "TRAINING" -> setOf("INFORMATION", "AVAILABILITY", "SELECTION")
+            "ANNOUNCEMENT" -> setOf("INFORMATION", "AVAILABILITY")
+            else -> emptySet()
+        }
+        if (mode !in allowed) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce mode de participation ne convient pas à cet événement.")
+        }
+        if (event.archived) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "L’événement est archivé.")
+        }
+        if (event.participationMode == "SELECTION" && !event.rolePoll) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet ancien mode de sélection n’est pas modifiable.")
+        }
+        if (event.manualSelection && mode == "AVAILABILITY") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Réactive la sélection existante pour conserver les affectations.")
+        }
+        val retainedMode = if (event.rolePoll) "SELECTION" else "AVAILABILITY"
+        if (mode != "INFORMATION" && mode != retainedMode && availabilityService.hasRecordedResponses(event)) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Des réponses existent déjà. Réactive le mode de disponibilité précédent.")
+        }
+        // Keep configured wishes while availability is disabled. A return to simple
+        // availability explicitly discards the empty wish configuration.
+        if (mode == "SELECTION") {
+            event.rolePoll = true
+        } else if (mode == "AVAILABILITY") {
+            event.rolePoll = false
+            event.roleSlots = RoleTemplates.emptySlots()
+            event.roleCapacities = emptyMap()
+        }
+        event.participationMode = mode
     }
 
     private fun normalizeBookingUrl(raw: String?, eventNature: String): String? {

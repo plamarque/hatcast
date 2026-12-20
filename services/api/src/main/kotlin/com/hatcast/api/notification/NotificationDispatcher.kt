@@ -35,6 +35,16 @@ class NotificationDispatcher(
                 eventRepository.findById(context.eventId).orElseThrow {
                     ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
                 }
+            // The mode may have changed after an availability or team reminder was queued.
+            if (event.participationMode == "INFORMATION" && context.intent !in setOf(
+                    NotificationIntent.EVENT_DETAILS_CHANGED,
+                    NotificationIntent.EVENT_ARCHIVED,
+                    NotificationIntent.EVENT_DRAFT_CREATED,
+                    NotificationIntent.ORGANIZER_SCOPE_GRANTED,
+                )
+            ) {
+                return emptySet()
+            }
             val recipients = resolveRecipients(context)
             if (recipients.isEmpty()) {
                 log.debug(

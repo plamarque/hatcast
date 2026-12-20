@@ -130,6 +130,7 @@ class MeInboxService(
         val row = allRowsByEventId[slot.eventId] ?: return@mapNotNull null
         val assigneeId = slot.seasonParticipantId ?: slot.eventParticipantId ?: return@mapNotNull null
         val event = eventsById[slot.eventId] ?: return@mapNotNull null
+        if (event.participationMode == "INFORMATION") return@mapNotNull null
         val viewerIds =
           viewerIdsByEventId.getOrPut(slot.eventId) {
             CompositionLinkedParticipantResolver.resolveViewerParticipantIds(

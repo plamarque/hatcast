@@ -15,7 +15,14 @@ object EventDrawEligibility {
     fun isRolePoll(event: EventEntity): Boolean =
         event.rolePoll && event.eventNature in setOf("STAGE", "TRAINING") && event.participationMode == "SELECTION"
 
+    fun requireSelectionMode(event: EventEntity) {
+        if (event.eventNature != "SHOW" && event.participationMode != "SELECTION") {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
+        }
+    }
+
     fun requireSelectionAvailable(event: EventEntity) {
+        requireSelectionMode(event)
         if (isRolePoll(event) && !event.manualSelection) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement collecte uniquement des souhaits.")
         }

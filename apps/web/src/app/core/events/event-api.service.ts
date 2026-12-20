@@ -116,6 +116,7 @@ export interface CreateEventBody {
 
 export interface UpdateEventBody {
   eventTypeCatalogAware?: boolean
+  participationMode?: string
   title?: string | null
   startsAt?: string | null
   schedule?: EventSchedule

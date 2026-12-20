@@ -726,6 +726,7 @@ class CompositionService(
             eventRepository.findByIdAndSeason_IdWithSeason(eventId, seasonId)
         } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         guestInvitationAccess.requireMemberOrInvitedGuest(event.season, eventId, principal)
+        EventDrawEligibility.requireSelectionMode(event)
         if (forUpdate) {
             com.hatcast.api.event.EventDrawEligibility.requireSelectionAvailable(event)
             WorkshopSelection.requireEditable(event)

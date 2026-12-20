@@ -282,6 +282,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         INNER JOIN EventCompositionEntity c ON c.eventId = e.id
         WHERE e.archived = false
           AND e.availabilityOpenedAt IS NOT NULL
+          AND e.participationMode <> 'INFORMATION'
           AND c.validatedAt IS NOT NULL
           AND e.startsAt >= :fromInclusive
         ORDER BY e.startsAt ASC

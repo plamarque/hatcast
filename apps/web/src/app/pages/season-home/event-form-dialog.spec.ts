@@ -530,6 +530,35 @@ describe('EventFormDialog type and roles regression', () => {
     expect(createEvent.mock.calls[0][1]).not.toHaveProperty('bookingUrl')
   })
 
+  it('enables availability in the edit form after saving an informational stage', async () => {
+    const original = { ...event('ev-1'), eventNature: 'STAGE' as const, participationMode: 'INFORMATION' }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: { ...original, participationMode: 'AVAILABILITY' } })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: original }, { updateEvent })
+    fixture.detectChanges()
+    const toggle = fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement
+    toggle.click()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({ participationMode: 'AVAILABILITY' }))
+  })
+
+  it('disables availability without sending a destructive replacement of configured wishes', async () => {
+    const original = { ...event('ev-1'), eventNature: 'STAGE' as const, participationMode: 'SELECTION',
+      rolePoll: true, manualSelection: true, roleSlots: { coach: 1 }, roleCapacities: { coach: 1 } }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: { ...original, participationMode: 'INFORMATION' } })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: original }, { updateEvent })
+    fixture.detectChanges()
+    const toggle = fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement
+    toggle.click()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.wish-editor')).toBeNull()
+    await dialogHarness(fixture).submit()
+    const patch = updateEvent.mock.calls[0][2]
+    expect(patch.participationMode).toBe('INFORMATION')
+    expect(patch).not.toHaveProperty('roleSlots')
+    expect(patch).not.toHaveProperty('roleCapacities')
+  })
+
   it('copies workshop wishes only after activating availability and allows an unlimited wish', async () => {
     const first = 'role_0000000010_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
     const second = 'role_0000000011_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'

@@ -616,6 +616,7 @@ class CompositionSlotAssignmentService(
         if (event == null || event.season.id != seasonId) {
             throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         }
+        EventDrawEligibility.requireSelectionMode(event)
         return event
     }
 }

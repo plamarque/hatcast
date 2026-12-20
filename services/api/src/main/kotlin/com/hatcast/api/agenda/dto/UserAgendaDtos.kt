@@ -46,7 +46,7 @@ data class UserAgendaItemDto(
         endDate = row.scheduleEndDate,
         participationMode = row.participationMode,
         eventNature = row.eventNature,
-        rolePoll = row.rolePoll,
+        rolePoll = row.rolePoll && row.participationMode == "SELECTION",
         location = row.location,
         description = row.description,
         troupeId = row.troupeId,
