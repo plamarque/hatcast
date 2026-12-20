@@ -5,7 +5,7 @@ baseline_commit: b297e3ef
 
 # Story 23.6 : Organiser une sélection sans tirage et régler la priorité des rôles
 
-Status: review
+Status: done
 
 En tant qu’administrateur de groupe, je veux désactiver le tirage pour les nouveaux spectacles ou régler la priorité des rôles lorsqu’il est actif, afin d’organiser les sélections selon les besoins de mon association.
 

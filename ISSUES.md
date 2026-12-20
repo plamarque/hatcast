@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-232 — Participants non synchronisés dans une saison neuve lors de la lecture des candidats
+
+- **Status:** Ouvert, reproduit en recette locale 23.6. **Severity:** High. **Affected area:** V2, roster saison et disponibilités de spectacle.
+- **Observed behavior:** Créer un groupe et une saison via l’API, créer un spectacle, ouvrir les disponibilités et répondre disponible avec le compte administrateur du groupe. `GET .../availability/me` retourne disponible mais le résumé ne contient aucun participant et la liste des candidats est vide. Reproduit avec tirage activé et désactivé. L’ajout explicite d’un participant dans une autre saison de recette permet la sélection manuelle.
+- **Expected behavior:** Un membre actif éligible synchronisé dans la saison apparaît avec sa réponse et peut être proposé pour les rôles choisis.
+- **Notes:** Reproduction sur H2 et compte seed. Le chemin de lecture des candidats appelle `ensureMembershipParticipants` dans une transaction en lecture seule ; la création de saison ne synchronise pas le roster dans sa transaction. Cause exacte à confirmer. Cette anomalie est indépendante du défaut de tirage.
+
 ### BUG-231 — Portraits peu lisibles dans la course de l’Avent
 
 - **Status:** Corrigé localement. **Severity:** Low. **Affected area:** V2, classement de l’Avent.
