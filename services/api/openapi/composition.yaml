@@ -129,6 +129,46 @@ paths:
         '409':
           description: La composition n'est pas validée
 
+  /seasons/{seasonId}/events/{eventId}/composition/workshop/allocate:
+    post:
+      tags: [Composition]
+      summary: Remplir automatiquement les groupes d’atelier
+      description: >-
+        Pour un sondage Stage ou Entraînement non archivé et sans composition validée.
+        Requiert canManageComposition. Relit l’état sous verrou événement puis
+        composition, calcule la répartition et remplit les places libres dans
+        le brouillon en une transaction. Les affectations encore compatibles et les
+        rôles hors périmètre sont préservés. Les places incompatibles, même attribuées
+        manuellement, sont libérées avant le recalcul. Coach reste manuel.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SeasonId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkshopAllocationRequest'
+      responses:
+        '200':
+          description: Brouillon et noms des volontaires sans place
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkshopAllocationResponse'
+        '400':
+          description: Périmètre de rôles invalide
+        '401':
+          description: Non authentifié
+        '403':
+          description: Accès refusé
+        '404':
+          description: Saison ou événement inconnu
+        '409':
+          description: Sondage suspendu, archivé ou composition validée
+
   /seasons/{seasonId}/events/{eventId}/composition/draw:
     post:
       tags: [Composition]
@@ -665,6 +705,25 @@ components:
           items:
             $ref: '#/components/schemas/CompositionDrawStep'
 
+    WorkshopAllocationRequest:
+      type: object
+      required: [roleKeys]
+      properties:
+        roleKeys:
+          type: array
+          minItems: 2
+          items:
+            type: string
+    WorkshopAllocationResponse:
+      type: object
+      required: [composition, unassigned]
+      properties:
+        composition:
+          $ref: '#/components/schemas/CompositionResponse'
+        unassigned:
+          type: array
+          items:
+            type: string
     AssignSlotRequest:
       type: object
       properties:

@@ -557,7 +557,10 @@ export class EventDetail implements OnDestroy, OnInit {
   }
 
   protected onDisposSummaryChanged(summary: EventAvailabilitySummary): void {
+    if (summary.eventId !== this.event()?.id) return
     this.disposSummary.set(summary)
+    // The Dispos child is recreated on tab changes; reopen it with the latest answers.
+    this.disposBootstrapSummary.set(summary)
     this.hasUnknownAvailability.set(summary.participants.some((p) => p.status === 'unknown'))
   }
 
@@ -1123,9 +1126,10 @@ export class EventDetail implements OnDestroy, OnInit {
     if (requestId !== this.loadRequestId) {
       return
     }
-    this.disposSummary.set(result.ok && result.data ? result.data : null)
     if (result.ok && result.data) {
-      this.hasUnknownAvailability.set(result.data.participants.some((p) => p.status === 'unknown'))
+      this.onDisposSummaryChanged(result.data)
+    } else {
+      this.disposSummary.set(null)
     }
   }
 

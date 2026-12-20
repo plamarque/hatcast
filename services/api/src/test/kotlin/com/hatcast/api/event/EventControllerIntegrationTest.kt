@@ -9,6 +9,7 @@ import com.hatcast.api.composition.EventCompositionRepository
 import com.hatcast.api.composition.EventCompositionSlotEntity
 import com.hatcast.api.composition.EventCompositionSlotRepository
 import com.hatcast.api.composition.SlotParticipationStatus
+import com.hatcast.api.composition.hasAssignee
 import com.hatcast.api.organizer.SeasonOrganizerEntity
 import com.hatcast.api.organizer.SeasonOrganizerRepository
 import com.hatcast.api.participant.SeasonParticipantEntity
@@ -22,6 +23,7 @@ import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipRepository
 import com.hatcast.api.user.UserRepository
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
@@ -1855,6 +1857,148 @@ class EventControllerIntegrationTest {
             .contentType(MediaType.APPLICATION_JSON).content("""{"status":"confirmed"}""")).andExpect(status().isConflict)
         mockMvc.perform(get("$url/composition").cookie(admin)).andExpect(status().isOk)
             .andExpect(jsonPath("$.slots.length()").value(12))
+    }
+
+    @Test
+    fun `workshop allocation fills places atomically from current wishes and preserves manual assignments`() {
+        val admin = memberCookie("workshop-proposal-admin")
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(
+            mockMvc, googleIdTokenService, "workshop-proposal-member",
+            email = "workshop-proposal-member@example.com", name = "Workshop Member",
+        )
+        val seasonId = createSeasonForEventsTests(admin)
+        val people = List(31) { createSeasonParticipantForTests(seasonId, "Workshop proposal $it") }
+        val collection = "/v1/seasons/$seasonId/events"
+        val created = mockMvc.perform(post(collection).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Stage 14 + 14","eventNature":"STAGE","participationMode":"SELECTION","roleSlots":{"coach":1,"player":1,"volunteer":1},"roleCapacities":{"coach":1,"player":14,"volunteer":14},"schedule":{"startDate":"2032-01-03"}}"""))
+            .andExpect(status().isOk).andReturn()
+        val id = mapper.readTree(created.response.contentAsString)["id"].asText()
+        val url = "$collection/$id"
+        mockMvc.perform(post("$url/actions/open-availability").cookie(admin).with(csrf())).andExpect(status().isOk)
+        fun wish(index: Int, roles: List<String>, available: Boolean = true) {
+            mockMvc.perform(put("$url/availability/participants/${people[index]}").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(mapOf(
+                    "status" to if (available) "available" else "unavailable", "roleKeys" to roles,
+                    "roleCatalogAware" to true,
+                )))).andExpect(status().isOk)
+        }
+        for (i in 0 until 28) wish(i, when {
+            i < 10 -> listOf("player")
+            i < 18 -> listOf("volunteer")
+            else -> listOf("player", "volunteer")
+        })
+        wish(28, listOf("coach"))
+        wish(29, emptyList(), false)
+        val roleKeys = listOf("player", "volunteer")
+        fun allocate(cookie: jakarta.servlet.http.Cookie = admin, roles: List<String> = roleKeys) =
+            mockMvc.perform(post("$url/composition/workshop/allocate").cookie(cookie).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(mapOf("roleKeys" to roles))))
+        fun assign(role: String, index: Int, person: UUID?) = mockMvc.perform(
+            put("$url/composition/slots/$role/$index").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(mapOf("participantId" to person))),
+        )
+        fun saved() = slotRepository.findByEventId(UUID.fromString(id)).filter { it.hasAssignee() }
+        fun showStats() = mapper.readTree(mockMvc.perform(get("/v1/seasons/$seasonId/statistics").cookie(admin))
+            .andExpect(status().isOk).andReturn().response.contentAsString)["rows"]
+            .associate { it["participantId"].asText() to listOf(it["annual"], it["byMonth"], it["eventCells"]) }
+        val statsBefore = showStats()
+        allocate(member).andExpect(status().isForbidden)
+        allocate(roles = listOf("coach", "player")).andExpect(status().isBadRequest)
+        mockMvc.perform(get("$url/page?tab=equipe").cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.event.manualSelection").value(false))
+            .andExpect(jsonPath("$.composition.slots.length()").value(0))
+        assign("coach", 0, people[28]).andExpect(status().isOk)
+        assign("player", 0, people[0]).andExpect(status().isOk)
+        // The current wishes and capacity are used under the event lock.
+        mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleCapacities":{"coach":1,"player":13,"volunteer":14}}""")).andExpect(status().isOk)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val barrier = java.util.concurrent.CyclicBarrier(2)
+            val attempts = (1..2).map {
+                pool.submit<org.springframework.test.web.servlet.MvcResult> {
+                    barrier.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                    allocate().andReturn()
+                }
+            }.map { it.get(30, java.util.concurrent.TimeUnit.SECONDS).response }
+            assertEquals(listOf(200, 200), attempts.map { it.status }.sorted())
+            for (attempt in attempts) {
+                val result = mapper.readTree(attempt.contentAsString)
+                val draft = result["composition"]
+                assertTrue(draft["validatedAt"] == null || draft["validatedAt"].isNull)
+                assertTrue(draft["publishedAt"] == null || draft["publishedAt"].isNull)
+                assertEquals(28, draft["slots"].size())
+                assertEquals(1, result["unassigned"].size())
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+        val reduced = saved()
+        assertEquals(mapOf("coach" to 1, "player" to 13, "volunteer" to 14), reduced.groupingBy { it.roleKey }.eachCount())
+        assertEquals(28, reduced.map { it.seasonParticipantId }.distinct().size)
+        assertTrue((0 until 18).all { index -> reduced.any { it.seasonParticipantId == people[index] } })
+        assertTrue(reduced.none { it.seasonParticipantId in people.subList(29, 31) })
+        mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleCapacities":{"coach":1,"player":14,"volunteer":14}}""")).andExpect(status().isOk)
+        allocate().andExpect(status().isOk).andExpect(jsonPath("$.unassigned.length()").value(0))
+            .andExpect(jsonPath("$.composition.slots.length()").value(29)).andReturn()
+        assertEquals(mapOf("coach" to 1, "player" to 14, "volunteer" to 14), saved().groupingBy { it.roleKey }.eachCount())
+        val flexibleIds = people.subList(18, 28).toSet()
+        val morning = saved().first { it.roleKey == "player" && it.seasonParticipantId in flexibleIds }
+        val evening = saved().first { it.roleKey == "volunteer" && it.seasonParticipantId in flexibleIds }
+        val morningId = morning.seasonParticipantId
+        val eveningId = evening.seasonParticipantId
+        assign("player", morning.slotIndex, null).andExpect(status().isOk)
+        assign("volunteer", evening.slotIndex, null).andExpect(status().isOk)
+        assign("player", morning.slotIndex, eveningId).andExpect(status().isOk)
+        assign("volunteer", evening.slotIndex, morningId).andExpect(status().isOk)
+        // Re-running only fills vacant places and preserves these manual adjustments.
+        allocate().andExpect(status().isOk)
+        val slots = saved()
+        assertEquals(29, slots.map { it.seasonParticipantId }.distinct().size)
+        assertEquals(people[0], slots.single { it.roleKey == "player" && it.slotIndex == 0 }.seasonParticipantId)
+        assertEquals(people[28], slots.single { it.roleKey == "coach" }.seasonParticipantId)
+        assertEquals("volunteer", slots.single { it.seasonParticipantId == morningId }.roleKey)
+        assertEquals("player", slots.single { it.seasonParticipantId == eveningId }.roleKey)
+        assertTrue(slots.filter { it.roleKey == "player" }.none { it.seasonParticipantId in people.subList(10, 18) })
+        assertTrue(slots.filter { it.roleKey == "volunteer" }.none { it.seasonParticipantId in people.subList(0, 10) })
+        assertTrue(slots.all { it.selectionChancePercent == null && it.participationStatus == SlotParticipationStatus.PENDING })
+
+        // Recette BUG-245: a manually placed volunteer withdraws, and another manually
+        // placed volunteer still wants one group but has withdrawn the other wish.
+        val beforeChanges = saved().associate { it.seasonParticipantId to (it.roleKey to it.slotIndex) }
+        wish(0, emptyList(), false)
+        wish(people.indexOf(morningId), listOf("player"))
+        allocate().andExpect(status().isOk).andExpect(jsonPath("$.unassigned.length()").value(0))
+            .andExpect(jsonPath("$.composition.slots.length()").value(28))
+        val afterChanges = saved()
+        assertTrue(afterChanges.none { it.seasonParticipantId == people[0] })
+        assertEquals("player", afterChanges.single { it.seasonParticipantId == morningId }.roleKey)
+        assertEquals(mapOf("coach" to 1, "player" to 14, "volunteer" to 13), afterChanges.groupingBy { it.roleKey }.eachCount())
+        for ((personId, place) in beforeChanges.filterKeys { it != people[0] && it != morningId }) {
+            val retained = afterChanges.single { it.seasonParticipantId == personId }
+            assertEquals(place, retained.roleKey to retained.slotIndex)
+        }
+
+        // If a manual adjustment assigns the same person to both alternatives,
+        // automatic allocation keeps one compatible place and releases the duplicate.
+        val compatible = afterChanges.first {
+            it.roleKey == "player" && it.seasonParticipantId in flexibleIds && it.seasonParticipantId != morningId
+        }
+        val takenEvening = afterChanges.filter { it.roleKey == "volunteer" }.map { it.slotIndex }.toSet()
+        assign("volunteer", (0 until 14).first { it !in takenEvening }, compatible.seasonParticipantId)
+            .andExpect(status().isOk)
+        allocate().andExpect(status().isOk)
+        val finalSlots = saved()
+        assertEquals(28, finalSlots.map { it.seasonParticipantId }.distinct().size)
+        assertEquals(28, finalSlots.size)
+        assertEquals("player", finalSlots.single { it.seasonParticipantId == compatible.seasonParticipantId }.roleKey)
+        assertTrue(finalSlots.all { it.selectionChancePercent == null && it.participationStatus == SlotParticipationStatus.PENDING })
+        mockMvc.perform(post("$url/composition/validate").cookie(admin).with(csrf()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.validatedAt").exists())
+        allocate().andExpect(status().isConflict)
+        assertEquals(statsBefore, showStats())
     }
 
     @Test

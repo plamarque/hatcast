@@ -61,6 +61,15 @@ class CompositionController(
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): CompositionResponseDto = compositionService.unlockComposition(seasonId, eventId, principal)
 
+    @PostMapping("/workshop/allocate")
+    fun allocateWorkshop(
+        @PathVariable seasonId: UUID,
+        @PathVariable eventId: UUID,
+        @RequestBody body: WorkshopAllocationRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): WorkshopAllocationResponse =
+        compositionSlotAssignmentService.allocateWorkshop(seasonId, eventId, body, principal)
+
     @PostMapping("/draw")
     fun drawComposition(
         @PathVariable seasonId: UUID,

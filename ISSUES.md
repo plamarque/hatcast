@@ -10,6 +10,50 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+
+### BUG-247 — Compteur d’un groupe d’atelier sur une ligne séparée
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Low. **Affected area:** V2, en-têtes de groupes dans Équipe.
+- **Observed behavior:** Patrice montre que le compteur « 8 / 10 » apparaît sous « Groupe de l’aprem » sur la capture de recette.
+- **Expected behavior:** Présenter le nom et le compteur sur la même ligne lorsque la largeur le permet, en conservant le compteur insécable.
+- **Fix:** Aligner le titre et le compteur sur leur ligne de base avec un conteneur flex, le libellé pouvant se replier s’il est exceptionnellement long.
+- **Vérification:** Chromium à 320 px en thème sombre, 390 et 1280 px en thème clair : titre et compteur sur la même ligne, sans débordement horizontal. Les 113 tests de l’onglet Équipe passent.
+
+
+### BUG-246 — Compteur des disponibles décalé après retour dans Dispos
+
+- **Status:** Clos localement avec la story 23.17, recette reproduite et acceptée par Patrice. **Severity:** Low. **Affected area:** V2, Dispos d’un stage.
+- **Observed behavior:** La vidéo du Stage XXX montre 18 disponibles au premier calcul. Entre 01:33 et 01:38, l’indicateur de Dispos paraît passer de 17 à 16 après le refus de Céline. À 02:18, il affiche de nouveau 17. Le journal d’audit local établit 18 personnes disponibles au premier calcul et 17 après le refus. Le résumé API final confirme 17 disponibles, 2 indisponibles et 13 sans réponse.
+- **Expected behavior:** Le compteur affiché suit le dernier état des réponses, y compris au retour de l’onglet Équipe.
+- **Cause:** `EventDetail` conserve un résumé de démarrage de l’onglet Dispos distinct du résumé courant. Les votes modifiaient uniquement ce dernier. La recréation de l’onglet au retour d’Équipe réutilisait donc les réponses initiales.
+- **Fix:** Les changements du résumé courant actualisent également le résumé utilisé pour rouvrir l’onglet, y compris les rafraîchissements réussis. Une réponse relative à un autre événement est ignorée.
+- **Vérification:** 97 tests Angular ciblés Dispos/détail événement dont un test de changement d’onglet après vote. Reproduction exacte sur une copie de Stage XXX par les contrôles de l’interface : 18 disponibles, puis 17 disponibles et 2 indisponibles après le refus de Céline ; le retrait d’un seul souhait de Nico conserve ces compteurs. Toutes les affectations résultantes respectent les souhaits.
+
+### BUG-245 — Répartition d’atelier bloquée après modification d’un souhait
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Medium. **Affected area:** V2, répartition automatique Stage/Entraînement (23.17).
+- **Observed behavior:** Sur Stage XXX, 18 volontaires sont initialement répartis en 9 + 9, tous selon leurs souhaits (lecture du journal d’audit). Céline devient indisponible après sa sélection le matin. La relance refuse toute répartition (409) jusqu’à son retrait manuel, puis affiche 8 + 9. Nico retire son souhait d’après-midi alors qu’il occupe une place l’après-midi. La relance est de nouveau refusée. Le résumé API final confirme qu’il souhaite uniquement le matin et reste assigné l’après-midi, alors que le matin a deux places libres.
+- **Expected behavior:** Une relance du calcul doit prendre en compte la modification de disponibilité des participants et produire une composition compatible. Conserver les affectations compatibles, puis libérer et recalculer les autres, y compris les affectations manuelles devenues incompatibles (décision Patrice).
+- **Cause:** `CompositionSlotAssignmentService.allocateWorkshop` refuse l’ensemble de la transaction dès qu’une affectation existante ne figure plus dans les souhaits courants. Le message générique n’indique ni les personnes ni les places concernées.
+- **Notes:** Recette vidéo 01:33–02:43, contrôlée contre les affectations et souhaits enregistrés en lecture seule sur H2.
+- **Fix:** La répartition filtre les affectations courantes sous verrou, conserve les places compatibles, libère les autres et recalcule les places libres dans la même transaction, avec audit des retraits et des nouvelles affectations. En cas de doublon entre groupes alternatifs une seule place compatible est conservée selon l’ordre stable des places.
+- **Vérification:** 39 tests API ciblés réussis, avec retrait d’un souhait, refus, affectations manuelles préalables, doublon, répartition 14 + 14 et concurrence. Recette Chromium émulée sur un stage H2 distinct de deux groupes de dix : 9 + 9, refus d’Alice (8 + 9), retrait du souhait après-midi de Nico (9 + 8, Nico déplacé au matin). Toutes les autres places sont conservées et le brouillon reste non validé. Le Stage XXX de Patrice a été consulté en lecture seule.
+
+### BUG-244 — Affectations déjà en place momentanément masquées pendant le tirage
+
+- **Status:** Ouvert, constat visuel et cause vérifiée dans le code le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, Équipe et animation du tirage des spectacles.
+- **Observed behavior:** Lors de la recette de Patrice de la story 23.17 (05:14–05:20), Lætitia est affectée manuellement avant un tirage sur un rôle partiellement rempli. Sa ligne apparaît vide pendant la préparation/animation avant de retrouver son occupant dans le résultat final.
+- **Expected behavior:** Pendant un remplissage qui conserve les affectations existantes, ces personnes restent visibles sur leurs places.
+- **Cause:** `EventEquipeTab.draw()` appelle `beginDrawPrepare({ preserveExistingSlots: false })` puis initialise l’animation avec une liste vide, alors que le serveur conserve les occupants des rôles partiellement remplis. Aucun retrait persistant observé.
+
+### BUG-243 — Places des groupes d’atelier difficiles à distinguer dans Équipe
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Medium. **Affected area:** V2, Équipe Stage et Entraînement.
+- **Observed behavior:** Deux groupes dont les noms commencent par « Groupe » présentent leurs compteurs en tête de l’écran, puis leurs places dans une grille commune. Au défilement, les libellés de rôles tronqués se ressemblent et la limite entre groupes n’est pas identifiable (vidéo 02:56–03:20).
+- **Expected behavior:** L’organisateur peut reconnaître le groupe de chaque place et retrouver ses effectifs associés pendant le parcours de sélection.
+- **Cause:** Le rendu présente les en-têtes dans une section séparée, puis `slotRows()` aplatit les lignes de tous les groupes (`workshopRoles().flatMap(...)`).
+- **Fix:** Les en-têtes complets et compteurs sont insérés juste avant leurs places respectives. Les lignes réutilisent les contrôles de sélection et retrait d’Équipe. Le libellé de rôle répétitif est retiré des lignes d’atelier. Vérifié sur la recette Chromium à 390 px, deux groupes de 14 places.
+
 ### BUG-242 — Confirmation de stage ouverte sur le mauvais rôle
 
 - **Status:** Corrigé localement en 23.15. **Severity:** Medium. **Affected area:** V2, notifications, agenda et dialogue de participation.

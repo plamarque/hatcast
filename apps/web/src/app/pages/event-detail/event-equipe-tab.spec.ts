@@ -65,6 +65,7 @@ describe('EventEquipeTab', () => {
   let getComposition: ReturnType<typeof vi.fn>
   let publishComposition: ReturnType<typeof vi.fn>
   let drawComposition: ReturnType<typeof vi.fn>
+  let allocateWorkshop: ReturnType<typeof vi.fn>
   let getCompositionCandidates: ReturnType<typeof vi.fn>
   let getPoolPreview: ReturnType<typeof vi.fn>
   let assignCompositionSlot: ReturnType<typeof vi.fn>
@@ -93,6 +94,7 @@ describe('EventEquipeTab', () => {
     })
     publishComposition = vi.fn()
     drawComposition = vi.fn()
+    allocateWorkshop = vi.fn()
     getCompositionCandidates = vi.fn().mockResolvedValue({
       ok: true,
       data: {
@@ -183,6 +185,7 @@ describe('EventEquipeTab', () => {
             getComposition,
             publishComposition,
             drawComposition,
+            allocateWorkshop,
             getCompositionCandidates,
             getPoolPreview,
             assignCompositionSlot,
@@ -226,6 +229,58 @@ describe('EventEquipeTab', () => {
   const workshopSlot = {
     participantId: 'p-1', participantDisplayName: 'Alex', roleKey: 'player', slotIndex: 0, participationStatus: 'pending',
   }
+
+  it('fills both workshop groups in one click and keeps Coach independent', async () => {
+    const event = { ...workshop, manualSelection: false,
+      roleSlots: { coach: 1, player: 1, volunteer: 1 }, roleCapacities: { coach: 1, player: 2, volunteer: 2 } }
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.componentRef.setInput('event', event)
+    fixture.componentInstance.eventUpdated.subscribe(updated => fixture.componentRef.setInput('event', updated))
+    const result = {
+      visibility: 'organizerDraft', validatedAt: null, publishedAt: null,
+      slots: [workshopSlot, { ...workshopSlot, roleKey: 'volunteer', participantId: 'p-2', participantDisplayName: 'Jo' }],
+    }
+    allocateWorkshop.mockResolvedValue({ ok: true, data: { composition: result, unassigned: [] } })
+    getEventPage.mockResolvedValue({ ok: true, data: { event: { ...event, manualSelection: true }, composition: result } })
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(root.querySelector('[data-action="allocate"]')).toBeTruthy()
+    })
+    root.querySelector<HTMLButtonElement>('[data-action="allocate"]')!.click()
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(root.querySelectorAll('.event-equipe-tab__row--filled')).toHaveLength(2)
+      expect(root.textContent).toContain('Jo')
+      expect(root.textContent).toContain('Alex')
+    })
+    expect(allocateWorkshop).toHaveBeenCalledTimes(1)
+    expect(allocateWorkshop).toHaveBeenCalledWith('season-1', 'event-1', ['player', 'volunteer'])
+    expect(dialogOpen).not.toHaveBeenCalled()
+    expect(root.textContent).toContain('Publier')
+    expect(root.textContent).not.toContain('Tirer au sort')
+  })
+
+  it('asks only for the scope when more than two alternative groups are offered', async () => {
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.componentRef.setInput('event', { ...workshop,
+      roleSlots: { coach: 1, player: 1, volunteer: 1, dj: 1 }, roleCapacities: { player: 2, volunteer: 2, dj: 2 } })
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(root.querySelector('[data-action="allocate"]')).toBeTruthy()
+    })
+    root.querySelector<HTMLButtonElement>('[data-action="allocate"]')!.click()
+    expect(dialogOpen).toHaveBeenCalledTimes(1)
+    expect(dialogOpen.mock.calls[0][1].data.map((r: { roleKey: string }) => r.roleKey).sort())
+      .toEqual(['dj', 'player', 'volunteer'])
+    dialogAfterClosed.next(undefined)
+    dialogAfterClosed.complete()
+    await fixture.whenStable()
+    expect(allocateWorkshop).not.toHaveBeenCalled()
+  })
 
   it('keeps workshop actions blocked until a conflict refreshes both occupants and limits', async () => {
     fixture.componentRef.setInput('canManageComposition', true)
@@ -304,7 +359,19 @@ describe('EventEquipeTab', () => {
     fixture.detectChanges()
     const root: HTMLElement = fixture.nativeElement
     await vi.waitFor(() => expect(root.querySelectorAll('.event-equipe-tab__row').length).toBe(14))
-    expect(root.querySelectorAll('.event-equipe-tab__row--filled .event-equipe-tab__assignment-role')).toHaveLength(3)
+    const headers = Array.from(root.querySelectorAll('.event-equipe-tab__workshop-role'))
+    expect(headers).toHaveLength(3)
+    const playerHeader = headers.find(header => header.textContent?.includes('1 / 12'))!
+    expect(playerHeader).toBeTruthy()
+    expect(playerHeader.nextElementSibling?.classList.contains('event-equipe-tab__row')).toBe(true)
+    const groupRows: Element[] = []
+    let next = playerHeader.nextElementSibling
+    while (next?.classList.contains('event-equipe-tab__row')) {
+      groupRows.push(next)
+      next = next.nextElementSibling
+    }
+    expect(groupRows).toHaveLength(12)
+    expect(groupRows.some(row => row.textContent?.includes('Jo'))).toBe(true)
     const labels = root.querySelectorAll('.event-equipe-tab__assignment-status')
     expect(Array.from(labels, (label) => label.textContent?.trim())).toEqual(['Confirmé', 'Confirmé', 'Confirmé'])
     expect(root.querySelector('.event-equipe-tab__row--filled .event-equipe-tab__row-hit')?.getAttribute('aria-label')).toContain('Confirmé')
