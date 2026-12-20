@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-237 — Activer une saison désactive les autres saisons de la troupe
+
+- **Status:** Ouvert, constat par lecture du code le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, activation de saison.
+- **Observed behavior:** `SeasonService.activate` appelle `SeasonRepository.deactivateAllActiveInTroupe` avant d’activer la saison choisie. Cette requête retire le marqueur `is_active` à toutes les autres saisons actives de la troupe.
+- **Expected behavior:** Selon DOMAIN.md et l’ADR 0011 §2, plusieurs saisons peuvent être actives simultanément et l’activation de l’une doit préserver les autres.
+- **Notes:** La requête de l’agenda membre filtre les saisons archivées et les droits de visibilité indépendamment de ce marqueur. Aucune activation exécutée lors du diagnostic.
+
 ### BUG-235 — Saisie des dates et heures sur quatre lignes dans le formulaire d’événement
 
 - **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, création et modification d’un événement interne.
