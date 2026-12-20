@@ -11,7 +11,7 @@ review_loop_iteration: 1
 
 # Story 23.14 — Manual workshop selection
 
-Status: review
+Status: done
 
 <frozen-after-approval reason="Story 23.14 in association-groups/epics.md">
 
@@ -73,7 +73,7 @@ Keep rolePoll for wish semantics. A separate manualSelection flag distinguishes 
 - Angular on Node 20 passed all 2,461 tests across 209 files, including the conflict refresh, active and historical workshop tabs, agenda cards and visible confirmation labels.
 - The full offline API run used a separate build directory and identical sources with three Gradle test workers. Of 1,534 cases, 1,514 passed initially, 19 PostgreSQL or Neon cases required external configuration, and one notification fixture attempted to recreate a participant now synchronized by BUG-232. The fixture now uses the synchronized participant with the direct user link cleared. All 36 tests in the targeted rerun passed, including all ten proxy notification cases. The full suite was not repeated after the test-only change.
 - Targeted Kotlin tests passed 380 cases. Three Neon performance tests require external configuration. The five reminder tests use the updated lifecycle signature.
-- V115 passed on disposable PostgreSQL 17 and local H2. Existing rows default to false. Both modified OpenAPI documents parsed successfully.
+- The migration SQL passed on disposable PostgreSQL 17 and local H2 under its initial version V114. It was renumbered V115 during integration. Existing rows default to false. Both modified OpenAPI documents parsed successfully.
 - Offline Chromium at 390 × 844 and 1280 × 900 exercised keyboard selection, release and reuse, publication with nine of twelve seats, a coach and two people on an unlimited session. No horizontal overflow or uncaught page errors. The same 21 participants (20 volunteers and the admin) remained visible throughout. Show statistics and scored candidates matched before the poll and after publication.
 - Concurrent H2 requests returned one success and one conflict for the first seat, last seat, a capacity reduction racing with an addition, and a restoration racing with an addition. Regression checks included an obsolete occupant ID and a thirteenth assignment.
 - Verification on a validated workshop reproduced BUG-240. Direct replacement returned 409, removal succeeded and the empty position accepted a new assignment.
@@ -109,3 +109,7 @@ PO visual follow-up, 2026-12-20. Reuse the shared show slot grid, role chip and 
 PO follow-up (BUG-238). Editors of non-show events can enable and pause availability after creation. Existing wishes, capacities and responses are retained through a pause. The prior mode can be restored without reinterpreting answers. Patrice approved suspending even a validated selection. The paused mode keeps the stored role poll, manual selection, composition history, responses, slots, confirmations and withdrawals while excluding the event from active confirmation tasks and reminders. Resumption restores the same selection and does not request new confirmations. Historical general activity statistics are preserved. The event lock serializes non-show availability writes and mode changes. Internal publication dates are preserved.
 
 Pause verification: 191 targeted API cases and 2,463 Angular tests passed. The integration case compares the exact validated slots, participation statuses, timestamps and general role statistics before pause and after resumption, and verifies that pending confirmation inbox actions disappear during the pause. The dispatcher test rejects participation notifications for an informational event. Chromium mobile via Tailscale exercised enabling an already published informational stage, adding a Coach wish, recording a response, validating and confirming the team, pausing in the event form, resuming, and recovering the response and unchanged confirmed composition.
+
+PO acceptance, 2026-12-20. Patrice validated the story after retesting availability activation and saving two new choices. BUG-239 prevents an unfinished wish from being silently lost on save. The 71 form tests and Chromium mobile reload confirmed both choices.
+
+Local closure: V114 is reserved for the organizer notification migration; the unchanged workshop migration SQL is V115. The two colliding issue identifiers are now BUG-240 (OpenAPI removal) and BUG-241 (stale occupant). The merged tree passed all 2,466 Angular tests and 386 API tests (three opt-in Neon performance tests were not run), including fresh H2 migrations, workshop composition, availability, notification scope and proxy tests. The tracker controller self-test passed. Patrice confirmed acceptance and authorized local integration.

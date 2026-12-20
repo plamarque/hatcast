@@ -12,21 +12,21 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-241 — Actions périmées après réutilisation d’une place de stage
 
-- **Status:** Corrigé localement en revue 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.
+- **Status:** Clos localement avec la story 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.
 - **Observed behavior:** Lors de la revue, une action ouverte avant le remplacement d’une personne pouvait viser le nouvel occupant de la même place. Le rafraîchissement après conflit pouvait garder une ancienne capacité à l’écran.
 - **Expected behavior:** Préserver le nouvel occupant et présenter les capacités et affectations actuelles après un conflit.
 - **Fix:** Le client transmet l’identité attendue lors du retrait ou de la réponse par procuration. Le serveur la compare sous verrou. Le client recharge les deux données avant de réactiver les commandes. Tests de réutilisation de place et de conflit HTTP 409.
 
 ### BUG-240 — Retrait manuel sur une composition validée et contrat OpenAPI
 
-- **Status:** Corrigé localement (contrat OpenAPI). **Severity:** Medium. **Affected area:** V2, contrat de composition.
+- **Status:** Clos localement avec la story 23.14 (contrat OpenAPI). **Severity:** Medium. **Affected area:** V2, contrat de composition.
 - **Observed behavior:** Avant la story 23.14, `services/api/openapi/composition.yaml` annonçait déjà un conflit 409 pour le retrait sur une place occupée après validation. Dans `CompositionSlotAssignmentService.assignSlot`, un organisateur peut libérer cette place avec `participantId: null`. Le remplacement direct est refusé.
 - **Expected behavior:** Le contrat et le serveur doivent indiquer la même règle pour ce retrait.
 - **Notes:** Vérifié dans le code de `06166190` après BUG-232 et reproduit sur H2 avec la sélection manuelle de stage. Le remplacement direct est refusé avec 409. Le retrait puis la nouvelle affectation réussissent. Patrice a confirmé la mise en conformité de la documentation. Le contrat OpenAPI décrit le retrait autorisé et les conflits 409 conformément au serveur.
 
 ### BUG-239 — Choix en cours de saisie perdu à l’enregistrement d’un stage
 
-- **Status:** Corrigé localement. **Severity:** Medium. **Affected area:** V2, formulaire de création et de modification des stages et entraînements.
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, formulaire de création et de modification des stages et entraînements.
 - **Observed behavior:** Après activation des disponibilités, un choix saisi dans « Nouveau choix » peut être ignoré lors de l’enregistrement s’il n’a pas été ajouté à la liste. La touche Entrée ne valide pas un nouveau libellé sans suggestion du catalogue.
 - **Expected behavior:** Valider un nouveau libellé sans ambiguïté au clavier et signaler une saisie non terminée avant l’enregistrement.
 - **Fix:** La touche Entrée ajoute le nouveau choix sans suggestion concurrente. Le formulaire refuse l’enregistrement tant qu’un libellé reste en cours de saisie, puis conserve l’ensemble des choix ajoutés. Vérification sur Chromium mobile à 390 px : activation des disponibilités d’un stage informatif, ajout de AAA, saisie de BBB, refus de sauvegarde prématurée, validation de BBB au clavier, PATCH réussi et réouverture des deux choix après rechargement complet.
@@ -34,7 +34,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-238 — Disponibilités non modifiables après création d'un événement
 
-- **Status:** Corrigé localement selon la règle validée par Patrice. **Severity:** Medium. **Affected area:** V2, modification d'un événement hors spectacle.
+- **Status:** Clos localement, recette validée par Patrice le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, modification d'un événement hors spectacle.
 - **Observed behavior:** Le formulaire de création propose « Demander les disponibilités », mais le formulaire de modification n'expose pas ce réglage. Un stage créé comme annonce ne peut pas ouvrir les disponibilités ensuite, et un stage créé avec des choix ne peut pas être rebasculé en mode informatif.
 - **Expected behavior:** L'organisateur peut corriger le choix du mode après la création, activer les disponibilités et, lorsque les règles de conservation des données le permettent, les désactiver.
 - **Notes:** Le PATCH accepte désormais le mode de participation. La désactivation conserve les souhaits, capacités et réponses, et la réactivation du même mode les retrouve. Patrice a confirmé que la pause est permise même pour une composition validée et que tout l’historique doit être conservé. La pause suspend donc les actions et rappels, conserve les affectations et confirmations et permet de retrouver la composition à la reprise. La conversion qui réinterpréterait des réponses ou des affectations reste refusée. Vérifications : 191 tests API ciblés, 2 463 tests Angular, recette Chromium mobile de pause et reprise d’une composition validée.
