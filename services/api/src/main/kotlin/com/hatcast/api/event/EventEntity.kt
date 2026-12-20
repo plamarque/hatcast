@@ -53,6 +53,8 @@ class EventEntity(
     var roleCapacities: Map<String, Int> = emptyMap(),
     @Column(name = "role_poll", nullable = false)
     var rolePoll: Boolean = false,
+    @Column(name = "manual_selection", nullable = false)
+    var manualSelection: Boolean = false,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)

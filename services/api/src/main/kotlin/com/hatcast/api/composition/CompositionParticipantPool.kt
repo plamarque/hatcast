@@ -26,6 +26,7 @@ object CompositionParticipantPool {
         seasonParticipantRepository: SeasonParticipantRepository,
         eventParticipantRepository: EventParticipantRepository,
         eventParticipantExclusionRepository: EventParticipantExclusionRepository,
+        distinctUsers: Boolean = false,
     ): List<CompositionEligibleParticipant> {
         val seasonRows =
             seasonParticipantRepository
@@ -42,12 +43,15 @@ object CompositionParticipantPool {
         val removedSeasonUserIds = seasonParticipantRepository.findRemovedUserIdsForSeason(seasonId).toSet()
         val byId = linkedMapOf<UUID, CompositionEligibleParticipant>()
         val seenUserIds = mutableSetOf<UUID>()
+        val includedSeasonIds = mutableSetOf<UUID>()
 
         for (row in seasonRows) {
             if (row.id in excluded) {
                 continue
             }
+            includedSeasonIds.add(row.id)
             val user = row.user ?: row.troupeMembership?.user
+            if (distinctUsers && user != null && user.id in seenUserIds) continue
             byId[row.id] =
                 CompositionEligibleParticipant(
                     row.id,
@@ -65,13 +69,15 @@ object CompositionParticipantPool {
             )
         for (row in eventRows) {
             val linkedSeasonId = row.seasonParticipant?.id
-            if (linkedSeasonId != null && linkedSeasonId in byId) {
+            if (linkedSeasonId != null && linkedSeasonId in includedSeasonIds) {
                 continue
             }
             if (row.seasonParticipant?.status == ParticipantStatus.REMOVED) {
                 continue
             }
-            val userId = row.user?.id
+            val userId = row.user?.id ?: if (distinctUsers) {
+                row.seasonParticipant?.user?.id ?: row.seasonParticipant?.troupeMembership?.user?.id
+            } else null
             if (userId != null && userId in seenUserIds) {
                 continue
             }

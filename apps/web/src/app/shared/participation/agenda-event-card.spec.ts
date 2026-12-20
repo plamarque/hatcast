@@ -6,6 +6,21 @@ import { AgendaEventCard } from './agenda-event-card'
 const item = { eventId: 'e', eventSlug: 'e', title: 'Cabaret', startsAt: '2030-01-01T18:00:00Z', location: 'Salle', description: 'Description', seasonId: 's', seasonSlug: 's', seasonTitle: 'Saison', troupeId: 't', troupeSlug: 't', troupeName: 'Troupe', myAvailabilityStatus: 'unknown' }
 
 describe('AgendaEventCard', () => {
+  it('distinguishes an autonomous wish poll from a workshop selection', async () => {
+    await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
+    const fixture = TestBed.createComponent(AgendaEventCard)
+    const poll = { ...item, eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true, availabilityOpenedAt: item.startsAt }
+    fixture.componentRef.setInput('item', poll)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Sondage avec souhaits')
+    fixture.componentRef.setInput('item', { ...poll, teamStatusBadge: {
+      key: 'confirmed', tone: 'confirmed', label: 'Équipe confirmée', shortLabel: 'Confirmé',
+    } })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('app-composition-status-badge')).toBeTruthy()
+    expect(fixture.nativeElement.textContent).not.toContain('Sondage avec souhaits')
+  })
+
   it('uses the member thumbnail and leaves the card usable when it fails', async () => {
     await TestBed.configureTestingModule({ imports: [AgendaEventCard, NoopAnimationsModule] }).compileComponents()
     const fixture = TestBed.createComponent(AgendaEventCard)

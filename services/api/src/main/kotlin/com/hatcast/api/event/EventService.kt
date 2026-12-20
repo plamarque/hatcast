@@ -8,6 +8,8 @@ import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.availability.AvailabilityService
 import com.hatcast.api.composition.CompositionLifecycleEnrichmentService
 import com.hatcast.api.composition.CompositionLifecycleView
+import com.hatcast.api.composition.EventCompositionSlotRepository
+import com.hatcast.api.composition.WorkshopSelection
 import com.hatcast.api.event.dto.CreateEventRequest
 import com.hatcast.api.event.dto.EventResponseDto
 import com.hatcast.api.event.dto.PagedEventsResponse
@@ -38,6 +40,7 @@ import java.util.UUID
 @Service
 class EventService(
     private val eventRepository: EventRepository,
+    private val slotRepository: EventCompositionSlotRepository,
     private val seasonRepository: SeasonRepository,
     private val troupeAccess: TroupeAccessService,
     private val availabilityService: AvailabilityService,
@@ -359,6 +362,35 @@ class EventService(
     }
 
     @Transactional
+    fun startSelection(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal): EventResponseDto {
+        val event = loadEventForPublicationUpdate(seasonId, eventId)
+        troupeAccess.requireActiveMember(principal, event.season.troupe.id)
+        if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
+        }
+        if (!EventDrawEligibility.isRolePoll(event) || event.archived) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "La sélection manuelle est indisponible pour cet événement.")
+        }
+        if (!event.manualSelection) {
+            event.manualSelection = true
+            event.updatedAt = Instant.now()
+            eventRepository.save(event)
+            auditRecorder.record(
+                AuditRecordRequest(
+                    actionType = AuditActionType.EVENT_UPDATED,
+                    actorUserId = principal.userId,
+                    troupeId = event.season.troupe.id,
+                    seasonId = seasonId,
+                    eventId = eventId,
+                    before = mapOf("manualSelection" to false),
+                    after = mapOf("manualSelection" to true),
+                ),
+            )
+        }
+        return getById(seasonId, eventId, principal)
+    }
+
+    @Transactional
     fun update(
         seasonId: UUID,
         eventId: UUID,
@@ -385,6 +417,9 @@ class EventService(
                 throw ResponseStatusException(HttpStatus.FORBIDDEN, "Modification non autorisée.")
             }
         }
+        if (body.roleSlots.isPresent || body.roleCapacities.isPresent || body.newWishes.isNotEmpty() ||
+            body.reusableWishKeys.isNotEmpty() || body.renamedWishLabels.isNotEmpty()
+        ) WorkshopSelection.requireEditable(e)
         if ((e.participationMode == "INFORMATION" || e.participationMode == "AVAILABILITY") &&
             body.roleSlots.isPresent
         ) {
@@ -528,6 +563,9 @@ class EventService(
             e.roleCapacities = validateRoleCapacities(e.roleSlots, capacities + newWishes.mapNotNull { (key, capacity) -> capacity?.let { key to it } }.toMap())
         }
         if (EventDrawEligibility.isRolePoll(e)) validateWishStorage(e.roleSlots, e.roleCapacities)
+        if (e.manualSelection && (body.roleSlots.isPresent || body.roleCapacities.isPresent)) {
+            WorkshopSelection.checkOccupancy(e, slotRepository.findByEventId(eventId))
+        }
         if (body.slug.isPresent) {
             val rawSlug = body.slug.get()
             if (rawSlug == null) {

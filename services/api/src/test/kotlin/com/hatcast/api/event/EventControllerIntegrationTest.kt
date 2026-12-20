@@ -1581,6 +1581,180 @@ class EventControllerIntegrationTest {
     }
 
     @Test
+    fun `manual workshop selects only volunteers within concurrent limits and preserves show statistics`() {
+        val admin = memberCookie("manual-workshop-admin")
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(
+            mockMvc, googleIdTokenService, "manual-workshop-member",
+            email = "manual-workshop-member@example.com", name = "Workshop Member",
+        )
+        val seasonId = createSeasonForEventsTests(admin)
+        val people = List(20) { createSeasonParticipantForTests(seasonId, "Workshop $it") }
+        val collection = "/v1/seasons/$seasonId/events"
+        val created = mockMvc.perform(post(collection).cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Stage","eventNature":"STAGE","participationMode":"SELECTION","roleSlots":{"player":1},"roleCapacities":{"player":12},"schedule":{"startDate":"2032-01-02"}}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.manualSelection").value(false)).andReturn()
+        val id = mapper.readTree(created.response.contentAsString)["id"].asText()
+        val url = "$collection/$id"
+        fun assign(index: Int, person: UUID) = mockMvc.perform(
+            put("$url/composition/slots/player/$index").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"participantId":"$person"}"""),
+        )
+        fun race(slot: Int, left: Int, right: Int): UUID {
+            val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+            try {
+                val barrier = java.util.concurrent.CyclicBarrier(2)
+                val attempts = listOf(people[left], people[right]).associateWith { person ->
+                    pool.submit<Int> {
+                        barrier.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                        assign(slot, person).andReturn().response.status
+                    }
+                }
+                val results = attempts.mapValues { it.value.get(20, java.util.concurrent.TimeUnit.SECONDS) }
+                assertEquals(listOf(200, 409), results.values.sorted())
+                val winner = results.entries.single { it.value == 200 }.key
+                val saved = slotRepository.findByEventIdAndRoleKeyAndSlotIndex(UUID.fromString(id), "player", slot)
+                assertEquals(winner, saved?.seasonParticipantId)
+                return winner
+            } finally {
+                pool.shutdownNow()
+            }
+        }
+        fun stats() = mapper.readTree(
+            mockMvc.perform(get("/v1/seasons/$seasonId/statistics").cookie(admin))
+                .andExpect(status().isOk).andReturn().response.contentAsString,
+        )["rows"]
+        fun showStats() = stats().associate { it["participantId"].asText() to listOf(it["annual"], it["byMonth"], it["eventCells"]) }
+
+        mockMvc.perform(post("$url/actions/open-availability").cookie(admin).with(csrf())).andExpect(status().isOk)
+        people.forEach { person ->
+            mockMvc.perform(put("$url/availability/participants/$person").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"status":"available","roleKeys":["player"]}"""))
+                .andExpect(status().isOk)
+        }
+        val before = showStats()
+        assign(0, people[0]).andExpect(status().isConflict)
+        mockMvc.perform(post("$url/actions/start-selection").cookie(member).with(csrf())).andExpect(status().isForbidden)
+        mockMvc.perform(post("$url/actions/start-selection").cookie(admin).with(csrf()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.manualSelection").value(true))
+            .andExpect(jsonPath("$.availabilityCounts.available").value(20))
+        mockMvc.perform(get("$url/composition/candidates?roleKey=player").cookie(admin))
+            .andExpect(status().isOk).andExpect(jsonPath("$.candidates.length()").value(20))
+            .andExpect(jsonPath("$.candidates[0].chancePercent").doesNotExist())
+        mockMvc.perform(post("$url/composition/draw").cookie(admin).with(csrf())).andExpect(status().isConflict)
+        val winner = race(0, 0, 19)
+        fun clear(expected: UUID) = mockMvc.perform(put("$url/composition/slots/player/0").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"participantId":null,"expectedParticipantId":"$expected"}"""))
+        clear(winner).andExpect(status().isOk)
+        assign(0, people[18]).andExpect(status().isOk)
+        clear(winner).andExpect(status().isConflict)
+        mockMvc.perform(post("$url/composition/slots/player/0/participation").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"confirmed","expectedParticipantId":"$winner"}"""))
+            .andExpect(status().isConflict)
+        val reused = slotRepository.findByEventIdAndRoleKeyAndSlotIndex(UUID.fromString(id), "player", 0)
+        assertEquals(people[18], reused?.seasonParticipantId)
+        assertEquals(SlotParticipationStatus.PENDING, reused?.participationStatus)
+        for (index in 1..8) assign(index, people[index]).andExpect(status().isOk)
+        mockMvc.perform(post("$url/composition/validate").cookie(admin).with(csrf()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.slots.length()").value(9))
+            .andExpect(jsonPath("$.slots[0].participationStatus").value("pending"))
+            .andExpect(jsonPath("$.slots[0].chancePercent").doesNotExist())
+        mockMvc.perform(get("$url/page?tab=equipe").cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.event.compositionLifecycle").value("awaitingConfirmations"))
+            .andExpect(jsonPath("$.composition.slots.length()").value(9))
+            .andExpect(jsonPath("$.composition.reconciliationItems.length()").value(0))
+        assertEquals(before, showStats())
+        val ninth = stats().single { it["participantId"].asText() == people[8].toString() }
+        assertEquals(1, ninth["roleCounts"]["player"]["selections"].asInt())
+        assertEquals(1, ninth["activityTotal"]["selections"].asInt())
+        val summary = mockMvc.perform(get("$url/availability/summary?includeChances=true").cookie(admin))
+            .andExpect(status().isOk).andReturn()
+        val candidate = mapper.readTree(summary.response.contentAsString)["roles"]
+            .single { it["roleKey"].asText() == "player" }["candidates"]
+            .single { it["participantId"].asText() == people[8].toString() }
+        assertEquals(true, candidate["publishedAssignment"].asBoolean())
+        assertEquals(false, candidate.hasNonNull("chancePercent"))
+        assertEquals(false, candidate.hasNonNull("selectionChanceAt"))
+        mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleCapacities":{"player":8}}""")).andExpect(status().isConflict)
+        assign(9, people[9]).andExpect(status().isOk)
+        assign(10, people[10]).andExpect(status().isOk)
+        race(11, 11, 12)
+        assign(12, people[13]).andExpect(status().isConflict)
+        val slots = slotRepository.findByEventId(UUID.fromString(id))
+        assertEquals(12, slots.size)
+        assertEquals(true, slots.all { it.selectionChancePercent == null && it.selectionChanceAt == null })
+        mockMvc.perform(post("$url/actions/archive").cookie(admin).with(csrf())).andExpect(status().isOk)
+        clear(people[18]).andExpect(status().isConflict)
+        mockMvc.perform(post("$url/composition/unlock").cookie(admin).with(csrf())).andExpect(status().isConflict)
+        mockMvc.perform(post("$url/composition/slots/player/0/participation").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"confirmed"}""")).andExpect(status().isConflict)
+        mockMvc.perform(get("$url/composition").cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$.slots.length()").value(12))
+    }
+
+    @Test
+    fun `manual training supports uncapped local sessions with sparse indices and scoped coach wishes`() {
+        val admin = memberCookie("manual-training-admin")
+        val seasonId = createSeasonForEventsTests(admin)
+        val people = List(3) { createSeasonParticipantForTests(seasonId, "Training $it") }
+        val collection = "/v1/seasons/$seasonId/events"
+        val created = mockMvc.perform(post(collection).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Entraînement","eventNature":"TRAINING","participationMode":"SELECTION","roleSlots":{"coach":1},"roleCapacities":{"coach":1},"newWishes":[{"label":"Créneau du soir"}],"schedule":{"startDate":"2032-01-03"}}"""))
+            .andExpect(status().isOk).andReturn()
+        val event = mapper.readTree(created.response.contentAsString)
+        val session = event["roleSlots"].fields().asSequence().single { it.key.startsWith("role_") }.key
+        val url = "$collection/${event["id"].asText()}"
+        fun wish(index: Int, vararg roles: String) {
+            mockMvc.perform(put("$url/availability/participants/${people[index]}").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"status":"available","roleKeys":${mapper.writeValueAsString(roles)},"roleCatalogAware":true}""")).andExpect(status().isOk)
+        }
+        fun assign(role: String, slot: Int, index: Int?) = mockMvc.perform(
+            put("$url/composition/slots/$role/$slot").cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(mapper.writeValueAsString(mapOf("participantId" to index?.let { people[it] }))),
+        )
+        mockMvc.perform(post("$url/actions/open-availability").cookie(admin).with(csrf())).andExpect(status().isOk)
+        wish(0, session)
+        mockMvc.perform(post("$url/actions/start-selection").cookie(admin).with(csrf())).andExpect(status().isOk)
+        assign(session, 0, 0).andExpect(status().isOk)
+        wish(1, session)
+        wish(2, "coach", session)
+        assign("coach", 0, 1).andExpect(status().isConflict)
+        assign("coach", 0, 2).andExpect(status().isOk)
+        assign(session, 1, 1).andExpect(status().isOk)
+        assign(session, 0, null).andExpect(status().isOk)
+            .andExpect(jsonPath("$.slots.length()").value(2))
+            .andExpect(jsonPath("$.slots[?(@.roleKey == '$session')].slotIndex").value(1))
+        mockMvc.perform(delete("$url/composition/slots/$session/1").cookie(admin).with(csrf())).andExpect(status().isConflict)
+        mockMvc.perform(post("$url/composition/validate").cookie(admin).with(csrf())).andExpect(status().isOk)
+        val removed = mockMvc.perform(post("$url/composition/slots/$session/1/participation").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"declined"}""")).andExpect(status().isOk).andReturn()
+        val declineId = mapper.readTree(removed.response.contentAsString)["declines"][0]["id"].asText()
+        assign(session, 0, 1).andExpect(status().isConflict)
+        assign(session, 0, 0).andExpect(status().isOk)
+        mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleCapacities":{"coach":1,"$session":1}}""")).andExpect(status().isOk)
+        mockMvc.perform(post("$url/composition/declines/$declineId/restore").cookie(admin).with(csrf()))
+            .andExpect(status().isConflict)
+        mockMvc.perform(patch(url).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"roleCapacities":{"coach":1}}""")).andExpect(status().isOk)
+        mockMvc.perform(post("$url/composition/declines/$declineId/restore").cookie(admin).with(csrf()))
+            .andExpect(status().isOk).andExpect(jsonPath("$.slots.length()").value(3))
+        mockMvc.perform(get("/v1/seasons/$seasonId/statistics").cookie(admin))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.roleCatalog.$session.label").value("Créneau du soir"))
+            .andExpect(jsonPath("$.events.length()").value(0))
+        assign(session, 2, 2).andExpect(status().isOk)
+        mockMvc.perform(post("$url/composition/slots/$session/2/participation").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"status":"declined"}""")).andExpect(status().isOk)
+        mockMvc.perform(get("$collection?scope=upcoming&participantId=${people[2]}").cookie(admin))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[0].participantFocus.inTeam").value(true))
+            .andExpect(jsonPath("$.content[0].participantFocus.compositionRoleKey").value("coach"))
+    }
+
+    @Test
     fun `event wishes stay private to their event until explicitly made reusable`() {
         val admin = memberCookie("wish-scope-admin")
         val seasonId = createSeasonForEventsTests(admin)

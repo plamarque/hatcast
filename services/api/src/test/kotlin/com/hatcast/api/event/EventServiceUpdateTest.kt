@@ -58,6 +58,7 @@ class EventServiceUpdateTest {
     private val service =
         EventService(
             eventRepository,
+            mock(),
             seasonRepository,
             troupeAccess,
             availabilityService,

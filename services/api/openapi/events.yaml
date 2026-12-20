@@ -685,6 +685,32 @@ paths:
         '404':
           description: Événement ou saison inconnue
 
+  /seasons/{seasonId}/events/{eventId}/actions/start-selection:
+    post:
+      tags: [Événements]
+      summary: Démarrer la sélection manuelle d’un stage ou entraînement avec souhaits
+      description: Activation idempotente conservant les souhaits et les capacités.
+      security:
+        - cookieAuth: []
+      parameters:
+        - {name: seasonId, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Sélection active
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          description: Non authentifié
+        '403':
+          description: Droit de gestion de la composition requis
+        '404':
+          description: Événement inconnu
+        '409':
+          description: Événement archivé ou sans sondage par rôle
+
   /seasons/{seasonId}/events/{eventId}/actions/open-availability:
     post:
       tags: [Événements]
@@ -938,7 +964,11 @@ components:
           description: Clé stable du type dans le catalogue du groupe
         rolePoll:
           type: boolean
-          description: Event collects autonomous wishes without composition.
+          description: Event collects role wishes independently of selection.
+        manualSelection:
+          type: boolean
+          default: false
+          description: Manual selection has explicitly been enabled for this role poll.
         roleCapacities:
           type: object
           nullable: true

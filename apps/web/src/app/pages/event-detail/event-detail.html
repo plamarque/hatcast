@@ -59,6 +59,12 @@
         @if (activeTab() === 'dispos') {
           <section class="event-detail__tab-panel">
             @if (isDisposBootstrapReady()) {
+              @if (ev.rolePoll && !ev.manualSelection && !ev.archived && canManageComposition()) {
+                <button type="button" mat-stroked-button class="event-detail__start-selection"
+                  [disabled]="startingSelection()" (click)="startSelection()">
+                  Démarrer la sélection
+                </button>
+              }
               <app-event-dispos-tab
               [seasonId]="seasonId()"
               [seasonSlug]="slug()"
@@ -89,7 +95,7 @@
         }
       </mat-tab>
 
-      @if ((ev.participationMode !== 'AVAILABILITY' || ev.eventNature === 'SHOW') && ev.eventNature !== 'STAGE' && ev.eventNature !== 'TRAINING') {
+      @if (visibleTabs().includes('equipe')) {
       <mat-tab>
         <ng-template mat-tab-label>
           <mat-icon class="event-detail__tab-icon" aria-hidden="true">groups</mat-icon>

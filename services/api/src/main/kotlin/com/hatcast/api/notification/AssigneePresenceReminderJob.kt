@@ -85,7 +85,7 @@ class AssigneePresenceReminderJob(
             slotRepository
                 .findByEventId(event.id)
                 .filter {
-                    it.isRequiredBy(event.roleSlots) &&
+                    it.isRequiredBy(event) &&
                         it.hasAssignee() &&
                         it.participationStatus == SlotParticipationStatus.CONFIRMED &&
                         !it.waived

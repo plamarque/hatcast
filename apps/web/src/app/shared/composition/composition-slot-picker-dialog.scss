@@ -1,3 +1,7 @@
+h2[mat-dialog-title] {
+  overflow-wrap: anywhere;
+}
+
 .composition-slot-picker {
   min-width: min(24rem, calc(100vw - 3rem));
   max-height: min(28rem, calc(100vh - 12rem));
@@ -12,7 +16,7 @@
 
 .composition-slot-picker__error {
   margin: 0;
-  color: #b71c1c;
+  color: var(--mat-sys-error);
   font-size: 0.875rem;
 }
 
@@ -37,6 +41,7 @@
 }
 
 .composition-slot-picker__row {
+  min-height: 48px;
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -76,6 +81,7 @@
 }
 
 .composition-slot-picker__subtitle {
+  overflow-wrap: anywhere;
   font-size: 0.8rem;
   opacity: 0.75;
 }

@@ -216,9 +216,10 @@ paths:
       tags: [Composition]
       summary: Candidats éligibles pour assignation manuelle d’un rôle
       description: >
-        Liste ordonnée par chance décroissante pour le picker organisateur.
-        Requiert `canManageComposition`. Sur composition validée, autorisé seulement
-        si le rôle a au moins un slot requis vide (complément de créneau).
+        Requiert `canManageComposition`. Tri par chance décroissante pour les spectacles avec tirage.
+        Pour les sondages par rôle, exige une sélection active et retourne les volontaires éligibles
+        sans exposer de chances. Une sélection manuelle validée accepte des ajouts dans la limite
+        de capacité du rôle. Pour les autres compositions validées, un slot requis doit être vide.
       security:
         - cookieAuth: []
       parameters:
@@ -385,6 +386,9 @@ paths:
         Requiert `canManageComposition`. Sur composition validée : assignation uniquement
         vers un slot vide (`participantId` non null) ; retrait ou remplacement occupé → 409.
         Déclenche `requestConfirmationForAssignees` pour le nouvel assigné.
+        En sélection manuelle de stage ou entraînement, utiliser le plus petit indice
+        libre du rôle pour ajouter un volontaire. Un retrait conserve les indices des
+        autres personnes. Un indice périmé ou un dépassement de capacité entraîne un conflit 409.
       security:
         - cookieAuth: []
       parameters:
@@ -660,6 +664,11 @@ components:
     AssignSlotRequest:
       type: object
       properties:
+        expectedParticipantId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Identité attendue en sélection manuelle de stage ou entraînement. En cas de changement, réponse 409 sans écriture.
         participantId:
           type: string
           format: uuid
@@ -726,6 +735,11 @@ components:
       type: object
       required: [status]
       properties:
+        expectedParticipantId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Identité attendue en sélection manuelle de stage ou entraînement. En cas de changement, réponse 409 sans écriture.
         status:
           type: string
           enum: [confirmed, pending, declined]

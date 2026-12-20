@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-235 — Actions périmées après réutilisation d’une place de stage
+
+- **Status:** Corrigé localement en revue 23.14. **Severity:** High. **Affected area:** V2, sélection manuelle de stage et entraînement.
+- **Observed behavior:** Lors de la revue, une action ouverte avant le remplacement d’une personne pouvait viser le nouvel occupant de la même place. Le rafraîchissement après conflit pouvait garder une ancienne capacité à l’écran.
+- **Expected behavior:** Préserver le nouvel occupant et présenter les capacités et affectations actuelles après un conflit.
+- **Fix:** Le client transmet l’identité attendue lors du retrait ou de la réponse par procuration. Le serveur la compare sous verrou. Le client recharge les deux données avant de réactiver les commandes. Tests de réutilisation de place et de conflit HTTP 409.
+
+### BUG-234 — Retrait manuel sur une composition validée et contrat OpenAPI
+
+- **Status:** Ouvert. **Severity:** Medium. **Affected area:** V2, contrat de composition.
+- **Observed behavior:** Avant la story 23.14, `services/api/openapi/composition.yaml` annonçait déjà un conflit 409 pour le retrait sur une place occupée après validation. Dans `CompositionSlotAssignmentService.assignSlot`, un organisateur peut libérer cette place avec `participantId: null`. Le remplacement direct est refusé.
+- **Expected behavior:** Le contrat et le serveur doivent indiquer la même règle pour ce retrait.
+- **Notes:** Vérifié dans le code de `06166190` après BUG-232 et reproduit sur H2 avec la sélection manuelle de stage. Le remplacement direct est refusé avec 409. Le retrait puis la nouvelle affectation réussissent. Règle conservée en attente de clarification.
+
 ### BUG-233 — Échec de la notification de nomination d’un organisateur de saison
 
 - **Status:** Ouvert. **Severity:** Medium. **Affected area:** V2, notifications de droits organisateur.

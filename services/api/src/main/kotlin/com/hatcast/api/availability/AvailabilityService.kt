@@ -39,7 +39,6 @@ import com.hatcast.api.event.EventDraftVisibility.Companion.DRAFT_AVAILABILITY_C
 import com.hatcast.api.event.EventDrawEligibility
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventRepository
-import com.hatcast.api.event.RoleTemplates
 import com.hatcast.api.event.SpectacleCategory
 import com.hatcast.api.event.isAvailabilityOpen
 import com.hatcast.api.organizer.OrganizerAccessService
@@ -327,7 +326,7 @@ class AvailabilityService(
         val publishedAssignments =
             if (visiblePublishedBaseline || (!drawAllowed && visiblePublishedSelection)) {
                 compositionSlotRepository.findByEventId(event.id)
-                    .filter { it.isRequiredBy(RoleTemplates.normalize(event.roleSlots)) }
+                    .filter { it.isRequiredBy(event) }
                     .mapNotNull { slot -> slot.assignedParticipantId()?.let { (slot.roleKey to it) to slot } }
                     .toMap()
             } else {

@@ -57,7 +57,7 @@ class CompositionDeclineRestoreService(
     ): CompositionResponseDto {
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireManageComposition(eventId, seasonId, principal)
-        val beforeLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots)
+        WorkshopSelection.requireEditable(event)
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElse(null)
@@ -66,6 +66,7 @@ class CompositionDeclineRestoreService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "Composition verrouillée")
         }
 
+        val beforeLifecycle = lifecycleAuditRecorder.captureRawLifecycle(eventId, event.roleSlots, event.manualSelection)
         val decline =
             declineRepository.findById(declineId).orElseThrow {
                 ResponseStatusException(HttpStatus.NOT_FOUND, "Retrait inconnu")
@@ -77,7 +78,8 @@ class CompositionDeclineRestoreService(
         val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
         val slots = slotRepository.findByEventId(eventId)
         val emptySlotIndex =
-            CompositionGapFillRules.firstEmptySlotIndexForRole(decline.roleKey, normalizedSlots, slots)
+            if (event.manualSelection) WorkshopSelection.nextIndex(event, decline.roleKey, slots)
+            else CompositionGapFillRules.firstEmptySlotIndexForRole(decline.roleKey, normalizedSlots, slots)
                 ?: throw ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Aucun créneau vide pour ce rôle",
@@ -89,7 +91,8 @@ class CompositionDeclineRestoreService(
                 ?: throw ResponseStatusException(HttpStatus.CONFLICT, "Retrait sans participant")
 
         val now = Instant.now()
-        seasonParticipantService.ensureMembershipParticipants(event.season)
+        // Role polls use the existing roster. Synchronizing it here would change season statistics.
+        if (!event.manualSelection) seasonParticipantService.ensureMembershipParticipants(event.season)
         val eligible =
             CompositionParticipantPool.loadEligibleParticipants(
                 seasonId,
@@ -97,13 +100,18 @@ class CompositionDeclineRestoreService(
                 seasonParticipantRepository,
                 eventParticipantRepository,
                 eventParticipantExclusionRepository,
+                distinctUsers = event.manualSelection,
             )
         val eligibleRow = resolveAssignee(seasonId, eventId, declineParticipantId, eligible)
         ensureEligibleForRoleAssign(eventId, decline.roleKey, emptySlotIndex, eligibleRow, eligible)
 
-        val chanceAtRestore =
-            assignmentService.getCandidates(seasonId, eventId, decline.roleKey, emptySlotIndex, formulaId, principal)
-                .candidates.firstOrNull { it.participantId == declineParticipantId }?.chancePercent
+        val candidate = assignmentService.getCandidates(
+            seasonId, eventId, decline.roleKey, emptySlotIndex, formulaId, principal, restoringDeclineId = declineId,
+        ).candidates.firstOrNull { it.participantId == eligibleRow.participantId }
+        if (event.manualSelection && candidate == null) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Participant non éligible pour ce rôle")
+        }
+        val chanceAtRestore = candidate?.chancePercent
 
         val slotEntity =
             slotRepository.findByEventIdAndRoleKeyAndSlotIndex(
@@ -253,12 +261,8 @@ class CompositionDeclineRestoreService(
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
         troupeAccess.requireActiveMember(principal, season.troupe.id)
         val event =
-            eventRepository
-                .findById(eventId)
-                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu") }
-        if (event.season.id != seasonId) {
-            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
-        }
+            eventRepository.findForPublicationUpdate(seasonId, eventId)
+                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
         com.hatcast.api.event.EventDrawEligibility.requireSelectionAvailable(event)
         return event
     }

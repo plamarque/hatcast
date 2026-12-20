@@ -21,6 +21,7 @@ import com.hatcast.api.composition.SlotParticipationStatus
 import com.hatcast.api.composition.assignedParticipantId
 import com.hatcast.api.composition.isRequiredBy
 import com.hatcast.api.event.EventEntity
+import com.hatcast.api.event.isPublished
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.participant.ParticipantRowPresentation
 import com.hatcast.api.participant.ParticipantStatus
@@ -177,7 +178,10 @@ class SeasonStatisticsService(
                 )
             }
 
-        val visibleEventIds = events.map { it.id }.toSet()
+        // Event-local labels belong to the general role report only for published
+        // workshops in this season and filter. The show columns above stay unchanged.
+        val visibleEventIds = events.mapTo(mutableSetOf()) { it.id }
+        activities.filter { it.manualSelection && it.isPublished() }.mapTo(visibleEventIds) { it.id }
         return SeasonStatisticsResponseDto(
             participants =
                 allParticipants.map {
@@ -204,7 +208,7 @@ class SeasonStatisticsService(
         events.count { event ->
             val composition = compositions[event.id]
             val slots =
-                slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }.map { slot ->
+                slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }.map { slot ->
                     CompositionSlotSnapshot(
                         roleKey = slot.roleKey,
                         slotIndex = slot.slotIndex,
@@ -254,7 +258,7 @@ class SeasonStatisticsService(
             val monthSummaryBucket = monthSummary.getOrPut(mk) { StatCountBucket() }
             val composition = compositions[event.id]
             val validated = composition?.validatedAt != null
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             val availability = availabilityIndex.forParticipant(event.id, participant)
             val availableRoleKeys =
@@ -322,7 +326,7 @@ class SeasonStatisticsService(
         val activityTotal = StatCountBucket()
         for (event in activities) {
             val availability = availabilityIndex.forParticipant(event.id, participant)
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             SeasonStatisticsRules.accumulateRoleCounts(
                 roleCounts, activityTotal, event, participantId,

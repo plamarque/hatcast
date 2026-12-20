@@ -386,6 +386,7 @@ export class CompositionApiService {
     slotIndex: number,
     participantId: string | null,
     formulaId?: string | null,
+    expectedParticipantId?: string,
   ): Promise<CompositionApiResult<CompositionResponse>> {
     try {
       const res = await fetch(
@@ -397,7 +398,7 @@ export class CompositionApiService {
             ...csrfHeaders(),
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ participantId, formulaId }),
+          body: JSON.stringify({ participantId, formulaId, expectedParticipantId }),
         },
       )
       if (!res.ok) {
@@ -564,6 +565,7 @@ export class CompositionApiService {
     slotIndex: number,
     status: SlotParticipationUpdateStatus,
     note?: string | null,
+    expectedParticipantId?: string,
   ): Promise<CompositionApiResult<CompositionResponse>> {
     try {
       const res = await fetch(
@@ -575,7 +577,7 @@ export class CompositionApiService {
             ...csrfHeaders(),
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ status, note: note ?? null }),
+          body: JSON.stringify({ status, note: note ?? null, expectedParticipantId }),
         },
       )
       if (!res.ok) {

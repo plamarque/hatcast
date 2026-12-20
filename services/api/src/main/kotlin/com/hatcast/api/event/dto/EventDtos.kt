@@ -52,6 +52,7 @@ data class EventResponseDto(
     val eventTypeCatalog: Map<String, com.hatcast.api.event.GroupEventTypeDefinition> = emptyMap(),
     val roleCapacities: Map<String, Int>? = null,
     val rolePoll: Boolean = false,
+    val manualSelection: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -81,6 +82,7 @@ data class EventResponseDto(
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
                 rolePoll = com.hatcast.api.event.EventDrawEligibility.isRolePoll(e),
+                manualSelection = e.manualSelection,
                 roleCapacities = e.roleCapacities.filterValues { it > 0 }.takeIf { com.hatcast.api.event.EventDrawEligibility.isRolePoll(e) },
                 roleCatalog = e.season.troupe.roleCatalog.forEvent(e.id).definitions,
                 eventTypeCatalog = e.season.troupe.eventTypeCatalog.definitions,

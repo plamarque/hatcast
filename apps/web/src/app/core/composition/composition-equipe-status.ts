@@ -26,6 +26,7 @@ export interface CompositionEquipeStatusInput {
   canManageComposition: boolean
   roleSlots: Record<string, number>
   drawAllowed?: boolean
+  manualSelection?: boolean
   /** When true, draft guideline omits publish CTA (shown in actions lead instead). */
   suppressPublishCtaInGuideline?: boolean
 }
@@ -129,7 +130,9 @@ export function resolveCompositionEquipeStatus(
   input: CompositionEquipeStatusInput,
 ): CompositionEquipeStatus | null {
   const { composition, canManageComposition, roleSlots, suppressPublishCtaInGuideline, drawAllowed = true } = input
-  const required = requiredSlotKeys(roleSlots)
+  const required = input.manualSelection
+    ? (composition?.slots ?? []).filter((slot) => slot.participantId != null)
+    : requiredSlotKeys(roleSlots)
   if (required.length === 0) {
     return null
   }

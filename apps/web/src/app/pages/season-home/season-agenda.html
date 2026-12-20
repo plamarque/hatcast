@@ -65,7 +65,7 @@
                 }
                 @if (ev.participationMode === 'INFORMATION') {
                   <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Information' }}</span>
-                } @else if (ev.rolePoll) {
+                } @else if (ev.rolePoll && !ev.manualSelection) {
                   <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Sondage avec souhaits' }}</span>
                 } @else if (ev.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW') {
                   <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Disponibilité simple' }}</span>
@@ -86,8 +86,8 @@
                 [myAvailabilityStatus]="ev.myAvailabilityStatus"
                 [participantFocus]="ev.participantFocus"
                 [viewerGender]="viewerGender()"
-                [canEditAvailability]="canEditAvailabilityOnCard(ev)"
-                [canConfirmParticipation]="canConfirmParticipationOnCard(ev)"
+                [canEditAvailability]="!(ev.archived && ev.manualSelection) && canEditAvailabilityOnCard(ev)"
+                [canConfirmParticipation]="!(ev.archived && ev.manualSelection) && canConfirmParticipationOnCard(ev)"
                 (availabilityClick)="onStatusAvailabilityClick(ev.id, $event.status)"
                 (participationClick)="onStatusParticipationClick(ev.id)"
               />

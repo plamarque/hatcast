@@ -68,9 +68,10 @@ class SeasonParticipantService(
     fun listSelectors(
         seasonId: UUID,
         principal: SessionUserPrincipal,
+        synchronizeMemberships: Boolean = true,
     ): List<ParticipantSelectorDto> {
         val season = participantAccess.loadSeasonForMember(seasonId, principal)
-        ensureMembershipParticipants(season)
+        if (synchronizeMemberships) ensureMembershipParticipants(season)
         return seasonParticipantRepository
             .findBySeason_IdAndStatusOrderByDisplayNameAsc(seasonId, ParticipantStatus.ACTIVE)
             .sortedByFrenchDisplayName { it.displayName }

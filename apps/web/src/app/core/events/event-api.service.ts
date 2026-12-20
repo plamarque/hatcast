@@ -59,6 +59,7 @@ export interface EventResponse {
   roleSlots: Record<string, number>
   roleCapacities?: Record<string, number> | null
   rolePoll?: boolean
+  manualSelection?: boolean
   roleCatalog?: import('./event-types').GroupRoleCatalog
   eventTypeCatalog?: import('./event-types').GroupEventTypeCatalog
   createdAt: string
@@ -313,13 +314,22 @@ export class EventApiService {
     }
   }
 
-  async archiveEvent(
+  async startSelection(seasonId: string, eventId: string) {
+    return this.eventAction(seasonId, eventId, 'start-selection')
+  }
+
+  async archiveEvent(seasonId: string, eventId: string) {
+    return this.eventAction(seasonId, eventId, 'archive')
+  }
+
+  private async eventAction(
     seasonId: string,
     eventId: string,
+    action: 'archive' | 'start-selection',
   ): Promise<{ ok: boolean; status: number; data?: EventResponse }> {
     try {
       const res = await fetch(
-        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/actions/archive`,
+        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/actions/${action}`,
         {
           method: 'POST',
           credentials: 'include',

@@ -90,7 +90,7 @@ class EventPageService(
             }
         val participantSelectors =
             if (workspaceMode == GuestSeasonWorkspaceMode.FULL) {
-                seasonParticipantService.listSelectors(seasonId, principal)
+                seasonParticipantService.listSelectors(seasonId, principal, synchronizeMemberships = !event.manualSelection)
             } else {
                 seasonParticipantService.listGuestSelectors(seasonId, principal)
             }
@@ -122,7 +122,7 @@ class EventPageService(
             }
 
         val composition =
-            if (event.participationMode == "INFORMATION" || event.rolePoll || (event.participationMode == "AVAILABILITY" && event.eventNature != "SHOW")) null else when (tab) {
+            if (event.participationMode == "INFORMATION" || (event.rolePoll && !event.manualSelection) || (event.participationMode == "AVAILABILITY" && event.eventNature != "SHOW")) null else when (tab) {
                 EventPageTab.EQUIPE -> compositionService.getComposition(seasonId, eventId, principal)
                 else -> null
             }

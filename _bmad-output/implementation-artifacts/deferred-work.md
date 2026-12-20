@@ -69,3 +69,7 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-avent-preview-bonus-reset.md`
   summary: Exercise delayed bonus confirmation and another-day isolation after daily replay in an end-to-end test.
   evidence: The targeted test verifies bonus state deletion and another member's answer, but does not execute a delayed confirmation or another-day fixture.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-23-14-composer-un-stage-a-places-limitees.md`
+  summary: Resolve the existing OpenAPI discrepancy for clearing occupied slots after validation (BUG-234).
+  evidence: At 06166190 the assignment service accepts organizer removal of an occupied slot, while the PUT description says the server returns 409.

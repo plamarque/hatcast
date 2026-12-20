@@ -68,7 +68,7 @@ class SeasonGlanceStatsProvider(
 
         for (event in events) {
             val composition = compositions[event.id]
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             val locked = isCompositionLockedForStats(composition, slots)
 
@@ -180,7 +180,7 @@ class SeasonGlanceStatsProvider(
         for (event in eventsInChartOrder(events)) {
             val scoped = scopedEvents.first { it.event.id == event.id }
             val composition = compositions[event.id]
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
             val locked = isCompositionLockedForStats(composition, slots)
             val monthKey = event.startsAt.atZone(ZONE).format(MONTH_FORMAT)
@@ -261,7 +261,7 @@ class SeasonGlanceStatsProvider(
         for (event in events) {
             val participantIds = scopedEvents.first { it.event.id == event.id }.participantIds
             val composition = compositions[event.id]
-            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event.roleSlots) }
+            val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             if (!isCompositionLockedForStats(composition, slots)) {
                 continue
             }

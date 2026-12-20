@@ -261,6 +261,7 @@ describe('EventDetail', () => {
           provide: EventApiService,
           useValue: {
             getEventPage,
+            startSelection: vi.fn(),
             archiveEvent,
             unarchiveEvent,
           },
@@ -300,6 +301,43 @@ describe('EventDetail', () => {
     fixture = TestBed.createComponent(EventDetail)
     router = TestBed.inject(Router)
     vi.spyOn(router, 'navigate').mockResolvedValue(true)
+  })
+
+  it.each(['STAGE', 'TRAINING'])('keeps the team tab hidden for historical %s events', async eventNature => {
+    mockEventPageResponse(ev('event-2', { eventNature, participationMode: 'SELECTION' }))
+    fixture.detectChanges()
+    const detail = fixture.componentInstance as unknown as EventDetailHarness
+    await vi.waitFor(() => expect(detail.event()?.eventNature).toBe(eventNature))
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).not.toContain('Équipe')
+    expect(fixture.nativeElement.querySelector('.event-detail__start-selection')).toBeNull()
+  })
+
+  it('starts a role selection explicitly and opens the team tab', async () => {
+    const poll = ev('event-2', {
+      eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true,
+      drawAllowed: false, availabilityOpenedAt: '2026-01-01T00:00:00Z',
+    })
+    pagePermissions = { ...defaultSeasonPermissions, eventOrganizerFor: [poll.id] }
+    mockEventPageResponse(poll)
+    fixture.detectChanges()
+    const start = () => fixture.nativeElement.querySelector('.event-detail__start-selection')
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(start()).toBeTruthy()
+    })
+    expect(fixture.nativeElement.textContent).not.toContain('Équipe')
+    const active = { ...poll, manualSelection: true }
+    mockEventPageResponse(active)
+    const activate = vi.mocked(TestBed.inject(EventApiService).startSelection)
+    activate.mockResolvedValue({ ok: true, status: 200, data: active })
+    start().click()
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(fixture.nativeElement.querySelector('app-event-equipe-tab')).toBeTruthy()
+    })
+    expect(activate).toHaveBeenCalledWith(poll.seasonId, poll.id)
+    expect(start()).toBeNull()
   })
 
   it('loads event via getEventBySlug when route segment is a slug', async () => {

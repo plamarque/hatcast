@@ -109,6 +109,13 @@ class EventController(
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): EventResponseDto = eventService.update(seasonId, eventId, body, principal)
 
+    @PostMapping("/{eventId}/actions/start-selection")
+    fun startSelection(
+        @PathVariable seasonId: UUID,
+        @PathVariable eventId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): EventResponseDto = eventService.startSelection(seasonId, eventId, principal)
+
     @PostMapping("/{eventId}/actions/archive")
     fun archive(
         @PathVariable seasonId: UUID,

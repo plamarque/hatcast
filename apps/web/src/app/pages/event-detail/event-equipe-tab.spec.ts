@@ -74,6 +74,7 @@ describe('EventEquipeTab', () => {
   let updateSlotParticipation: ReturnType<typeof vi.fn>
   let restoreDeclinedParticipant: ReturnType<typeof vi.fn>
   let updateEvent: ReturnType<typeof vi.fn>
+  let getEventPage: ReturnType<typeof vi.fn>
   let getEffectiveDrawPolicy: ReturnType<typeof vi.fn>
   let dialogOpen: ReturnType<typeof vi.fn>
   let snackOpen: ReturnType<typeof vi.fn>
@@ -138,6 +139,7 @@ describe('EventEquipeTab', () => {
     updateSlotParticipation = vi.fn()
     restoreDeclinedParticipant = vi.fn()
     updateEvent = vi.fn()
+    getEventPage = vi.fn()
     getEffectiveDrawPolicy = vi.fn().mockResolvedValue({
       ok: true,
       data: {
@@ -191,7 +193,7 @@ describe('EventEquipeTab', () => {
             restoreDeclinedParticipant,
           },
         },
-        { provide: EventApiService, useValue: { updateEvent } },
+        { provide: EventApiService, useValue: { updateEvent, getEventPage } },
         { provide: MatDialog, useValue: { open: dialogOpen } },
         { provide: MatSnackBar, useValue: { open: snackOpen } },
         {
@@ -215,6 +217,107 @@ describe('EventEquipeTab', () => {
     fixture.componentRef.setInput('troupeId', 'troupe-1')
     fixture.componentRef.setInput('event', ev())
     fixture.componentRef.setInput('canManageComposition', false)
+  })
+
+  const workshop = ev({
+    eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true, manualSelection: true,
+    drawAllowed: false, roleSlots: { player: 1 }, roleCapacities: { player: 2 },
+  })
+  const workshopSlot = {
+    participantId: 'p-1', participantDisplayName: 'Alex', roleKey: 'player', slotIndex: 0, participationStatus: 'pending',
+  }
+
+  it('keeps workshop actions blocked until a conflict refreshes both occupants and limits', async () => {
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.componentRef.setInput('event', workshop)
+    getComposition.mockResolvedValue({ ok: true, data: { visibility: 'organizerDraft', slots: [workshopSlot] } })
+    assignCompositionSlot.mockResolvedValue({ ok: false, status: 409 })
+    let resolvePage!: (response: unknown) => void
+    getEventPage.mockReturnValue(new Promise(resolve => { resolvePage = resolve }))
+    fixture.componentInstance.eventUpdated.subscribe(event => fixture.componentRef.setInput('event', event))
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    await vi.waitFor(() => expect(root.querySelector('.event-equipe-tab__clear')).toBeTruthy())
+    root.querySelector<HTMLButtonElement>('.event-equipe-tab__clear')!.click()
+    await vi.waitFor(() => expect(getEventPage).toHaveBeenCalledWith('season-1', 'event-1', { tab: 'equipe' }))
+    expect(assignCompositionSlot).toHaveBeenCalledWith('season-1', 'event-1', 'player', 0, null, null, 'p-1')
+    fixture.detectChanges()
+    expect(root.querySelector('.event-equipe-tab--busy')).toBeTruthy()
+    resolvePage({ ok: true, data: {
+      event: { ...workshop, roleCapacities: { player: 1 } },
+      composition: { visibility: 'organizerDraft', slots: [{ ...workshopSlot, participantId: 'p-2', participantDisplayName: 'Jo' }] },
+    } })
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(root.textContent).toContain('Jo')
+      expect(root.textContent).toContain('Complet')
+      expect(root.querySelector('.event-equipe-tab--busy')).toBeNull()
+      expect(root.querySelector('.event-equipe-tab__workshop-role button')).toBeNull()
+    })
+  })
+
+  it('ignores a candidate response after closing the workshop picker', async () => {
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.componentRef.setInput('event', workshop)
+    let resolveCandidates!: (response: unknown) => void
+    getCompositionCandidates.mockReturnValue(new Promise(resolve => { resolveCandidates = resolve }))
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    await vi.waitFor(() => expect(root.querySelector('.event-equipe-tab__workshop-role button')).toBeTruthy())
+    root.querySelector<HTMLButtonElement>('.event-equipe-tab__workshop-role button')!.click()
+    const ref = dialogOpen.mock.results[0].value
+    dialogAfterClosed.next(undefined)
+    dialogAfterClosed.complete()
+    await fixture.whenStable()
+    resolveCandidates({ ok: true, data: { candidates: [] } })
+    await fixture.whenStable()
+    expect(ref.componentInstance.updateState).not.toHaveBeenCalled()
+    expect(assignCompositionSlot).not.toHaveBeenCalled()
+  })
+
+  it('keeps an archived workshop readable with no assignment or participation controls', async () => {
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.componentRef.setInput('event', { ...workshop, archived: true })
+    getComposition.mockResolvedValue({ ok: true, data: {
+      visibility: 'validated', slots: [workshopSlot], viewerParticipantIds: ['p-1'], validatedAt: '2026-01-01T00:00:00Z',
+    } })
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    await vi.waitFor(() => expect(root.textContent).toContain('Alex'))
+    expect(root.querySelector('.event-equipe-tab__row-hit, .event-equipe-tab__clear, .event-equipe-tab__workshop-role button, .event-equipe-tab__actions-toolbar')).toBeNull()
+  })
+
+  it('uses actual workshop assignments and one add action per role with room', async () => {
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.componentRef.setInput('event', ev({
+      eventNature: 'TRAINING', participationMode: 'SELECTION', rolePoll: true, manualSelection: true,
+      drawAllowed: false, roleSlots: { coach: 1, player: 12, volunteer: 1 }, roleCapacities: { player: 12, coach: 1 },
+    }))
+    getComposition.mockResolvedValue({ ok: true, data: {
+      visibility: 'validated', validatedAt: '2026-01-01T00:00:00Z',
+      slots: [
+        { participantId: 'p-1', participantDisplayName: 'Alex', roleKey: 'coach', slotIndex: 0, participationStatus: 'confirmed' },
+        { participantId: 'p-2', participantDisplayName: 'Jo', roleKey: 'player', slotIndex: 5, participationStatus: 'confirmed' },
+        { participantId: 'p-3', participantDisplayName: 'Sam', roleKey: 'volunteer', slotIndex: 1, participationStatus: 'confirmed' },
+      ],
+    } })
+    fixture.detectChanges()
+    const root: HTMLElement = fixture.nativeElement
+    await vi.waitFor(() => expect(root.querySelectorAll('.event-equipe-tab__row').length).toBe(3))
+    expect(root.querySelectorAll('.event-equipe-tab__assignment-role')).toHaveLength(3)
+    const labels = root.querySelectorAll('.event-equipe-tab__assignment-status')
+    expect(Array.from(labels, (label) => label.textContent?.trim())).toEqual(['Confirmé', 'Confirmé', 'Confirmé'])
+    expect(root.querySelector('.event-equipe-tab__row-hit')?.getAttribute('aria-label')).toContain('Confirmé')
+    expect(root.textContent).toContain('1 / 12')
+    expect(root.textContent).toContain('sans plafond')
+    expect(root.textContent).toContain('Équipe complète')
+    expect(root.textContent).not.toContain('À compléter')
+    expect(root.textContent).not.toContain('Tirer au sort')
+    const actions = root.querySelectorAll<HTMLButtonElement>('.event-equipe-tab__workshop-role button')
+    expect(actions.length).toBe(2)
+    expect(root.querySelector('.event-equipe-tab__add-slot')).toBeNull()
+    actions[0].click()
+    expect(getCompositionCandidates).toHaveBeenCalledWith('season-1', 'event-1', 'player', 0, null)
   })
 
   it('shows empty state when member has no visible slots', async () => {
@@ -1108,6 +1211,25 @@ describe('EventEquipeTab', () => {
     expect(dialogOpen).toHaveBeenCalled()
     const [, config] = dialogOpen.mock.calls.at(-1) ?? []
     expect((config as { data?: { intent?: string } }).data?.intent).toBe('draw')
+  })
+
+  it('never requests recorded chances after validating a workshop', async () => {
+    fixture.componentRef.setInput('event', ev({
+      eventNature: 'STAGE', participationMode: 'SELECTION', rolePoll: true, manualSelection: true,
+      drawAllowed: false,
+    }))
+    fixture.componentRef.setInput('canManageComposition', true)
+    fixture.detectChanges()
+    await fixture.whenStable()
+    getComposition.mockClear()
+    const component = fixture.componentInstance as unknown as {
+      applyCompositionUpdate(next: CompositionResponse): void
+    }
+    component.applyCompositionUpdate({
+      visibility: 'validated', validatedAt: '2026-01-01T00:00:00Z',
+      slots: [{ roleKey: 'player', slotIndex: 0, participantId: 'p-1', participationStatus: 'pending' }],
+    })
+    expect(getComposition).not.toHaveBeenCalled()
   })
 
   it('reports failure to reload recorded chances after a composition mutation', async () => {
