@@ -5,7 +5,7 @@ baseline_commit: 8c3510128184b89e328e960bdd1e87a942108cd0
 
 # Story 23.13 : Proposer des rôles pour un stage
 
-Status: review
+Status: done
 
 ## Story
 
@@ -80,7 +80,7 @@ Appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI
 
 - Six séquences à 440 × 880, 1 min 03 s, sur la pile H2 offline. Vidéo `.local/story-23-13/recette-video-nouveaux-choix/recette-23-13-nouveaux-choix.mp4`. Résultats `.local/story-23-13/recette-video-nouveaux-choix/resultats.json`.
 - Les trois parcours demandés sont PASS : sondage simple et réponse membre, modèle avec deux créneaux, choix ponctuel de 8 places et choix réutilisable sans plafond depuis l’éditeur. Les deux nouvelles réponses d'un membre valent une seule personne disponible. Dans un nouvel événement, la recherche est fermée à vide ; après saisie le souhait ponctuel est absent et le souhait réutilisable sélectionnable.
-- Le retour de publication conserve le libellé « Spectacle publié » pour un stage (BUG-228). La publication elle-même a réussi.
+- Le retour de publication conserve le libellé « Spectacle publié » pour un stage (BUG-229). La publication elle-même a réussi.
 
 - Ajustement visuel après recette : le CTA d’ajout partage la ligne des réponses du sondage. La réutilisation explicite apparaît sous forme d’icône disquette avec infobulle et état pressé, seulement pour un souhait ponctuel. Les champs Places utilisent une colonne commune ; les deux boutons sont rapprochés. Dérogation M3-3 documentée : largeur tactile 40 px (hauteur 48 px) pour ces deux actions compactes, avec libellés accessibles. Sur Chromium à 390 px, les quatre champs ont la même position et largeur (91 px), et les icônes sont espacées de 40 px entre leurs axes. Les 68 tests du formulaire passent.
 
@@ -93,6 +93,8 @@ Appliquer M3-1 à M3-5 du modèle et la checklist `docs/v2/technical/FRONTEND_UI
 
 - Patrice a validé la dernière recette vidéo. La revue indépendante des critères, cas limites et tests a identifié des corrections de conservation et de validation des données.
 - Un choix ponctuel est renommable dans son événement sans nouvelle identité. Le retrait d’un choix ayant reçu des votes est bloqué ; les écritures de réponses et les mutations du sondage partagent le verrou de l’événement. Les libellés, les capacités et les tailles de stockage sont contrôlés, et les statistiques ne révèlent plus de souhaits ponctuels d’autres événements.
-- V112 ajoute aussi le marqueur persistant `role_poll` à faux par défaut. Une sélection manuelle historique conserve son comportement ; les nouveaux sondages autonomes interdisent les mutations de composition. Le libellé de confirmation de publication des stages et entraînements a été corrigé (BUG-228).
+- V112 ajoute aussi le marqueur persistant `role_poll` à faux par défaut. Une sélection manuelle historique conserve son comportement ; les nouveaux sondages autonomes interdisent les mutations de composition. Le libellé de confirmation de publication des stages et entraînements a été corrigé (BUG-229).
 - Vérifications finales : 72 tests API ciblés, dont la régression de sélection manuelle historique, 314 tests Angular (18 suites), et migration historique jusqu’à V112 sur PostgreSQL 17 isolé : tous réussis. `git diff --check` réussi. La pile de recette précédente est conservée dans son worktree en attendant l’intégration ; la migration PostgreSQL n’a concerné qu’une base jetable.
 - La validation sur téléphone physique et le renouvellement des PWA devront être traités au déploiement. La dérogation tactile M3-3 des deux icônes de 40 × 48 px, validée en recette Chromium, reste documentée.
+
+- Clôture locale après la story 23.16 : les deux anomalies de la 23.13 deviennent BUG-229 et BUG-230 afin de conserver BUG-228 pour les cartes agenda.
