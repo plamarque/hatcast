@@ -26,7 +26,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSelectModule } from '@angular/material/select'
-import { MatAutocompleteModule } from '@angular/material/autocomplete'
+import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete'
 import { MatTooltipModule } from '@angular/material/tooltip'
 import { TroupeApiService, type TroupeCategory } from '../../core/troupes/troupe-api.service'
 import { ACTIVITY_PRESENTATION, EVENT_NATURES, EVENT_NATURE_LABELS, EVENT_NATURE_ICONS, eventTypeChoices, type GroupEventTypeCatalog, type EventNature, type GroupRoleCatalog, type RoleKey, groupRoleKeys, ROLE_COUNT_MAX, typeNature, getEventTypeIcon, getEventTypeLabel } from '../../core/events/event-types'
@@ -419,11 +419,22 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.wishPickerOpen = true
     afterNextRender(() => this.wishInput()?.nativeElement.focus(), { injector: this.injector })
   }
+  protected onWishInputEnter(event: Event, trigger: MatAutocompleteTrigger): void {
+    if (!this.wishPickerOpen || (event as KeyboardEvent).isComposing || event.defaultPrevented || (trigger.panelOpen && trigger.activeOption)) return
+    event.preventDefault()
+    const exact = this.matchingWishes.find(key => this.normalizeWishSearch(this.wishLabel(key)) === this.normalizeWishSearch(this.wishQuery))
+    if (exact) this.chooseWish(exact)
+    else if (this.canCreateWish && !this.matchingWishes.length) this.chooseWish('__create__')
+  }
+  protected cancelWishPicker(): void {
+    this.wishPickerOpen = false
+    this.wishQuery = ''
+    this.formError = ''
+  }
   protected addExistingWish(key: RoleKey): void {
     if (!this.matchingWishes.includes(key)) return
     this.roleNeeds = { ...this.roleNeeds, [key]: 1 }
-    this.wishQuery = ''
-    this.wishPickerOpen = false
+    this.cancelWishPicker()
     this.syncWishMode()
   }
   protected chooseWish(value: string): void {
@@ -433,8 +444,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     }
     if (!this.canCreateWish || this.wishQuery.trim().length > 128) return
     this.draftWishes = [...this.draftWishes, { key: `draft-${++this.wishSequence}`, label: this.wishQuery.trim(), capacity: null, reusable: false }]
-    this.wishQuery = ''
-    this.wishPickerOpen = false
+    this.cancelWishPicker()
     this.syncWishMode()
   }
   protected removeDraftWish(key: string): void {
@@ -672,6 +682,11 @@ export class EventFormDialog implements OnInit, OnDestroy {
       return
     }
     this.formError = ''
+    if (this.showWishEditor && this.wishPickerOpen && this.wishQuery.trim()) {
+      this.formError = 'Ajoute le choix en cours ou annule sa saisie avant d’enregistrer.'
+      this.wishInput()?.nativeElement.focus()
+      return
+    }
     const v = this.form.getRawValue()
     if (!v.startDate) {
       this.form.markAllAsTouched()

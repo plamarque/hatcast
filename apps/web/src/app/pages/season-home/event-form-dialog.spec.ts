@@ -542,6 +542,35 @@ describe('EventFormDialog type and roles regression', () => {
     expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({ participationMode: 'AVAILABILITY' }))
   })
 
+  it('preserves both choices added after enabling availability on an informational stage', async () => {
+    const original = { ...event('ev-1'), eventNature: 'STAGE' as const, participationMode: 'INFORMATION' }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: original })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: original }, { updateEvent })
+    const loader = TestbedHarnessEnvironment.loader(fixture)
+    ;(fixture.nativeElement.querySelector('.availability button') as HTMLButtonElement).click()
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter un choix/ }))).click()
+    await (await loader.getHarness(MatAutocompleteHarness)).enterText('AAA')
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter.*AAA/ }))).click()
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Ajouter un choix/ }))).click()
+    await (await loader.getHarness(MatAutocompleteHarness)).enterText('BBB')
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Enregistrer' }))).click()
+    expect(updateEvent).not.toHaveBeenCalled()
+    expect(fixture.nativeElement.textContent).toContain('Ajoute le choix en cours ou annule sa saisie')
+
+    const input = fixture.nativeElement.querySelector('input[aria-autocomplete]') as HTMLInputElement
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelectorAll('.wish-row')).toHaveLength(2)
+    await dialogHarness(fixture).submit()
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({
+      participationMode: 'SELECTION', newWishes: [
+        { label: 'AAA', capacity: null, reusable: false },
+        { label: 'BBB', capacity: null, reusable: false },
+      ],
+    }))
+  })
+
   it('disables availability without sending a destructive replacement of configured wishes', async () => {
     const original = { ...event('ev-1'), eventNature: 'STAGE' as const, participationMode: 'SELECTION',
       rolePoll: true, manualSelection: true, roleSlots: { coach: 1 }, roleCapacities: { coach: 1 } }

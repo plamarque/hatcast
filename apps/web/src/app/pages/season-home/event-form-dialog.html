@@ -163,7 +163,7 @@
           @if (wishPickerOpen) {
             <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
               <mat-label>Nouveau choix</mat-label>
-              <input #wishInput matInput [value]="wishQuery" (input)="wishQuery = $any($event.target).value" maxlength="128" [matAutocomplete]="wishOptions" [disabled]="saving" />
+              <input #wishInput matInput [value]="wishQuery" (input)="wishQuery = $any($event.target).value" maxlength="128" [matAutocomplete]="wishOptions" #wishTrigger="matAutocompleteTrigger" (keydown.enter)="onWishInputEnter($event, wishTrigger)" [disabled]="saving" />
               <mat-autocomplete #wishOptions="matAutocomplete" (optionSelected)="chooseWish($event.option.value)">
                 @for (key of matchingWishes; track key) { <mat-option [value]="key"><span aria-hidden="true">{{ wishEmoji(key) }}</span> {{ roleCatalog?.[key]?.label }}</mat-option> }
               </mat-autocomplete>
@@ -171,7 +171,7 @@
             @if (canCreateWish) {
               <button type="button" mat-button class="wish-add" (click)="chooseWish('__create__')"><mat-icon aria-hidden="true">add</mat-icon>Ajouter « {{ wishQuery.trim() }} »</button>
             }
-            <button type="button" mat-button class="wish-add" (click)="wishPickerOpen = false; wishQuery = ''">Annuler</button>
+            <button type="button" mat-button class="wish-add" (click)="cancelWishPicker()">Annuler</button>
           }
         }
       </section>

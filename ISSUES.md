@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-239 — Choix en cours de saisie perdu à l’enregistrement d’un stage
+
+- **Status:** Corrigé localement. **Severity:** Medium. **Affected area:** V2, formulaire de création et de modification des stages et entraînements.
+- **Observed behavior:** Après activation des disponibilités, un choix saisi dans « Nouveau choix » peut être ignoré lors de l’enregistrement s’il n’a pas été ajouté à la liste. La touche Entrée ne valide pas un nouveau libellé sans suggestion du catalogue.
+- **Expected behavior:** Valider un nouveau libellé sans ambiguïté au clavier et signaler une saisie non terminée avant l’enregistrement.
+- **Fix:** La touche Entrée ajoute le nouveau choix sans suggestion concurrente. Le formulaire refuse l’enregistrement tant qu’un libellé reste en cours de saisie, puis conserve l’ensemble des choix ajoutés. Vérification sur Chromium mobile à 390 px : activation des disponibilités d’un stage informatif, ajout de AAA, saisie de BBB, refus de sauvegarde prématurée, validation de BBB au clavier, PATCH réussi et réouverture des deux choix après rechargement complet.
+- **Notes:** Constat reproduit pendant la recette de Patrice. Son événement précis n’a pas été identifié dans les données consultées.
+
 ### BUG-238 — Disponibilités non modifiables après création d'un événement
 
 - **Status:** Corrigé localement selon la règle validée par Patrice. **Severity:** Medium. **Affected area:** V2, modification d'un événement hors spectacle.
