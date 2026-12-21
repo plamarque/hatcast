@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-255 — Espacement déséquilibré des cartes de Mon agenda
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, cartes événement partagées (Mon agenda, Accueil, agenda et historique de saison, Ma troupe).
+- **Observed behavior:** La capture de Patrice du 22 décembre 2026 montre une colonne date serrée contre le bord et le séparateur, ainsi qu’un bloc vignette, description et adresse visuellement trop dense.
+- **Expected behavior:** Préserver les données utiles à la consultation rapide avec une marge régulière, un espacement lisible des deux colonnes et un descriptif plus léger sur mobile.
+- **Fix:** Ajuster le composant partagé et la marge latérale de Mon agenda. Séparer davantage les colonnes et les informations, limiter l’aperçu à deux lignes sur téléphone.
+- **Vérification:** 119 tests Angular ciblés réussis. Chromium sur l’instance H2 isolée, Agenda à 320, 360, 393, 480 et 1280 px, Accueil et agenda de saison à 393 px : aucun débordement horizontal, marges de la date, séparation et espacements mesurés ; description limitée à deux lignes sur mobile. Captures réelles à 320 et 360 px en thème sombre. Rendu accepté par Patrice le 22 décembre 2026.
+
 ### BUG-253 — Cartes de l’agenda de saison restées à l’ancien format
 
 - **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, Agenda et Historique de saison, aperçu Ma troupe.

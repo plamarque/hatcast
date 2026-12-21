@@ -153,7 +153,6 @@
   .user-agenda__sidebar { width: min(36%, 21rem); overflow-y: auto; }
 }
 @media (max-width: 360px) {
-  .user-agenda { padding-inline: .5rem; }
   .user-agenda__header-subline { gap: .25rem; }
 }
 @media (max-height: 500px) and (min-width: 481px) and (max-width: 839px) {
