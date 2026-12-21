@@ -26,10 +26,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-250 — Raccourci Avent au-dessus du bouton Mois sur mobile
 
-- **Status:** Ouvert, constat visuel lors de la recette 23.18 sur staging 2.12.0. **Severity:** Low. **Affected area:** V2, Mon agenda et raccourci Avent sur mobile.
+- **Status:** Corrigé localement dans v2, vérification visuelle sur copie de recette et test E2E ciblé réussis. **Severity:** Low. **Affected area:** V2, Mon agenda et raccourci Avent sur mobile.
 - **Observed behavior:** Sur Chromium émulé à 393 × 851 px, le pictogramme cadeau Avent chevauche le bord supérieur droit du bouton « Mois ». Le parcours du calendrier reste possible et les points correspondent aux cartes.
 - **Expected behavior:** Le raccourci Avent et les commandes de Mon agenda disposent de cibles distinctes sans recouvrement, y compris quand le calendrier est déplié.
-- **Notes:** Constat dans la recette filmée de staging, données privées conservées hors du dépôt. Aucun correctif dans la story de reprise.
+- **Fix:** Retirer le mois répété, placer les commandes Mois et Filtre dans une rangée en flux sous le titre, en réservant la place du cadeau et du profil sur mobile.
+- **Vérification:** Chromium à 320, 360 et 402 px, format court 320 × 480, paysage 667 × 375 et bureau 1728 × 1117. Ouverture du calendrier et des filtres vérifiée. Le raccourci Avent est présenté par une réponse simulée en navigateur sur la copie locale.
 
 ### BUG-249 — Fixture PostgreSQL de confidentialité Avent incomplète après V105
 
