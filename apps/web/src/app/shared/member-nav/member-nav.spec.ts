@@ -10,12 +10,15 @@ import { MemberStatsShortcutService } from '../../core/navigation/member-stats-s
 import { LastVisitedTroupeShortcutService } from '../../core/navigation/last-visited-troupe-shortcut.service'
 import { PwaInstallService } from '../../core/pwa/pwa-install.service'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
+import type { TroupeListItem } from '../../core/troupes/troupe-api.service'
+import { rememberLastVisitedTroupeSlug } from '../../core/navigation/last-visited-troupe-storage'
 import { MemberTroupeMenuService } from '../../core/navigation/member-troupe-menu.service'
 import { MemberNav } from './member-nav'
 
 describe('MemberNav', () => {
   let fixture: ComponentFixture<MemberNav>
   let pendingCount: ReturnType<typeof signal<number>>
+  let identityVersion: ReturnType<typeof signal<number>>
   let inboxBadge: { pendingActionCount: ReturnType<typeof signal<number>>; refresh: ReturnType<typeof vi.fn> }
   let statsShortcut: {
     userSlug: ReturnType<typeof signal<string | null>>
@@ -31,6 +34,7 @@ describe('MemberNav', () => {
     isTroupeTabActive: ReturnType<typeof vi.fn>
   }
   const menu = {
+    troupe: signal<Partial<TroupeListItem> | null>(null), reset: vi.fn(),
     troupeReady: signal(true), seasonReady: signal(true), statisticsReady: signal(true),
     troupeLabel: signal('La Malice'), seasonLabel: signal('2026–2027'),
     troupeLink: signal(['/troupes', 'malice']), seasonLink: signal(['/saison', 'malice', '2026-27']),
@@ -39,12 +43,17 @@ describe('MemberNav', () => {
   let router: Router
 
   beforeEach(async () => {
+    menu.troupe.set({ id: 'malice', name: 'La Malice', logoUrl: '/logo.png' })
+    menu.troupeReady.set(true)
+    menu.error.set(null)
+    menu.reset.mockClear()
     menu.troupeLabel.set('La Malice')
     menu.troupeLink.set(['/troupes', 'malice'])
     menu.seasonReady.set(true)
     menu.statisticsReady.set(true)
     menu.refresh.mockClear()
     pendingCount = signal(0)
+    identityVersion = signal(0)
     inboxBadge = {
       pendingActionCount: pendingCount,
       refresh: vi.fn().mockResolvedValue(undefined),
@@ -82,7 +91,7 @@ describe('MemberNav', () => {
         {
           provide: AuthApiService,
           useValue: {
-            sessionIdentityVersion: signal(0),
+            sessionIdentityVersion: identityVersion,
             sessionUser: signal({
               slug: 'patrice',
               email: 'patrice@example.com',
@@ -164,6 +173,52 @@ describe('MemberNav', () => {
     expect(fixture.nativeElement.querySelector('.member-nav__badge')).toBeNull()
   })
 
+  it('shows the resolved logo and full accessible name on both surfaces, with fallback on image error', async () => {
+    await renderAt('/agenda')
+    const triggers = fixture.nativeElement.querySelectorAll('[data-testid="member-group-menu"]') as NodeListOf<HTMLElement>
+    expect(triggers).toHaveLength(2)
+    for (const trigger of triggers) {
+      expect(trigger.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
+      expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/logo.png')
+      expect(trigger.querySelector('img')?.getAttribute('alt')).toBe('')
+    }
+    triggers[0].querySelector('img')?.dispatchEvent(new Event('error'))
+    fixture.detectChanges()
+    for (const trigger of triggers) {
+      expect(trigger.querySelector('img')).toBeNull()
+      expect(trigger.textContent).toContain('groups')
+      expect(trigger.textContent).toContain('La Malice')
+    }
+    menu.troupe.set({ id: 'new', name: 'Autre groupe', logoUrl: '/new.png' })
+    menu.troupeLabel.set('Autre groupe')
+    fixture.detectChanges()
+    for (const trigger of triggers) {
+      expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/new.png')
+      expect(trigger.getAttribute('aria-label')).toBe('Menu du groupe : Autre groupe')
+    }
+  })
+
+  it('refreshes the identity after a successful remembered visit without a route change', async () => {
+    await renderAt('/agenda')
+    menu.refresh.mockClear()
+    rememberLastVisitedTroupeSlug('another-troupe')
+    fixture.detectChanges()
+    await fixture.whenStable()
+    expect(menu.refresh).toHaveBeenCalledOnce()
+    localStorage.removeItem('lastVisitedTroupeSlug')
+  })
+
+  it('invalidates the menu snapshot when the session identity changes', async () => {
+    await renderAt('/agenda')
+    menu.reset.mockClear()
+    menu.refresh.mockClear()
+    identityVersion.update((version) => version + 1)
+    fixture.detectChanges()
+    await fixture.whenStable()
+    expect(menu.reset).toHaveBeenCalledOnce()
+    expect(menu.refresh).toHaveBeenCalledOnce()
+  })
+
   it('marks agenda tab active on /agenda', async () => {
     pendingCount.set(0)
     await renderAt('/agenda')
@@ -172,16 +227,16 @@ describe('MemberNav', () => {
     expect(activeBottom?.textContent).toContain('Mon agenda')
   })
 
-  it('renders four bottom tabs including Ma troupe', async () => {
+  it('renders four bottom tabs including the resolved group', async () => {
     await renderAt('/accueil')
 
     const bottomTabs = fixture.nativeElement.querySelectorAll('.member-nav__bottom .mat-mdc-tab-link')
     expect(bottomTabs.length).toBe(4)
-    expect(fixture.nativeElement.textContent).toContain('Ma troupe')
+    expect(fixture.nativeElement.textContent).toContain('La Malice')
     expect(fixture.nativeElement.textContent).toContain('Mon agenda')
   })
 
-  it('orders bottom tabs Accueil, Mon agenda, Mes stats, Ma troupe', async () => {
+  it('orders bottom tabs Accueil, Mon agenda, Mes stats, resolved group', async () => {
     await renderAt('/accueil')
 
     const labels = Array.from(
@@ -192,10 +247,10 @@ describe('MemberNav', () => {
       tab.querySelector('.member-nav__bottom-label')?.textContent?.trim(),
     )
 
-    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Ma troupe'])
+    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'La Malice'])
   })
 
-  it('orders rail tabs Accueil, Mon agenda, Mes stats, Ma troupe', async () => {
+  it('orders rail tabs Accueil, Mon agenda, Mes stats, resolved group', async () => {
     await renderAt('/accueil')
 
     const labels = Array.from(
@@ -206,10 +261,10 @@ describe('MemberNav', () => {
       link.querySelector('.member-nav__rail-label')?.textContent?.trim(),
     )
 
-    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Ma troupe'])
+    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'La Malice'])
   })
 
-  async function openMenu(selector = '.member-nav__bottom [aria-label="Ma troupe"]'): Promise<HTMLAnchorElement[]> {
+  async function openMenu(selector = '.member-nav__bottom [data-testid="member-group-menu"]'): Promise<HTMLAnchorElement[]> {
     const trigger = fixture.nativeElement.querySelector(selector) as HTMLElement
     expect(trigger.getAttribute('href')).toBeNull()
     trigger.click()
@@ -221,8 +276,9 @@ describe('MemberNav', () => {
 
   it.each(['.member-nav__bottom', '.member-nav__rail'])('opens exactly three coherent destinations from %s', async (surface) => {
     await renderAt('/accueil')
-    expect(menu.refresh).not.toHaveBeenCalled()
-    const links = await openMenu(`${surface} [aria-label="Ma troupe"]`)
+    expect(menu.refresh).toHaveBeenCalledOnce()
+    menu.refresh.mockClear()
+    const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
     expect(menu.refresh).toHaveBeenCalledOnce()
     expect(links.map((link) => link.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -234,6 +290,7 @@ describe('MemberNav', () => {
   it.each(['.member-nav__bottom', '.member-nav__rail'])('restores keyboard focus after asynchronous menu resolution from %s', async (surface) => {
     let finishResolution!: () => void
     const resolution = new Promise<void>((resolve) => { finishResolution = resolve })
+    await renderAt('/accueil')
     menu.refresh.mockImplementationOnce(async () => {
       menu.troupeReady.set(false)
       menu.seasonReady.set(false)
@@ -243,8 +300,7 @@ describe('MemberNav', () => {
       menu.seasonReady.set(true)
       menu.statisticsReady.set(true)
     })
-    await renderAt('/accueil')
-    const trigger = fixture.nativeElement.querySelector(`${surface} button[aria-label="Ma troupe"]`) as HTMLButtonElement
+    const trigger = fixture.nativeElement.querySelector(`${surface} button[data-testid="member-group-menu"]`) as HTMLButtonElement
     trigger.focus()
     expect(document.activeElement).toBe(trigger)
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }))
@@ -290,6 +346,7 @@ describe('MemberNav', () => {
   })
 
   it('keeps the list reachable with exactly three empty-state entries', async () => {
+    menu.troupe.set(null)
     menu.troupeLabel.set('Mes troupes')
     menu.troupeLink.set(['/troupes'])
     menu.seasonReady.set(false)
@@ -302,30 +359,30 @@ describe('MemberNav', () => {
     expect(links.slice(1).map((link) => link.getAttribute('href'))).toEqual([null, null])
   })
 
-  it('does not mark Ma troupe tab active on troupes list', async () => {
+  it('does not mark the group trigger active on troupes list', async () => {
     troupeShortcut.isTroupeTabActive = vi.fn((path: string) => path !== '/troupes' && path.startsWith('/troupes/'))
     await renderAt('/troupes')
 
     const maTroupeRail = Array.from(
       fixture.nativeElement.querySelectorAll('.member-nav__rail-link') as NodeListOf<HTMLElement>,
-    ).find((link) => link.textContent?.includes('Ma troupe'))
+    ).find((link) => link.textContent?.includes('La Malice'))
     expect(maTroupeRail?.classList.contains('member-nav__link--active')).toBe(false)
 
     const activeBottom = fixture.nativeElement.querySelector('.member-nav__bottom .mdc-tab--active')
     expect(activeBottom).toBeNull()
   })
 
-  it('marks Ma troupe tab active on troupe hub route', async () => {
+  it('marks the group trigger active on troupe hub route', async () => {
     troupeShortcut.isTroupeTabActive = vi.fn((path: string) => path === '/troupes/malice')
     await renderAt('/troupes/malice')
 
     const activeRail = fixture.nativeElement.querySelector(
       '.member-nav__rail .member-nav__link--active',
     )
-    expect(activeRail?.textContent).toContain('Ma troupe')
+    expect(activeRail?.textContent).toContain('La Malice')
 
     const activeBottom = fixture.nativeElement.querySelector('.member-nav__bottom .mdc-tab--active')
-    expect(activeBottom?.textContent).toContain('Ma troupe')
+    expect(activeBottom?.textContent).toContain('La Malice')
   })
 
   it('renders the resolved stats scope on rail and bottom-nav links', async () => {

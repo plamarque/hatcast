@@ -10,12 +10,28 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-255 — Espacement déséquilibré des cartes de Mon agenda
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, cartes événement partagées (Mon agenda, Accueil, agenda et historique de saison, Ma troupe).
+- **Observed behavior:** La capture de Patrice du 22 décembre 2026 montre une colonne date serrée contre le bord et le séparateur, ainsi qu’un bloc vignette, description et adresse visuellement trop dense.
+- **Expected behavior:** Préserver les données utiles à la consultation rapide avec une marge régulière, un espacement lisible des deux colonnes et un descriptif plus léger sur mobile.
+- **Fix:** Ajuster le composant partagé et la marge latérale de Mon agenda. Séparer davantage les colonnes et les informations, limiter l’aperçu à deux lignes sur téléphone.
+- **Vérification:** 119 tests Angular ciblés réussis. Chromium sur l’instance H2 isolée, Agenda à 320, 360, 393, 480 et 1280 px, Accueil et agenda de saison à 393 px : aucun débordement horizontal, marges de la date, séparation et espacements mesurés ; description limitée à deux lignes sur mobile. Captures réelles à 320 et 360 px en thème sombre. Rendu accepté par Patrice le 22 décembre 2026.
+
 ### BUG-254 — Création d’événement difficile à trouver depuis Mon agenda
 
 - **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, navigation organisateur et création d’événement.
 - **Observed behavior:** Un organisateur a signalé qu’il ne retrouvait plus la commande de création d’événement. Elle est accessible depuis le menu de la saison, ce qui impose de rejoindre cet écran depuis le parcours membre.
 - **Expected behavior:** L’accès à la création d’événement doit être facile à retrouver pour les utilisateurs qui disposent de ce droit.
 - **Notes:** L’analyse PostHog du 21 décembre 2026 confirme que Mon agenda est l’écran le plus visité par l’organisateur concerné sur les 90 derniers jours. Le formulaire de création existant et ses permissions sont réutilisables.
+
+### BUG-253 — Cartes de l’agenda de saison restées à l’ancien format
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, Agenda et Historique de saison, aperçu Ma troupe.
+- **Observed behavior:** Sur l’agenda Malice 2026-2027, le statut personnel reste un carré à droite et les cartes omettent l’heure, la vignette, la description et le lieu présents dans Accueil et Mon agenda.
+- **Expected behavior:** Réutiliser la carte commune des événements, en conservant les catégories de saison, les filtres et les droits des actions.
+- **Fix:** Utiliser `AgendaEventCard` dans `SeasonAgenda`, avec les données de l’événement de saison et ses règles existantes d’interaction.
+- **Vérification:** Stack H2 avec compte fictif et Chromium à 320, 390 et 1280 px. Bandeau de participation pleine largeur sans débordement horizontal, ouverture du dialogue et de la fiche du spectacle, historique en lecture seule. La date affiche le jour de semaine, le numéro du jour, le mois et l’heure connue sur des lignes distinctes. La description est espacée de la vignette.
 
 ### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
 

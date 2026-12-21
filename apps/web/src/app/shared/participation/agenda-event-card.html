@@ -1,12 +1,12 @@
 <article class="agenda-card agenda-card--row" [class.agenda-card--featured]="featured()" [class.agenda-card--draft]="isEventDraft(item())">
   <div class="agenda-card__clickable" role="button" tabindex="0"
-    [attr.aria-label]="'Ouvrir ' + item().title + ' dans ' + item().seasonTitle + (activity() ? ', ' + activity()?.label : '')"
+    [attr.aria-label]="cardAriaLabel()"
     (click)="openEvent.emit()" (keydown.enter)="openEvent.emit()"
     (keydown.space)="openEvent.emit(); $event.preventDefault()">
     <div class="agenda-card__date">
+      <span class="agenda-card__weekday">{{ date().dayName }}</span>
       <span class="agenda-card__day">{{ date().dayNumber }}</span>
       <abbr class="agenda-card__month" [attr.title]="month()">{{ monthShort() }}</abbr>
-      <span class="agenda-card__weekday">{{ date().dayName }}</span>
       @if (time(); as time) { <span class="agenda-card__time">{{ time }}</span> }
     </div>
     <div class="agenda-card__body">
@@ -22,15 +22,19 @@
             @if (featured()) { <h3 class="agenda-card__title">{{ item().title }}</h3> }
             @else { <h2 class="agenda-card__title">{{ item().title }}</h2> }
           </div>
-          @if (item().participationMode !== 'INFORMATION' && item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
+          @if (isEventDraft(item()) && item().teamStatusBadge?.key !== 'draft') {
+            <div class="agenda-card__badges"><span>Brouillon</span></div>
+          } @else if (item().participationMode !== 'INFORMATION' && item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
             <div class="agenda-card__badges"><app-composition-status-badge [badge]="badge" /></div>
+          } @else if (isEventDraft(item())) {
+            <div class="agenda-card__badges"><span>Brouillon</span></div>
+          } @else if (!activity() && item().participationMode === 'INFORMATION') {
+            <p>Information</p>
           }
-          @if (activity()) {
-            @if (isEventDraft(item()) && (item().participationMode === 'INFORMATION' || item().participationMode === 'AVAILABILITY' || !item().teamStatusBadge)) {
-              <div class="agenda-card__badges"><span>Brouillon</span></div>
-            }
-          } @else if (item().participationMode === 'INFORMATION') {
-            <p>{{ isEventDraft(item()) ? 'Brouillon' : 'Information' }}</p>
+          @if (categoryLabel(); as category) {
+            <div class="agenda-card__badges">
+              <span class="agenda-card__badge agenda-card__badge--category">{{ category }}</span>
+            </div>
           }
         </div>
       </div>
@@ -51,7 +55,7 @@
       [wide]="true" [myAvailabilityStatus]="item().myAvailabilityStatus" [participantFocus]="item().participantFocus"
       [viewerGender]="viewerGender()" [canEditAvailability]="canEditAvailability()"
       [canConfirmParticipation]="canConfirmParticipation()"
-      (availabilityClick)="availabilityClick.emit()" (participationClick)="participationClick.emit()" />
+      (availabilityClick)="availabilityClick.emit($event)" (participationClick)="participationClick.emit()" />
   </div>
   }
 </article>

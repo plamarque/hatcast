@@ -156,7 +156,7 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     await gotoSeasonWorkspace(page, fx, fx.rubenSeasonSlug)
     await page.goto('/accueil')
     await expect(page.locator('app-member-home-todo')).toBeVisible({ timeout: 30_000 })
-    await page.locator('.member-nav__bottom button[aria-label="Ma troupe"]:visible, .member-nav__rail button[aria-label="Ma troupe"]:visible').click()
+    await page.locator('.member-nav__bottom button[data-testid="member-group-menu"]:visible, .member-nav__rail button[data-testid="member-group-menu"]:visible').click()
     const entries = page.getByRole('menu').getByRole('menuitem')
     await expect(entries).toHaveCount(3)
     const seasonEntry = entries.nth(1)

@@ -103,6 +103,7 @@ Codex
 ### Change Log
 
 - 2026-12-22 : création de la story, maquette validée, première implémentation et vérification Angular/Chromium sur H2.
+- 2026-12-22 : récupération de `v2` au commit `6a471462` (BUG-255, marges des cartes), avec le composant de carte commun et la navigation de groupe intégrés. Conservation de BUG-254 et du statut `in-progress` de 23.22. 119 tests Angular passent sur `v2` et 183 dans ce worktree après fusion.
 
 ### Validation create-story
 

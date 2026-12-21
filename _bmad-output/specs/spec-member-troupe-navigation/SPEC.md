@@ -18,7 +18,7 @@ The home quick-access section occupies space and competes with required actions 
 
 - **CAP-1**
   - **intent:** Members can reach their troupe, season agenda and season statistics from one compact navigation menu.
-  - **success:** “Ma troupe” opens exactly three entries, in order: the resolved troupe name, the resolved season title, and **Statistiques**. All destinations refer to the same troupe-season pair; there are no prefixes, scope suffixes, headings or extra choices.
+  - **success:** The group identity opens exactly three entries, in order: the resolved troupe name, the resolved season title, and **Statistiques**. All destinations refer to the same troupe-season pair; there are no prefixes, scope suffixes, headings or extra choices.
 - **CAP-2**
   - **intent:** Members receive predictable destinations without configuring a preferred troupe or season.
   - **success:** Valid remembered troupe wins; otherwise the newest active accessible membership wins. Within that troupe, the remembered active accessible season wins; otherwise the active accessible season with latest start date wins. Empty, stale and unavailable states follow the companion contract.
@@ -34,7 +34,7 @@ The home quick-access section occupies space and competes with required actions 
 
 ## Constraints
 
-- Visible menu labels are the troupe name, season title and exactly **Statistiques**; empty-state exceptions are defined in the companion. The trigger remains **Ma troupe**.
+- Visible menu labels are the troupe name, season title and exactly **Statistiques**; empty-state exceptions are defined in the companion. The trigger displays the resolved troupe name and logo (group icon if unavailable) on both the mobile bottom navigation and desktop rail. The full name remains accessible when wrapped or truncated. The identity follows successful remembered visits and account changes, with a loading, unavailable or list fallback while no authorized troupe is resolved (story 23.2).
 - The statistics destination is collective **season** statistics, distinct from personal **Mes stats**. No cross-season troupe statistics are introduced.
 - The same menu behavior applies to mobile bottom navigation and desktop rail; use Angular Material, existing M3 tokens, keyboard access and French accessible names.
 - Remember browser-local context; no account-wide default preference. Resolve season within the troupe, never by combining unrelated global memories.
@@ -49,7 +49,7 @@ The home quick-access section occupies space and competes with required actions 
 
 ## Success signal
 
-A multi-troupe member opens **Ma troupe**, sees three short entries and reaches the matching troupe, season and statistics. From the troupe page they can switch season or reach another troupe. Those paths remain available with no upcoming shows or fewer than three past shows, while the home quick-access block is absent.
+A multi-troupe member opens the menu bearing the resolved troupe identity, sees three short entries and reaches the matching troupe, season and statistics. From the troupe page they can switch season or reach another troupe. Those paths remain available with no upcoming shows or fewer than three past shows, while the home quick-access block is absent.
 
 ## Assumptions
 
