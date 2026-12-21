@@ -64,14 +64,20 @@
       role="button"
       tabindex="0"
       [class.member-nav__link--active]="isTroupeTabActive()"
-      aria-label="Ma troupe"
+      data-testid="member-group-menu"
+      [attr.aria-label]="troupeTriggerAriaLabel()"
+      [title]="troupeTriggerLabel()"
       [attr.aria-current]="isTroupeTabActive() ? 'page' : null"
     >
       <span class="member-nav__rail-item">
         <span class="member-nav__rail-icon-wrap">
-          <mat-icon aria-hidden="true">groups</mat-icon>
+          @if (troupeLogoUrl(); as url) {
+            <img class="member-nav__group-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
+          } @else {
+            <mat-icon aria-hidden="true">groups</mat-icon>
+          }
         </span>
-        <span class="member-nav__rail-label">Ma troupe</span>
+        <span class="member-nav__rail-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
       </span>
     </button>
     </mat-nav-list>
@@ -145,12 +151,18 @@
       role="button"
       tabindex="0"
       [active]="isTroupeTabActive()"
-      aria-label="Ma troupe"
+      data-testid="member-group-menu"
+      [attr.aria-label]="troupeTriggerAriaLabel()"
+      [title]="troupeTriggerLabel()"
       [attr.aria-current]="isTroupeTabActive() ? 'page' : null"
     >
-      <span class="member-nav__bottom-item">
-        <mat-icon aria-hidden="true">groups</mat-icon>
-        <span class="member-nav__bottom-label">Ma troupe</span>
+      <span class="member-nav__bottom-item member-nav__bottom-item--group">
+        @if (troupeLogoUrl(); as url) {
+          <img class="member-nav__group-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
+        } @else {
+          <mat-icon aria-hidden="true">groups</mat-icon>
+        }
+        <span class="member-nav__bottom-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
       </span>
     </button>
   </nav>

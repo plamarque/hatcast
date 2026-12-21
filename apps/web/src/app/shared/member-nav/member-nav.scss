@@ -195,7 +195,7 @@
     position: relative;
     flex: 1 1 0;
     min-width: 0;
-    min-height: 3rem;
+    min-height: calc(var(--member-nav-bottom-height) - 1px);
     box-sizing: border-box;
     padding: 0.5rem 0.25rem 0.35rem;
     opacity: 1;
@@ -259,6 +259,28 @@
   }
 }
 
+.member-nav__group-logo {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.member-nav__group-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-align: center;
+}
+
+.member-nav__bottom-item--group {
+  min-width: 0;
+}
+
 .member-nav__badge {
   display: inline-flex;
   align-items: center;
@@ -299,13 +321,16 @@
 
 @media (max-width: 480px) {
   .member-nav__bottom .mat-mdc-tab-link {
-    min-height: 3rem;
     padding-inline: 0.125rem;
   }
 
   .member-nav__bottom-item {
     min-height: 3rem;
     min-width: 3rem;
+  }
+
+  .member-nav__bottom-item--group {
+    min-width: 0;
   }
 
   .member-nav__bottom-label {
