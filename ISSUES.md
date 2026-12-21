@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-253 — Création d’événement difficile à trouver depuis Mon agenda
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, navigation organisateur et création d’événement.
+- **Observed behavior:** Un organisateur a signalé qu’il ne retrouvait plus la commande de création d’événement. Elle est accessible depuis le menu de la saison, ce qui impose de rejoindre cet écran depuis le parcours membre.
+- **Expected behavior:** L’accès à la création d’événement doit être facile à retrouver pour les utilisateurs qui disposent de ce droit.
+- **Notes:** L’analyse PostHog du 21 décembre 2026 confirme que Mon agenda est l’écran le plus visité par l’organisateur concerné sur les 90 derniers jours. Le formulaire de création existant et ses permissions sont réutilisables.
+
 ### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
 
 - **Status:** Corrigé localement, 5 tests E2E ciblés réussis. **Severity:** High (gate de release). **Affected area:** V2, E1-ORG-010 et consultation des statistiques.

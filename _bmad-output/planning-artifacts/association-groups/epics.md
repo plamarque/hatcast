@@ -601,3 +601,27 @@ En tant que membre d’un ou plusieurs groupes, je veux repérer les jours où u
 - Côté Angular, partir de `pages/user-agenda/`, `UserAgendaApiService`, `AgendaEventCard` et `AgendaEventActionsService`. Côté API, étendre la lecture de `/v1/me/agenda` par plage de dates en conservant le contrat actuel `scope=upcoming` des appelants existants. Couvrir les droits, la pagination, les bornes et la synchronisation par des tests API et Angular ciblés.
 - Maintenir les exports ponctuels Google Agenda, Outlook et ICS. La synchronisation externe, les conflits avec un agenda personnel, la création depuis une case et la refonte de l’Accueil ou de l’Historique de saison sont hors périmètre.
 - **À préciser en conception détaillée** — représentation compacte si les points d’une journée dépassent l’espace disponible. Le nombre exact doit rester accessible et toutes les cartes consultables.
+
+### Story 23.22 : Créer un événement depuis Mon agenda
+
+En tant qu’organisateur de saison ou administrateur autorisé à créer des événements, je veux disposer d’un accès direct dans Mon agenda, afin de retrouver facilement le formulaire de création depuis mon écran habituel.
+
+**Références :** FR12, FR34, UX-DR11, 23.20, BUG-253. Direction visuelle validée par Patrice le 21 décembre 2026 : bouton circulaire violet clair « + » à droite du titre, entre le cadeau Avent et l’avatar compte sur téléphone. L’analyse PostHog de production sur 90 jours relève 359 pages vues de Mon agenda, devant les fiches événement et l’Accueil pour l’organisateur étudié.
+
+**Critères d’acceptation**
+
+1. **Droits.** Afficher le raccourci sur `/agenda` si l’utilisateur peut créer au moins un événement de saison dans une saison accessible et non archivée. Vérifier les droits réels de création, indépendamment de la présence d’événements, des filtres d’affichage ou des droits sur une seule fiche. Les membres ordinaires et organisateurs d’un seul événement sans droit de création ne voient pas le raccourci. L’API conserve ses contrôles à chaque création.
+2. **Accès direct.** Si une seule saison est éligible, ouvrir directement le même formulaire de création que « Nouvel événement » depuis la saison. Si plusieurs le sont, proposer le choix de la troupe et de la saison parmi les destinations autorisées, avec le contexte filtré préselectionné lorsqu’il est pertinent. Afficher des libellés de troupe et de saison explicites.
+3. **Réutilisation.** Utiliser le formulaire et le chemin de création existants avec leurs valeurs initiales, validations, publication et permissions. Lorsque la story 23.19 est intégrée, le raccourci utilise son écran pleine page. Annuler ramène à Mon agenda avec le calendrier, les filtres et la position conservés. Une création réussie ouvre la fiche créée comme dans le parcours saison.
+4. **Adaptation visuelle.** Le bouton circulaire porte un plus centré. Sur mobile, aligner les trois contrôles dans l’ordre cadeau (si présent), plus, compte. Sans cadeau, le plus reste à côté du compte. Préserver le titre, le bouton Mois, le filtre et les accès existants. Sur grand écran, placer l’action dans l’en-tête de Mon agenda.
+5. **Recette.** Vérifier les comptes avec et sans droits, une et plusieurs saisons, une saison vide, les filtres, l’annulation et une création réellement enregistrée. Tester également une révocation, l’erreur de chargement, les deux thèmes et les petits écrans avec et sans entrée Avent.
+
+**Acceptance Criteria — Material 3 (UI)**
+
+- **M3-1.** Réutiliser Angular Material pour le bouton à icône, le menu ou dialogue de choix et le formulaire existant.
+- **M3-2.** Utiliser les tokens Material 3, avec un fond tonal violet sur le thème sombre de la maquette validée.
+- **M3-3.** Cible tactile 48 × 48 dp, `aria-label="Nouvel événement"`, focus visible et absence de recouvrement dès 320 px en portrait et paysage.
+- **M3-4.** Respecter la navigation membre et le rail desktop. Le bouton appartient à Mon agenda uniquement.
+- **M3-5.** Vérifier la checklist [FRONTEND_UI.md](../../../docs/v2/technical/FRONTEND_UI.md) et documenter la recette responsive.
+
+**Notes de préparation** — Réutiliser les permissions de création de saison, les routes et le formulaire existants ; le catalogue des destinations doit rester indépendant du contenu filtré de l’agenda. Coordonner la story 23.19, qui remplace la modale actuelle par un formulaire pleine page, afin d’éviter deux parcours de création.

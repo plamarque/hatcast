@@ -16,6 +16,8 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 - **Epic 23 — [23.20, calendrier mensuel de Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2320--naviguer-dans-mon-agenda-avec-un-calendrier-mensuel)** — Done, recette validée par Patrice. Calendrier repliable et lecture par plage de dates associés à la timeline existante, séparateurs mensuels conservés. La reprise de La Malice (23.18) et la synchronisation avec les agendas externes sont indépendantes.
 
+- **Epic 23 — [23.22, créer un événement depuis Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2322--créer-un-événement-depuis-mon-agenda)** — Direction UX validée. S’appuie sur 23.20 et sur le parcours de création commun ; coordonner la navigation de création pleine page avec 23.19 avant recette finale. Développer dans un worktree dédié. Réf. BUG-253.
+
 - **Normative docs (v0.1):** AGENTS.md, SPEC.md, DOMAIN.md, ARCH.md, PLAN.md, DEVELOPMENT.md, and `docs/adr/` are in place. Align code and behaviour with them over time.
 - **Monorepo:** Vue 3 SPA (V1) lives under **`legacy/`**; **`apps/web/`** and **`services/api/`** are reserved for the V2 stack. See [docs/shared/technical/MONOREPO.md](docs/shared/technical/MONOREPO.md) and [docs/shared/technical/BRANCH_ENVIRONMENTS.md](docs/shared/technical/BRANCH_ENVIRONMENTS.md).
 - **Application:** Firebase backend (Functions, Firestore); CI deploys the **legacy** client build to Firebase Hosting (staging/production). Tests: Playwright + custom runners under `legacy/tests/`; some envs require `test:with-server` when dev server cannot be started by Playwright.
