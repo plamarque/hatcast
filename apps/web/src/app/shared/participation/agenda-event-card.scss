@@ -8,10 +8,11 @@
 .agenda-card__heading { display: flex; align-items: flex-start; gap: 0.6rem; min-width: 0; }
 .agenda-card__heading-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .agenda-card__heading-copy > .agenda-card__badges { margin-top: 0; padding-top: 0.25rem; }
+.agenda-card__badge--category { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .agenda-card__thumbnail { width: 3.875rem; height: 3.875rem; object-fit: contain; border-radius: 0.25rem; flex: none; }
 .agenda-card__thumbnail[hidden] { display: none; }
 .agenda-card__title { min-width: 0; }
-.agenda-card__details { margin-top: 0; }
+.agenda-card__details { margin-top: 0.5rem; }
 .agenda-card__meta-desc { -webkit-line-clamp: 3; }
 .agenda-card__meta-desc + .agenda-card__meta-loc { margin-block-start: 0.3rem; }
 .agenda-card__status { width: 100%; align-self: stretch; }

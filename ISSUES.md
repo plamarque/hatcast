@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-253 — Cartes de l’agenda de saison restées à l’ancien format
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, Agenda et Historique de saison, aperçu Ma troupe.
+- **Observed behavior:** Sur l’agenda Malice 2026-2027, le statut personnel reste un carré à droite et les cartes omettent l’heure, la vignette, la description et le lieu présents dans Accueil et Mon agenda.
+- **Expected behavior:** Réutiliser la carte commune des événements, en conservant les catégories de saison, les filtres et les droits des actions.
+- **Fix:** Utiliser `AgendaEventCard` dans `SeasonAgenda`, avec les données de l’événement de saison et ses règles existantes d’interaction.
+- **Vérification:** Stack H2 avec compte fictif et Chromium à 320, 390 et 1280 px. Bandeau de participation pleine largeur sans débordement horizontal, ouverture du dialogue et de la fiche du spectacle, historique en lecture seule. La date affiche le jour de semaine, le numéro du jour, le mois et l’heure connue sur des lignes distinctes. La description est espacée de la vignette.
+
 ### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
 
 - **Status:** Corrigé localement, 5 tests E2E ciblés réussis. **Severity:** High (gate de release). **Affected area:** V2, E1-ORG-010 et consultation des statistiques.

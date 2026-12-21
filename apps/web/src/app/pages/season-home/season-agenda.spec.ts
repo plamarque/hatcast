@@ -62,11 +62,11 @@ describe('SeasonAgenda', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Sondage avec souhaits')
   })
 
-  it('emits the event id when a card is clicked', () => {
+  it('emits the event slug when a card is clicked', () => {
     const spy = vi.fn()
     fixture.componentInstance.eventClick.subscribe(spy)
 
-    const card = fixture.nativeElement.querySelector('.agenda-card') as HTMLElement
+    const card = fixture.nativeElement.querySelector('.agenda-card__clickable') as HTMLElement
     card.click()
 
     expect(spy).toHaveBeenCalledWith('aperock-mai')
@@ -76,7 +76,7 @@ describe('SeasonAgenda', () => {
     const spy = vi.fn()
     fixture.componentInstance.eventClick.subscribe(spy)
 
-    const card = fixture.nativeElement.querySelector('.agenda-card') as HTMLElement
+    const card = fixture.nativeElement.querySelector('.agenda-card__clickable') as HTMLElement
     card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
 
     expect(spy).toHaveBeenCalledWith('aperock-mai')
@@ -140,8 +140,8 @@ describe('SeasonAgenda', () => {
     fixture.componentRef.setInput('variant', 'history')
     fixture.detectChanges()
     const card = fixture.nativeElement.querySelector('.agenda-card')
-    expect(card.getAttribute('aria-label')).toContain('Information, aucune réponse attendue')
-    expect(card.getAttribute('aria-label')).not.toContain('Non renseigné')
+    expect(card.querySelector('.agenda-card__clickable').getAttribute('aria-label')).toContain('Information, aucune réponse attendue')
+    expect(card.querySelector('.agenda-card__clickable').getAttribute('aria-label')).not.toContain('Non renseigné')
     expect(card.querySelector('.agenda-card__status')).toBeNull()
   })
 
@@ -155,8 +155,8 @@ describe('SeasonAgenda', () => {
     const card = fixture.nativeElement.querySelector('.agenda-card')
     expect(card.textContent).not.toContain('24 Non renseigné')
     expect(card.textContent).not.toContain('Sondage avec souhaits')
-    expect(card.getAttribute('aria-label')).toContain('Atelier')
-    expect(card.getAttribute('aria-label') ?? '').not.toContain('24 Non renseigné')
+    expect(card.querySelector('.agenda-card__clickable').getAttribute('aria-label')).toContain('Atelier')
+    expect(card.querySelector('.agenda-card__clickable').getAttribute('aria-label') ?? '').not.toContain('24 Non renseigné')
     expect(card.querySelector('app-agenda-participation-status')).toBeTruthy()
 
     fixture.componentRef.setInput('monthGroups', [{ ...group, events: [{ ...event, availabilityOpenedAt: null }] }])
@@ -190,16 +190,37 @@ describe('SeasonAgenda', () => {
     fixture.detectChanges()
     const card = fixture.nativeElement.querySelector('.agenda-card')
     expect(card.textContent).not.toContain('32 Non renseigné')
-    expect(card.getAttribute('aria-label')).not.toContain('32 Non renseigné')
+    expect(card.querySelector('.agenda-card__clickable').getAttribute('aria-label')).not.toContain('32 Non renseigné')
     expect(card.querySelector('app-agenda-participation-status')).toBeTruthy()
   })
 
-  it('n’affiche pas le lieu sur les cartes agenda et historique', () => {
-    expect(fixture.nativeElement.querySelector('.agenda-card__loc')).toBeNull()
-
-    fixture.componentRef.setInput('variant', 'history')
+  it.each(['agenda', 'history'])('uses the shared card with date, thumbnail, details and wide status in %s', variant => {
+    const group = monthGroups[0]
+    const event = { ...group.events[0], description: 'Improvisation en public', schedule: {
+      startDate: '2026-05-12', startTime: '21:00', endDate: '2026-05-13', endTime: null,
+    } }
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [event] }])
+    fixture.componentRef.setInput('variant', variant)
     fixture.detectChanges()
-    expect(fixture.nativeElement.querySelector('.agenda-card__loc')).toBeNull()
+    const card = fixture.nativeElement.querySelector('app-agenda-event-card')
+    expect(card.querySelector('.agenda-card__thumbnail').getAttribute('src')).toBe('/v1/seasons/season-1/events/event-1/public-listing/thumbnail?size=small')
+    expect(card.querySelector('.agenda-card__month').textContent).toBe('MAI')
+    expect(card.querySelector('.agenda-card__time').textContent).toContain('21:00')
+    expect(card.querySelector('.agenda-card__meta-desc').textContent).toContain('Improvisation en public')
+    expect(card.querySelector('.agenda-card__meta-loc').textContent).toContain('Salle A')
+    expect(card.textContent).toContain('Jusqu’au 13 mai')
+    expect(card.querySelector('.agenda-participation-status--wide')).toBeTruthy()
+  })
+
+  it('omits an unknown start time and keeps history actions read-only', () => {
+    const group = monthGroups[0]
+    const event = { ...group.events[0], schedule: { startDate: '2026-05-12', startTime: null, endDate: null, endTime: null } }
+    fixture.componentRef.setInput('monthGroups', [{ ...group, events: [event] }])
+    fixture.componentRef.setInput('variant', 'history')
+    fixture.componentRef.setInput('canEditAvailability', true)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.agenda-card__time')).toBeNull()
+    expect(fixture.nativeElement.querySelector('.agenda-participation-status__trigger')).toBeNull()
   })
 
   it('shows participation status cell when availability editing is disabled', () => {
@@ -230,12 +251,14 @@ describe('SeasonAgenda', () => {
     ]
     fixture.componentRef.setInput('monthGroups', withFocus)
     fixture.componentRef.setInput('variant', 'history')
+    fixture.componentRef.setInput('canEditAvailability', true)
     fixture.detectChanges()
 
     const cell = fixture.nativeElement.querySelector('.participation-event-cell--selected')
     expect(cell?.textContent).toContain('Comédien·ne')
-    const card = fixture.nativeElement.querySelector('.agenda-card') as HTMLElement
+    const card = fixture.nativeElement.querySelector('.agenda-card__clickable') as HTMLElement
     expect(card.getAttribute('aria-label')).toContain('Comédien·ne')
+    expect(fixture.nativeElement.querySelector('.agenda-participation-status__trigger')).toBeNull()
   })
 
   it('emits availabilityClick without opening the event when the status cell is clicked', () => {

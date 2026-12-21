@@ -43,6 +43,7 @@
     @if (seasonView() === 'agenda') {
       <app-season-agenda
         [monthGroups]="monthGroups()"
+        [seasonTitle]="se.title"
         [loading]="loadingEvents()"
         [truncated]="eventsTruncated()"
         [totalElements]="totalElements()"
@@ -60,6 +61,7 @@
       <app-season-agenda
         variant="history"
         [monthGroups]="historyMonthGroups()"
+        [seasonTitle]="se.title"
         [loading]="loadingPastEvents()"
         [truncated]="pastEventsTruncated()"
         [totalElements]="pastTotalElements()"
