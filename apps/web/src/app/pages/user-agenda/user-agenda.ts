@@ -90,7 +90,6 @@ export class UserAgenda implements OnInit {
   protected readonly today = agendaDate()
   protected readonly selectedDate = signal(this.today)
   protected readonly calendarOpen = signal(false)
-  protected readonly monthLabel = computed(() => dateLabel(this.selectedDate(), { month: 'long', year: 'numeric' }))
   private readonly anchorDate = signal(this.today)
   private readonly rangeStart = signal(monthStart(this.today, -1))
   private readonly rangeEnd = signal(shiftDay(monthStart(this.today, 4), -1))

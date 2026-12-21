@@ -3,7 +3,6 @@
   <header class="user-agenda__header">
     <h1 class="user-agenda__title">Mon agenda</h1>
     <div class="user-agenda__header-subline">
-      <p class="user-agenda__subtitle">{{ monthLabel() }}</p>
       @if (!loadingSession()) {
         <button mat-stroked-button type="button" class="month-toggle" [attr.aria-expanded]="calendarOpen()" aria-controls="agenda-calendar" (click)="toggleCalendar()">
           <mat-icon>calendar_month</mat-icon>Mois<mat-icon>{{ calendarOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>

@@ -21,6 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.5rem;
   min-width: 0;
 }
@@ -55,31 +56,12 @@
   letter-spacing: -0.02em;
 }
 
-.user-agenda__subtitle {
-  margin: 0;
-  min-width: 0;
-  flex: 1 1 auto;
-  opacity: 0.85;
-  font-size: 0.95rem;
-}
-
-@media (min-width: 840px) {
-  .user-agenda__header-subline {
-    min-height: 0;
-    padding-inline-end: 0;
-  }
-
-  .user-agenda__header-actions {
-    position: static;
-  }
-}
-
 @media (max-width: 839px) {
-  .user-agenda .user-agenda__header { padding-inline-end: 0; margin-bottom: .5rem; }
-  .user-agenda__title { padding-inline-end: 7rem; }
-  .user-agenda .user-agenda__header-subline:has([data-testid='filter-trigger-column']) {
+  .user-agenda__header { margin-bottom: .5rem; }
+  .user-agenda__title {
     display: flex;
-    padding-inline-end: 3.25rem;
+    align-items: center;
+    min-height: 3rem;
   }
 }
 
@@ -138,7 +120,6 @@
 
 .user-agenda__sidebar { flex: 0 0 auto; min-width: 0; }
 .user-agenda__timeline { flex: 1; min-height: 100px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.user-agenda__subtitle::first-letter { text-transform: uppercase; }
 .user-agenda__day { display: flow-root; }
 
 .user-agenda__month-divider {
@@ -175,7 +156,7 @@
   .user-agenda { padding-inline: .5rem; }
   .user-agenda__header-subline { gap: .25rem; }
 }
-@media (max-height: 500px) and (max-width: 839px) {
+@media (max-height: 500px) and (min-width: 481px) and (max-width: 839px) {
   .user-agenda { flex-direction: row; gap: .5rem; }
   .user-agenda__sidebar { width: min(48%, 21rem); overflow-y: auto; }
 }
@@ -198,9 +179,4 @@
     flex: 1;
     min-height: 0;
   }
-}
-@media (max-height: 500px) and (min-width: 481px) and (max-width: 839px) {
-  .user-agenda .user-agenda__header-actions { position: static; }
-  .user-agenda .user-agenda__header-subline:has([data-testid='filter-trigger-column']) { padding-inline-end: 0; }
-  .user-agenda__title { padding-inline-end: 0; }
 }
