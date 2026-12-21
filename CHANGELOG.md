@@ -3,6 +3,19 @@
 ## [2.12.0] - 2026-12-21
 
 ### 🐛 Bug Fixes
+- fix(agenda): Clear mobile header controls
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- docs: Record mobile header correction
+- test(e2e): Scope season statistics grid
+- chore(v2): sync release v2.12.0-rc.2 artifacts to v2
+
+---
+
+## [2.12.0] - 2026-12-21
+
+### 🐛 Bug Fixes
 - fix(staging): Preserve rehearsal isolation
 - fix(agenda): Compact activity cards
 
