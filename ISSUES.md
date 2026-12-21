@@ -10,7 +10,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
-### BUG-253 — Création d’événement difficile à trouver depuis Mon agenda
+### BUG-254 — Création d’événement difficile à trouver depuis Mon agenda
 
 - **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, navigation organisateur et création d’événement.
 - **Observed behavior:** Un organisateur a signalé qu’il ne retrouvait plus la commande de création d’événement. Elle est accessible depuis le menu de la saison, ce qui impose de rejoindre cet écran depuis le parcours membre.

@@ -1,6 +1,9 @@
 import { Component, computed, DestroyRef, effect, inject, OnInit, signal, ElementRef, viewChild, afterNextRender, Injector } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import { MatDialogModule } from '@angular/material/dialog'
+import { MatDialog, MatDialogModule } from '@angular/material/dialog'
+import { MatMenuModule } from '@angular/material/menu'
+import { MatTooltipModule } from '@angular/material/tooltip'
+import { firstValueFrom } from 'rxjs'
 import { MatIconModule } from '@angular/material/icon'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
@@ -42,6 +45,9 @@ import { AgendaMonth } from './agenda-month'
 import { agendaDate, coversDay, dateLabel, eventEnd, eventStart, monthStart, shiftDay } from './agenda-calendar.utils'
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
+import { AgendaEventCreationService, type AgendaEventCreationTarget } from '../../core/agenda/agenda-event-creation.service'
+import type { EventResponse } from '../../core/events/event-api.service'
+import type { EventFormDialog, EventFormDialogData } from '../season-home/event-form-dialog'
 
 const PAGE_SIZE = 50
 
@@ -56,6 +62,8 @@ const EMPTY_PARTICIPATION_FILTERS: UserAgendaParticipationFilters = {
     MatButtonModule,
     MatDialogModule,
     MatIconModule,
+    MatMenuModule,
+    MatTooltipModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
     RouterLink,
@@ -80,6 +88,16 @@ export class UserAgenda implements OnInit {
   private readonly demoJoin = inject(DemoTroupeJoinService)
   private readonly filterPanel = inject(FilterPanelService)
   private readonly troupeContext = inject(TroupeContextService)
+  private readonly eventCreation = inject(AgendaEventCreationService)
+  private readonly dialog = inject(MatDialog)
+  private readonly platformAdmin = signal(false)
+  protected readonly creationBusy = signal(false)
+  private readonly availableCreationTargets = signal<AgendaEventCreationTarget[]>([])
+  protected readonly creationTargets = computed(() => {
+    if (this.auth.sessionUser()?.id !== this.user()?.id) return []
+    const selected = this.selectedSeasonId()
+    return [...this.availableCreationTargets()].sort((a, b) => Number(b.seasonId === selected) - Number(a.seasonId === selected))
+  })
 
   private loadGeneration = 0
   private lastSeenPreferencesRevision = -1
@@ -297,12 +315,61 @@ export class UserAgenda implements OnInit {
       return
     }
     this.user.set(user)
+    this.platformAdmin.set(session.data?.platformAdmin === true)
+    void this.refreshCreationTargets(user.id)
     this.restoreCalendar()
     this.loadingSession.set(false)
     await this.loadAgenda()
 
     // Troupe catalog is only needed for edit-availability checks — not for filter bar (API catalog).
     if (!this.destroyRef.destroyed && !this.loadError()) void this.troupeContext.load()
+  }
+
+  private async refreshCreationTargets(userId: string): Promise<void> {
+    const targets = await this.eventCreation.listTargets(this.platformAdmin()).catch(() => [])
+    if (!this.destroyRef.destroyed && this.auth.sessionUser()?.id === userId) {
+      this.availableCreationTargets.set(targets)
+    }
+  }
+
+  protected createFromAgenda(): void {
+    const targets = this.creationTargets()
+    if (targets.length === 1) void this.openCreationTarget(targets[0])
+  }
+
+  protected async openCreationTarget(target: AgendaEventCreationTarget): Promise<void> {
+    const userId = this.user()?.id
+    if (!userId || this.creationBusy() || !this.creationTargets().some(candidate => candidate.seasonId === target.seasonId)) return
+    this.creationBusy.set(true)
+    try {
+      const allowed = await this.eventCreation.canOpenTarget(target)
+      if (this.destroyRef.destroyed || this.auth.sessionUser()?.id !== userId) return
+      if (!allowed) {
+        this.availableCreationTargets.update(targets => targets.filter(candidate => candidate.seasonId !== target.seasonId))
+        this.snack.open('Tu ne peux pas créer d’événement dans cette saison.', 'OK', { duration: 5000 })
+        void this.refreshCreationTargets(userId)
+        return
+      }
+      const { EventFormDialog: FormDialog } = await import('../season-home/event-form-dialog')
+      if (this.destroyRef.destroyed || this.auth.sessionUser()?.id !== userId) return
+      const result = await firstValueFrom(this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | boolean | undefined>(
+        FormDialog, {
+          data: { mode: 'create', seasonId: target.seasonId, troupeId: target.troupeId, troupeSlug: target.troupeSlug },
+          autoFocus: 'first-heading', width: 'min(100vw - 2rem, 28rem)',
+        },
+      ).afterClosed())
+      if (!result || this.destroyRef.destroyed || this.auth.sessionUser()?.id !== userId) return
+      this.snack.open(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Événement créé.', 'OK', { duration: 4000 })
+      if (typeof result === 'object' && result.slug) {
+        void this.router.navigate(saisonEventPath(target.troupeSlug, target.seasonSlug, result.slug))
+      } else {
+        await this.loadAgenda(true)
+      }
+    } catch {
+      if (!this.destroyRef.destroyed) this.snack.open('Impossible de charger le formulaire. Réessaie.', 'OK', { duration: 5000 })
+    } finally {
+      this.creationBusy.set(false)
+    }
   }
 
   protected async loadAgenda(preserveOnFailure = false): Promise<void> {

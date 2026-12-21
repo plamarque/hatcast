@@ -27,6 +27,7 @@ import { AgendaParticipationStatus } from '../../shared/participation/agenda-par
 import type { UserSummary } from '../../core/auth/auth-api.service'
 import { UserAgenda } from './user-agenda'
 import { AgendaEventActionsService } from '../../shared/participation/agenda-event-actions.service'
+import { AgendaEventCreationService } from '../../core/agenda/agenda-event-creation.service'
 
 const TROUPE_A = 'a0000001-0000-4000-8000-000000000001'
 const SEASON_A = 'b0000001-0000-4000-8000-000000000001'
@@ -63,6 +64,24 @@ describe('UserAgenda', () => {
   let router: Router
   let navigateSpy: ReturnType<typeof vi.fn>
   let snack: { open: ReturnType<typeof vi.fn> }
+  let creation: { listTargets: ReturnType<typeof vi.fn>; canOpenTarget: ReturnType<typeof vi.fn> }
+  it('masque la création quand aucune saison ne l’autorise', async () => {
+    await settle(fixture)
+    expect(fixture.nativeElement.querySelector('[aria-label="Nouvel événement"]')).toBeNull()
+  })
+
+  it('affiche le raccourci et revérifie les droits au lancement', async () => {
+    const target = { troupeId: TROUPE_A, troupeName: 'Troupe A', troupeSlug: 'troupe-a', seasonId: SEASON_A, seasonTitle: 'Saison A', seasonSlug: 'saison-a' }
+    creation.listTargets.mockResolvedValue([target])
+    await settle(fixture)
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Nouvel événement"]')
+    expect(button).not.toBeNull()
+    button.click()
+    await fixture.whenStable()
+    expect(creation.canOpenTarget).toHaveBeenCalledWith(target)
+    expect(snack.open).toHaveBeenCalledWith('Tu ne peux pas créer d’événement dans cette saison.', 'OK', { duration: 5000 })
+  })
+
   beforeEach(async () => {
     vi.setSystemTime(new Date('2026-01-01T12:00:00Z'))
     localStorage.clear()
@@ -102,6 +121,7 @@ describe('UserAgenda', () => {
       currentUserDisplayLabel: vi.fn().mockReturnValue('Patrice'),
     }
     snack = { open: vi.fn() }
+    creation = { listTargets: vi.fn().mockResolvedValue([]), canOpenTarget: vi.fn().mockResolvedValue(false) }
     getPreferences = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -115,6 +135,7 @@ describe('UserAgenda', () => {
         { provide: AuthApiService, useValue: auth },
         { provide: TroupeContextService, useValue: troupeContext },
         { provide: UserAgendaApiService, useValue: agendaApi },
+        { provide: AgendaEventCreationService, useValue: creation },
         { provide: MePreferencesApiService, useValue: { getPreferences, cacheRevision: () => 0 } },
         { provide: MatSnackBar, useValue: snack },
       ],
@@ -536,6 +557,7 @@ describe('UserAgenda', () => {
         { provide: AuthApiService, useValue: auth },
         { provide: TroupeContextService, useValue: troupeContext },
         { provide: UserAgendaApiService, useValue: agendaApi },
+        { provide: AgendaEventCreationService, useValue: creation },
         { provide: MatSnackBar, useValue: snack },
         {
           provide: ActivatedRoute,
@@ -580,6 +602,7 @@ describe('UserAgenda', () => {
         { provide: AuthApiService, useValue: auth },
         { provide: TroupeContextService, useValue: troupeContext },
         { provide: UserAgendaApiService, useValue: agendaApi },
+        { provide: AgendaEventCreationService, useValue: creation },
         { provide: MatSnackBar, useValue: snack },
         {
           provide: ActivatedRoute,
@@ -771,6 +794,7 @@ describe('UserAgenda', () => {
         { provide: AuthApiService, useValue: auth },
         { provide: TroupeContextService, useValue: troupeContext },
         { provide: UserAgendaApiService, useValue: agendaApi },
+        { provide: AgendaEventCreationService, useValue: creation },
         { provide: MatSnackBar, useValue: snack },
         {
           provide: ActivatedRoute,
