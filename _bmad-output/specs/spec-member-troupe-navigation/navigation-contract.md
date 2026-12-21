@@ -2,7 +2,7 @@
 
 ## Menu and destinations
 
-The existing **Ma troupe** navigation control opens a Material menu instead of navigating immediately. Its icon and position remain in the member rail/bottom bar. One activation opens the menu; selecting an enabled entry navigates and closes it. No nested menu, context picker, subtitle or section heading is added.
+The group navigation control opens a Material menu. Its position remains in the member rail/bottom bar. Story 23.2 replaces the generic **Ma troupe** label and icon with the authorized resolved troupe name and logo. Use the group icon when the logo is missing or fails to load, allow up to two lines for the name and expose the complete name in the accessible label. Resolve the same snapshot at shell display and after successful remembered visits or session changes. Opening the menu revalidates the snapshot. One activation opens the menu; selecting an enabled entry navigates and closes it. No nested menu, context picker, subtitle or section heading is added.
 
 | Order | Visible label | Destination |
 |---|---|---|
@@ -32,7 +32,7 @@ The three entries use one validated snapshot. Do not resolve each independently 
 
 Reuse existing memories (`lastVisitedTroupeSlug`, `lastVisitedSeasonByTroupe`) and navigation access rules. An old global `lastVisitedSeason` may only contribute when its resolved troupe matches the chosen troupe; it never overrides troupe resolution. An accessible remembered guest/admin context can be reused; fallback does not invent a new troupe selection based on platform privileges. Apply no new demo-troupe exclusion.
 
-Successful troupe/season visits update the existing memories; selecting another season in the troupe page remembers that choice for that troupe. Reopening the menu resolves the updated pair. This includes a default season resolved on the troupe page so the subsequent menu agrees with the season shown there. Mere menu opening, failed resolution and failed navigation must not write a new remembered visit. Changing troupe never borrows a season from the previous troupe. The current page is not an extra precedence rule over memory.
+Successful troupe/season visits update the existing memories; selecting another season in the troupe page remembers that choice for that troupe. Reopening the menu resolves the updated pair. This includes a default season resolved on the troupe page so the subsequent menu agrees with the season shown there. Mere menu opening, failed resolution and failed navigation must not write a new remembered visit. Changing troupe never borrows a season from the previous troupe. The current page is not an extra precedence rule over memory. A changed remembered troupe or account invalidates the previous identity and destinations before a new resolution can complete. Event detail continues to resolve its own authorized troupe and season from its route, independently of navigation memory.
 
 ## Empty, loading and authorization states
 
@@ -42,7 +42,7 @@ Successful troupe/season visits update the existing memories; selecting another 
 | Troupe resolved, no active accessible season | Troupe name enabled; **Aucune saison** and **Statistiques** disabled. No extra row. |
 | No accessible troupe or active membership to use | **Mes troupes** opens `/troupes`; **Aucune saison** and **Statistiques** disabled. Existing list handles discovery/empty state. |
 | Resolution in progress | Disable unresolved targets; retain known names. A minimal **Chargement…** placeholder is allowed where no name is known; no fourth row. |
-| Transient API error | Do not silently select another context or erase remembered values. Keep affected entries unavailable and provide concise accessible error feedback using existing UI conventions; reopening retries. |
+| Transient API error | Show an unavailable trigger when troupe authorization could not be resolved. Do not silently select another context or erase remembered values. Keep affected entries unavailable and provide concise accessible error feedback using existing UI conventions; reopening retries. |
 | Stored target definitively inaccessible, removed or inactive | Ignore it and apply the fallback to confirmed eligible contexts. Do not expose an unauthorized destination. |
 | Season has restricted guest access | Preserve existing restrictions, including absence of statistics access. Keep the third entry disabled if statistics are unauthorized. Never broaden rights to satisfy a menu entry. |
 
@@ -66,7 +66,7 @@ Remove the entire **Accès rapides** heading, section and its four links: season
 
 | ID | Setup/action | Expected result |
 |---|---|---|
-| AC-1 | Mobile or desktop, open **Ma troupe** with valid memories | Exactly three short labels; troupe, agenda and statistics use one pair. No selector or extra item. |
+| AC-1 | Mobile or desktop, open the resolved troupe identity with valid memories | The trigger shows the troupe logo or fallback and name; exactly three short labels use one troupe-season pair. No selector or extra item. |
 | AC-2 | Last global season belongs to troupe B, remembered troupe is A | Select A's remembered active season or A's date-based fallback; never link B's season under A. |
 | AC-3 | No memory, multiple active memberships | Newest membership creation wins; ties resolve deterministically. No picker is required. |
 | AC-4 | Stored troupe/season definitively inaccessible or season archived | Resolve the next eligible target; never offer a stale/unauthorized link. |

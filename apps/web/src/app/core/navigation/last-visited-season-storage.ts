@@ -1,3 +1,8 @@
+import { signal } from '@angular/core'
+
+const visitVersion = signal(0)
+export const lastVisitedSeasonVersion = visitVersion.asReadonly()
+
 /** V1-compatible keys (shared browser with legacy). */
 const LAST_SEASON_KEY = 'lastVisitedSeason'
 /**
@@ -32,13 +37,16 @@ export function rememberLastVisitedSeasonSlug(slug: string, troupeId?: string): 
   const trimmed = slug.trim()
   if (!trimmed) return
   try {
-    localStorage.setItem(LAST_SEASON_KEY, trimmed)
     const trimmedTroupeId = troupeId?.trim()
+    const changed = getLastVisitedSeasonSlug() !== trimmed ||
+      (!!trimmedTroupeId && getLastVisitedSeasonSlugForTroupe(trimmedTroupeId) !== trimmed)
+    localStorage.setItem(LAST_SEASON_KEY, trimmed)
     if (trimmedTroupeId) {
       const map = readLastVisitedSeasonByTroupe()
       map[trimmedTroupeId] = trimmed
       localStorage.setItem(LAST_SEASON_BY_TROUPE_KEY, JSON.stringify(map))
     }
+    if (changed) visitVersion.update((version) => version + 1)
   } catch {
     // Quota exceeded or SecurityError — ignore silently
   }
@@ -47,9 +55,11 @@ export function rememberLastVisitedSeasonSlug(slug: string, troupeId?: string): 
 export function clearLastVisitedSeasonSlug(): void {
   if (typeof localStorage === 'undefined') return
   try {
+    const changed = getLastVisitedSeasonSlug() !== null || Object.keys(readLastVisitedSeasonByTroupe()).length > 0
     localStorage.removeItem(LAST_SEASON_KEY)
     localStorage.removeItem(LAST_SEASON_TIMESTAMP_KEY)
     localStorage.removeItem(LAST_SEASON_BY_TROUPE_KEY)
+    if (changed) visitVersion.update((version) => version + 1)
   } catch {
     // SecurityError in restricted contexts — ignore silently
   }
