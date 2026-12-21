@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
+
+- **Status:** Corrigé localement, 5 tests E2E ciblés réussis. **Severity:** High (gate de release). **Affected area:** V2, E1-ORG-010 et consultation des statistiques.
+- **Observed behavior:** Le gate du RC 2.12.0-rc.2 (run GitHub 50695735693) échoue deux fois sur E1-ORG-010, car le sélecteur commun correspond à la grille principale et au tableau de participation par rôle.
+- **Expected behavior:** Vérifier le chargement effectif de la grille de participation principale et ses lignes, y compris lorsque la table des rôles est présente.
+- **Fix:** Cibler la région accessible de la grille principale, attendre la grille ou son état vide et compter uniquement ses lignes dans les assertions E1 et migration.
+
 ### BUG-251 — Résumé collectif et libellés de mode superflus sur les cartes événement
 
 - **Status:** Corrigé et intégré localement dans v2. Recette sur téléphone acceptée par Patrice. **Severity:** Low. **Affected area:** V2, cartes d’atelier en sondage avec souhaits dans Accueil, Mon agenda, l’agenda de saison et le détail de l’atelier.
@@ -19,10 +26,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-250 — Raccourci Avent au-dessus du bouton Mois sur mobile
 
-- **Status:** Ouvert, constat visuel lors de la recette 23.18 sur staging 2.12.0. **Severity:** Low. **Affected area:** V2, Mon agenda et raccourci Avent sur mobile.
+- **Status:** Corrigé localement dans v2, vérification visuelle sur copie de recette et test E2E ciblé réussis. **Severity:** Low. **Affected area:** V2, Mon agenda et raccourci Avent sur mobile.
 - **Observed behavior:** Sur Chromium émulé à 393 × 851 px, le pictogramme cadeau Avent chevauche le bord supérieur droit du bouton « Mois ». Le parcours du calendrier reste possible et les points correspondent aux cartes.
 - **Expected behavior:** Le raccourci Avent et les commandes de Mon agenda disposent de cibles distinctes sans recouvrement, y compris quand le calendrier est déplié.
-- **Notes:** Constat dans la recette filmée de staging, données privées conservées hors du dépôt. Aucun correctif dans la story de reprise.
+- **Fix:** Retirer le mois répété, placer les commandes Mois et Filtre dans une rangée en flux sous le titre, en réservant la place du cadeau et du profil sur mobile.
+- **Vérification:** Chromium à 320, 360 et 402 px, format court 320 × 480, paysage 667 × 375 et bureau 1728 × 1117. Ouverture du calendrier et des filtres vérifiée. Le raccourci Avent est présenté par une réponse simulée en navigateur sur la copie locale.
 
 ### BUG-249 — Fixture PostgreSQL de confidentialité Avent incomplète après V105
 
