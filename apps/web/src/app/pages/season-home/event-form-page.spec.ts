@@ -25,7 +25,7 @@ const event: EventResponse = {
 }
 
 describe('EventFormPage', () => {
-  async function setup(options: { edit?: boolean; permissions?: MySeasonPermissions; archived?: boolean } = {}) {
+  async function setup(options: { edit?: boolean; permissions?: MySeasonPermissions; archived?: boolean; query?: Record<string, string> } = {}) {
     const permissions = options.permissions ?? basePermissions
     const paramMap = convertToParamMap({ troupeSlug: 'troupe', seasonSlug: 'season', ...(options.edit ? { eventSlug: 'atelier' } : {}) })
     const navigate = vi.fn().mockResolvedValue(true)
@@ -35,7 +35,7 @@ describe('EventFormPage', () => {
     await TestBed.configureTestingModule({
       imports: [EventFormPage],
       providers: [
-        { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap, queryParamMap: convertToParamMap({ returnView: 'history', returnTab: 'equipe' }) } } },
+        { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap, queryParamMap: convertToParamMap(options.query ?? { returnView: 'history', returnTab: 'equipe' }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: AuthApiService, useValue: { ensureHatcastSession: vi.fn().mockResolvedValue({ ok: true, data: {} }) } },
         { provide: TroupeSeasonResolverService, useValue: { resolveSeasonInTroupe: vi.fn().mockResolvedValue({ kind: 'resolved', troupe: { id: 'troupe-id', slug: 'troupe', name: 'Troupe' }, season: { id: 'season-id', slug: 'season', title: 'Saison' } }) } },
@@ -59,6 +59,30 @@ describe('EventFormPage', () => {
     expect(state.formInjector()?.get(MAT_DIALOG_DATA)).toEqual(expect.objectContaining({ mode: 'create', seasonId: 'season-id', troupeId: 'troupe-id' }))
     state.goBack()
     expect(navigate).toHaveBeenCalledWith(['/saison', 'troupe', 'season'], { queryParams: { view: 'history' }, replaceUrl: true })
+  })
+
+  it('returns to Agenda with the original filters after cancelling creation', async () => {
+    const troupeId = 'a0000001-0000-4000-8000-000000000001'
+    const seasonId = 'b0000001-0000-4000-8000-000000000001'
+    const { state, navigate } = await setup({ permissions: { ...basePermissions, isSeasonOrganizer: true }, query: {
+      returnTo: 'agenda', returnTroupeId: troupeId, returnSeasonId: seasonId,
+    } })
+    state.formInjector()!.get(EVENT_FORM_PAGE_HOST).cancel()
+    expect(navigate).toHaveBeenCalledWith(['/agenda'], { queryParams: { troupeId, seasonId }, replaceUrl: true })
+  })
+
+  it('returns from denied Agenda creation, ignoring invalid filter values', async () => {
+    const { state, navigate } = await setup({ query: { returnTo: 'agenda', returnTroupeId: 'invalid' } })
+    expect(state.formInjector()).toBeNull()
+    state.goBack()
+    expect(navigate).toHaveBeenCalledWith(['/agenda'], { queryParams: { troupeId: null, seasonId: null }, replaceUrl: true })
+  })
+
+  it('opens the created event detail after creation from Agenda', async () => {
+    const { state, navigate, snack } = await setup({ permissions: { ...basePermissions, isSeasonOrganizer: true }, query: { returnTo: 'agenda' } })
+    state.formInjector()!.get(EVENT_FORM_PAGE_HOST).complete(event)
+    expect(navigate).toHaveBeenCalledWith(['/saison', 'troupe', 'season', 'event', 'atelier'], { queryParams: {}, replaceUrl: true })
+    expect(snack.open).toHaveBeenCalledWith('Événement créé.', 'OK', { duration: 4000 })
   })
 
   it('denies a direct create route to a member', async () => {
