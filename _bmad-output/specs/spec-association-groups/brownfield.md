@@ -1,5 +1,16 @@
 # Existing behavior and compatibility boundaries
 
+## Baseline update — 2026-12-22, local V2 ff0c18ad
+
+Group catalogs, contextual navigation, the full-page editor and agenda creation
+already exist. Workshop wishes can be created from the editor and use role
+identities internally. Keep these records and the existing manual and automatic
+allocation paths. The current server restricts draw to eligible shows.
+The target extends that policy only with explicit generic eligibility.
+A historical `survey` remains a dated event. Standalone polls are separate.
+
+## Historical baseline
+
 Source inspection on 2026-10-27 against local V2 HEAD
 `6a5b8a8a972da9558e8cf587eaa22f7ef2b080d9`; not a live production verification.
 The adopted architecture companion records the target, not current behavior.

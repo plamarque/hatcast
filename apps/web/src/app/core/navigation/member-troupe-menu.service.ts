@@ -15,14 +15,18 @@ export class MemberTroupeMenuService {
   private readonly troupeApi = inject(TroupeApiService)
   private readonly seasonApi = inject(SeasonApiService)
   private generation = 0
+  private rememberedTroupe: string | null = null
+  private rememberedSeason: string | null = null
   readonly troupe = signal<TroupeListItem | null>(null)
   readonly season = signal<SeasonResponse | null>(null)
   readonly loading = signal(false)
   readonly error = signal<string | null>(null)
   readonly troupeReady = signal(false)
   readonly seasonReady = signal(false)
-  readonly troupeLabel = computed(() => this.troupe()?.name ?? (this.loading() ? 'Chargement…' : 'Mes troupes'))
-  readonly seasonLabel = computed(() => this.season()?.title ?? (this.loading() ? 'Chargement…' : 'Aucune saison'))
+  readonly troupeLabel = computed(() => this.troupe()?.name ??
+    (this.loading() ? 'Chargement…' : this.error() ? 'Indisponible' : 'Mes associations'))
+  readonly seasonLabel = computed(() => this.season()?.title ??
+    (this.loading() ? 'Chargement…' : this.error() ? 'Saison indisponible' : 'Aucune saison'))
   readonly troupeLink = computed(() => this.troupe() ? ['/troupes', this.troupe()!.slug] : ['/troupes'])
   readonly seasonLink = computed(() => {
     const troupe = this.troupe()
@@ -31,14 +35,38 @@ export class MemberTroupeMenuService {
   })
   readonly statisticsReady = computed(() => this.seasonReady() && !!this.season() && canOpenSeasonStatistics(this.season()!))
 
+  /** Drop the previous account's snapshot and any pending resolutions. */
+  reset(): void {
+    this.generation++
+    this.rememberedTroupe = null
+    this.rememberedSeason = null
+    this.troupe.set(null)
+    this.season.set(null)
+    this.troupeReady.set(false)
+    this.seasonReady.set(false)
+    this.loading.set(false)
+    this.error.set(null)
+  }
+
   async refresh(): Promise<void> {
     const generation = ++this.generation
     this.loading.set(true)
     this.error.set(null)
     this.troupeReady.set(false)
     this.seasonReady.set(false)
+    const remembered = getLastVisitedTroupeSlug()
+    if (remembered !== this.rememberedTroupe && remembered !== this.troupe()?.slug) {
+      this.troupe.set(null)
+      this.season.set(null)
+    }
+    this.rememberedTroupe = remembered
+    const currentTroupe = this.troupe()
+    const seasonMemory = currentTroupe ? getLastVisitedSeasonSlugForTroupe(currentTroupe.id) : null
+    if (seasonMemory !== this.rememberedSeason && seasonMemory !== this.season()?.slug) {
+      this.season.set(null)
+    }
     try {
-      const troupe = await this.resolveTroupe()
+      const troupe = await this.resolveTroupe(remembered)
       if (generation !== this.generation) return
       if (troupe?.id !== this.troupe()?.id) this.season.set(null)
       this.troupe.set(troupe)
@@ -47,19 +75,19 @@ export class MemberTroupeMenuService {
         this.season.set(null)
         return
       }
-      const season = await this.resolveSeason(troupe)
+      this.rememberedSeason = getLastVisitedSeasonSlugForTroupe(troupe.id)
+      const season = await this.resolveSeason(troupe, this.rememberedSeason)
       if (generation !== this.generation) return
       this.season.set(season)
       this.seasonReady.set(!!season)
     } catch {
-      if (generation === this.generation) this.error.set('Navigation indisponible. Réessaie en rouvrant Ma troupe.')
+      if (generation === this.generation) this.error.set('Navigation indisponible. Réessaie en rouvrant le menu du groupe.')
     } finally {
       if (generation === this.generation) this.loading.set(false)
     }
   }
 
-  private async resolveTroupe(): Promise<TroupeListItem | null> {
-    const remembered = getLastVisitedTroupeSlug()
+  private async resolveTroupe(remembered: string | null): Promise<TroupeListItem | null> {
     if (remembered) {
       const result = await this.troupeApi.resolveTroupeContextBySlug(remembered)
       if (result.ok && result.data && result.data.membership.status === 'ACTIVE') return result.data
@@ -70,8 +98,7 @@ export class MemberTroupeMenuService {
     return orderedMemberTroupes(result.data)[0] ?? null
   }
 
-  private async resolveSeason(troupe: TroupeListItem): Promise<SeasonResponse | null> {
-    const remembered = getLastVisitedSeasonSlugForTroupe(troupe.id)
+  private async resolveSeason(troupe: TroupeListItem, remembered: string | null): Promise<SeasonResponse | null> {
     if (remembered) {
       const result = await this.seasonApi.getSeasonBySlug(troupe.id, remembered)
       if (result.ok && result.data?.troupeId === troupe.id && canOpenSeason(result.data)) return result.data

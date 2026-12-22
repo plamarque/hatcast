@@ -1,20 +1,10 @@
-import { formatAgendaEndDate } from './season-events.utils'
-import { Component, input, output } from '@angular/core'
+import { Component, computed, input, output } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import { MatTooltipModule } from '@angular/material/tooltip'
 
 import type { MemberGender } from '../../core/account/member-gender'
 import type { AvailabilityStatus } from '../../core/availability/availability-status'
-import { isEventDraft } from '../../core/events/event-draft'
 import type { MonthEventGroup } from './season-events.utils'
-import { activityPresentation, getEventTypeIcon } from '../../core/events/event-types'
-import { CompositionStatusBadge } from '../../shared/composition/composition-status-badge'
-import { AgendaParticipationStatus } from '../../shared/participation/agenda-participation-status'
-import {
-  agendaParticipationStatusAriaLabel,
-  agendaParticipationStatusFromEvent,
-  showAgendaActivityTooltip,
-} from '../../shared/participation/agenda-participation-status.utils'
+import { AgendaEventCard, type AgendaEventCardItem } from '../../shared/participation/agenda-event-card'
 import {
   isDeclinedParticipationFocus,
   participantFocusFromEvent,
@@ -25,9 +15,7 @@ import {
   selector: 'app-season-agenda',
   imports: [
     MatButtonModule,
-    MatTooltipModule,
-    CompositionStatusBadge,
-    AgendaParticipationStatus,
+    AgendaEventCard,
   ],
   templateUrl: './season-agenda.html',
   styleUrl: './season-agenda.scss',
@@ -36,6 +24,7 @@ export class SeasonAgenda {
   /** agenda = upcoming with actions ; history = past read-only cards (story 3.6b). */
   readonly variant = input<'agenda' | 'history'>('agenda')
   readonly monthGroups = input.required<MonthEventGroup[]>()
+  readonly seasonTitle = input('')
   readonly loading = input(false)
   readonly truncated = input(false)
   readonly totalElements = input(0)
@@ -51,26 +40,23 @@ export class SeasonAgenda {
 
   readonly eventClick = output<string>()
   readonly loadMoreClick = output<void>()
-  protected readonly endDateLabel = formatAgendaEndDate
-  protected readonly showActivityTooltip = showAgendaActivityTooltip
   readonly availabilityClick = output<{ eventId: string; status: AvailabilityStatus }>()
   readonly participationClick = output<{ eventId: string }>()
 
-  protected openEvent(id: string): void {
-    this.eventClick.emit(id)
-  }
-
-  protected onStatusAvailabilityClick(eventId: string, status: AvailabilityStatus): void {
-    this.availabilityClick.emit({ eventId, status })
-  }
-
-  protected onStatusParticipationClick(eventId: string): void {
-    this.participationClick.emit({ eventId })
-  }
-
-  protected dispoStatus(ev: { myAvailabilityStatus?: AvailabilityStatus }): AvailabilityStatus {
-    return ev.myAvailabilityStatus ?? 'unknown'
-  }
+  protected readonly cardGroups = computed(() => this.monthGroups().map(group => ({
+    ...group,
+    events: group.events.map(event => {
+      const cardItem: AgendaEventCardItem = {
+        ...event,
+        eventId: event.id,
+        seasonTitle: this.seasonTitle(),
+        startTimeKnown: event.schedule ? event.schedule.startTime != null : undefined,
+        endDate: event.schedule?.endDate,
+        myAvailabilityStatus: event.myAvailabilityStatus ?? null,
+      }
+      return { ...event, cardItem }
+    }),
+  })))
 
   protected canEditAvailabilityOnCard(ev: {
     myAvailabilityStatus?: AvailabilityStatus | null
@@ -91,33 +77,6 @@ export class SeasonAgenda {
     const focus = participantFocusFromEvent(ev)
     return this.variant() === 'agenda' && focus.inTeam && !!focus.compositionRoleKey
   }
-
-  protected cardAriaLabel(ev: {
-    title: string
-    eventNature?: string
-    participationMode?: string
-    dayNumber: number
-    dayName: string
-    myAvailabilityStatus?: AvailabilityStatus | null
-    participantFocus?: ParticipantFocusSummary | null
-  }): string {
-    const nature = activityPresentation(ev.eventNature)
-    if (ev.participationMode === 'INFORMATION') {
-      return `${ev.title}, ${ev.dayNumber} ${ev.dayName}${nature ? `, ${nature.label}` : ''}, Information, aucune réponse attendue`
-    }
-    const statusLabel = agendaParticipationStatusAriaLabel(
-      agendaParticipationStatusFromEvent(ev, false),
-    )
-    return `${ev.title}, ${ev.dayNumber} ${ev.dayName}${nature ? `, ${nature.label}` : ''}, ${statusLabel}`
-  }
-
-  protected readonly activity = activityPresentation
-
-  protected typeIcon(templateType: string): string {
-    return getEventTypeIcon(templateType)
-  }
-
-  protected readonly isEventDraft = isEventDraft
 
   protected categoryBadgeLabel(ev: { category?: string | null }): string | null {
     const slug = ev.category

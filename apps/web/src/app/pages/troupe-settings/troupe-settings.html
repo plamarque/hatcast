@@ -1,41 +1,61 @@
 <div class="troupe-settings">
   <header class="troupe-settings__header">
-    <div class="troupe-settings__header-left">
-      @if (showBreadcrumb()) {
-        <app-context-breadcrumb
-          layout="troupe"
-          leafTitle="Paramètres"
-          [troupeName]="troupeName()!"
-          [troupeSlug]="troupeSlug()!"
-          [troupeLogoUrl]="troupeLogoUrl()"
-        />
-      }
-    </div>
+    @if (showBreadcrumb()) {
+      <app-context-breadcrumb layout="troupe" leafTitle="Paramètres" [association]="isAssociation()" [troupeName]="troupeName()!"
+        [troupeSlug]="troupeSlug()!" [troupeLogoUrl]="troupeLogoUrl()" />
+    }
   </header>
-
   @if (loading()) {
-    <div class="troupe-settings__spinner" role="status">
-      <mat-spinner diameter="40" />
-    </div>
+    <div class="troupe-settings__spinner" role="status"><mat-spinner diameter="40" /></div>
   } @else if (troupeId() && canManageTroupe()) {
-    <div class="troupe-settings__content">
-      <h1 class="troupe-settings__title" [class.cdk-visually-hidden]="showBreadcrumb()">Paramètres troupe</h1>
-      @if (selectedTabIndex() === 0) {
-        <p class="troupe-settings__intro">
-          Les catégories séparent les stats et les tirages par compartiment.
-        </p>
-      }
-
-      <mat-tab-group
-        class="troupe-settings__tabs"
-        [selectedIndex]="selectedTabIndex()"
-        (selectedIndexChange)="onTabChange($event)"
-      >
-        <mat-tab label="Catégories">
-          <app-troupe-categories-tab [troupeId]="troupeId()!" />
-        </mat-tab>
-        <mat-tab label="Compos">
-          <ng-template matTabContent>
+    <h1 class="troupe-settings__title" [class.cdk-visually-hidden]="showBreadcrumb()">Paramètres {{ isAssociation() ? 'association' : 'troupe' }}</h1>
+    <div class="settings-layout" [class.settings-layout--detail]="currentSection() !== 'home'">
+      <nav class="settings-nav" aria-label="Rubriques des paramètres">
+        <mat-nav-list>
+          <h2 matSubheader>{{ isAssociation() ? 'Association' : 'Troupe' }}</h2>
+          <button mat-list-item type="button" [activated]="currentSection() === 'general'" (click)="openSection('general')">
+            <mat-icon matListItemIcon>settings</mat-icon><span matListItemTitle>Général</span><span matListItemLine>Identité du groupe</span>
+          </button>
+          <h2 matSubheader>Événements</h2>
+          <button mat-list-item type="button" [activated]="currentSection() === 'types'" (click)="openSection('types')">
+            <mat-icon matListItemIcon>event</mat-icon><span matListItemTitle>Types d’événements</span><span matListItemLine>Choix et capacités</span>
+          </button>
+          <button mat-list-item type="button" [activated]="currentSection() === 'categories'" (click)="openSection('categories')">
+            <mat-icon matListItemIcon>category</mat-icon><span matListItemTitle>Catégories</span><span matListItemLine>Filtres et statistiques</span>
+          </button>
+          <div class="settings-module">
+            <mat-slide-toggle #toggle [checked]="spectaclesEnabled()" [disabled]="moduleSaving()" (change)="changeSpectacles(toggle, $event.checked)" labelPosition="before">Spectacles</mat-slide-toggle>
+          </div>
+          @if (spectaclesEnabled()) {
+            <button mat-list-item type="button" [activated]="currentSection() === 'formats'" (click)="openSection('formats')">
+              <mat-icon matListItemIcon>theater_comedy</mat-icon><span matListItemTitle>Formats de spectacle</span><span matListItemLine>Équipes habituelles</span>
+            </button>
+            <button mat-list-item type="button" [activated]="currentSection() === 'roles'" (click)="openSection('roles')">
+              <mat-icon matListItemIcon>groups</mat-icon><span matListItemTitle>Rôles de spectacle</span><span matListItemLine>Catalogue de scène</span>
+            </button>
+            <button mat-list-item type="button" [activated]="currentSection() === 'formulas'" (click)="openSection('formulas')">
+              <mat-icon matListItemIcon>casino</mat-icon><span matListItemTitle>Compositions et tirage</span><span matListItemLine>Règles et formules</span>
+            </button>
+          }
+        </mat-nav-list>
+      </nav>
+      <section class="settings-detail" aria-label="Réglages">
+        <button mat-button class="settings-back" (click)="openSection('home')"><mat-icon>arrow_back</mat-icon>Paramètres</button>
+        @switch (currentSection()) {
+          @case ('general') {
+            <h2>Général</h2>
+            <p>{{ troupeName() }} · {{ isAssociation() ? 'Association' : 'Troupe de spectacle' }}</p>
+            <button mat-stroked-button (click)="editIdentity()"><mat-icon>edit</mat-icon>Modifier l’identité</button>
+          }
+          @case ('types') { <app-troupe-event-types-tab [troupeId]="troupeId()!" mode="ordinary" /> }
+          @case ('categories') {
+            <h2>Catégories</h2><p>Les catégories séparent les statistiques et les tirages par compartiment.</p>
+            <app-troupe-categories-tab [troupeId]="troupeId()!" />
+          }
+          @case ('formats') { <app-troupe-event-types-tab [troupeId]="troupeId()!" mode="show" /> }
+          @case ('roles') { <h2>Rôles de spectacle</h2><app-troupe-roles-tab [troupeId]="troupeId()!" /> }
+          @case ('formulas') {
+            <h2>Compositions et tirage</h2>
             <app-troupe-draw-settings-tab #drawSettings [troupeId]="troupeId()!" />
             @if (drawSettings.drawEnabled()) {
               <section class="troupe-settings__formulas" aria-labelledby="draw-formulas-title">
@@ -44,15 +64,19 @@
                 <app-troupe-draw-formulas-tab [troupeId]="troupeId()!" />
               </section>
             }
-          </ng-template>
-        </mat-tab>
-        <mat-tab label="Rôles">
-          <ng-template matTabContent><app-troupe-roles-tab [troupeId]="troupeId()!" /></ng-template>
-        </mat-tab>
-        <mat-tab label="Types">
-          <ng-template matTabContent><app-troupe-event-types-tab [troupeId]="troupeId()!" /></ng-template>
-        </mat-tab>
-      </mat-tab-group>
+          }
+          @default {
+            <h2>Paramètres {{ isAssociation() ? 'de l’association' : 'de la troupe' }}</h2>
+            <p>Les événements standard sont toujours disponibles. Tu peux aussi préparer des modèles personnalisés.</p>
+            <button mat-button (click)="openSection('types')">Types d’événements</button>
+          }
+        }
+      </section>
     </div>
   }
 </div>
+<ng-template #moduleConfirmation>
+  <h2 mat-dialog-title>Désactiver Spectacles ?</h2>
+  <mat-dialog-content>La création de spectacles et leurs réglages spécialisés seront masqués. Les spectacles existants, leurs liens publics et les engagements resteront accessibles. Le module pourra être réactivé.</mat-dialog-content>
+  <mat-dialog-actions align="end"><button mat-button [mat-dialog-close]="false">Annuler</button><button mat-flat-button [mat-dialog-close]="true">Désactiver</button></mat-dialog-actions>
+</ng-template>

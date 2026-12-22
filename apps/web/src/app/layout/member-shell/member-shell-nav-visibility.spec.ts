@@ -65,6 +65,12 @@ describe('shouldShowMemberNav', () => {
     expect(shouldShowMemberNav('/saison/demo/saison-2026-2027/admin/participants')).toBe(true)
   })
 
+  it('hides nav only while using the event editor', () => {
+    expect(shouldShowMemberNav('/saison/demo/saison/evenement/nouveau')).toBe(false)
+    expect(shouldShowMemberNav('/saison/demo/saison/event/atelier/modifier?returnTab=equipe')).toBe(false)
+    expect(shouldShowMemberNav('/saison/demo/saison/event/atelier')).toBe(true)
+  })
+
   it('hides nav on auth routes', () => {
     expect(shouldShowMemberNav('/connexion')).toBe(false)
     expect(shouldShowMemberNav('/mot-de-passe-oublie')).toBe(false)

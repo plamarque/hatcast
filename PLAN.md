@@ -8,13 +8,34 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ## Current status summary
 
+### Epic 23 — Révision validée le 22 décembre 2026
+
+[Stories et critères d’acceptation](_bmad-output/planning-artifacts/association-groups/epics.md) · [Spec](_bmad-output/specs/spec-association-groups/SPEC.md) · [Architecture](_bmad-output/planning-artifacts/architecture/architecture-association-groups-2026-10-27/ARCHITECTURE-SPINE.md)
+
+| Ordre | Story | Résultat livrable |
+|---|---|---|
+| 1 | 23.23 — Administration et module Spectacles | Profils, vocabulaire contextuel, formats, rôles et types ordinaires génériques sans nature à configurer. |
+| 2 | 23.24 — Création simplifiée | Deux parcours depuis le +, type ordinaire facultatif et participation indépendante des natures historiques ; sélection manuelle de N disponibles sans choix. |
+| 3 | 23.25 — Sondages autonomes | Troisième entrée du +, rubrique, Accueil et échéances dans l’agenda. |
+| Différée | 23.26 — Constitution des équipes | Après 23.24, indépendamment de 23.25. Tirage et répartition généralisés, confirmation facultative. |
+
+Chaque livraison prioritaire est utilisable seule une fois ses prérequis intégrés. Maintenir la restriction du tirage aux spectacles jusqu’à la prise en charge complète de 23.26. Les contrôles de compatibilité de l’état sélectionné précèdent son activation dans cette même story.
+
+- 23.1 et 23.9 sont remplacées par 23.23. Les périmètres 23.8a et 23.8 sont intégrés à 23.26. Le tracker marque ces quatre anciennes entrées `cancelled` pour éviter un double lancement.
+- 23.4 (préférences de rôles par troupe) et 23.7 (bénévolat facultatif) restent différées dans le module Spectacles. Comme 23.26, elles gardent le statut `backlog` et ne bloquent aucune des trois priorités.
+- 23.18 reste une opération indépendante. Le suivi des anniversaires relève de l’Epic 26.
+
+### Parcours de référence de l’Epic 23
+
 - **Epic 23 — agenda associatif :** 23.10 → 23.6a → 23.11 → 23.12, puis 23.13 → 23.14 → 23.15 → 23.17 (proposition de répartition des ateliers). La préparation 23.3a, 23.3 et les valeurs pertinentes de 23.5 sont requises pour 23.13 ; le parcours manuel de 23.6 est requis pour 23.14 et dépend de 23.6a. Les catalogues peuvent être préparés en parallèle de l’agenda. Le tracker ajoute les entrées en fin de liste et son ordre physique ne représente pas les dépendances. Voir [l’epic 23](_bmad-output/planning-artifacts/association-groups/epics.md).
 
 - **Epic 23 — [23.18, reprise de l’agenda de La Malice](_bmad-output/planning-artifacts/association-groups/epics.md#story-2318--reprendre-lagenda-de-la-malice-en-préproduction)** — Backlog. Après clôture et intégration de 23.14 et 23.15, la reprise peut avancer indépendamment de 23.17. Sur lancement explicite, sauvegarder et isoler la préproduction, y synchroniser les données de production V2, migrer la copie, simuler puis tester la reprise en préproduction. La décision de bascule en production suivra la recette.
 
-- **Epic 23 — [23.19, créer et modifier un événement en pleine page](_bmad-output/planning-artifacts/association-groups/epics.md#story-2319--créer-et-modifier-un-événement-en-pleine-page)** — Backlog, maquette validée. S’appuie sur les parcours livrés par 23.5 et 23.10–23.14. Peut avancer indépendamment de 23.15, 23.17 et 23.18 ; vérifier au démarrage l’état intégré du formulaire et coordonner les éventuels changements concurrents. Préparer et développer dans un worktree dédié.
+- **Epic 23 — [23.19, créer et modifier un événement en pleine page](_bmad-output/planning-artifacts/association-groups/epics.md#story-2319--créer-et-modifier-un-événement-en-pleine-page)** — Done, [story détaillée](_bmad-output/implementation-artifacts/23-19-creer-et-modifier-un-evenement-en-pleine-page.md). Formulaire pleine page implémenté et recette Mac validée par Patrice ; revalidation après les changements de `v2` et clôture locale autorisée le 22 décembre 2026. Contrôle téléphone physique restant.
 
 - **Epic 23 — [23.20, calendrier mensuel de Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2320--naviguer-dans-mon-agenda-avec-un-calendrier-mensuel)** — Done, recette validée par Patrice. Calendrier repliable et lecture par plage de dates associés à la timeline existante, séparateurs mensuels conservés. La reprise de La Malice (23.18) et la synchronisation avec les agendas externes sont indépendantes.
+
+- **Epic 23 — [23.22, créer un événement depuis Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2322--créer-un-événement-depuis-mon-agenda)** — Done. Raccourci validé par Patrice, droits et destinations vérifiés, formulaire pleine page de 23.19 réutilisé avec retour vers Mon agenda. Vérifications Angular et E2E réussies ; clôture locale autorisée. Réf. BUG-254.
 
 - **Normative docs (v0.1):** AGENTS.md, SPEC.md, DOMAIN.md, ARCH.md, PLAN.md, DEVELOPMENT.md, and `docs/adr/` are in place. Align code and behaviour with them over time.
 - **Monorepo:** Vue 3 SPA (V1) lives under **`legacy/`**; **`apps/web/`** and **`services/api/`** are reserved for the V2 stack. See [docs/shared/technical/MONOREPO.md](docs/shared/technical/MONOREPO.md) and [docs/shared/technical/BRANCH_ENVIRONMENTS.md](docs/shared/technical/BRANCH_ENVIRONMENTS.md).

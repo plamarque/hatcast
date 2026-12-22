@@ -8,7 +8,7 @@ const t1 = gate === 't1'
 const gates = {
   t1: {
     workflow: '.github/workflows/e2e-smoke.yml',
-    reports: ['multiseason', 'playwright'],
+    reports: ['multiseason', 'playwright', 'reminders'],
   },
   e1: {
     workflow: '.github/workflows/e1-preprod-gate.yml',
@@ -82,6 +82,8 @@ const inputs = {
       ? command('java', ['--version'])?.split('\n')[0] ?? null
       : null,
     playwright: installedVersion('playwright'),
+    ...(t1 && { gradle: readFileSync('services/api/gradle/wrapper/gradle-wrapper.properties', 'utf8')
+      .match(/gradle-([0-9.]+)-(?:bin|all)\.zip/)?.[1] ?? null }),
     postgresImageId,
     postgresRepoDigests,
   },
@@ -95,7 +97,7 @@ const inputs = {
 function playwrightReport(name) {
   const path = join(tmp, 'a0-ci-raw', name + '.json')
   if (!existsSync(path)) {
-    return { available: false, reason: checks[name].state === 'not-started'
+    return { available: false, reason: checks[name]?.state === 'not-started'
       ? checks[name].reason
       : 'report-not-produced' }
   }

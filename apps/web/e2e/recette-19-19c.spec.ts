@@ -6,7 +6,6 @@ import {
   archiveFormulaByName,
   E2E_SEED_TROUPE_ID,
   E2E_TROUPE_SLUG,
-  expectCategoriesTabActive,
   expectFormulasTabReady,
   expectSystemFormulaReadOnly,
   fillFormulaName,
@@ -34,10 +33,16 @@ test.describe('Recette 19.19c — formules de tirage admin (E2E)', () => {
     await expect(page.getByTestId('draw-formula-add')).toBeVisible()
   })
 
-  test('19-19c-E2E-02 — onglet Catégories par défaut sans ?tab=', async ({ page }) => {
+  test('19-19c-E2E-02 — rubrique Catégories accessible depuis les paramètres', async ({ page }) => {
     await openTroupeSettings(page)
-    await expectCategoriesTabActive(page)
-    await expect(page).not.toHaveURL(/tab=formulas/)
+    await expect(page).not.toHaveURL(/\?tab=/)
+    const navigation = page.getByRole('navigation', { name: 'Rubriques des paramètres' })
+    await expect(navigation).toBeVisible()
+    await navigation.getByRole('button', { name: /^Catégories/ }).click()
+    await expect(page).toHaveURL(/tab=categories/)
+    await expect(page.locator('app-troupe-categories-tab')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('app-troupe-categories-tab')).toBeVisible()
   })
 
   test('19-19c-E2E-03 — créer, publier avec strength 1.5, persistance API', async ({ page }) => {

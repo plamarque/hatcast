@@ -1,6 +1,6 @@
 # Proposition de manifeste de release V2
 
-Le schéma v1 suit [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Le fichier porte une version de structure, `schemaVersion`, et une révision d’enregistrement, `recordRevision`. Une proposition de rangement sur la branche dédiée est `manifests/<releaseId>.json`. Le nom de la branche et ses permissions restent à valider.
+Le schéma v1 suit [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Le fichier porte une version de structure, `schemaVersion`, et une révision d’enregistrement, `recordRevision`. Le contrôleur utilise sur la branche locale `release-evidence` le chemin `manifests/<releaseId>.json`. Le partage distant et ses permissions restent à décider.
 
 | Fichier | Ce qu’il illustre |
 | --- | --- |
@@ -55,34 +55,30 @@ at `https://github.com/OWNER/REPO/actions/runs/RUN_ID/artifacts/ARTIFACT_ID`.
 The original staging deployment artifact is resolved independently from
 the observation's deployment attempt.
 
-The current collectors publish a partial input record. A matching
-observed digest requires a complete `hatcast-ci-inputs/v1` record. Until
-the collectors emit it, the preflight reports the CI input proof as
-unresolved. E1 also requires a fresh read of the reserved reminder marker and proof
-of the full live season baseline. The latter remains unresolved. Staging occupancy
-can be reported as matching independently. Waivers and human decisions
-are reported as recorded only. The command checks the manifest fields consumed
-by T1, E1 and staging continuity. Full manifest schema validation, decision authority
-and human recipe evidence are separate from this automated check, and the report grants no release
-authorization.
+## Reprise du 22 décembre 2026
 
-## Assertion selection awaiting approval
+A0 reste en observation. Installer les dépendances racine avec `npm ci`. Les fichiers de travail et les rapports réels restent hors du dépôt. La branche locale de preuves est réservée aux fiches revues. Le contrôleur ne publie rien sur GitHub.
 
-The [draft selection](assertion-selection.draft.json) proposes all
-configured tests for the complete T1/E1 scope. It was generated with
-Playwright `--list` for the T1 default suite, local multiseason suite, and
-the four E1 staging projects including their setup dependencies. The set
-of Playwright project/ID pairs matched run `47641530049`, attempt 1.
-For the Node suite the nine top-level TAP entries have unique ordinals
-within this exact checkout and ordered invocation. The collector tracks
-non-passing nested outcomes separately. Recompute the draft if the suite
-or candidate changes.
+1. Préparer les profils de référence avec la commande ci-dessous. Le résultat est une proposition à confronter à la liste Playwright du candidat, aux contrôles Node et aux versions des outils. Vérifier les exclusions, les relances et le périmètre avant validation indépendante. Une empreinte issue du seul rapport ne vaut pas accord.
+2. Préparer `context.json` avec les objets `productionBaseline` et `candidate` du modèle, `humanScenarioIds`, `candidateReadyAt`, la décision explicite `releaseDecision` au format de `decisions[0]` et le booléen `migration`. En cas de migration fournir aussi `migrationCheck` avec id `migration` et exigence `blocking`. La preuve du workflow de migration reste à vérifier séparément et le diagnostic signale ce besoin.
+3. Vérifier le tag RC local, générer la fiche, puis rattacher chaque tentative dans l'ordre. Relire le diagnostic avant de conserver chaque révision. L'import documente un résultat manquant ou incomplet. Si l'empreinte observée est impossible à établir, le champ obligatoire conserve la référence attendue avec une mention explicite dans `detail` et un résultat défavorable.
+4. Ajouter les observations autour de la recette, les scénarios, les décisions et les durées dans des révisions successives. Incrémenter `recordRevision` et actualiser `updatedAt`. Le diagnostic distingue la concordance des résultats automatisés, la recette enregistrée et les accords déclarés. Vérifier les sources et l'autorité de chaque décision humainement. Une dérogation enregistrée conserve le verdict initial.
+5. Pour enregistrer localement une fiche vérifiée, passer à `a0-manifest.mjs` le fichier puis le SHA de la branche lu avant édition, ou `new` à sa création. En cas de conflit, relire la fiche, réconcilier les décisions et préparer la révision suivante. La commande sans second argument contrôle seulement la structure et les références locales.
 
-The draft preserves seven T1 and two E1 cases skipped in the comparison
-run. Before approval, decide whether the isolated reminder case in three
-T1 projects and the four migration cases should be obtained in separate
-runs or formally excluded from this check. For E1-MEM-031 and E1-MEM-032,
-decide whether the staging poll cases need dedicated data or their
-coverage will be established elsewhere. Every retained requirement needs
-an explicit, attributable result. The draft does not change CI filters
-or grant a waiver.
+```sh
+node scripts/v2/a0-preflight.mjs --repo plamarque/hatcast --propose-profiles RUN --attempt 1 > /tmp/proposition.json
+node scripts/v2/a0-preflight.mjs --prepare /tmp/context.json --profiles /tmp/profils-valides.json > /tmp/fiche.json
+node scripts/v2/a0-preflight.mjs --repo plamarque/hatcast --manifest /tmp/fiche.json --attach-run RUN --attempt 1 > /tmp/revision.json
+node scripts/v2/a0-preflight.mjs --repo plamarque/hatcast --manifest /tmp/revision.json
+node scripts/v2/a0-manifest.mjs /tmp/revision.json
+```
+
+La lecture fraîche requiert `A0_STAGING_URL`, l'identité Cloud Run, `A0_E1_DATABASE_URL`, `HATCAST_E2E_STAGING_TARGET=staging` et les mêmes slugs de saison, troupe et rappel que le job. Seule l'empreinte opaque des versions de lignes est exportée. La saison, les tables publiques liées par season_id ou event_id UUID et le rappel réservé sont contrôlés. Les changements pendant les tests sont admis pour la saison. Après la fin des tests, une empreinte différente ou absente exige réexamen. Une réorganisation physique des lignes peut aussi déclencher cette alerte. Les tables externes à ce périmètre et les clones physiques identiques restent hors preuve.
+
+### Répartition des dix cas du 21 décembre
+
+Patrice a validé le 22 décembre les deux sondages et la sélection manuelle sur les serveurs locaux T1, les trois variantes de rappel en isolation et les quatre cas de migration lors des migrations. Les exceptions sont liées aux identifiants exacts dans `scripts/v2/a0-selection.mjs`. Tout nouveau skip reste signalé. Les rappels utilisent le simulateur E2E, les transports désactivés et un seul worker pour la fixture commune. L'étape additionnelle s'exécute uniquement sur staging-v2. La liste du 6 décembre reste un instantané historique.
+
+### Contrôles externes observés le 22 décembre
+
+Le dépôt conserve les artefacts 90 jours par défaut. Les rapports HTML d'échec T1 et E1 demandent respectivement 7 et 14 jours. Les artefacts A0 suivent la valeur par défaut. Aucun ruleset renvoyé, branche staging-v2 sans protection classique, environnement production limité aux tags v* par une règle de branche. Le script de promotion, la publication directe de tags et les déclenchements manuels des workflows ne consultent pas A0. Les tags RC servent à l'audit. Vérifier les permissions avant toute activation.

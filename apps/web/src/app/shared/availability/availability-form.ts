@@ -215,7 +215,7 @@ export class AvailabilityForm {
     if (this.saving() || this.readOnly() || this.archived()) return
     this.error.set(null)
     if (this.selected() === 'available' && this.roleChoiceKeys().length > 0 && this.selectedRoleKeys().length === 0) {
-      this.error.set('Choisis au moins un rôle pour enregistrer ta disponibilité.')
+      this.error.set(this.rolePoll() ? 'Indique au moins un choix pour enregistrer ta disponibilité.' : 'Choisis au moins un rôle pour enregistrer ta disponibilité.')
       return
     }
     await this.persistDetails(this.selected())
@@ -315,7 +315,7 @@ export class AvailabilityForm {
 
   private handlePersistError(status: number): void {
     this.error.set(status === 400
-      ? 'Réponse invalide. Vérifie les rôles et le commentaire.'
+      ? `Réponse invalide. Vérifie les ${this.rolePoll() ? 'choix' : 'rôles'} et le commentaire.`
       : 'Enregistrement impossible. Réessaie en conservant tes modifications.')
   }
 

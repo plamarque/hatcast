@@ -1,7 +1,13 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
+import { Component, computed, inject, OnDestroy, OnInit, signal, TemplateRef, viewChild } from '@angular/core'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
-import { MatTabsModule } from '@angular/material/tabs'
+import { MatButtonModule } from '@angular/material/button'
+import { MatIconModule } from '@angular/material/icon'
+import { MatListModule } from '@angular/material/list'
+import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-toggle'
+import { MatDialog, MatDialogModule } from '@angular/material/dialog'
+import { TroupeApiService, type TroupeListItem } from '../../core/troupes/troupe-api.service'
+import { TroupeEditDialog, type TroupeEditDialogData } from '../troupe-hub/troupe-edit-dialog'
 import { ActivatedRoute, Router } from '@angular/router'
 import { Subscription } from 'rxjs'
 import { distinctUntilChanged, map } from 'rxjs/operators'
@@ -28,13 +34,18 @@ const TYPES_TAB = 'types'
 const ROLES_TAB = 'roles'
 const CATEGORIES_TAB = 'categories'
 const FORMULAS_TAB = 'formulas'
+const FORMATS_TAB = 'formats'
+const GENERAL_TAB = 'general'
+const HOME_TAB = 'home'
+const SECTIONS = [HOME_TAB, GENERAL_TAB, TYPES_TAB, CATEGORIES_TAB, FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
+const SHOW_SECTIONS = [FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 
 @Component({
   selector: 'app-troupe-settings',
   imports: [
     MatProgressSpinnerModule,
     MatSnackBarModule,
-    MatTabsModule,
+    MatButtonModule, MatIconModule, MatListModule, MatSlideToggleModule, MatDialogModule,
     ContextBreadcrumb,
     TroupeCategoriesTab,
     TroupeDrawFormulasTab,
@@ -51,17 +62,25 @@ export class TroupeSettings implements OnDestroy, OnInit {
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
   private readonly snack = inject(MatSnackBar)
+  private readonly api = inject(TroupeApiService)
+  private readonly dialog = inject(MatDialog)
+  private readonly moduleConfirmation = viewChild.required<TemplateRef<boolean>>('moduleConfirmation')
   private routeSubscription = Subscription.EMPTY
   private loadRequestId = 0
 
   protected readonly loading = signal(true)
+  protected readonly loadedTroupe = signal<TroupeListItem | null>(null)
   protected readonly troupeId = signal<string | null>(null)
   protected readonly troupeName = signal<string | null>(null)
   protected readonly troupeSlug = signal<string | null>(null)
   protected readonly troupeLogoUrl = signal<string | null>(null)
   protected readonly isTroupeAdmin = signal(false)
   protected readonly platformAdmin = signal(false)
-  protected readonly activeTab = signal(CATEGORIES_TAB)
+  protected readonly activeTab = signal(HOME_TAB)
+  protected readonly spectaclesEnabled = signal(true)
+  protected readonly moduleSaving = signal(false)
+  protected readonly isAssociation = signal(false)
+  protected readonly currentSection = computed(() => !this.spectaclesEnabled() && SHOW_SECTIONS.includes(this.activeTab()) ? HOME_TAB : this.activeTab())
 
   protected readonly canManageTroupe = computed(
     () => this.isTroupeAdmin() || this.platformAdmin(),
@@ -72,10 +91,6 @@ export class TroupeSettings implements OnDestroy, OnInit {
       !!this.troupeName()?.trim() &&
       !!this.troupeSlug()?.trim() &&
       !this.loading(),
-  )
-
-  protected readonly selectedTabIndex = computed(() =>
-    this.activeTab() === FORMULAS_TAB ? 1 : this.activeTab() === ROLES_TAB ? 2 : this.activeTab() === TYPES_TAB ? 3 : 0,
   )
 
   async ngOnInit(): Promise<void> {
@@ -101,11 +116,11 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.routeSubscription.add(
       this.route.queryParamMap
         .pipe(
-          map((q) => q.get('tab')?.trim() || CATEGORIES_TAB),
+          map((q) => q.get('tab')?.trim() || HOME_TAB),
           distinctUntilChanged(),
         )
         .subscribe((tab) => {
-          this.activeTab.set(tab === FORMULAS_TAB || tab === DRAW_TAB ? FORMULAS_TAB : tab === ROLES_TAB ? ROLES_TAB : tab === TYPES_TAB ? TYPES_TAB : CATEGORIES_TAB)
+          this.activeTab.set(tab === DRAW_TAB ? FORMULAS_TAB : SECTIONS.includes(tab) ? tab : HOME_TAB)
         }),
     )
   }
@@ -114,14 +129,51 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.routeSubscription.unsubscribe()
   }
 
-  protected onTabChange(index: number): void {
-    const tab = index === 1 ? FORMULAS_TAB : index === 2 ? ROLES_TAB : index === 3 ? TYPES_TAB : CATEGORIES_TAB
+  protected openSection(section: string): void {
+    this.activeTab.set(section)
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab },
+      queryParams: { tab: section === HOME_TAB ? null : section },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     })
+  }
+
+  protected editIdentity(): void {
+    const troupe = this.loadedTroupe()
+    if (!troupe || !this.canManageTroupe()) return
+    this.dialog.open<TroupeEditDialog, TroupeEditDialogData, TroupeListItem>(TroupeEditDialog, { data: { troupe }, width: 'min(100vw - 2rem, 28rem)' })
+      .afterClosed().subscribe(updated => {
+        if (!updated || updated.id !== this.troupeId()) return
+        this.loadedTroupe.set(updated)
+        this.troupeName.set(updated.name)
+        this.troupeLogoUrl.set(updated.logoUrl ?? null)
+        void this.troupeContext.reloadAndSelect(updated.id)
+      })
+  }
+
+  protected async changeSpectacles(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    toggle.checked = this.spectaclesEnabled()
+    if (this.moduleSaving() || enabled === this.spectaclesEnabled() || !this.canManageTroupe()) return
+    const id = this.troupeId()
+    if (!id) return
+    if (!enabled) {
+      const confirmed = await new Promise<boolean>(resolve => this.dialog.open(this.moduleConfirmation(), { width: '28rem' })
+        .afterClosed().subscribe(value => resolve(value === true)))
+      if (!confirmed || id !== this.troupeId()) return
+    }
+    this.moduleSaving.set(true)
+    const result = await this.api.updateSpectaclesModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier le module Spectacles.', 'OK', { duration: 5000 })
+      return
+    }
+    this.spectaclesEnabled.set(result.data.enabled)
+    this.troupeContext.updateSpectaclesState(id, result.data.enabled)
+    if (!result.data.enabled && SHOW_SECTIONS.includes(this.activeTab())) this.openSection(HOME_TAB)
+    this.snack.open(result.data.enabled ? 'Spectacles activé' : 'Spectacles désactivé', 'OK', { duration: 3000 })
   }
 
   private async loadPage(troupeSlug: string): Promise<void> {
@@ -159,11 +211,14 @@ export class TroupeSettings implements OnDestroy, OnInit {
     const isTroupeAdmin = troupe.membership.baselineRole === 'TROUPE_ADMIN'
     const canManage = isTroupeAdmin || this.platformAdmin()
 
+    this.loadedTroupe.set(troupe)
     this.troupeId.set(troupe.id)
     this.troupeName.set(troupe.name)
     this.troupeSlug.set(troupe.slug)
     this.troupeLogoUrl.set(troupe.logoUrl ?? null)
     this.isTroupeAdmin.set(isTroupeAdmin)
+    this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
+    this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')
     this.loading.set(false)
 
     if (!canManage) {

@@ -36,11 +36,6 @@ export async function expectFormulasTabReady(page: Page): Promise<void> {
   await expect(page.locator('.troupe-draw-formulas-tab__error')).toHaveCount(0)
 }
 
-export async function expectCategoriesTabActive(page: Page): Promise<void> {
-  await expect(page.locator('app-troupe-categories-tab')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByRole('tab', { name: 'Catégories' })).toHaveAttribute('aria-selected', 'true')
-}
-
 export async function expectSystemFormulaReadOnly(page: Page): Promise<void> {
   const systemRow = page.locator('.troupe-draw-formulas-tab__row--system').first()
   await expect(systemRow).toBeVisible()

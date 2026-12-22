@@ -50,7 +50,7 @@ class PublicAgendaThumbnailService(
     private val formatKeys = setOf("cabaret", "longform", "freeform", "match", "catch", "deplacement", "custom") + activityKeys
 
     private fun defaultArtworkKey(event: EventEntity): String =
-        event.eventNature.lowercase().takeIf { it in activityKeys } ?: event.templateType
+        if (event.eventNature == "EVENT") "custom" else event.eventNature.lowercase().takeIf { it in activityKeys } ?: event.templateType
 
     private fun presetKey(id: String): String? =
         id.takeIf { it.startsWith("format:") }?.substringAfter(':')?.takeIf { it in formatKeys }
@@ -228,7 +228,7 @@ class PublicAgendaThumbnailService(
     private fun inheritedOverride(event: EventEntity): AgendaThumbnail? {
         read(ThumbnailTable.EVENT, event.id)?.let { return AgendaThumbnail(it, "event") }
         // The implicit show compartment must not replace the default for a non-show activity.
-        if (event.eventNature.lowercase() in activityKeys && event.category == null) return null
+        if (event.eventNature != "SHOW" && event.category == null) return null
         val troupeId = event.season.troupe.id
         val category = categories.findByTroupe_IdAndSlug(troupeId, SpectacleCategory.slug(event))
         if (category != null) {

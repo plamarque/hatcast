@@ -21,6 +21,7 @@ class DrawFormulaService(
     private val policyReferenceService: DrawFormulaPolicyReferenceService,
     private val troupeRepository: TroupeRepository,
     private val troupeAccess: TroupeAccessService,
+    private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     @Transactional
     fun list(
@@ -55,6 +56,7 @@ class DrawFormulaService(
     ): DrawFormulaDto {
         requireTroupeExists(troupeId)
         troupeAccess.requireTroupeAdmin(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         val name = validateName(request.name.trim())
         val status = request.status ?: DrawFormulaStatus.DRAFT
         if (status == DrawFormulaStatus.ARCHIVED) {
@@ -91,6 +93,7 @@ class DrawFormulaService(
     ): DrawFormulaDto {
         requireTroupeExists(troupeId)
         troupeAccess.requireTroupeAdmin(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         val entity = requireFormulaEntity(troupeId, formulaId)
         rejectSystemMutation(entity)
         val nextStatus = request.status ?: entity.status
@@ -118,6 +121,7 @@ class DrawFormulaService(
     ): DrawFormulaDto {
         requireTroupeExists(troupeId)
         troupeAccess.requireTroupeAdmin(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         val entity = requireFormulaEntity(troupeId, formulaId)
         rejectSystemMutation(entity)
         if (entity.status == DrawFormulaStatus.ARCHIVED) {

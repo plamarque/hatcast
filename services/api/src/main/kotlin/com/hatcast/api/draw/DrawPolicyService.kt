@@ -20,6 +20,7 @@ class DrawPolicyService(
     private val seasonRepository: SeasonRepository,
     private val troupeRepository: TroupeRepository,
     private val troupeAccess: TroupeAccessService,
+    private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     @Transactional(readOnly = true)
     fun getTroupePolicy(
@@ -42,6 +43,7 @@ class DrawPolicyService(
     ): DrawPolicyDto {
         requireTroupeExists(troupeId)
         troupeAccess.requireTroupeAdmin(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         validateRequest(troupeId, request)
         val now = Instant.now()
         val existing = drawPolicyRepository.findByTroupeIdAndScope(troupeId, DrawPolicyScope.TROUPE)
@@ -85,6 +87,7 @@ class DrawPolicyService(
         val season = requireSeason(seasonId)
         val troupeId = season.troupe.id
         troupeAccess.requireTroupeAdmin(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         validateRequest(troupeId, request)
         val now = Instant.now()
         val existing = drawPolicyRepository.findBySeasonIdAndScope(seasonId, DrawPolicyScope.SEASON)

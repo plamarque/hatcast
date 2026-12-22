@@ -1,7 +1,21 @@
 <div class="user-agenda" [class.calendar-open]="calendarOpen()">
   <aside class="user-agenda__sidebar">
   <header class="user-agenda__header">
-    <h1 class="user-agenda__title">Mon agenda</h1>
+    <div class="user-agenda__title-row">
+      <h1 class="user-agenda__title">Mon agenda</h1>
+      @if (creationTargets().length > 0) {
+        <button mat-icon-button type="button" class="user-agenda__create-button"
+          aria-label="Nouvel événement" matTooltip="Nouvel événement" [disabled]="creationBusy()"
+          [matMenuTriggerFor]="creationTargets().length > 1 ? creationMenu : null" (click)="createFromAgenda()">
+          <mat-icon aria-hidden="true">add</mat-icon>
+        </button>
+        <mat-menu #creationMenu="matMenu">
+          @for (target of creationTargets(); track target.seasonId) {
+            <button mat-menu-item (click)="openCreationTarget(target)">{{ target.troupeName }} · {{ target.seasonTitle }}</button>
+          }
+        </mat-menu>
+      }
+    </div>
     <div class="user-agenda__header-subline">
       @if (!loadingSession()) {
         <button mat-stroked-button type="button" class="month-toggle" [attr.aria-expanded]="calendarOpen()" aria-controls="agenda-calendar" (click)="toggleCalendar()">

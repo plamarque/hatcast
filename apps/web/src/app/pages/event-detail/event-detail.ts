@@ -40,6 +40,7 @@ import { rememberCurrentUrlForPostLogin } from '../../core/navigation/auth-redir
 import {
   saisonEventParticipantsAdminPath,
   saisonEventPath,
+  saisonEventEditPath,
   saisonWorkspacePath,
 } from '../../core/navigation/troupe-routes'
 import { UUID_IN_PATH_REGEX } from '../../core/navigation/url-slug'
@@ -48,10 +49,6 @@ import {
   ConfirmDialog,
   type ConfirmDialogData,
 } from '../seasons-list/confirm-dialog'
-import {
-  EventFormDialog,
-  type EventFormDialogData,
-} from '../season-home/event-form-dialog'
 import { EventDisposTab } from '../../shared/availability/event-dispos-tab'
 import { EventActiviteTab } from '../../shared/availability/event-activite-tab'
 import { EventDetailHeader } from './event-detail-header'
@@ -321,7 +318,7 @@ export class EventDetail implements OnDestroy, OnInit {
   })
   protected readonly visibleTabs = computed((): EventDetailTab[] => {
     const ev = this.event()
-    const workshop = ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
+    const workshop = ev?.eventNature === 'EVENT' || ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
     const surveyOnly = (workshop && !ev?.rolePoll && !ev?.manualSelection) ||
       (ev?.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW')
     const tabs: EventDetailTab[] = surveyOnly ? ['dispos'] : ['dispos', 'equipe']
@@ -465,51 +462,12 @@ export class EventDetail implements OnDestroy, OnInit {
       this.snack.open('Vous ne pouvez pas modifier ce spectacle.', 'OK', { duration: 5000 })
       return
     }
-    const ref = this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | undefined>(
-      EventFormDialog,
-      {
-        data: {
-          mode: 'edit',
-          seasonId,
-          event: ev,
-          canManagePublication: this.canManageComposition(),
-          canManageEvents: canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() }),
-          canManageBooking: this.canManageBookingFor(ev.id),
-          canManageComposition: this.canManageComposition() && !this.compositionInteractionBlocked(),
-          troupeId: this.troupeId(),
-          troupeSlug: this.routeTroupeSlug(),
-          canManageTroupe: this.canManageTroupe(),
-          canManageEventOrganizers: this.canManageEventOrganizersFor(ev.id),
-          organizers: this.infosOrganizers(),
-        },
-        width: 'min(100vw - 2rem, 28rem)',
-      },
-    )
-    ref.componentInstance?.organizersChanged?.subscribe(() => {
-      if (this.event()?.id === ev.id && this.seasonId() === seasonId) {
-        this.infosOrganizers.set(null)
-        this.organizersReloadTrigger.update((value) => value + 1)
-        this.infosBootstrapInFlight = null
-        void this.loadInfosBootstrap(ev.slug || this.eventSlug())
-      }
-    })
-    ref.componentInstance?.categoriesChanged?.subscribe(() => {
-      if (this.event()?.id === ev.id && this.seasonId() === seasonId) {
-        this.infosBootstrapInFlight = null
-        void this.loadInfosBootstrap(ev.slug || this.eventSlug(), true)
-      }
-    })
-    ref.afterClosed().subscribe((updated) => {
-      if (!updated || this.event()?.id !== ev.id || this.seasonId() !== seasonId) {
-        return
-      }
-      this.onEventInfosUpdated(updated)
-      if (ev.templateType !== updated.templateType && this.canManageComposition()) {
-        this.analytics.captureCompositionMutation(this.analyticsContext(ev.id, seasonId, this.troupeId()), {
-          action: 'slot', outcome: 'succeeded',
-        })
-      }
-      this.snack.open(this.eventUpdateSnackMessage(ev, updated), 'OK', { duration: 4000 })
+    if (this.compositionInteractionBlocked()) {
+      this.snack.open('Attends la fin de l’opération en cours.', 'OK', { duration: 4000 })
+      return
+    }
+    void this.router.navigate(saisonEventEditPath(this.routeTroupeSlug(), this.slug(), ev.slug ?? ev.id), {
+      queryParams: { returnTab: eventDetailTabToQuery(this.activeTab()) },
     })
   }
 

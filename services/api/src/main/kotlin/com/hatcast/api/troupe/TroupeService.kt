@@ -59,6 +59,11 @@ class TroupeService(
                             name = nameTrim,
                             slug = slug,
                             createdAt = now,
+                            creationProfile = body.creationProfile ?: GroupCreationProfile.SHOW_TROUPE,
+                            defaultCategoryLabel = if (body.creationProfile == GroupCreationProfile.ASSOCIATION) "Événements ordinaires" else TroupeEntity.DEFAULT_CATEGORY_LABEL,
+                            roleCatalog = com.hatcast.api.role.GroupRoleCatalog.historicalDefaults(
+                                if (body.creationProfile == null) com.hatcast.api.role.GroupRoleScope.LEGACY_SHARED else com.hatcast.api.role.GroupRoleScope.SHOW,
+                            ),
                         ),
                     )
                 val membership =

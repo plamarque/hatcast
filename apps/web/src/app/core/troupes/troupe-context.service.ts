@@ -96,6 +96,13 @@ export class TroupeContextService {
     return item
   }
 
+  updateSpectaclesState(troupeId: string, enabled: boolean): void {
+    this.activeTroupes.update(items => items.map(item => item.id === troupeId ? { ...item, spectaclesEnabled: enabled } : item))
+    const supplemental = this.supplementalTroupes().get(troupeId)
+    if (supplemental) this.registerSupplementalTroupe({ ...supplemental, spectaclesEnabled: enabled })
+    this.selectedTroupe.update(item => item?.id === troupeId ? { ...item, spectaclesEnabled: enabled } : item)
+  }
+
   registerSupplementalTroupe(troupe: TroupeListItem): void {
     this.supplementalTroupes.update((current) => {
       const next = new Map(current)

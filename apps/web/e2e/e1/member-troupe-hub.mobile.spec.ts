@@ -85,9 +85,9 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
     await expectTroupeHubDashboardSections(page)
 
     const teaserSection = page.locator('.troupe-hub__section').filter({
-      has: page.getByRole('heading', { name: 'Prochains spectacles', exact: true }),
+      has: page.getByRole('heading', { name: 'Prochains événements', exact: true }),
     })
-    const emptyTeaser = teaserSection.getByText('Aucun spectacle à venir cette saison.')
+    const emptyTeaser = teaserSection.getByText('Aucun événement à venir cette saison.')
     if ((await emptyTeaser.count()) === 0) {
       const cardCount = await teaserSection.locator('.agenda-card').count()
       expect(cardCount).toBeGreaterThan(0)

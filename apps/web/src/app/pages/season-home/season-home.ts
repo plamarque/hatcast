@@ -31,6 +31,7 @@ import {
   saisonAdminParticipantsPath,
   saisonAdminAuditPath,
   saisonEventPath,
+  saisonEventCreatePath,
   saisonWorkspacePath,
 } from '../../core/navigation/troupe-routes'
 import type { ScopeAdminMenuItem } from '../../shared/scope-admin-menu/scope-admin-menu'
@@ -89,10 +90,6 @@ import {
   type StatsCategoryFilter,
 } from './stats-categories'
 import type { EventFilterOption, ParticipantFilterOption, SeasonView } from './season-view.types'
-import {
-  EventFormDialog,
-  type EventFormDialogData,
-} from './event-form-dialog'
 import {
   SeasonFormDialog,
   type SeasonFormDialogData,
@@ -1199,31 +1196,9 @@ export class SeasonHome implements OnDestroy, OnInit {
       this.snack.open('Vous ne pouvez pas créer d’événement dans cette saison.', 'OK', { duration: 5000 })
       return
     }
-    const ref = this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | boolean | undefined>(
-      EventFormDialog,
-      {
-        data: { mode: 'create', seasonId: s.id, troupeId: s.troupeId },
-        autoFocus: 'first-heading',
-        width: 'min(100vw - 2rem, 28rem)',
-      },
-    )
-    ref.afterClosed().subscribe((result) => {
-      if (!result) {
-        return
-      }
-      if (typeof result === 'object' && result.slug) {
-        void this.router.navigate(
-          saisonEventPath(this.routeTroupeSlug(), this.slug(), result.slug),
-        )
-      }
-      void this.reloadAfterMutation(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Événement créé.')
+    void this.router.navigate(saisonEventCreatePath(this.routeTroupeSlug(), this.slug()), {
+      queryParams: { returnView: this.seasonView() },
     })
-  }
-
-  private async reloadAfterMutation(message: string): Promise<void> {
-    await this.loadUpcomingEvents({ force: true })
-    await this.refreshSeasonCounts()
-    this.snack.open(message, 'OK', { duration: 4000 })
   }
 
   private resetStaleEventFilter(events: EventResponse[]): void {

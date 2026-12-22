@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
-import { preflight } from './a0-preflight.mjs'
+import { preflight, inputsDigest } from './a0-preflight.mjs'
 
 const sha = 'a'.repeat(40)
 const digest = 'sha256:' + 'b'.repeat(64)
@@ -236,6 +236,19 @@ test('checks exact action log SHA attribution and the fresh E1 bootstrap marker 
   assert.equal(t1.executedActions.status, 'matched')
   assert.equal(e1Result.fixture.status, 'matched')
   assert(e1Result.reasons.includes('e1-live-season-baseline-unverified'))
+
+  e1.fixtureBefore.season = 'sha256:' + 'c'.repeat(64)
+  e1.fixtureAfter.season = fresh.season = digest
+  const inputs = structuredClone(artifacts['a0-t1-101-attempt-1'].details.inputs)
+  inputs.checkId = 't2'
+  inputs.context = { environment: 'staging', fixtureIds: ['local-api'], fixtureGeneration: digest,
+    season: e1.fixtureBefore.season }
+  inputs.contract.workflows = { [deploy]: sha, ['.github/workflows/e1-preprod-gate.yml']: sha }
+  e1.details.inputs = inputs
+  manifest.verification.checks[1].inputsDigest = manifest.evidence.attempts[1].inputsDigest = inputsDigest(inputs)
+  assert.equal((await preflight(manifest, source)).verdict, 'pass')
+  fresh.season = e1.fixtureBefore.season
+  assert((await report())[1].reasons.includes('e1-live-season-baseline-unverified'))
 
   fresh.generation = 'sha256:' + 'd'.repeat(64)
   delete source.actions

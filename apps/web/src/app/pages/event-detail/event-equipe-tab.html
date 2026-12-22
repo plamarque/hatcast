@@ -4,7 +4,7 @@
   </div>
 } @else if (loadError()) {
   <p class="event-equipe-tab__error" role="alert">
-    Impossible de charger la composition.
+    Impossible de charger la {{ selectionLabel() }}.
   </p>
 } @else if (showEmptyState()) {
   @if (workshopSelection()) {
@@ -117,7 +117,7 @@
               (segmentTap)="onPoolPreviewSegmentTap($event)"
             />
           } @else {
-            <p class="event-equipe-tab__pool-preview-empty">Aucun candidat pour ce rôle.</p>
+            <p class="event-equipe-tab__pool-preview-empty">Aucun candidat pour ce {{ choiceLabel() }}.</p>
           }
         </div>
       }
@@ -195,11 +195,11 @@
       </mat-menu>
       @if (showCompositionDraftZone()) {
         <div class="event-equipe-tab__draft-zone-head">
-          <mat-chip-set aria-label="Statut de la composition">
+          <mat-chip-set [attr.aria-label]="'Statut de la ' + selectionLabel()">
             <mat-chip class="event-equipe-tab__draft-zone-chip">Brouillon</mat-chip>
           </mat-chip-set>
           <p id="composition-draft-zone-label" class="event-equipe-tab__draft-zone-text">
-            Cette composition est actuellement visible uniquement par les organisateur·ices et
+            Cette {{ selectionLabel() }} est actuellement visible uniquement par les organisateur·ices et
             administrateur·ices. Vous pouvez la partager si nécessaire avant de la valider.
           </p>
         </div>
@@ -213,7 +213,7 @@
 
       <ul
         class="event-equipe-tab__grid"
-        aria-label="Composition de l'équipe"
+        [attr.aria-label]="selectionLabel() + ' de l’équipe'"
         [attr.inert]="compositionInteractionBlocked() ? '' : null"
       >
       @for (group of slotGroups(); track group.key) {
@@ -370,12 +370,12 @@
             mat-icon-button
             class="event-equipe-tab__provisional-role"
             [matMenuTriggerFor]="provisionalRoleMenu"
-            aria-label="Choisir le rôle de cette place"
-            matTooltip="Choisir le rôle"
+            [attr.aria-label]="'Choisir le ' + choiceLabel() + ' de cette place'"
+            [matTooltip]="'Choisir le ' + choiceLabel()"
           >
             <mat-icon aria-hidden="true">theater_comedy</mat-icon>
           </button>
-          <span class="event-equipe-tab__provisional-copy">Choisir le rôle</span>
+          <span class="event-equipe-tab__provisional-copy">Choisir le {{ choiceLabel() }}</span>
           <span class="event-equipe-tab__structural-actions">
             <button
               type="button"
@@ -418,7 +418,7 @@
         @if (declinesExpanded()) {
           <section class="event-equipe-tab__declines-panel" aria-label="Retraits de la compo">
             <h3 class="event-equipe-tab__declines-title">Retraits de la compo</h3>
-            <p class="event-equipe-tab__declines-subtitle">(ne comptent pas dans la composition)</p>
+            <p class="event-equipe-tab__declines-subtitle">(ne comptent pas dans la {{ selectionLabel() }})</p>
             <ul class="event-equipe-tab__declines-list">
               @for (decline of declines(); track decline.id) {
                 <li class="event-equipe-tab__row event-equipe-tab__row--declined">
@@ -445,7 +445,7 @@
                       type="button"
                       class="event-equipe-tab__declines-restore"
                       [disabled]="restoringDeclineId() === decline.id"
-                      [attr.aria-label]="'Remettre ' + decline.participantDisplayName + ' en composition'"
+                      [attr.aria-label]="'Remettre ' + decline.participantDisplayName + ' en ' + selectionLabel()"
                       (click)="restoreDecline(decline.id)"
                     >
                       @if (restoringDeclineId() === decline.id) {
@@ -468,7 +468,7 @@
       <div class="event-equipe-tab__actions-sticky">
         @if (canValidate()) {
           <p class="event-equipe-tab__actions-lead">
-            Prêt ? Publiez pour valider la composition et l’annoncer.
+            Prêt ? Publiez pour valider la {{ selectionLabel() }} et l’annoncer.
           </p>
         }
 
@@ -488,7 +488,7 @@
         <div
           class="event-equipe-tab__actions-toolbar"
           role="toolbar"
-          aria-label="Actions de composition"
+          [attr.aria-label]="'Actions de ' + selectionLabel()"
           data-testid="composition-actions-toolbar"
         >
           <div class="event-equipe-tab__actions-grid">

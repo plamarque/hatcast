@@ -10,6 +10,45 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-257 — Assertions E2E obsolètes après les stories 23.23 et cartes agenda
+
+- **Status:** Corrigé, vérifié par les deux recettes E2E ciblées (11 et 10 tests réussis). **Severity:** Low. **Affected area:** V2, E2E de release.
+- **Observed behavior:** La suite locale 2.12.1 échoue sur les anciens libellés « Actions du spectacle » pour un stage et « Prochains spectacles » dans le hub collectif, ainsi que sur les attentes d'anciens onglets de paramètres. À 375 px, un écart de 6,953 px échoue également à la borne entière de 7 px du test Accueil.
+- **Expected behavior:** Vérifier les libellés contextualisés et les rubriques de la story 23.23, ainsi que l'espacement visuel en pixels CSS entiers.
+- **Fix:** Aligner les assertions sur les libellés et la navigation validés, conserver le contrôle des liens directs et des formules, arrondir la mesure géométrique au pixel le plus proche avant de contrôler l'intervalle de 7 à 9 px.
+
+### BUG-256 — URL manquante pour le membre dans le test de rappel isolé
+
+- **Status:** Configuration A0 corrigée localement. **Severity:** Low. **Affected area:** Playwright, rappels isolés.
+- **Observed behavior:** Le 22 décembre, les trois variantes échouaient avec Invalid URL dans le second contexte navigateur quand seule la valeur par défaut Playwright était disponible.
+- **Expected behavior:** Le membre peut répondre avant la vérification des destinataires.
+- **Notes/context:** Le second contexte lit directement PLAYWRIGHT_BASE_URL. Le job A0 fournit explicitement https://localhost:4200. Avec les transports désactivés seuls, les trois cas recevaient zéro livraison. Le simulateur du profil E2E est donc activé pour cette commande. Les trois connexions et les trois scénarios ont réussi sans relance.
+
+### BUG-255 — Espacement déséquilibré des cartes de Mon agenda
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, cartes événement partagées (Mon agenda, Accueil, agenda et historique de saison, Ma troupe).
+- **Observed behavior:** La capture de Patrice du 22 décembre 2026 montre une colonne date serrée contre le bord et le séparateur, ainsi qu’un bloc vignette, description et adresse visuellement trop dense.
+- **Expected behavior:** Préserver les données utiles à la consultation rapide avec une marge régulière, un espacement lisible des deux colonnes et un descriptif plus léger sur mobile.
+- **Fix:** Ajuster le composant partagé et la marge latérale de Mon agenda. Séparer davantage les colonnes et les informations, limiter l’aperçu à deux lignes sur téléphone.
+- **Vérification:** 119 tests Angular ciblés réussis. Chromium sur l’instance H2 isolée, Agenda à 320, 360, 393, 480 et 1280 px, Accueil et agenda de saison à 393 px : aucun débordement horizontal, marges de la date, séparation et espacements mesurés ; description limitée à deux lignes sur mobile. Captures réelles à 320 et 360 px en thème sombre. Rendu accepté par Patrice le 22 décembre 2026.
+
+### BUG-254 — Création d’événement difficile à trouver depuis Mon agenda
+
+- **Status:** Corrigé localement, placement validé par Patrice. **Severity:** Low. **Affected area:** V2, navigation organisateur et création d’événement.
+- **Observed behavior:** Un organisateur a signalé qu’il ne retrouvait plus la commande de création d’événement. Elle est accessible depuis le menu de la saison, ce qui impose de rejoindre cet écran depuis le parcours membre.
+- **Expected behavior:** L’accès à la création d’événement doit être facile à retrouver pour les utilisateurs qui disposent de ce droit.
+- **Notes:** L’analyse PostHog du 21 décembre 2026 confirme que Mon agenda est l’écran le plus visité par l’organisateur concerné sur les 90 derniers jours. Le formulaire de création pleine page commun à la saison et ses permissions sont réutilisés.
+- **Fix:** Bouton circulaire dans l’en-tête de Mon agenda, réservé aux utilisateurs ayant au moins une saison autorisée, choix des destinations le cas échéant et retour sur le calendrier lors d’une annulation.
+- **Vérification:** 300 tests Angular ciblés et E2E isolé `chromium-23-22` réussi deux fois (3 tests chacune, authentification incluse). Création réelle sur fixture E2E, retour avec date conservée, accès direct refusé au membre ordinaire. Placement et correction des cartes déjà validés par Patrice.
+
+### BUG-253 — Cartes de l’agenda de saison restées à l’ancien format
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, Agenda et Historique de saison, aperçu Ma troupe.
+- **Observed behavior:** Sur l’agenda Malice 2026-2027, le statut personnel reste un carré à droite et les cartes omettent l’heure, la vignette, la description et le lieu présents dans Accueil et Mon agenda.
+- **Expected behavior:** Réutiliser la carte commune des événements, en conservant les catégories de saison, les filtres et les droits des actions.
+- **Fix:** Utiliser `AgendaEventCard` dans `SeasonAgenda`, avec les données de l’événement de saison et ses règles existantes d’interaction.
+- **Vérification:** Stack H2 avec compte fictif et Chromium à 320, 390 et 1280 px. Bandeau de participation pleine largeur sans débordement horizontal, ouverture du dialogue et de la fiche du spectacle, historique en lecture seule. La date affiche le jour de semaine, le numéro du jour, le mois et l’heure connue sur des lignes distinctes. La description est espacée de la vignette.
+
 ### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
 
 - **Status:** Corrigé localement, 5 tests E2E ciblés réussis. **Severity:** High (gate de release). **Affected area:** V2, E1-ORG-010 et consultation des statistiques.

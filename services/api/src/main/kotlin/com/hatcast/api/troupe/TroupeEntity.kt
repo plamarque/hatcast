@@ -55,6 +55,11 @@ class TroupeEntity(
     val drawEnabledDefault: Boolean = true,
     @Column(name = "draw_role_priority", nullable = false, updatable = false, columnDefinition = "TEXT")
     val drawRolePriority: String = "[]",
+    @Enumerated(EnumType.STRING)
+    @Column(name = "creation_profile", nullable = false, updatable = false, length = 24)
+    val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
+    @Column(name = "spectacles_enabled", nullable = false, updatable = false)
+    val spectaclesEnabled: Boolean = creationProfile == GroupCreationProfile.SHOW_TROUPE,
 ) {
     companion object {
         const val DEFAULT_CATEGORY_LABEL = "Spectacles ordinaires"

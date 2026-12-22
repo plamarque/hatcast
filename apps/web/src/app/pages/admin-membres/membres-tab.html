@@ -1,4 +1,4 @@
-<section class="membres-tab" aria-label="Membres de la troupe">
+<section class="membres-tab" [attr.aria-label]="association() ? 'Membres de l’association' : 'Membres de la troupe'">
   <div class="membres-tab__toolbar">
     <mat-form-field appearance="outline" class="membres-tab__search">
       <mat-label>Rechercher</mat-label>
@@ -97,7 +97,7 @@
       <mat-spinner diameter="32" />
     </div>
   } @else if (filteredMembers().length === 0) {
-    <p class="membres-tab__empty">Aucun membre dans cette troupe.</p>
+    <p class="membres-tab__empty">Aucun membre dans {{ association() ? 'cette association' : 'cette troupe' }}.</p>
     <button type="button" mat-flat-button color="primary" (click)="openAddMember()">Ajouter</button>
   } @else {
     <ul class="membres-tab__list">
@@ -186,7 +186,7 @@
           (click)="retirerMembre(member)"
         >
           <mat-icon>delete</mat-icon>
-          <span>{{ isExterne(member) ? 'Retirer cet externe du carnet' : 'Retirer ce membre de la troupe' }}</span>
+          <span>{{ isExterne(member) ? 'Retirer cet externe du carnet' : association() ? 'Retirer ce membre de l’association' : 'Retirer ce membre de la troupe' }}</span>
         </button>
       }
     </ng-template>
@@ -208,7 +208,7 @@
         [disabled]="menuMember.baselineRole === 'TROUPE_ADMIN' || isExterne(menuMember)"
         (click)="selectRole('TROUPE_ADMIN')"
       >
-        Administrateur·ice de troupe
+        Administrateur·ice {{ association() ? 'd’association' : 'de troupe' }}
       </button>
       <button
         type="button"

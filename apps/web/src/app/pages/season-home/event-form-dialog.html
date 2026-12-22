@@ -1,8 +1,18 @@
-<h2 mat-dialog-title>
-  {{ data.mode === 'create' ? 'Nouvel événement' : (data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : data.event?.eventNature && data.event?.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle') }}
-</h2>
-<mat-dialog-content>
-  <form [formGroup]="form" class="form">
+@if (pageHost) {
+  <div class="page-form-header"><h1>{{ formTitle }}</h1>
+    @if (data.event) { <span class="page-event-status">{{ data.event.availabilityOpenedAt ? 'Publié' : 'Brouillon' }}</span> }
+  </div>
+  <ng-container [ngTemplateOutlet]="formContent" />
+  <div class="page-actions"><ng-container [ngTemplateOutlet]="actions" /></div>
+} @else {
+  <h2 mat-dialog-title>{{ formTitle }}</h2>
+  <mat-dialog-content><ng-container [ngTemplateOutlet]="formContent" /></mat-dialog-content>
+  <mat-dialog-actions align="end"><ng-container [ngTemplateOutlet]="actions" /></mat-dialog-actions>
+}
+
+<ng-template #formContent>
+  <form [formGroup]="form" class="form" [class.form--page]="pageHost" [attr.inert]="pageHost && saving ? '' : null">
+    <ng-template #general>
     @if (data.publicListing) {
       <p>Vérifie les informations qui seront visibles sur le site.</p>
     }
@@ -33,10 +43,12 @@
           }
           <mat-optgroup label="Autres activités">
             @for (nature of agendaNatures; track nature) {
-              <mat-option [value]="nature">{{ natureIcons[nature] }} {{ natureLabels[nature] }}</mat-option>
-              @for (type of typeOptions(nature); track type) {
-                <mat-option [value]="'type:' + type">{{ natureIcons[nature] }} {{ getEventTypeLabel(type) }} · {{ natureLabels[nature] }}</mat-option>
-              }
+              <ng-container>
+                <mat-option [value]="nature">{{ natureIcons[nature] }} {{ natureLabels[nature] }}</mat-option>
+                @for (type of typeOptions(nature); track type) {
+                  <mat-option [value]="'type:' + type">{{ natureIcons[nature] }} {{ getEventTypeLabel(type) }} · {{ natureLabels[nature] }}</mat-option>
+                }
+              </ng-container>
             }
           </mat-optgroup>
           @if (hasLegacySurvey) {
@@ -48,20 +60,13 @@
       </mat-form-field>
       @if (data.troupeId && typesLoading) { <p role="status">Chargement des types d’événements…</p> }
       @if (data.troupeId && typesError) { <p role="alert">{{ typesError }}</p><button type="button" mat-button (click)="loadTypes()">Réessayer</button> }
-      @if (data.troupeId && !typesLoading && !typesError && selectedNature === 'SHOW' && !selectedTemplate && !showTypeOptions.length) { <p role="status">Aucun type de spectacle actif. Tu peux choisir une autre activité.</p> }
-      @if (selectedNature !== 'SHOW') {
-        <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
-          [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
-          Demander les disponibilités
-        </mat-slide-toggle>
-      }
+      @if (data.troupeId && !typesLoading && !typesError && selectedNature === 'SHOW' && !selectedTemplate && !showTypeOptions.length) { <p role="status">Aucun format de spectacle actif. Tu peux choisir une autre activité.</p> }
     }
-
     @if (data.mode === 'edit' && !data.publicListing) {
       @if (editingNature === 'SHOW' || templateOrder.length > 0) {
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
-        <mat-label>{{ editingNature === 'SHOW' && selectedTemplate !== 'survey' ? 'Type de spectacle' : 'Activité' }}</mat-label>
-        <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="selectedTemplate = $event.value">
+        <mat-label>{{ editingNature === 'SHOW' && selectedTemplate !== 'survey' ? 'Format de spectacle' : 'Activité' }}</mat-label>
+        <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="changeTemplate($event.value)">
           @if (editingNature !== 'SHOW') { <mat-option value="custom">{{ natureIcons[editingNature] }} {{ natureLabels[editingNature] }}</mat-option> }
           @for (type of templateOrder; track type) {
             <mat-option [value]="type">{{ editingNature === 'SHOW' ? showTypeIcon(type) : natureIcons[editingNature] }} {{ getEventTypeLabel(type) }} @if (typeCatalog?.[type]?.archived) { (archivé) }</mat-option>
@@ -71,9 +76,51 @@
       @if (formatChanged && (editingNature === 'SHOW' || rolePoll)) {
         <p>Les besoins actuels de l’événement sont conservés.</p>
       }
+      } @else if (pageHost) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+          <mat-label>Activité</mat-label>
+          <input matInput [value]="natureIcons[editingNature] + ' ' + natureLabels[editingNature]" readonly />
+        </mat-form-field>
       }
     }
 
+
+    </ng-template>
+
+    <ng-template #category>
+    @if (data.mode === 'edit' && !data.publicListing) {
+      @if (data.troupeId) {
+      <div class="category-section">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
+        <mat-label>Catégorie</mat-label>
+        <mat-select [value]="selectedCategory" [disabled]="!canEditDetails || categoriesLoading || !!categoriesError || saving" (selectionChange)="onCategoryChanged($event.value)">
+          @for (category of categoryOptions; track category.slug) {
+            <mat-option [value]="category.slug" [disabled]="selectedCategoryMissing && category.slug === selectedCategory">{{ category.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (categoriesError) { <p role="alert">{{ categoriesError }}</p><button type="button" mat-button (click)="retryCategories()">Réessayer</button> }
+      @if (selectedCategoryMissing) { <p class="form-error" role="alert">La catégorie sélectionnée a été supprimée. Choisis une autre catégorie avant d’enregistrer.</p> }
+      @if (data.canManageTroupe && data.troupeSlug) {
+        <button type="button" mat-button [disabled]="saving || organizerSaving" (click)="openCategorySettings()">
+          <mat-icon aria-hidden="true">settings</mat-icon>Gérer les catégories
+        </button>
+      }
+      </div>
+      }
+    }
+
+    </ng-template>
+
+    <ng-template #participation>
+    @if (data.mode === 'create' && !data.publicListing) {
+      @if (selectedNature !== 'SHOW') {
+        <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
+          [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
+          Demander les disponibilités
+        </mat-slide-toggle>
+      }
+    }
     @if (canChangeAvailabilityMode) {
       <mat-slide-toggle class="availability" [checked]="selectedParticipationMode !== 'INFORMATION'"
         [disabled]="saving" (change)="onAvailabilityChange($event.checked)">
@@ -89,7 +136,7 @@
         <div class="wish-heading">
           <h3>Choix du sondage</h3>
           @if (data.mode === 'create' && offeredRoleKeys.length + draftWishes.length > 1) {
-            <button type="button" mat-button class="wish-add" aria-label="Retirer tous les souhaits" (click)="clearWishes()">Tout retirer</button>
+            <button type="button" mat-button class="wish-add" aria-label="Retirer tous les choix" (click)="clearWishes()">Tout retirer</button>
           }
         </div>
         <div class="wish-preview">
@@ -103,7 +150,7 @@
             </button>
           }
         </div>
-        @if (rolesLoading) { <p class="form-hint" role="status">Chargement des souhaits…</p> }
+        @if (rolesLoading) { <p class="form-hint" role="status">Chargement des choix…</p> }
         @else if (rolesError) { <p role="alert">{{ rolesError }}</p><button mat-button type="button" (click)="loadRoles()">Réessayer</button> }
         @else {
           @if (hasWishChoices) {
@@ -176,6 +223,13 @@
         }
       </section>
     }
+    @if (pageHost && !showWishEditor && (data.mode === 'create' ? selectedNature !== 'SHOW' : editingNature !== 'SHOW') && selectedParticipationMode === 'AVAILABILITY') {
+      <mat-chip-set aria-label="Réponses proposées"><mat-chip>Pas dispo</mat-chip><mat-chip>Dispo</mat-chip></mat-chip-set>
+    }
+
+    </ng-template>
+
+    <ng-template #startDateFields>
     <fieldset class="datetime-section">
       <legend class="cdk-visually-hidden">Date et heure de début</legend>
       <div class="datetime-row">
@@ -231,6 +285,10 @@
       <p class="form-hint">Horaires facultatifs (heure de Paris).</p>
     }
 
+
+    </ng-template>
+
+    <ng-template #location>
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
       <mat-label>{{ data.publicListing ? 'Lieu' : 'Lieu (optionnel)' }}</mat-label>
       <input matInput formControlName="location" />
@@ -241,14 +299,10 @@
       }
     </mat-form-field>
 
-    @if (compactCreate) {
-      <button mat-button class="details-toggle" type="button" aria-controls="event-details"
-        [attr.aria-expanded]="detailsOpen" (click)="toggleDetails()">
-        <mat-icon aria-hidden="true">{{ detailsOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
-        {{ detailsOpen ? 'Masquer les détails' : 'Ajouter des détails' }}
-      </button>
-    }
-    <div #details id="event-details" [hidden]="compactCreate && !detailsOpen" class="details">
+
+    </ng-template>
+
+    <ng-template #endDateFields>
       @if (!data.publicListing) {
         <fieldset class="datetime-section">
           <legend class="cdk-visually-hidden">Date et heure de fin</legend>
@@ -276,6 +330,10 @@
         </fieldset>
       }
 
+
+    </ng-template>
+
+    <ng-template #description>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
         <mat-label>{{ data.publicListing || data.event?.publicListing ? 'Description' : 'Description (facultative)' }}</mat-label>
         <textarea matInput formControlName="description" rows="3"></textarea>
@@ -298,34 +356,21 @@
           }
         </mat-form-field>
       }
-    </div>
 
+    </ng-template>
+
+    <ng-template #publicEnd>
     @if (data.publicListing) {
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
         <mat-label>Date et heure de fin (optionnel)</mat-label>
         <input matInput type="datetime-local" formControlName="publicEnd" />
       </mat-form-field>
     }
+
+    </ng-template>
+
+    <ng-template #organizersSection>
     @if (data.mode === 'edit' && !data.publicListing) {
-      @if (data.troupeId) {
-      <div class="category-section">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
-        <mat-label>Catégorie</mat-label>
-        <mat-select [value]="selectedCategory" [disabled]="!canEditDetails || categoriesLoading || !!categoriesError || saving" (selectionChange)="onCategoryChanged($event.value)">
-          @for (category of categoryOptions; track category.slug) {
-            <mat-option [value]="category.slug" [disabled]="selectedCategoryMissing && category.slug === selectedCategory">{{ category.label }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      @if (categoriesError) { <p role="alert">{{ categoriesError }}</p><button type="button" mat-button (click)="retryCategories()">Réessayer</button> }
-      @if (selectedCategoryMissing) { <p class="form-error" role="alert">La catégorie sélectionnée a été supprimée. Choisis une autre catégorie avant d’enregistrer.</p> }
-      @if (data.canManageTroupe && data.troupeSlug) {
-        <button type="button" mat-button [disabled]="saving || organizerSaving" (click)="openCategorySettings()">
-          <mat-icon aria-hidden="true">settings</mat-icon>Gérer les catégories
-        </button>
-      }
-      </div>
-      }
       @if (data.canManageEventOrganizers) {
         <section class="form-organizers" aria-labelledby="form-organizers-title">
           <h3 id="form-organizers-title">Organisateur·ices</h3>
@@ -337,11 +382,13 @@
           @if (!organizersLoading && !organizersError && organizers.length === 0) {
             <p class="form-hint">Aucun·e organisateur·ice attitré·e</p>
           }
-          <mat-chip-set aria-label="Organisateur·ices du spectacle">
+          <mat-chip-set [attr.aria-label]="editingNature === 'SHOW' ? 'Organisateur·ices du spectacle' : 'Organisateur·ices de l’événement'">
             @for (organizer of organizers; track organizer.userId) {
               <mat-chip [removable]="!organizerSaving" (removed)="removeOrganizer(organizer.userId)">
                 {{ organizer.displayName || organizer.email }}
-                <mat-icon matChipRemove [attr.aria-label]="'Retirer ' + (organizer.displayName || organizer.email)">cancel</mat-icon>
+                <button matChipRemove type="button" [attr.aria-label]="'Retirer ' + (organizer.displayName || organizer.email)">
+                  <mat-icon aria-hidden="true">cancel</mat-icon>
+                </button>
               </mat-chip>
             }
           </mat-chip-set>
@@ -352,6 +399,9 @@
       }
     }
 
+    </ng-template>
+
+    <ng-template #publication>
     @if (!data.publicListing && showPublishDraftToggle()) {
       <mat-slide-toggle
         class="publish-draft-toggle"
@@ -370,13 +420,79 @@
         {{ data.event?.participationMode === 'INFORMATION' ? 'Remettre en brouillon (masquer de l’agenda)' : 'Remettre en brouillon (masquer de l’agenda, fermer les dispos)' }}
       </mat-slide-toggle>
     }
+
+    </ng-template>
+
+    @if (pageHost) {
+      <div class="page-columns">
+        <div class="page-column">
+          <section class="page-section" aria-labelledby="general-heading">
+            <h2 id="general-heading">Informations générales</h2>
+            <ng-container [ngTemplateOutlet]="general" />
+            <ng-container [ngTemplateOutlet]="category" />
+          </section>
+          <section class="page-section" aria-labelledby="schedule-heading">
+            <h2 id="schedule-heading">Date et lieu</h2>
+            <ng-container [ngTemplateOutlet]="startDateFields" />
+            <ng-container [ngTemplateOutlet]="endDateFields" />
+            <ng-container [ngTemplateOutlet]="location" />
+          </section>
+        </div>
+        <div class="page-column">
+          @if ((data.mode === 'create' ? selectedNature !== 'SHOW' : editingNature !== 'SHOW') && (data.mode === 'create' || canChangeAvailabilityMode || selectedParticipationMode !== 'INFORMATION')) {
+            <section class="page-section" aria-labelledby="participation-heading">
+              <h2 id="participation-heading">Participation</h2>
+              <ng-container [ngTemplateOutlet]="participation" />
+            </section>
+          }
+          <section class="page-section" aria-labelledby="details-heading">
+            <h2 id="details-heading">Détails</h2>
+            <ng-container [ngTemplateOutlet]="description" />
+          </section>
+          @if (data.canManageEventOrganizers) {
+            <section class="page-section"><ng-container [ngTemplateOutlet]="organizersSection" /></section>
+          }
+          @if (showPublishDraftToggle() || showRevertToDraftToggle()) {
+            <section class="page-section" aria-labelledby="publication-heading">
+              <h2 id="publication-heading">Publication</h2>
+              <ng-container [ngTemplateOutlet]="publication" />
+            </section>
+          }
+        </div>
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="general" />
+      <ng-container [ngTemplateOutlet]="participation" />
+      <ng-container [ngTemplateOutlet]="startDateFields" />
+      <ng-container [ngTemplateOutlet]="location" />
+    @if (compactCreate) {
+      <button mat-button class="details-toggle" type="button" aria-controls="event-details"
+        [attr.aria-expanded]="detailsOpen" (click)="toggleDetails()">
+        <mat-icon aria-hidden="true">{{ detailsOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
+        {{ detailsOpen ? 'Masquer les détails' : 'Ajouter des détails' }}
+      </button>
+    }
+      <div #details id="event-details" [hidden]="compactCreate && !detailsOpen" class="details">
+        <ng-container [ngTemplateOutlet]="endDateFields" />
+        <ng-container [ngTemplateOutlet]="description" />
+      </div>
+      <ng-container [ngTemplateOutlet]="publicEnd" />
+      <ng-container [ngTemplateOutlet]="category" />
+      <ng-container [ngTemplateOutlet]="organizersSection" />
+      <ng-container [ngTemplateOutlet]="publication" />
+    }
   </form>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
+</ng-template>
+
+<ng-template #actions>
   @if (formError) {
     <p class="form-error form-error--footer" role="alert">{{ formError }}</p>
   }
-  <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" [disabled]="saving || organizerSaving" />
+  @if (pageHost) {
+    <button mat-button type="button" [disabled]="saving || organizerSaving" (click)="pageHost.cancel()">Annuler</button>
+  } @else {
+    <app-hatcast-dialog-dismiss label="annuler" [dialogClose]="false" [disabled]="saving || organizerSaving" />
+  }
   <button
     type="button"
     mat-flat-button
@@ -386,4 +502,4 @@
   >
     {{ data.publicListing ? 'Continuer' : (data.mode === 'create' ? 'Créer' : 'Enregistrer') }}
   </button>
-</mat-dialog-actions>
+</ng-template>

@@ -17,6 +17,33 @@
   margin-bottom: 1rem;
 }
 
+.user-agenda__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.user-agenda__create-button {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  mat-icon {
+    box-sizing: border-box;
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--mat-sys-on-primary);
+    background: var(--mat-sys-primary);
+  }
+}
+
 .user-agenda__header-subline {
   display: flex;
   align-items: center;
@@ -153,7 +180,6 @@
   .user-agenda__sidebar { width: min(36%, 21rem); overflow-y: auto; }
 }
 @media (max-width: 360px) {
-  .user-agenda { padding-inline: .5rem; }
   .user-agenda__header-subline { gap: .25rem; }
 }
 @media (max-height: 500px) and (min-width: 481px) and (max-width: 839px) {

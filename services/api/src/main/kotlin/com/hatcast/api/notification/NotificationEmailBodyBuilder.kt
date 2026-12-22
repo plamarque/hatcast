@@ -2,6 +2,7 @@ package com.hatcast.api.notification
 
 import com.hatcast.api.composition.SlotParticipationStatus
 import com.hatcast.api.event.EventEntity
+import com.hatcast.api.event.EventVocabulary
 import com.hatcast.api.notification.NotificationEmailHtml.EmailVariant
 import com.hatcast.api.notification.NotificationEmailHtml.EventEmailContext
 import com.hatcast.api.role.RoleLabels
@@ -68,6 +69,7 @@ class NotificationEmailBodyBuilder(
         reminderWindow: NotificationReminderWindow?,
         relativeUrl: String,
     ): String {
+        val words = EventVocabulary.forEvent(event)
         val eventTitle = event.title
         val eventDate = payloadBuilder.formattedEventDate(event)
         val roleLabel =
@@ -92,23 +94,24 @@ class NotificationEmailBodyBuilder(
         val paragraphs =
             when (intent) {
                 NotificationIntent.AVAILABILITY_OPENED ->
-                    availabilityOpenedParagraphs(eventTitle, eventDate)
+                    availabilityOpenedParagraphs(eventTitle, eventDate, words)
                 NotificationIntent.MANUAL_AVAILABILITY_ANNOUNCE ->
                     manualAvailabilityAnnounceParagraphs(
                         eventTitle,
                         eventDate,
                         customMessageBody,
+                        words,
                     )
                 NotificationIntent.MANUAL_AVAILABILITY_NUDGE ->
-                    availabilityNudgeParagraphs(eventTitle, eventDate, prefix = null)
+                    availabilityNudgeParagraphs(eventTitle, eventDate, prefix = null, words = words)
                 NotificationIntent.AVAILABILITY_PENDING_REMINDER ->
-                    availabilityNudgeParagraphs(eventTitle, eventDate, prefix = "Rappel automatique — ")
+                    availabilityNudgeParagraphs(eventTitle, eventDate, prefix = "Rappel automatique — ", words = words)
                 NotificationIntent.CONFIRMATION_REQUEST ->
-                    confirmationRequestParagraphs(eventTitle, eventDate, roleLabel, recipientGender)
+                    confirmationRequestParagraphs(eventTitle, eventDate, roleLabel, recipientGender, words)
                 NotificationIntent.RECONFIRMATION_REQUEST ->
-                    reconfirmationRequestParagraphs(eventTitle, eventDate, roleLabel)
+                    reconfirmationRequestParagraphs(eventTitle, eventDate, roleLabel, words)
                 NotificationIntent.REMOVED_FROM_COMPOSITION ->
-                    removedFromCompositionParagraphs(eventTitle, eventDate, roleLabel)
+                    removedFromCompositionParagraphs(eventTitle, eventDate, roleLabel, words)
                 NotificationIntent.ASSIGNEE_PRESENCE_REMINDER ->
                     assigneePresenceReminderParagraphs(
                         eventTitle,
@@ -123,6 +126,7 @@ class NotificationEmailBodyBuilder(
                     proxyAvailabilityParagraphs(
                         actor,
                         proxyChangeSummary as? ProxyChangeSummary.Availability,
+                        words,
                     )
                 NotificationIntent.PROXY_CONFIRMATION_RECORDED ->
                     proxyConfirmationParagraphs(
@@ -133,9 +137,9 @@ class NotificationEmailBodyBuilder(
                         proxyChangeSummary as? ProxyChangeSummary.Participation,
                     )
                 NotificationIntent.EVENT_DETAILS_CHANGED ->
-                    eventDetailsChangedParagraphs()
+                    eventDetailsChangedParagraphs(words)
                 NotificationIntent.EVENT_ARCHIVED ->
-                    eventArchivedParagraphs(eventTitle, eventDate)
+                    eventArchivedParagraphs(eventTitle, eventDate, words)
                 NotificationIntent.EVENT_DRAFT_CREATED ->
                     eventDraftCreatedParagraphs(
                         eventTitle,
@@ -144,19 +148,20 @@ class NotificationEmailBodyBuilder(
                         troupeName,
                         seasonTitle,
                         recipientGender,
+                        words,
                     )
                 NotificationIntent.COMPOSITION_SHARED ->
-                    compositionSharedParagraphs(eventTitle, eventDate, actor)
+                    compositionSharedParagraphs(eventTitle, eventDate, actor, words)
                 NotificationIntent.SLA_OPEN_AVAILABILITY ->
-                    slaOpenAvailabilityParagraphs(eventTitle, eventDate)
+                    slaOpenAvailabilityParagraphs(eventTitle, eventDate, words)
                 NotificationIntent.COMPOSITION_INCOMPLETE_WEEKLY ->
-                    compositionIncompleteWeeklyParagraphs(eventTitle, eventDate)
+                    compositionIncompleteWeeklyParagraphs(eventTitle, eventDate, words)
                 NotificationIntent.COMPOSITION_INCOMPLETE_DAILY_J7 ->
-                    compositionIncompleteDailyJ7Paragraphs(eventTitle, eventDate)
+                    compositionIncompleteDailyJ7Paragraphs(eventTitle, eventDate, words)
                 NotificationIntent.TEAM_COMPLETE ->
-                    teamCompleteParagraphs(eventTitle)
+                    teamCompleteParagraphs(eventTitle, words)
                 NotificationIntent.TEAM_REGRESSED ->
-                    teamRegressedParagraphs(eventTitle, eventDate)
+                    teamRegressedParagraphs(eventTitle, eventDate, words)
                 NotificationIntent.TEAM_VALIDATED_FYI,
                 NotificationIntent.ORGANIZER_SCOPE_GRANTED,
                 ->
@@ -179,6 +184,7 @@ class NotificationEmailBodyBuilder(
                     seasonTitle = seasonTitle,
                     roleBadge = roleLabel,
                     horizonBadge = horizonBadgeFor(reminderWindow),
+                    vocabulary = words,
                 ),
         )
     }
@@ -227,16 +233,16 @@ class NotificationEmailBodyBuilder(
         val variant = variantFor(intent)
         val isOutline = variant == EmailVariant.GOOD_NEWS
         return NotificationEmailHtml.wrap(
-            headline = headlineFor(intent, eventContext.eventTitle, reminderWindow),
+            headline = headlineFor(intent, eventContext.eventTitle, reminderWindow, eventContext.vocabulary),
             variant = variant,
             publicWebOrigin = emailProperties.publicWebOrigin,
             greetingHtml = NotificationEmailHtml.greeting(recipientName),
             bodyParagraphs = paragraphs,
-            ctaHtml = NotificationEmailHtml.ctaBlock(absoluteUrl, relativeUrl, outline = isOutline),
+            ctaHtml = NotificationEmailHtml.ctaBlock(absoluteUrl, relativeUrl, outline = isOutline, vocabulary = eventContext.vocabulary),
             footerHtml =
                 NotificationEmailHtml.standardPreferencesFooter(
                     emailProperties.publicWebOrigin,
-                    preferenceCategoryLabel(category),
+                    preferenceCategoryLabel(category, eventContext.vocabulary),
                     troupeName = eventContext.troupeName,
                 ),
             eventContext = eventContext,
@@ -249,10 +255,11 @@ class NotificationEmailBodyBuilder(
     private fun availabilityOpenedParagraphs(
         eventTitle: String,
         eventDate: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "Les orgas ont ouvert la collecte des disponibilités pour le spectacle " +
+                "Les orgas ont ouvert la collecte des disponibilités pour ${words.definiteEvent} " +
                     "${NotificationEmailHtml.bold(eventTitle)}, prévu le ${NotificationEmailHtml.bold(eventDate)}.",
             ),
             NotificationEmailHtml.paragraph(
@@ -264,18 +271,20 @@ class NotificationEmailBodyBuilder(
         eventTitle: String,
         eventDate: String,
         customMessageBody: String?,
+        words: EventVocabulary,
     ): List<String> {
         val custom = customMessageBody?.trim()?.takeIf { it.isNotEmpty() }
         if (custom != null) {
             return listOf(NotificationEmailHtml.paragraph(custom))
         }
-        return availabilityOpenedParagraphs(eventTitle, eventDate)
+        return availabilityOpenedParagraphs(eventTitle, eventDate, words)
     }
 
     private fun availabilityNudgeParagraphs(
         eventTitle: String,
         eventDate: String,
         prefix: String?,
+        words: EventVocabulary,
     ): List<String> {
         val intro =
             buildString {
@@ -291,7 +300,8 @@ class NotificationEmailBodyBuilder(
         return listOf(
             NotificationEmailHtml.paragraph(intro),
             NotificationEmailHtml.paragraph(
-                "Peux-tu répondre dès que possible ? Les orgas s'appuient sur ces réponses pour monter la composition.",
+                if (words.show) "Peux-tu répondre dès que possible ? Les orgas s'appuient sur ces réponses pour monter la composition."
+                else "Peux-tu répondre dès que possible ? Les orgas s’appuient sur ces réponses pour préparer l’événement.",
             ),
         )
     }
@@ -301,6 +311,7 @@ class NotificationEmailBodyBuilder(
         eventDate: String,
         roleLabel: String?,
         recipientGender: MemberGender?,
+        words: EventVocabulary,
     ): List<String> {
         val selected = NotificationGenderCopy.selectedPastParticiple(recipientGender)
         val rolePart = roleLabel?.let { NotificationEmailHtml.bold(it) } ?: "participant·e"
@@ -310,7 +321,7 @@ class NotificationEmailBodyBuilder(
                     "le ${NotificationEmailHtml.bold(eventDate)}.",
             ),
             NotificationEmailHtml.paragraph(
-                "La composition a été validée : merci de confirmer que tu es toujours partant·e, " +
+                "La ${words.selection} a été validée : merci de confirmer que tu es toujours partant·e, " +
                     "ou de décliner si tu n'es plus disponible.",
             ),
         )
@@ -320,11 +331,12 @@ class NotificationEmailBodyBuilder(
         eventTitle: String,
         eventDate: String,
         roleLabel: String?,
+        words: EventVocabulary,
     ): List<String> {
         val rolePart = roleLabel?.let { NotificationEmailHtml.bold(it) } ?: "assigné·e"
         return listOf(
             NotificationEmailHtml.paragraphHtml(
-                "La composition de ${NotificationEmailHtml.bold(eventTitle)} le " +
+                "La ${words.selection} de ${NotificationEmailHtml.bold(eventTitle)} le " +
                     "${NotificationEmailHtml.bold(eventDate)} a été modifiée après validation.",
             ),
             NotificationEmailHtml.paragraphHtml(
@@ -337,17 +349,18 @@ class NotificationEmailBodyBuilder(
         eventTitle: String,
         eventDate: String,
         roleLabel: String?,
+        words: EventVocabulary,
     ): List<String> {
         val rolePart = roleLabel?.let { " en tant que ${NotificationEmailHtml.bold(it)}" }.orEmpty()
         return listOf(
             NotificationEmailHtml.paragraphHtml(
-                "La composition de ${NotificationEmailHtml.bold(eventTitle)} le " +
+                "La ${words.selection} de ${NotificationEmailHtml.bold(eventTitle)} le " +
                     "${NotificationEmailHtml.bold(eventDate)} a été mise à jour. " +
-                    "Malheureusement, tu ne fais plus partie de la composition$rolePart.",
+                    "Malheureusement, tu ne fais plus partie de la ${words.selection}$rolePart.",
             ),
             NotificationEmailHtml.paragraph(
-                "Pour en savoir plus, rapproche-toi des organisateur·ices du spectacle. " +
-                    "Tu peux aussi consulter la composition actuelle sur HatCast.",
+                "Pour en savoir plus, rapproche-toi des organisateur·ices ${words.ofEvent}. " +
+                    "Tu peux aussi consulter la ${words.selection} actuelle sur HatCast.",
             ),
         )
     }
@@ -397,10 +410,11 @@ class NotificationEmailBodyBuilder(
     private fun proxyAvailabilityParagraphs(
         actor: String,
         summary: ProxyChangeSummary.Availability?,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "${NotificationEmailHtml.bold(actor)} a enregistré ta disponibilité pour ce spectacle :",
+                "${NotificationEmailHtml.bold(actor)} a enregistré ta disponibilité pour ${words.thisEvent} :",
             ),
             NotificationEmailHtml.paragraph(
                 "Vérifie que tout est correct ; tu peux corriger depuis HatCast si besoin.",
@@ -467,10 +481,10 @@ class NotificationEmailBodyBuilder(
     }
 
     /** Body paragraphs for EVENT_DETAILS_CHANGED — deltas are rendered in a separate card. */
-    private fun eventDetailsChangedParagraphs(): List<String> =
+    private fun eventDetailsChangedParagraphs(words: EventVocabulary): List<String> =
         listOf(
             NotificationEmailHtml.paragraph(
-                "Des informations importantes ont changé pour ce spectacle.",
+                "Des informations importantes ont changé pour ${words.thisEvent}.",
             ),
             NotificationEmailHtml.paragraph(
                 "Pense à vérifier que tu es toujours disponible au nouveau créneau ou au nouveau lieu.",
@@ -491,15 +505,16 @@ class NotificationEmailBodyBuilder(
     private fun eventArchivedParagraphs(
         eventTitle: String,
         eventDate: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "Le spectacle ${NotificationEmailHtml.bold(eventTitle)} prévu le " +
+                "${words.definiteEvent.replaceFirstChar { it.uppercase() }} ${NotificationEmailHtml.bold(eventTitle)} prévu le " +
                     "${NotificationEmailHtml.bold(eventDate)} a été archivé : il n'est plus accessible dans HatCast.",
             ),
             NotificationEmailHtml.paragraph(
                 "Tu n'as rien à faire de plus ; cet email est une confirmation pour les personnes " +
-                    "déjà engagées sur ce spectacle.",
+                    "déjà engagées sur ${words.thisEvent}.",
             ),
         )
 
@@ -510,11 +525,12 @@ class NotificationEmailBodyBuilder(
         troupeName: String,
         seasonTitle: String,
         recipientGender: MemberGender?,
+        words: EventVocabulary,
     ): List<String> {
         val ready = NotificationGenderCopy.readyAdjective(recipientGender)
         return listOf(
             NotificationEmailHtml.paragraphHtml(
-                "${NotificationEmailHtml.bold(actor)} vient d'ajouter un nouveau spectacle dans " +
+                "${NotificationEmailHtml.bold(actor)} vient d'ajouter un ${words.newEvent} dans " +
                     "${NotificationEmailHtml.bold(troupeName)} : ${NotificationEmailHtml.bold(seasonTitle)} :",
             ),
             NotificationEmailHtml.paragraphHtml(
@@ -530,10 +546,11 @@ class NotificationEmailBodyBuilder(
         eventTitle: String,
         eventDate: String,
         actor: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "${NotificationEmailHtml.bold(actor)} a proposé une composition pour " +
+                "${NotificationEmailHtml.bold(actor)} a proposé une ${words.selection} pour " +
                     "${NotificationEmailHtml.bold(eventTitle)} le ${NotificationEmailHtml.bold(eventDate)}.",
             ),
             NotificationEmailHtml.paragraph(
@@ -544,6 +561,7 @@ class NotificationEmailBodyBuilder(
     private fun slaOpenAvailabilityParagraphs(
         eventTitle: String,
         eventDate: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
@@ -552,17 +570,18 @@ class NotificationEmailBodyBuilder(
                     "n'est pas encore ouverte sur HatCast.",
             ),
             NotificationEmailHtml.paragraph(
-                "Pense à publier le spectacle (ou à ouvrir la collecte) pour que le roster puisse répondre.",
+                "Pense à publier ${words.definiteEvent} (ou à ouvrir la collecte) pour que le roster puisse répondre.",
             ),
         )
 
     private fun compositionIncompleteWeeklyParagraphs(
         eventTitle: String,
         eventDate: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "Rappel hebdomadaire : il manque encore des personnes pour boucler la composition de " +
+                "Rappel hebdomadaire : il manque encore des personnes pour boucler la ${words.selection} de " +
                     "${NotificationEmailHtml.bold(eventTitle)} le ${NotificationEmailHtml.bold(eventDate)}.",
             ),
             NotificationEmailHtml.paragraph(
@@ -573,22 +592,23 @@ class NotificationEmailBodyBuilder(
     private fun compositionIncompleteDailyJ7Paragraphs(
         eventTitle: String,
         eventDate: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "Attention, on est à J-7 et la composition de ${NotificationEmailHtml.bold(eventTitle)} le " +
+                "Attention, on est à J-7 et la ${words.selection} de ${NotificationEmailHtml.bold(eventTitle)} le " +
                     "${NotificationEmailHtml.bold(eventDate)} n'est toujours pas complète.",
             ),
             NotificationEmailHtml.paragraph(
-                "C'est le dernier rappel automatique avant le spectacle : vérifie les places à pourvoir " +
+                "C'est le dernier rappel automatique avant ${words.definiteEvent} : vérifie les places à pourvoir " +
                     "et les confirmations en attente.",
             ),
         )
 
-    private fun teamCompleteParagraphs(eventTitle: String): List<String> =
+    private fun teamCompleteParagraphs(eventTitle: String, words: EventVocabulary): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "Bonne nouvelle, toutes les confirmations attendues pour la compo de " +
+                "Bonne nouvelle, toutes les confirmations attendues pour la ${words.shortSelection} de " +
                     "${NotificationEmailHtml.bold(eventTitle)} ont été reçues.",
             ),
         )
@@ -597,14 +617,15 @@ class NotificationEmailBodyBuilder(
     private fun teamRegressedParagraphs(
         eventTitle: String,
         eventDate: String,
+        words: EventVocabulary,
     ): List<String> =
         listOf(
             NotificationEmailHtml.paragraphHtml(
-                "Mauvaise nouvelle, la composition de l'équipe pour ${NotificationEmailHtml.bold(eventTitle)} le " +
+                "Mauvaise nouvelle, la ${words.selection} de l'équipe pour ${NotificationEmailHtml.bold(eventTitle)} le " +
                     "${NotificationEmailHtml.bold(eventDate)} est de nouveau incomplète.",
             ),
             NotificationEmailHtml.paragraph(
-                "Action suggérée : rouvrir la compo, combler le trou ou relancer les personnes concernées.",
+                "Action suggérée : rouvrir la ${words.shortSelection}, combler le trou ou relancer les personnes concernées.",
             ),
         )
 
@@ -623,15 +644,16 @@ class NotificationEmailBodyBuilder(
         intent: NotificationIntent,
         eventTitle: String,
         reminderWindow: NotificationReminderWindow?,
+        words: EventVocabulary,
     ): String =
         when (intent) {
             NotificationIntent.AVAILABILITY_OPENED -> "Ta dispo pour $eventTitle ?"
             NotificationIntent.MANUAL_AVAILABILITY_ANNOUNCE -> "Ta dispo pour $eventTitle ?"
             NotificationIntent.MANUAL_AVAILABILITY_NUDGE -> "Rappel — ta dispo pour $eventTitle"
             NotificationIntent.AVAILABILITY_PENDING_REMINDER -> "Rappel — ta dispo pour $eventTitle"
-            NotificationIntent.CONFIRMATION_REQUEST -> "Tu es dans la compo !"
+            NotificationIntent.CONFIRMATION_REQUEST -> "Tu es dans la ${words.shortSelection} !"
             NotificationIntent.RECONFIRMATION_REQUEST -> "Reconfirme ta participation"
-            NotificationIntent.REMOVED_FROM_COMPOSITION -> "Tu n'es plus dans la compo"
+            NotificationIntent.REMOVED_FROM_COMPOSITION -> "Tu n'es plus dans la ${words.shortSelection}"
             NotificationIntent.ASSIGNEE_PRESENCE_REMINDER ->
                 when (reminderWindow) {
                     NotificationReminderWindow.DAYS_7 -> "C'est dans une semaine"
@@ -641,15 +663,15 @@ class NotificationEmailBodyBuilder(
             NotificationIntent.PROXY_AVAILABILITY_RECORDED -> "Ta dispo a été mise à jour"
             NotificationIntent.PROXY_CONFIRMATION_RECORDED -> "Ta participation a été mise à jour"
             NotificationIntent.EVENT_DETAILS_CHANGED -> "Infos modifiées pour $eventTitle"
-            NotificationIntent.EVENT_ARCHIVED -> "Spectacle archivé"
+            NotificationIntent.EVENT_ARCHIVED -> "${words.eventTitle} archivé"
             NotificationIntent.TEAM_COMPLETE_MEMBER -> "L'équipe est au complet !"
-            NotificationIntent.COMPOSITION_SHARED -> "Nouvelle compo proposée"
-            NotificationIntent.EVENT_DRAFT_CREATED -> "Nouveau spectacle en brouillon"
+            NotificationIntent.COMPOSITION_SHARED -> "Nouvelle ${words.shortSelection} proposée"
+            NotificationIntent.EVENT_DRAFT_CREATED -> "${words.newEventTitle} en brouillon"
             NotificationIntent.SLA_OPEN_AVAILABILITY -> "Ouvre la collecte des dispos"
-            NotificationIntent.COMPOSITION_INCOMPLETE_WEEKLY -> "Compo encore incomplète"
-            NotificationIntent.COMPOSITION_INCOMPLETE_DAILY_J7 -> "J-7 — compo incomplète"
-            NotificationIntent.TEAM_COMPLETE -> "Compo bouclée"
-            NotificationIntent.TEAM_REGRESSED -> "La compo n'est plus complète"
+            NotificationIntent.COMPOSITION_INCOMPLETE_WEEKLY -> "${words.shortSelectionTitle} encore incomplète"
+            NotificationIntent.COMPOSITION_INCOMPLETE_DAILY_J7 -> "J-7 — ${words.shortSelection} incomplète"
+            NotificationIntent.TEAM_COMPLETE -> "${words.shortSelectionTitle} bouclée"
+            NotificationIntent.TEAM_REGRESSED -> "La ${words.shortSelection} n'est plus complète"
             NotificationIntent.TEAM_VALIDATED_FYI,
             NotificationIntent.ORGANIZER_SCOPE_GRANTED,
             -> eventTitle
@@ -682,19 +704,19 @@ class NotificationEmailBodyBuilder(
 
     // ── Category label ────────────────────────────────────────────────────────
 
-    private fun preferenceCategoryLabel(category: NotificationCategory): String =
+    private fun preferenceCategoryLabel(category: NotificationCategory, words: EventVocabulary = EventVocabulary(true)): String =
         when (category) {
             NotificationCategory.AVAILABILITY_REQUEST -> "demandes de disponibilité"
             NotificationCategory.AVAILABILITY_WEEKLY_REMINDER -> "rappels de disponibilité"
             NotificationCategory.CONFIRMATION_REQUEST -> "demandes de confirmation"
             NotificationCategory.REMINDER_7_DAYS,
             NotificationCategory.REMINDER_1_DAY,
-            -> "rappels avant spectacle"
+            -> "rappels avant ${words.event}"
             NotificationCategory.EVENT_DETAILS_CHANGED,
             NotificationCategory.EVENT_ARCHIVED,
-            -> "changements sur un spectacle"
+            -> "changements sur un ${words.event}"
             NotificationCategory.TEAM_CONFIRMED -> "équipe au complet"
-            NotificationCategory.ORG_EVENT_DRAFT_CREATED -> "nouveau spectacle"
+            NotificationCategory.ORG_EVENT_DRAFT_CREATED -> "${words.newEvent}"
             NotificationCategory.ORG_DRAFT_COMPOSITION -> "compo proposée"
             NotificationCategory.ORG_SLA_OPEN_AVAILABILITY -> "ouvrir les dispos"
             NotificationCategory.ORG_COMPOSITION_INCOMPLETE -> "compo incomplète"

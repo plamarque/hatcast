@@ -53,6 +53,7 @@ class GroupRoleCatalogService(
     private val access: TroupeAccessService,
     private val audit: AuditEventRecorder,
     private val entityManager: jakarta.persistence.EntityManager,
+    private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     private val converter = GroupRoleCatalogJsonConverter()
 
@@ -79,26 +80,29 @@ class GroupRoleCatalogService(
     @Transactional
     fun create(troupeId: UUID, request: GroupRoleLabelsRequest, principal: SessionUserPrincipal): Map<String, GroupRoleDefinition> {
         access.requireCanManageTroupe(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         val catalog = lockCatalog(troupeId)
         val position = (catalog.definitions.values.maxOfOrNull { it.position } ?: -1) + 1
         val key = "role_${position.toString().padStart(10, '0')}_${UUID.randomUUID().toString().replace("-", "")}"
-        return save(troupeId, principal, catalog, key, request.definition(position, roleEmoji = request.customEmoji()), AuditActionType.TROUPE_ROLE_CREATED).filterValues { it.wishEventId == null }
+        return save(troupeId, principal, catalog, key, request.definition(position, roleEmoji = request.customEmoji()).copy(scope = GroupRoleScope.SHOW), AuditActionType.TROUPE_ROLE_CREATED).filterValues { it.wishEventId == null }
     }
 
     @Transactional
     fun rename(troupeId: UUID, key: String, request: GroupRoleLabelsRequest, principal: SessionUserPrincipal): Map<String, GroupRoleDefinition> {
         access.requireCanManageTroupe(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         val catalog = lockCatalog(troupeId)
-        val previous = catalog.forEvent().requireRole(key)
+        val previous = catalog.showRoles().requireRole(key)
         val roleEmoji = if (RoleKeys.isCustom(key)) request.customEmoji(previous.emoji) else previous.emoji
-        return save(troupeId, principal, catalog, key, request.definition(previous.position, previous.archived, roleEmoji), AuditActionType.TROUPE_ROLE_RENAMED).filterValues { it.wishEventId == null }
+        return save(troupeId, principal, catalog, key, request.definition(previous.position, previous.archived, roleEmoji).copy(scope = previous.scope), AuditActionType.TROUPE_ROLE_RENAMED).filterValues { it.wishEventId == null }
     }
 
     @Transactional
     fun archive(troupeId: UUID, key: String, principal: SessionUserPrincipal): Map<String, GroupRoleDefinition> {
         access.requireCanManageTroupe(principal, troupeId)
+        spectaclesModuleService.requireEnabled(troupeId)
         val catalog = lockCatalog(troupeId)
-        val previous = catalog.forEvent().requireRole(key)
+        val previous = catalog.showRoles().requireRole(key)
         return save(troupeId, principal, catalog, key, previous.copy(archived = true), AuditActionType.TROUPE_ROLE_ARCHIVED).filterValues { it.wishEventId == null }
     }
 
@@ -123,19 +127,13 @@ class GroupRoleCatalogService(
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce souhait n’appartient pas à cet événement.")
             }
             requireUnambiguousWishLabels(listOf(label))
-            val definition = GroupRoleLabelsRequest(label.trim()).definition(previous.position, roleEmoji = previous.emoji).copy(wishEventId = eventId)
-            if (catalog.forEvent(eventId).definitions.any { (otherKey, other) -> otherKey != key && !other.archived && normalizedWishLabel(other.label) == normalizedWishLabel(definition.label) }) {
-                throw ResponseStatusException(HttpStatus.CONFLICT, "Un choix porte déjà ce nom.")
-            }
+            val definition = GroupRoleLabelsRequest(label.trim()).definition(previous.position, roleEmoji = previous.emoji).copy(wishEventId = eventId, scope = GroupRoleScope.CHOICE)
             catalog = GroupRoleCatalog(save(troupe.id, principal, catalog, key, definition, AuditActionType.TROUPE_ROLE_RENAMED))
         }
         for (key in reusableKeys.distinct()) {
             val previous = catalog.requireRole(key)
             if (previous.wishEventId != eventId || previous.archived) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce souhait n’appartient pas à cet événement.")
-            }
-            if (catalog.forEvent().definitions.values.any { !it.archived && normalizedWishLabel(it.label) == normalizedWishLabel(previous.label) }) {
-                throw ResponseStatusException(HttpStatus.CONFLICT, "Un choix réutilisable porte déjà ce nom.")
             }
             catalog = GroupRoleCatalog(save(troupe.id, principal, catalog, key, previous.copy(wishEventId = null), AuditActionType.TROUPE_ROLE_RENAMED))
         }
@@ -146,16 +144,61 @@ class GroupRoleCatalogService(
             }
             val position = (catalog.definitions.values.maxOfOrNull { it.position } ?: -1) + 1
             val request = GroupRoleLabelsRequest(wish.label.trim())
-            val definition = request.definition(position, roleEmoji = request.customEmoji()).copy(wishEventId = eventId.takeUnless { wish.reusable })
-            if (catalog.forEvent(eventId).definitions.values.any { !it.archived && normalizedWishLabel(it.label) == normalizedWishLabel(definition.label) }) {
-                throw ResponseStatusException(HttpStatus.CONFLICT, "Ce souhait existe déjà. Choisis-le dans les propositions.")
-            }
+            val definition = request.definition(position, roleEmoji = request.customEmoji()).copy(wishEventId = eventId.takeUnless { wish.reusable }, scope = GroupRoleScope.CHOICE)
             val key = "role_${position.toString().padStart(10, '0')}_${UUID.randomUUID().toString().replace("-", "")}"
             catalog = GroupRoleCatalog(save(troupe.id, principal, catalog, key, definition, AuditActionType.TROUPE_ROLE_CREATED))
             additions[key] = wish.capacity
         }
         entityManager.refresh(troupe)
         return additions
+    }
+
+    /** New type choices are private to the group and receive a fresh identity, including homonyms in other offers. */
+    fun appendTypeChoices(troupeId: UUID, choices: List<com.hatcast.api.event.NewTypeChoiceRequest>, principal: SessionUserPrincipal): Map<String, Int?> {
+        if (choices.isEmpty()) return emptyMap()
+        if (choices.size > 30) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Trop de choix.")
+        access.requireCanManageTroupe(principal, troupeId)
+        requireUnambiguousWishLabels(choices.map { it.label })
+        var catalog = lockCatalog(troupeId)
+        val additions = linkedMapOf<String, Int?>()
+        for (choice in choices) {
+            if (choice.capacity != null && choice.capacity !in 1..RoleKeys.MAX_COUNT) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Capacité invalide.")
+            }
+            val position = (catalog.definitions.values.maxOfOrNull { it.position } ?: -1) + 1
+            val key = "role_${position.toString().padStart(10, '0')}_${UUID.randomUUID().toString().replace("-", "")}"
+            val definition = GroupRoleLabelsRequest(choice.label).definition(position).copy(scope = GroupRoleScope.CHOICE)
+            catalog = GroupRoleCatalog(save(troupeId, principal, catalog, key, definition, AuditActionType.TROUPE_ROLE_CREATED))
+            additions[key] = choice.capacity
+        }
+        return additions
+    }
+
+    @Transactional
+    fun updateChoice(troupeId: UUID, key: String, label: String?, principal: SessionUserPrincipal): Map<String, GroupRoleDefinition> {
+        access.requireCanManageTroupe(principal, troupeId)
+        val catalog = lockCatalog(troupeId)
+        val previous = catalog.forEvent().requireRole(key)
+        if (previous.scope != GroupRoleScope.CHOICE) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choix inconnu.")
+        val next = if (label == null) previous.copy(archived = true) else {
+            requireUnambiguousWishLabels(listOf(label))
+            val renamed = GroupRoleLabelsRequest(label).definition(previous.position, previous.archived, previous.emoji).copy(scope = previous.scope)
+            if (previous.label != renamed.label) {
+                val typeOffers = jdbc.query("SELECT event_type_catalog FROM troupes WHERE id = ?", { rs, _ ->
+                    com.hatcast.api.event.GroupEventTypeCatalogConverter().convertToEntityAttribute(rs.getString(1)).definitions.values.map { it.roleSlots }
+                }, troupeId).single()
+                val eventOffers = jdbc.query("SELECT e.role_slots FROM events e JOIN seasons s ON s.id = e.season_id WHERE s.troupe_id = ?",
+                    { rs, _ -> com.hatcast.api.event.RoleSlotsJsonConverter().convertToEntityAttribute(rs.getString(1)) }, troupeId)
+                for (offer in typeOffers + eventOffers) {
+                    if ((offer[key] ?: 0) > 0) {
+                        requireUnambiguousWishLabels(offer.filterValues { it > 0 }.keys.map { if (it == key) renamed.label else catalog.requireRole(it).label })
+                    }
+                }
+            }
+            renamed
+        }
+        return save(troupeId, principal, catalog, key, next,
+            if (label == null) AuditActionType.TROUPE_ROLE_ARCHIVED else AuditActionType.TROUPE_ROLE_RENAMED).filterValues { it.wishEventId == null }
     }
 
     private fun save(

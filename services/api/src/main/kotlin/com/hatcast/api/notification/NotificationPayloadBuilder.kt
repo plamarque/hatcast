@@ -2,6 +2,7 @@ package com.hatcast.api.notification
 
 import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventService
+import com.hatcast.api.event.EventVocabulary
 import com.hatcast.api.role.RoleLabels
 import com.hatcast.api.user.MemberGender
 import org.springframework.stereotype.Component
@@ -25,6 +26,7 @@ class NotificationPayloadBuilder {
     ): NotificationPayload {
         val seasonSlug = event.season.slug
         val eventSlug = event.slug
+        val words = EventVocabulary.forEvent(event)
         val eventTitle = event.title
         val eventDate = formatEventDate(event)
         val roleLabel =
@@ -44,7 +46,7 @@ class NotificationPayloadBuilder {
                     customMessageBody?.trim()?.takeIf { it.isNotEmpty() }
                         ?: availabilityOpenedDefaultBody(eventTitle, eventDate)
                 NotificationPayload(
-                    title = "📢 Annonce spectacle",
+                    title = "📢 Annonce ${words.event}",
                     body = body,
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=dispos",
                 )
@@ -67,13 +69,13 @@ class NotificationPayloadBuilder {
                 )
             NotificationIntent.COMPOSITION_SHARED ->
                 NotificationPayload(
-                    title = "👥 Compo proposée",
-                    body = "Composition proposée pour $eventTitle le $eventDate.",
+                    title = "👥 ${words.shortSelectionTitle} proposée",
+                    body = "${words.selectionTitle} proposée pour $eventTitle le $eventDate.",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=equipe",
                 )
             NotificationIntent.EVENT_DRAFT_CREATED ->
                 NotificationPayload(
-                    title = "📝 Nouveau spectacle",
+                    title = "📝 ${words.newEventTitle}",
                     body = "« $eventTitle » a été créé en brouillon ($eventDate).",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=infos",
                 )
@@ -87,21 +89,21 @@ class NotificationPayloadBuilder {
                 )
             NotificationIntent.COMPOSITION_INCOMPLETE_WEEKLY ->
                 NotificationPayload(
-                    title = "⚠️ Compo à compléter",
+                    title = "⚠️ ${words.shortSelectionTitle} à compléter",
                     body = "Il manque encore du monde pour $eventTitle le $eventDate.",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=equipe",
                 )
             NotificationIntent.COMPOSITION_INCOMPLETE_DAILY_J7 ->
                 NotificationPayload(
-                    title = "⚠️⚠️ Compo incomplète (J-7)",
+                    title = "⚠️⚠️ ${words.shortSelectionTitle} incomplète (J-7)",
                     body =
                         "Attention, on est à J-7 de $eventTitle " +
-                            "et la composition n'est pas complète.",
+                            "et la ${words.selection} n'est pas complète.",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=equipe",
                 )
             NotificationIntent.TEAM_COMPLETE ->
                 NotificationPayload(
-                    title = "✅ Compo bouclée",
+                    title = "✅ ${words.shortSelectionTitle} bouclée",
                     body = "Tout le monde a confirmé pour $eventTitle le $eventDate.",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=equipe",
                 )
@@ -142,7 +144,7 @@ class NotificationPayloadBuilder {
                     roleLabel?.let { "Toujours OK ? $it pour $eventTitle le $eventDate." }
                         ?: "Toujours OK ? $eventTitle le $eventDate."
                 NotificationPayload(
-                    title = "📅 Rappel spectacle",
+                    title = "📅 Rappel ${words.event}",
                     body = body,
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=equipe",
                 )
@@ -150,9 +152,9 @@ class NotificationPayloadBuilder {
             NotificationIntent.REMOVED_FROM_COMPOSITION -> {
                 val rolePart = roleLabel?.let { " ($it)" }.orEmpty()
                 NotificationPayload(
-                    title = "😔 Composition mise à jour",
+                    title = "😔 ${words.selectionTitle} mise à jour",
                     body =
-                        "Désolé, tu n'es plus dans la composition$rolePart " +
+                        "Désolé, tu n'es plus dans la ${words.selection}$rolePart " +
                             "pour $eventTitle le $eventDate.",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=equipe",
                 )
@@ -160,7 +162,7 @@ class NotificationPayloadBuilder {
             NotificationIntent.RECONFIRMATION_REQUEST ->
                 NotificationPayload(
                     title = "🔄 Reconfirme ta participation",
-                    body = "La composition a changé pour $eventTitle le $eventDate.",
+                    body = "La ${words.selection} a changé pour $eventTitle le $eventDate.",
                     url = "/saison/$seasonSlug/event/$eventSlug?showConfirm=true",
                 )
             NotificationIntent.PROXY_AVAILABILITY_RECORDED -> {
@@ -169,7 +171,7 @@ class NotificationPayloadBuilder {
                 val changePart =
                     summary?.let { "${it.beforeLabel} → ${it.afterLabel}" } ?: "mise à jour"
                 val rolesPart =
-                    summary?.roleKeysSummary?.let { " · Rôles : $it" }.orEmpty()
+                    summary?.roleKeysSummary?.let { " · ${words.choices} : $it" }.orEmpty()
                 val commentPart =
                     summary?.commentSnippet?.let { " · « $it »" }.orEmpty()
                 NotificationPayload(
@@ -207,7 +209,7 @@ class NotificationPayloadBuilder {
             NotificationIntent.EVENT_DETAILS_CHANGED -> {
                 val deltaPhrase = formatEventDetailsDelta(eventDetailsChangeSummary)
                 NotificationPayload(
-                    title = "📅 Spectacle modifié",
+                    title = "📅 ${words.eventTitle} modifié",
                     body =
                         if (deltaPhrase.isNotBlank()) {
                             "$eventTitle le $eventDate — $deltaPhrase"
@@ -219,7 +221,7 @@ class NotificationPayloadBuilder {
             }
             NotificationIntent.EVENT_ARCHIVED ->
                 NotificationPayload(
-                    title = "🚫 Spectacle archivé",
+                    title = "🚫 ${words.eventTitle} archivé",
                     body = "$eventTitle le $eventDate n'a plus lieu (archivé).",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=infos",
                 )
@@ -235,6 +237,7 @@ class NotificationPayloadBuilder {
         roleKey: String? = null,
         recipientGender: MemberGender? = null,
     ): String {
+        val words = EventVocabulary.forEvent(event)
         val eventTitle = event.title
         val eventDate = formatEventDate(event)
         val roleLabel =
@@ -245,23 +248,23 @@ class NotificationPayloadBuilder {
             NotificationIntent.AVAILABILITY_OPENED ->
                 "🎯 Disponibilité demandée · $eventTitle ($eventDate)"
             NotificationIntent.MANUAL_AVAILABILITY_ANNOUNCE ->
-                "📢 Annonce spectacle · $eventTitle ($eventDate)"
+                "📢 Annonce ${words.event} · $eventTitle ($eventDate)"
             NotificationIntent.MANUAL_AVAILABILITY_NUDGE ->
                 "⏰ Rappel disponibilité · $eventTitle ($eventDate)"
             NotificationIntent.AVAILABILITY_PENDING_REMINDER ->
                 "⏰ Rappel disponibilité · $eventTitle ($eventDate)"
             NotificationIntent.COMPOSITION_SHARED ->
-                "👥 Compo proposée · $eventTitle ($eventDate)"
+                "👥 ${words.shortSelectionTitle} proposée · $eventTitle ($eventDate)"
             NotificationIntent.EVENT_DRAFT_CREATED ->
-                "📝 Nouveau spectacle (brouillon) · $eventTitle ($eventDate)"
+                "📝 ${words.newEventTitle} (brouillon) · $eventTitle ($eventDate)"
             NotificationIntent.SLA_OPEN_AVAILABILITY ->
                 "⏰ Ouvrir les dispos · $eventTitle ($eventDate)"
             NotificationIntent.COMPOSITION_INCOMPLETE_WEEKLY ->
-                "⚠️ Compo à compléter · $eventTitle ($eventDate)"
+                "⚠️ ${words.shortSelectionTitle} à compléter · $eventTitle ($eventDate)"
             NotificationIntent.COMPOSITION_INCOMPLETE_DAILY_J7 ->
-                "⚠️⚠️ Compo incomplète (J-7) · $eventTitle ($eventDate)"
+                "⚠️⚠️ ${words.shortSelectionTitle} incomplète (J-7) · $eventTitle ($eventDate)"
             NotificationIntent.TEAM_COMPLETE ->
-                "✅ Compo bouclée · $eventTitle ($eventDate)"
+                "✅ ${words.shortSelectionTitle} bouclée · $eventTitle ($eventDate)"
             NotificationIntent.TEAM_REGRESSED ->
                 "⚠️ L'équipe n'est plus complète · $eventTitle ($eventDate)"
             NotificationIntent.CONFIRMATION_REQUEST -> {
@@ -277,7 +280,7 @@ class NotificationPayloadBuilder {
                 "📅 Rappel · $rolePart pour $eventTitle le $eventDate"
             }
             NotificationIntent.REMOVED_FROM_COMPOSITION ->
-                "😔 Tu n'es plus dans la compo · $eventTitle"
+                "😔 Tu n'es plus dans la ${words.shortSelection} · $eventTitle"
             NotificationIntent.RECONFIRMATION_REQUEST ->
                 "🔄 Reconfirmation requise · $eventTitle ($eventDate)"
             NotificationIntent.PROXY_AVAILABILITY_RECORDED ->
@@ -289,9 +292,9 @@ class NotificationPayloadBuilder {
                 "${ProxyNotificationLabels.participationProxyNotificationTitle(decision)} · $eventTitle ($eventDate)"
             }
             NotificationIntent.EVENT_DETAILS_CHANGED ->
-                "📅 Spectacle modifié · $eventTitle ($eventDate)"
+                "📅 ${words.eventTitle} modifié · $eventTitle ($eventDate)"
             NotificationIntent.EVENT_ARCHIVED ->
-                "🚫 Spectacle archivé · $eventTitle ($eventDate)"
+                "🚫 ${words.eventTitle} archivé · $eventTitle ($eventDate)"
             NotificationIntent.ORGANIZER_SCOPE_GRANTED ->
                 error("ORGANIZER_SCOPE_GRANTED is built by OrganizerScopeGrantedNotificationService")
         }

@@ -1075,12 +1075,12 @@ components:
       properties:
         eventNature:
           type: string
-          enum: [SHOW, ANNOUNCEMENT, STAGE, TRAINING]
+          enum: [SHOW, EVENT, ANNOUNCEMENT, STAGE, TRAINING]
           description: SHOW by default, ANNOUNCEMENT by default for information.
         participationMode:
           type: string
           enum: [SELECTION, INFORMATION, AVAILABILITY]
-          description: SELECTION for shows and explicit role wishes for STAGE/TRAINING. INFORMATION or simple AVAILABILITY for other activities.
+          description: SELECTION for shows and explicit wishes for EVENT/STAGE/TRAINING. INFORMATION or simple AVAILABILITY for other activities.
         title:
           type: string
           minLength: 1
@@ -1103,6 +1103,10 @@ components:
         templateType:
           type: string
           description: Clé du type actif correspondant à la nature. Si absent, type spectacle par défaut pour SHOW, aucun type personnalisé pour les autres natures.
+        choiceCatalogAware:
+          type: boolean
+          default: false
+          description: The client handles per-offer and unlimited capacities of the selected ordinary type; required for explicit needs when that type stores choiceCapacities.
         roleCapacities:
           type: object
           description: Capacities for offered stage/training roles. Omission copies initial role needs; an explicit empty map sets no limits. Absent keys have no limit.

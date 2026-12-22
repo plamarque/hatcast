@@ -27,8 +27,13 @@ test.describe('Recette 19.20 — Appliquée à (E2E)', () => {
     await openTroupeSettings(page, 'formulas')
     await expectFormulasTabReady(page)
     await expectSystemFormulaReadOnly(page)
-    await expect(page.getByRole('tab', { name: 'Politiques' })).toHaveCount(0)
-    await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Catégories', 'Compos', 'Rôles', 'Types'])
+    const navigation = page.getByRole('navigation', { name: 'Rubriques des paramètres' })
+    await expect(navigation.getByRole('button', { name: /^Politiques/ })).toHaveCount(0)
+    await expect(navigation.getByRole('button')).toHaveCount(6)
+    for (const name of [/^Général/, /^Types d’événements/, /^Catégories/, /^Formats de spectacle/, /^Rôles de spectacle/, /^Compositions et tirage/]) {
+      await expect(navigation.getByRole('button', { name })).toBeVisible()
+    }
+    await expect(navigation.getByRole('switch', { name: 'Spectacles' })).toBeChecked()
     await expect(page.getByText('Comprendre les cotes')).toHaveCount(0)
     await expect(
       page.getByText(

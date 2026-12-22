@@ -3,7 +3,7 @@
     <div class="admin-membres__header-left">
       @if (showBreadcrumb()) {
         <app-context-breadcrumb
-          layout="troupe"
+          layout="troupe" [association]="isAssociation()"
           leafTitle="Membres"
           [troupeName]="troupeName()!"
           [troupeSlug]="troupeSlug()!"
@@ -24,7 +24,7 @@
       <mat-spinner diameter="40" />
     </div>
   } @else if (troupeId() && canManageMembers()) {
-    <app-membres-tab
+    <app-membres-tab [association]="isAssociation()"
       [troupeId]="troupeId()!"
       [profileSeasonId]="profileSeasonId()"
       [profileSeasonSlug]="profileSeasonSlug()"

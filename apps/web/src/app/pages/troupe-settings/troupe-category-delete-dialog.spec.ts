@@ -53,7 +53,7 @@ describe('TroupeCategoryDeleteDialog', () => {
     const { fixture } = await setup({ ok: true, status: 200, data: { eventCount: 1 } })
     await vi.waitFor(() => {
       expect(fixture.nativeElement.textContent).toContain(
-        '1 spectacle utilise cette catégorie. Il sera basculé en Spectacles ordinaires.',
+        '1 événement utilise cette catégorie. Il sera basculé en Spectacles ordinaires.',
       )
     })
   })
@@ -61,7 +61,7 @@ describe('TroupeCategoryDeleteDialog', () => {
   it('shows impact copy when events use category', async () => {
     const { fixture } = await setup({ ok: true, status: 200, data: { eventCount: 3 } })
     await vi.waitFor(() => {
-      expect(fixture.nativeElement.textContent).toContain('3 spectacles utilisent cette catégorie')
+      expect(fixture.nativeElement.textContent).toContain('3 événements utilisent cette catégorie')
     })
     expect(fixture.nativeElement.textContent).toContain('Spectacles ordinaires')
     expect(fixture.nativeElement.textContent).toContain('Cette action est irréversible.')
@@ -71,7 +71,7 @@ describe('TroupeCategoryDeleteDialog', () => {
     const { fixture } = await setup({ ok: true, status: 200, data: { eventCount: 0 } })
     await vi.waitFor(() => {
       expect(fixture.nativeElement.textContent).toContain(
-        'Aucun spectacle n’utilise cette catégorie.',
+        'Aucun événement n’utilise cette catégorie.',
       )
     })
   })

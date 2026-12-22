@@ -172,6 +172,8 @@ export class EventEquipeTab {
   readonly actorScope = input<ActorScope | undefined>(undefined)
   readonly event = input.required<EventResponse>()
   readonly managerPermission = input(false, { alias: 'canManageComposition' })
+  protected readonly selectionLabel = computed(() => !this.event().eventNature || this.event().eventNature === 'SHOW' ? 'composition' : 'sélection')
+  protected readonly choiceLabel = computed(() => !this.event().eventNature || this.event().eventNature === 'SHOW' ? 'rôle' : 'choix')
   protected readonly workshopSelection = computed(() => !!(this.event().rolePoll || this.event().manualSelection))
   private readonly archivedWorkshop = computed(() => this.workshopSelection() && this.event().archived)
   protected readonly canManageComposition = computed(() => this.managerPermission() && !this.archivedWorkshop())

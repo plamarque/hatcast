@@ -150,7 +150,7 @@ describe('MemberTroupeMenuService', () => {
   it('uses three-entry no-troupe fallback', async () => {
     troupes.listMyTroupes.mockResolvedValue(ok([]))
     await service.refresh()
-    expect(service.troupeLabel()).toBe('Mes troupes')
+    expect(service.troupeLabel()).toBe('Mes associations')
     expect(service.troupeLink()).toEqual(['/troupes'])
     expect(service.troupeReady()).toBe(true)
     expect(service.seasonLabel()).toBe('Aucune saison')
@@ -187,6 +187,41 @@ describe('MemberTroupeMenuService', () => {
     complete(ok([troupe()]))
     await refresh
     expect(service.seasonReady()).toBe(true)
+  })
+
+  it('drops the previous troupe while resolving a newly remembered troupe, including on failure', async () => {
+    rememberLastVisitedTroupeSlug('a')
+    await service.refresh()
+    rememberLastVisitedTroupeSlug('b')
+    let complete!: (result: { ok: false; status: number }) => void
+    troupes.resolveTroupeContextBySlug.mockReturnValueOnce(new Promise((resolve) => { complete = resolve }))
+    const refresh = service.refresh()
+    expect(service.troupe()).toBeNull()
+    expect(service.season()).toBeNull()
+    expect(service.troupeReady()).toBe(false)
+    complete({ ok: false, status: 503 })
+    await refresh
+    expect(service.troupe()).toBeNull()
+    expect(service.error()).not.toBeNull()
+    troupes.resolveTroupeContextBySlug.mockResolvedValue(ok({ ...troupe('b'), logoUrl: '/b.png' }))
+    seasons.listSeasons.mockResolvedValue(page([season('bs', 'b')]))
+    await service.refresh()
+    expect(service.troupe()?.logoUrl).toBe('/b.png')
+    expect(service.seasonLink()).toEqual(['/saison', 'b', 'bs'])
+  })
+
+  it('invalidates an in-flight resolution when the account changes', async () => {
+    let complete!: (value: ReturnType<typeof ok<TroupeListItem[]>>) => void
+    troupes.listMyTroupes.mockReturnValueOnce(new Promise((resolve) => { complete = resolve }))
+    const older = service.refresh()
+    service.reset()
+    troupes.listMyTroupes.mockResolvedValue(ok([troupe('b')]))
+    seasons.listSeasons.mockResolvedValue(page([season('bs', 'b')]))
+    await service.refresh()
+    complete(ok([troupe('a')]))
+    await older
+    expect(service.troupe()?.id).toBe('b')
+    expect(service.season()?.troupeId).toBe('b')
   })
 
   it('applies only the latest overlapping resolution', async () => {

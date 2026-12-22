@@ -1,0 +1,17 @@
+<div class="event-editor">
+  <header class="editor-context">
+    <button mat-icon-button type="button" aria-label="Retour" (click)="goBack()"><mat-icon aria-hidden="true">arrow_back</mat-icon></button>
+    @if (context(); as ctx) {
+      <app-context-breadcrumb class="event-editor-breadcrumb" layout="event" [association]="ctx.troupe.creationProfile === 'ASSOCIATION'" [troupeId]="ctx.troupe.id" [troupeName]="ctx.troupe.name"
+        [troupeSlug]="ctx.troupe.slug" [troupeLogoUrl]="ctx.troupe.logoUrl ?? null"
+        [seasonTitle]="ctx.season.title" [seasonSlug]="ctx.season.slug" />
+    }
+  </header>
+  @if (loading()) {
+    <div class="editor-status" role="status"><mat-spinner diameter="32" />Chargement du formulaire…</div>
+  } @else if (error()) {
+    <div class="editor-status"><p role="alert">{{ error() }}</p><button mat-button type="button" (click)="load()">Réessayer</button></div>
+  } @else if (formInjector(); as injector) {
+    <ng-container *ngComponentOutlet="formComponent; injector: injector" />
+  }
+</div>
