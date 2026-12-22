@@ -25,7 +25,8 @@ class SeasonWorkspaceService(
     private val troupeCategoryService: TroupeCategoryService,
     private val eventService: EventService,
 ) {
-    @Transactional(readOnly = true)
+    // Loading the workspace can synchronize participants and seed default categories.
+    @Transactional
     fun loadWorkspace(
         seasonId: UUID,
         view: SeasonWorkspaceView,

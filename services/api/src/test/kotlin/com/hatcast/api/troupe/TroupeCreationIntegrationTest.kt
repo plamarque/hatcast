@@ -8,6 +8,9 @@ import com.hatcast.api.draw.DrawFormulaIds
 import com.hatcast.api.draw.DrawFormulaRepository
 import com.hatcast.api.draw.DrawFormulaSeedConstants
 import com.hatcast.api.draw.DrawFormulaStatus
+import com.hatcast.api.event.EventPageService
+import com.hatcast.api.event.EventPageTab
+import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.participant.ParticipantStatus
 import com.hatcast.api.participant.SeasonParticipantRepository
 import com.hatcast.api.participant.SeasonParticipationMode
@@ -15,6 +18,7 @@ import com.hatcast.api.support.TestAuthSupport
 import com.hatcast.api.role.GroupRoleCatalog
 import com.hatcast.api.role.GroupRoleCatalogJsonConverter
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -28,6 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.transaction.interceptor.TransactionAttributeSource
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
@@ -60,6 +65,9 @@ class TroupeCreationIntegrationTest {
     private lateinit var transactionManager: PlatformTransactionManager
 
     @Autowired
+    private lateinit var transactionAttributes: TransactionAttributeSource
+
+    @Autowired
     private lateinit var catalogService: com.hatcast.api.role.GroupRoleCatalogService
 
     @Autowired
@@ -73,6 +81,61 @@ class TroupeCreationIntegrationTest {
 
     private val seedTroupeId: UUID = UUID.fromString("a0000001-0000-4000-8000-000000000001")
     private val mapper = ObjectMapper()
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `event page initializes categories for new troupes`(bySlug: Boolean) {
+        val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "event-page-$bySlug")
+        fun write(builder: MockHttpServletRequestBuilder, body: String, expected: Int = 200): JsonNode {
+            val response = mockMvc.perform(builder.cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().`is`(expected)).andReturn().response
+            return mapper.readTree(response.contentAsString)
+        }
+        val troupe = write(post("/v1/troupes"), """{"name":"Event page $bySlug","creationProfile":"ASSOCIATION"}""", 201)
+        val troupeId = UUID.fromString(troupe["id"].asText())
+        val season = write(post("/v1/troupes/$troupeId/seasons"), """{"title":"Saison"}""")
+        val events = "/v1/seasons/${season["id"].asText()}/events"
+        val event = write(post(events), """{"title":"Meeting","eventNature":"EVENT","participationMode":"INFORMATION","schedule":{"startDate":"2032-01-03"}}""")
+        fun categoryCount() = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM troupe_categories WHERE troupe_id = ? AND slug = 'deplacements'", Int::class.java, troupeId,
+        )
+        assertEquals(0, categoryCount())
+
+        // H2 does not enforce PostgreSQL's read-only transaction restriction.
+        val method = EventPageService::class.java.getMethod(
+            if (bySlug) "loadPageBySlug" else "loadPageById",
+            UUID::class.java, if (bySlug) String::class.java else UUID::class.java,
+            EventPageTab::class.java, Boolean::class.javaPrimitiveType, SessionUserPrincipal::class.java,
+        )
+        assertFalse(requireNotNull(transactionAttributes.getTransactionAttribute(method, EventPageService::class.java)).isReadOnly)
+        val eventUrl = "$events/${event["id"].asText()}"
+        val pageUrl = if (bySlug) "$events/by-slug/${event["slug"].asText()}" else eventUrl
+        mockMvc.perform(get("$pageUrl/page?tab=infos").cookie(cookie))
+            .andExpect(status().isOk).andExpect(jsonPath("$.event.title").value("Meeting"))
+        assertEquals(1, categoryCount())
+
+        write(patch(eventUrl), """{"title":"Updated meeting"}""")
+        mockMvc.perform(get("$eventUrl/page?tab=infos").cookie(cookie))
+            .andExpect(status().isOk).andExpect(jsonPath("$.event.title").value("Updated meeting"))
+        assertEquals(1, categoryCount())
+    }
+
+    @Test
+    fun `season workspace initializes categories for a new troupe`() {
+        val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "workspace-new-troupe")
+        val troupe = mockMvc.perform(post("/v1/troupes").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"name":"Workspace new troupe","creationProfile":"ASSOCIATION"}"""))
+            .andExpect(status().isCreated).andReturn().response.contentAsString
+        val troupeId = UUID.fromString(mapper.readTree(troupe)["id"].asText())
+        val season = mockMvc.perform(post("/v1/troupes/$troupeId/seasons").cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"title":"Saison"}"""))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        val seasonId = mapper.readTree(season)["id"].asText()
+        val categoryCountSql = "SELECT COUNT(*) FROM troupe_categories WHERE troupe_id = ? AND slug = 'deplacements'"
+        assertEquals(0, jdbcTemplate.queryForObject(categoryCountSql, Int::class.java, troupeId))
+        mockMvc.perform(get("/v1/seasons/$seasonId/workspace").cookie(cookie)).andExpect(status().isOk)
+        assertEquals(1, jdbcTemplate.queryForObject(categoryCountSql, Int::class.java, troupeId))
+    }
 
     @Test
     fun `POST creates troupe with admin membership lists and allows admin export`() {

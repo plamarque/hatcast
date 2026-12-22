@@ -10,6 +10,15 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-261 — Éditeur pleine page inaccessible pour une nouvelle troupe
+
+- **Status:** Reproduit sur `v2.12.1-rc.1`, corrigé et vérifié localement. **Severity:** High (parcours P0 D2). **Affected area:** V2, éditeur d'événement pleine page.
+- **Observed behavior:** La création depuis Mon agenda réussit, mais l'ouverture de l'éditeur de l'événement renvoie HTTP 403 et affiche « Impossible de charger cet événement ou accès non autorisé ».
+- **Expected behavior:** L'organisateur peut charger et modifier l'événement créé, y compris dans une troupe dont les catégories n'ont jamais été consultées.
+- **Cause:** Les deux points d'entrée de `EventPageService` ouvrent une transaction en lecture seule alors que le chargement peut synchroniser les participants et initialiser la catégorie Déplacements. PostgreSQL refuse l'INSERT dans `troupe_categories` (révision `hatcast-v2-staging-00191-gc2`, 22 décembre 2026 à 14:00 UTC).
+- **Fix:** Utiliser une transaction autorisant les écritures de synchronisation et d'initialisation déjà effectuées par les services appelés. Appliquer le même contrat au chargement agrégé de la saison et des catégories invitées qui effectuent cette même initialisation.
+- **Verification:** 71 tests API ciblés H2 réussis ; 3 tests de régression réussis sur PostgreSQL 17.12 local vierge (éditeur par slug, par identifiant et espace saison). Initialisation persistée une seule fois et modification de l'événement relue après sauvegarde. Recette staging du prochain RC à réaliser.
+
 ### BUG-260 — Relance intermittente du test de préservation Accueil par l'Avent
 
 - **Status:** Observé, job CI vert après relance. **Severity:** Low. **Affected area:** V2, Playwright Advent.
