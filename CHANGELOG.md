@@ -2,6 +2,19 @@
 
 ## [2.12.1] - 2026-12-22
 
+### 🐛 Bug Fixes
+- fix(event): Allow page initialization writes
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- docs: Record release test discrepancies
+- docs: Record staging E1 fixture recovery
+- chore(v2): sync release v2.12.1-rc.1 artifacts to v2
+
+---
+
+## [2.12.1] - 2026-12-22
+
 ### ✨ New Features
 - feat(story): merge 23-23-simplifier-l-administration-et-specialiser-les-spectacles
 - feat: Simplify association administration
