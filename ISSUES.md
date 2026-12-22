@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-260 — Relance intermittente du test de préservation Accueil par l'Avent
+
+- **Status:** Observé, job CI vert après relance. **Severity:** Low. **Affected area:** V2, Playwright Advent.
+- **Observed behavior:** Le job navigateur de régression Avent du RC 2.12.1 signale un test flaky, `Advent preserves the HatCast home at 1280px`, puis 26 tests réussis.
+- **Expected behavior:** Vérifier le parcours à 1280 px sans dépendre d'une relance.
+- **Notes/context:** [Job RC 157678592465](https://github.com/plamarque/hatcast/actions/runs/51067269270/job/157678592465). Le T1 A0 du même RC rapporte zéro relance ; il s'agit d'un job distinct.
+
+### BUG-259 — Recette T3 historique désalignée du parcours actuel et du compte E2E
+
+- **Status:** Diagnostiqué sur `v2.12.1-rc.1`. **Severity:** Low. **Affected area:** V2, vérification migration T3.
+- **Observed behavior:** Le contrôle SQL structurel passe. Les quatre tests historiques Playwright rencontrent le Quiz de l'Avent ouvert automatiquement. Après fermeture du quiz, les consultations agenda, déplacement, historique, activité, statistiques saison et audit sont possibles. Le golden personnel `20 / 12 / 3` ne correspond plus au compte E2E configuré : sur la saison 2025-2026 explicitement sélectionnée, `1 / 0 / 0` est affiché.
+- **Expected behavior:** Vérifier les routes et filtres actuels, sur une identité de recette dont le jeu de données golden est défini et reproductible.
+- **Diagnosis:** La lecture agrégée V115 en production montre `0 / 0 / 0` pour l'identité E2E ; la seule disponibilité positive de staging a été saisie pendant le gate E1 du RC. Les contrôles de référence avant/après V116/V117 sont conservés dans le rapport A0. Ne pas modifier le golden métier sans recaler son identité et sa base.
+
 ### BUG-258 — Fixture organisateur E1 absente après restauration staging
 
 - **Status:** Fixture staging restaurée et E1 relancé avec succès le 22 décembre 2026. **Severity:** Low. **Affected area:** V2, bootstrap de recette E1 sur staging.
