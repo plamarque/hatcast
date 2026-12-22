@@ -52,6 +52,8 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "ajv": "8.18.0",
+    "ajv-formats": "3.0.1",
     "pg": "^8.21.0",
     "@google-cloud/storage": "7.17.0",
     "google-auth-library": "9.15.1"

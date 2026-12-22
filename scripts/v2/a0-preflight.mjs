@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { attachRun, attemptFiles } from './a0-attach.mjs'
+import { reviewRecord, validateRecord } from './a0-manifest.mjs'
+import { disposition, missingTransfers, selection } from './a0-selection.mjs'
 import { observe, resolveRuntimeManifest } from './collect-cloud-run-evidence.mjs'
 import { executedActions, fixtureObservation, sameFixture } from './a0-proof-inputs.mjs'
 
@@ -76,6 +79,47 @@ function completeInputs(inputs, check, caller, gate) {
     Array.isArray(contract.execution?.filters)
 }
 
+export function inputsDigest(inputs) {
+  return 'sha256:' + createHash('sha256').update(canonical(inputs)).digest('hex')
+}
+
+// GitHub resolves action versions at job startup. Assemble the final profile only
+// after reading the logs for that exact job and the staged fixture observations.
+export function resolveInputs(details, actions, fixture, gateId, checkId = gateId) {
+  const { inputs, results } = details
+  if (inputs.profile || !inputs.workflows || !inputs.toolchain || !results) return inputs
+  const reports = Object.values(results).filter(report => report.projects)
+  const retries = new Set(reports.flatMap(report => report.projects.map(project => project.retries)))
+  const t1 = gateId === 't1'
+  const unresolved = (inputs.unresolved ?? []).filter(item =>
+    !(item === 'external-action-commit-shas' && actions?.status === 'matched') &&
+    !(item === 'staging-fixture-generation' && fixture?.seasonVerified))
+  if (t1 && !inputs.toolchain.gradle) unresolved.push('gradle-version')
+  if (t1 && !results.reminders?.available) unresolved.push('isolated-reminders')
+  if (!t1 && !fixture?.seasonVerified) unresolved.push('season-baseline')
+  const { chromium, postgresImageId, postgresRepoDigests, ...tools } = inputs.toolchain
+  return {
+    profile: 'hatcast-ci-inputs/v1', candidateSha: inputs.checkoutSha, checkId,
+    contract: {
+      id: 'a0-complete-v1', revision: inputs.checkoutSha, selection: selection(results, gateId),
+      workflows: Object.fromEntries(Object.keys(inputs.workflows).map(path => [path, inputs.callerWorkflowSha])),
+      execution: {
+        filters: reports.map(report => report.projects.map(project => project.name).sort()),
+        workers: results.playwright?.workers, retries: retries.size === 1 ? [...retries][0] : null,
+        projects: reports.map(report => ({ workers: report.workers, projects: report.projects })),
+      },
+    },
+    dependencies: {
+      files: { ...inputs.files, ...inputs.workflows },
+      ...(t1 && { images: { postgres: postgresImageId }, postgresRepoDigests: postgresRepoDigests ?? [] }),
+    },
+    toolchain: { ...tools, chromium: chromium?.length ? canonical(chromium) : null, actions: actions?.shas ?? {} },
+    context: { environment: inputs.context.environment, fixtureIds: [...inputs.context.fixtures].sort(),
+      ...(!t1 && { fixtureGeneration: fixture?.generation ?? null, season: fixture?.beforeSeason ?? null }) },
+    unresolved,
+  }
+}
+
 function verifiedInputs(check, attempt, inputs, manifest, caller, gate, reasons) {
   if (attempt.inputsDigest !== check.inputsDigest || !digestPattern.test(check.inputsDigest)) {
     reasons.push('manifest-input-digest-mismatch')
@@ -91,28 +135,33 @@ function verifiedInputs(check, attempt, inputs, manifest, caller, gate, reasons)
     reasons.push('input-record-identity-or-shape-mismatch')
     return
   }
-  const digest = 'sha256:' + createHash('sha256').update(canonical(inputs)).digest('hex')
+  const digest = inputsDigest(inputs)
   if (digest !== check.inputsDigest) reasons.push('observed-input-digest-mismatch')
 }
 
-function coverage(check, attempt, gate, results, reasons) {
+function coverage(check, attempt, gate, results, reasons, gateId, complete) {
+  if (complete && gateId === 't1') {
+    for (const id of missingTransfers(results)) reasons.push('missing-isolated-proof:' + id)
+  }
   const claimed = new Set((attempt.executed ?? []).flatMap(row =>
     (row.assertionIds ?? []).map(id => JSON.stringify([row.suite, row.project, id]))))
   const missing = []
-  for (const suite of gate.suites) {
+  const suites = complete && gateId === 't1' ? [...gate.suites, 'reminders'] : gate.suites
+  for (const suite of suites) {
     const report = results?.[suite]
     if (report?.available !== true || !Array.isArray(report.tests) || report.tests.length === 0) {
       reasons.push(`report-unavailable:${suite}`)
     } else if (suite === 'nodeSpecs') {
       if (report.nestedNotClean > 0 || report.tests.some(test => test.outcome !== 'passed')) reasons.push('node-specs-not-clean')
     } else if (report.globalErrorCount !== 0 || report.tests.some(test =>
-      test.expectedStatus !== 'passed' || test.outcome !== 'expected' || test.attempts?.length !== 1 ||
-      test.attempts[0].retry !== 0 || test.attempts[0].status !== 'passed')) {
+      !(complete && disposition(gateId, suite, test)) && (
+        test.expectedStatus !== 'passed' || test.outcome !== 'expected' || test.attempts?.length !== 1 ||
+        test.attempts[0].retry !== 0 || test.attempts[0].status !== 'passed'))) {
       reasons.push(`report-not-clean:${suite}`)
     }
   }
   for (const row of check.selection ?? []) {
-    const report = gate.suites.includes(row.suite) ? results?.[row.suite] : null
+    const report = suites.includes(row.suite) ? results?.[row.suite] : null
     for (const id of row.assertionIds ?? []) {
       const tests = (report?.tests ?? []).filter(test => row.suite === 'nodeSpecs'
         ? row.project === 'node' && String(test.ordinal) === id
@@ -237,7 +286,7 @@ async function staging(attempt, manifest, files, job, source, reasons) {
     reasons.push('current-staging-occupancy-changed')
     return { status: 'changed', generationId: fresh.generationId, observedAt: fresh.completedAt }
   }
-  return { status: 'matched', generationId: fresh.generationId, observedAt: fresh.completedAt }
+  return { status: 'matched', digest, revision: fresh.revision.name, generationId: fresh.generationId, observedAt: fresh.completedAt }
 }
 
 async function observedFixture(files, source, job, attempt, sha) {
@@ -260,7 +309,9 @@ async function observedFixture(files, source, job, attempt, sha) {
     return { status: 'unverified', generation: before.generation, reason: fresh?.reason ?? 'current-fixture-generation-unverified' }
   }
   if (!sameFixture([...historical, fresh])) return { status: 'changed', reason: 'current-fixture-generation-changed' }
-  return { status: 'matched', scope: 'reserved-reminder-bootstrap-marker', generation: before.generation, observedAt: fresh.observedAt }
+  const seasonVerified = [before, after, fresh].every(row => digestPattern.test(row.season)) && after.season === fresh.season
+  return { status: 'matched', seasonVerified, beforeSeason: before.season, afterSeason: after.season,
+    generation: before.generation, observedAt: fresh.observedAt }
 }
 
 async function checkAttempt(manifest, check, gateId, attempt, source, historyAmbiguous) {
@@ -282,9 +333,7 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
   const name = artifactName(gateId, runId, number)
   const [metadata, files] = await Promise.all([
     source.run(runId, number).catch(() => null),
-    source.artifact(runId, name, { summary: 'attempt.json', details: 'details.json',
-      ...(gateId === 'e1' && { before: 'cloud-run-before.json', after: 'cloud-run-after.json',
-        fixtureBefore: 'fixture-before.json', fixtureAfter: 'fixture-after.json' }) }).catch(() => null),
+    source.artifact(runId, name, attemptFiles(gateId)).catch(() => null),
   ])
   const { summary, details } = files ?? {}
   result.availability = metadata && summary && details ? 'available' : 'incomplete'
@@ -333,8 +382,14 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
         (inputs?.callerWorkflowRef !== summary?.workflowRef || inputs?.callerWorkflowSha !== summary?.workflowSha)) {
       reasons.push('details-workflow-identity-unverified')
     }
-    verifiedInputs(check, attempt, inputs, manifest, caller, gate, reasons)
-    result.missingCoverage = coverage(check, attempt, gate, details.results, reasons)
+    if (gateId === 't1' && manifest.verification.contractId === 'a0-complete-v1' &&
+        summary?.checks?.reminders?.outcome !== 'success') reasons.push('isolated-reminder-run-unverified')
+    result.transfers = details.results?.playwright?.tests?.flatMap(test => {
+      const destination = disposition(gateId, 'playwright', test)
+      return destination ? [{ id: test.id, project: test.project, destination }] : []
+    })
+    result.missingCoverage = coverage(check, attempt, gate, details.results, reasons, gateId,
+      manifest.verification.contractId === 'a0-complete-v1')
   }
   if (number > 1 || historyAmbiguous) reasons.push('retry-or-ambiguous-history')
   if (!safeAttempt(metadata?.latestAttempt) || metadata.latestAttempt < number) {
@@ -354,7 +409,16 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
     else if (details?.inputs?.profile === 'hatcast-ci-inputs/v1' &&
         details.inputs.context?.fixtureGeneration !== result.fixture.generation) reasons.push('observed-fixture-generation-mismatch')
     // E1 also uses live season data discovered independently of this reserved event.
-    reasons.push('e1-live-season-baseline-unverified')
+    if (details?.inputs?.profile === 'hatcast-ci-inputs/v1' &&
+        details.inputs.context?.season !== result.fixture.beforeSeason) reasons.push('observed-season-mismatch')
+    if (!result.fixture.seasonVerified) reasons.push('e1-live-season-baseline-unverified')
+  }
+  if (details) {
+    const inputs = resolveInputs(details, result.executedActions, result.fixture, gateId, check.id)
+    if (inputs.profile && !inputs.unresolved?.length && completeInputs(inputs, check, caller, gate)) {
+      result.observedInputsDigest = inputsDigest(inputs)
+    }
+    verifiedInputs(check, attempt, inputs, manifest, caller, gate, reasons)
   }
   const failed = attributed && job.conclusion === 'failure'
   return { ...result, verdict: failed ? 'failed' : reasons.length ? 'blocked' : 'pass' }
@@ -365,6 +429,7 @@ export async function preflight(manifest, source) {
       !Array.isArray(manifest.verification?.checks) || !Array.isArray(manifest.evidence?.attempts)) {
     return { mode: 'observation', verdict: 'blocked', reasons: ['manifest-shape-or-candidate-invalid'] }
   }
+  if (manifest.releaseId) validateRecord(manifest)
   const reports = []
   for (const [gateId, gate] of Object.entries(gates)) {
     const checks = manifest.verification.checks.filter(check =>
@@ -389,14 +454,23 @@ export async function preflight(manifest, source) {
     const verdict = history.length === 1 && history[0].verdict === 'pass' ? 'pass'
       : history.some(row => row.verdict === 'failed') ? 'failed' : 'blocked'
     reports.push({ gate: gateId, checkId: check.id, requirement: check.requirement, waiverRecorded,
+      recordedDisposition: waiverRecorded ? 'waived' : verdict,
       verdict, reasons: history.length ? [] : ['attempt-missing'], attempts: history })
   }
+  for (const check of manifest.verification.checks) {
+    if (check.requirement === 'blocking' && !reports.some(row => row.checkId === check.id)) {
+      reports.push({ gate: check.id, checkId: check.id, verdict: 'blocked', reasons: ['separate-proof-required'] })
+    }
+  }
+  const stagingReport = reports.find(row => row.gate === 'e1')?.attempts?.at(-1)?.staging
+  const record = manifest.releaseId ? reviewRecord(manifest, stagingReport) : null
   return {
     mode: 'observation', source: source.kind, candidateSha: manifest.candidate.sha,
     verdict: reports.every(report => report.verdict === 'pass') ? 'pass'
       : reports.some(report => report.verdict === 'failed') ? 'failed' : 'blocked',
     checks: reports,
-    humanSmoke: { status: 'not-evaluated', recorded: manifest.evidence.humanSmoke?.length ?? 0 },
+    humanSmoke: record?.humanSmoke ?? { status: 'not-evaluated', recorded: manifest.evidence.humanSmoke?.length ?? 0 },
+    record,
     decisionsRecorded: Object.fromEntries(['staging-acceptance', 'production-go'].map(kind =>
       [kind, (manifest.decisions ?? []).some(row => row.kind === kind && row.candidateSha === manifest.candidate.sha)])),
   }
@@ -455,14 +529,83 @@ function liveSource(repo, tmp) {
   }
 }
 
+// Produce a reviewable proposal only. The operator approves the selection and
+// inputs separately before using --prepare, which verifies the local RC tag.
+export async function proposeProfiles(source, runId, number) {
+  if (!identity(runId, number)) throw new Error('Invalid run or attempt')
+  const { run, jobs } = await source.run(runId, number)
+  if (String(run.id) !== runId || run.run_attempt !== number || run.status !== 'completed' ||
+      run.path.split('@')[0] !== deployWorkflow) throw new Error('Expected completed staging workflow')
+  const profiles = {}
+  for (const [id, gate] of Object.entries(gates)) {
+    const matches = jobs.filter(job => job.name === gate.job || job.name === gate.job + ' / ' + gate.job)
+    const job = matches[0]
+    if (matches.length !== 1 || job.head_sha !== run.head_sha) throw new Error('Ambiguous job: ' + id)
+    const files = await source.artifact(runId, artifactName(id, runId, number), attemptFiles(id))
+    if (files?.summary?.triggerSha !== run.head_sha || files.summary.runAttempt !== number ||
+        files.summary.runId !== runId || files.summary.gate !== id ||
+        files.details?.inputs?.checkoutSha !== run.head_sha) throw new Error('Missing evidence for ' + id)
+    const actions = await source.actions(job.id)
+    const fixture = id === 'e1'
+      ? await observedFixture(files, source, job, { runId, attempt: number }, run.head_sha)
+      : null
+    profiles[id] = resolveInputs(files.details, { status: actions.status, shas: actions.actions }, fixture, id)
+  }
+  return profiles
+}
+
+export function prepareRecord(context, profiles) {
+  const { candidate, productionBaseline, humanScenarioIds, releaseDecision, candidateReadyAt } = context
+  const contractId = 'a0-complete-v1'
+  const contractRevision = candidate.sha
+  const checks = Object.entries(gates).map(([id, gate]) => {
+    const inputs = profiles[id]
+    const check = {
+      id, requirement: 'blocking', workflow: gate.workflow, environment: gate.environment,
+      fixtureIds: inputs.context.fixtureIds, selection: inputs.contract.selection,
+      inputsDigest: inputsDigest(inputs), scopeReason: 'Complete ' + id + ' selection approved for this candidate',
+    }
+    const reasons = []
+    verifiedInputs(check, check, inputs, { candidate, verification: { contractId, contractRevision } },
+      deployWorkflow, gate, reasons)
+    if (reasons.length) throw new Error('Invalid approved profile ' + id + ': ' + reasons.join(', '))
+    return check
+  })
+  if (context.migration === true) {
+    if (context.migrationCheck?.id !== 'migration' || context.migrationCheck.requirement !== 'blocking') {
+      throw new Error('Separate migration proof required')
+    }
+    checks.push(context.migrationCheck)
+  } else if (context.migration !== false) throw new Error('Declare migration scope')
+  const record = {
+    schemaVersion: 1, releaseId: 'hatcast-' + candidate.rcRef.slice('refs/tags/v'.length),
+    recordRevision: 1, createdAt: candidateReadyAt, updatedAt: candidateReadyAt,
+    productionBaseline, candidate, verification: { contractId, contractRevision, path: 'complete', checks, humanScenarioIds },
+    evidence: { attempts: [], stagingObservations: [], humanSmoke: [], productionDeployment: null },
+    decisions: [releaseDecision], timing: { candidateReadyAt, intervals: [], incidents: [] },
+  }
+  validateRecord(record)
+  return record
+}
+
 async function main() {
   const { values } = parseArgs({ options: {
+    'propose-profiles': { type: 'string' }, prepare: { type: 'string' }, profiles: { type: 'string' },
+    'attach-run': { type: 'string' }, attempt: { type: 'string' },
     manifest: { type: 'string' }, repo: { type: 'string' }, 'evidence-dir': { type: 'string' },
   } })
-  if (!values.manifest || !/^[\w.-]+\/[\w.-]+$/.test(values.repo ?? '')) {
+  if (values.prepare && values.profiles) {
+    const record = prepareRecord(json(values.prepare), json(values.profiles))
+    const tagSha = cliCommand('git', ['rev-parse', '--verify', record.candidate.rcRef + '^{commit}']).trim()
+    if (tagSha !== record.candidate.sha) throw new Error('RC does not match candidate')
+    console.log(JSON.stringify(record, null, 2))
+    return
+  }
+  if ((!values.manifest && !values['propose-profiles']) || !/^[\w.-]+\/[\w.-]+$/.test(values.repo ?? '')) {
     throw new Error('Usage: node scripts/v2/a0-preflight.mjs --manifest FILE --repo OWNER/REPO [--evidence-dir DIR]')
   }
-  const manifest = json(values.manifest)
+  const manifest = values.manifest && json(values.manifest)
+  if (manifest) validateRecord(manifest)
   const replay = values['evidence-dir']
   const tmp = replay ? null : mkdtempSync(join(tmpdir(), 'hatcast-a0-'))
   try {
@@ -474,6 +617,28 @@ async function main() {
       freshFixture: async () => json(join(replay, 'fixture-fresh.json')),
       fresh: async () => json(join(replay, 'fresh.json')),
     } : liveSource(values.repo, tmp)
+    if (values['propose-profiles']) {
+      const profiles = await proposeProfiles(source, values['propose-profiles'], Number(values.attempt))
+      console.log(JSON.stringify(profiles, null, 2))
+      return
+    }
+    if (values['attach-run']) {
+      const proposed = await attachRun(manifest, source, values['attach-run'], Number(values.attempt))
+      const report = await preflight(proposed, source)
+      for (const check of report.checks) {
+        for (const attempt of check.attempts ?? []) {
+          const row = proposed.evidence.attempts.find(entry => entry.checkId === check.checkId &&
+            entry.runId === attempt.runId && entry.attempt === attempt.attempt)
+          if (!row || row.runId !== values['attach-run'] || row.attempt !== Number(values.attempt)) continue
+          if (attempt.observedInputsDigest) row.inputsDigest = attempt.observedInputsDigest
+          else row.detail += ' (observed inputs unavailable, expected digest only)'
+          row.result = attempt.verdict
+        }
+      }
+      validateRecord(proposed)
+      console.log(JSON.stringify(proposed, null, 2))
+      return
+    }
     const report = await preflight(manifest, source)
     console.log(JSON.stringify(report, null, 2))
   } finally {
