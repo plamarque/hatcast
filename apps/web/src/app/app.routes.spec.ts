@@ -20,6 +20,7 @@ import { EventDetail } from './pages/event-detail/event-detail'
 import { MemberSeasonGlance } from './pages/member-season-glance/member-season-glance'
 import { SaisonLegacyRedirect } from './pages/saison-legacy-redirect/saison-legacy-redirect'
 import { SeasonHome } from './pages/season-home/season-home'
+import { EventFormPage } from './pages/season-home/event-form-page'
 import { TroupeHub } from './pages/troupe-hub/troupe-hub'
 import { TroupeSettings } from './pages/troupe-settings/troupe-settings'
 import { TroupesList } from './pages/troupes-list/troupes-list'
@@ -228,6 +229,8 @@ describe('app.routes', () => {
     { path: 'saison/:troupeSlug/:seasonSlug/admin/participants', component: AdminParticipants },
     { path: 'saison/:troupeSlug/:seasonSlug/admin/audit', component: AdminAudit },
     { path: 'saison/:troupeSlug/:seasonSlug/event/:eventSlug', component: EventDetail },
+    { path: 'saison/:troupeSlug/:seasonSlug/evenement/nouveau', component: EventFormPage },
+    { path: 'saison/:troupeSlug/:seasonSlug/event/:eventSlug/modifier', component: EventFormPage },
     {
       path: 'saison/:troupeSlug/:seasonSlug/event/:eventSlug/admin/participants',
       component: AdminEventParticipants,

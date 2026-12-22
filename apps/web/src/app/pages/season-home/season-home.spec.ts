@@ -454,16 +454,15 @@ describe('SeasonHome', () => {
     expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
   })
 
-  it('annonce la création d’un entraînement comme un événement', async () => {
-    const created = { ...ev('atelier-1'), eventNature: 'TRAINING', participationMode: 'AVAILABILITY' }
-    dialog.open.mockReturnValue({ afterClosed: () => ({ subscribe: (fn: (value: EventResponse) => void) => fn(created) }) })
-    seasonsApi.getSeason.mockResolvedValue({ ok: true, status: 200, data: season('season-1', 'troupe-1') })
+  it('ouvre la création pleine page dans la saison pour un organisateur', async () => {
+    await fixture.whenStable()
     const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & { openCreate: () => void }
     cmp.loadingSession.set(false)
     cmp.season.set(season('season-1', 'troupe-1'))
     cmp.seasonPermissions.set({ ...defaultPermissions(), isSeasonOrganizer: true })
     cmp.openCreate()
-    await vi.waitFor(() => expect(snack.open).toHaveBeenCalledWith('Événement créé.', 'OK', { duration: 4000 }))
+    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'evenement', 'nouveau'], { queryParams: { returnView: 'agenda' } })
+    expect(dialog.open).not.toHaveBeenCalled()
   })
 
   it('inclut Modifier en tête du menu admin pour canManageSeasons', () => {

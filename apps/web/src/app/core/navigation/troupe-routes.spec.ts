@@ -8,6 +8,8 @@ import {
   saisonAdminMembresPath,
   saisonAdminParticipantsPath,
   saisonEventPath,
+  saisonEventCreatePath,
+  saisonEventEditPath,
   saisonMemberEntryPath,
   saisonWorkspacePath,
   troupeAdminMembresPath,
@@ -40,6 +42,11 @@ describe('troupe-routes', () => {
       'event',
       'event-1',
     ])
+  })
+
+  it('builds canonical event editor routes without reserving an event slug', () => {
+    expect(saisonEventCreatePath('la-malice', 'festibask')).toEqual(['/saison', 'la-malice', 'festibask', 'evenement', 'nouveau'])
+    expect(saisonEventEditPath('la-malice', 'festibask', 'nouveau')).toEqual(['/saison', 'la-malice', 'festibask', 'event', 'nouveau', 'modifier'])
   })
 
   it('builds saison admin participants path', () => {
