@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-258 — Fixture organisateur E1 absente après restauration staging
+
+- **Status:** Fixture staging restaurée et E1 relancé avec succès le 22 décembre 2026. **Severity:** Low. **Affected area:** V2, bootstrap de recette E1 sur staging.
+- **Observed behavior:** Le run staging `51061676279`, tentative 1, échoue avant Playwright avec « Reminder organizer has no dedicated troupe membership in the selected staging troupe » après la reprise de staging depuis la production.
+- **Expected behavior:** Le compte E2E dédié au rappel existe sur staging avec une adhésion active `MEMBER` dans la troupe de recette. Le bootstrap gère ensuite son droit organisateur saison et son exclusion du roster.
+- **Fix:** Récupération de l'identité de recette et de son adhésion seule depuis la branche staging de récupération. Vérification d'absence de collision et restauration transactionnelle sur staging, puis relance du même run.
+- **Verification:** Tentative 2 du run `51061676279` : E1 vert, 34 cas réussis, 3 skips prévus. La preuve complète du RC est vérifiée séparément.
+
 ### BUG-257 — Assertions E2E obsolètes après les stories 23.23 et cartes agenda
 
 - **Status:** Corrigé, vérifié par les deux recettes E2E ciblées (11 et 10 tests réussis). **Severity:** Low. **Affected area:** V2, E2E de release.
