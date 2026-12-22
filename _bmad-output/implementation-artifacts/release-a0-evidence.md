@@ -1,11 +1,11 @@
 ---
-feature_branch: feat/release-a0-evidence
+feature_branch: feat/release-a0-finalisation
 baseline_commit: 54341314b4a2c609a209fd9ed3b35d2baf960059
 ---
 
 # Story A0 — Manifeste de release V2 et préflight des preuves
 
-Status: backlog
+Status: done
 
 ## Story
 
@@ -13,7 +13,7 @@ En tant qu’opérateur de release HatCast, je veux rattacher les preuves au can
 
 ## Contrat du manifeste
 
-Une fiche durable par release sur la branche Git de preuves dédiée, commune à toutes les releases et distincte de `v2` et `staging-v2`. Les rapports détaillés restent dans GitHub Actions. Le tableau définit le contenu attendu. Le nom de branche, le format sérialisé et les champs concrets restent à fixer.
+Une fiche durable par release sur la branche Git de preuves dédiée, commune à toutes les releases et distincte de `v2` et `staging-v2`. Les rapports détaillés restent dans GitHub Actions. Le tableau définit le contenu attendu. Le contrôleur utilise localement la branche release-evidence et le schéma JSON v1 validé.
 
 | Bloc | Contenu attendu |
 | --- | --- |
@@ -37,11 +37,11 @@ Une fiche durable par release sur la branche Git de preuves dédiée, commune à
 
 ## Tasks / Subtasks
 
-- [ ] **AC 1–3** — Écrire le schéma versionné et deux exemples fictifs, un candidat préparé et un candidat avec preuves. Choisir le format, la convention de nommage et les champs requis par phase. Vérifier la lisibilité et l’absence de secrets.
-- [ ] **AC 2, 4–5** — Inventorier ce que les workflows exposent aujourd’hui, y compris les détails de runs réussis et les preuves de révision servie. Identifier les champs réellement vérifiables et les preuves à rendre accessibles.
-- [ ] **AC 1–3** — Spécifier puis mettre en œuvre les mises à jour du contrôleur par avance non forcée. Tester l’échec sur avance concurrente et la reprise avec relecture dans un dépôt de test.
-- [ ] **AC 2, 4–6** — Exercer le préflight en mode lecture seule avec des preuves représentatives. Tester la fiche valide, le mauvais SHA, la couverture partielle, l’expiration ou la perte d’accès, les statuts et relances, la divergence d’image, le changement de staging et l’absence de décision humaine.
-- [ ] **AC 4–6** — Inventorier les chemins de promotion réels et leurs protections externes, dont pushes, tags et déclenchements manuels. Documenter ceux qui resteraient sans contrôle effectif avant activation. Vérifier les réglages réels de rétention Actions et les surcharges par artefact.
+- [x] **AC 1–3** — Écrire le schéma versionné et deux exemples fictifs, un candidat préparé et un candidat avec preuves. Choisir le format, la convention de nommage et les champs requis par phase. Vérifier la lisibilité et l’absence de secrets.
+- [x] **AC 2, 4–5** — Inventorier ce que les workflows exposent aujourd’hui, y compris les détails de runs réussis et les preuves de révision servie. Identifier les champs réellement vérifiables et les preuves à rendre accessibles.
+- [x] **AC 1–3** — Spécifier puis mettre en œuvre les mises à jour du contrôleur par avance non forcée. Tester l’échec sur avance concurrente et la reprise avec relecture dans un dépôt de test.
+- [x] **AC 2, 4–6** — Exercer le préflight en mode lecture seule avec des preuves représentatives. Tester la fiche valide, le mauvais SHA, la couverture partielle, l’expiration ou la perte d’accès, les statuts et relances, la divergence d’image, le changement de staging et l’absence de décision humaine.
+- [x] **AC 4–6** — Inventorier les chemins de promotion réels et leurs protections externes, dont pushes, tags et déclenchements manuels. Documenter ceux qui resteraient sans contrôle effectif avant activation. Vérifier les réglages réels de rétention Actions et les surcharges par artefact.
 
 ## Dev Notes
 
@@ -52,10 +52,12 @@ Une fiche durable par release sur la branche Git de preuves dédiée, commune à
 
 ## Dev Agent Record
 
-### Completion Notes List
+### Finalisation locale du 22 décembre 2026
 
-- Cadrage initial. Implémentation à engager après validation du contrat du manifeste.
+Le schéma v1 et les exemples du 6 décembre ont été repris depuis v2. Le contrôleur valide la fiche, fige le candidat, conserve les tentatives et rejette une écriture concurrente. La vérification sépare les résultats automatisés, la recette enregistrée et les décisions. L’autorité des décisions reste vérifiée par l’opérateur. A0 est en observation.
 
-### File List
+Patrice a validé la répartition des dix cas ignorés, la comparaison de la saison après les tests et la vérification réelle à la prochaine release. [Procédure et protections externes](release-a0-manifest/README.md#reprise-du-22-décembre-2026).
 
-- `_bmad-output/implementation-artifacts/release-a0-evidence.md`
+- [Run staging du 21 décembre](https://github.com/plamarque/hatcast/actions/runs/50701081726) relu via GitHub. Les trois cas ignorés sur staging ont réussi en T1. Les trois rappels isolés, la version de Gradle et la référence complète de la saison manquent sur cet ancien candidat. Les quatre cas de migration sont réservés au workflow de migration.
+- Tests locaux du manifeste, des écritures concurrentes, du préflight, des données et de Cloud Run. Les trois rappels et trois connexions ont réussi en isolation avec simulation des envois. PostgreSQL 16 a détecté une modification liée à un événement et ignoré une modification hors saison.
+- La preuve de bout en bout avec les nouveaux collecteurs est prévue au [prochain RC](../../docs/v2/technical/DEPLOYMENT_WORKFLOW.md#contrôle-a0-à-la-prochaine-release-staging). L’activation d’un blocage et le cycle unique A1 demandent une décision distincte.

@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-256 — URL manquante pour le membre dans le test de rappel isolé
+
+- **Status:** Configuration A0 corrigée localement. **Severity:** Low. **Affected area:** Playwright, rappels isolés.
+- **Observed behavior:** Le 22 décembre, les trois variantes échouaient avec Invalid URL dans le second contexte navigateur quand seule la valeur par défaut Playwright était disponible.
+- **Expected behavior:** Le membre peut répondre avant la vérification des destinataires.
+- **Notes/context:** Le second contexte lit directement PLAYWRIGHT_BASE_URL. Le job A0 fournit explicitement https://localhost:4200. Avec les transports désactivés seuls, les trois cas recevaient zéro livraison. Le simulateur du profil E2E est donc activé pour cette commande. Les trois connexions et les trois scénarios ont réussi sans relance.
+
 ### BUG-255 — Espacement déséquilibré des cartes de Mon agenda
 
 - **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, cartes événement partagées (Mon agenda, Accueil, agenda et historique de saison, Ma troupe).
