@@ -1,5 +1,7 @@
 import { parisInstant } from '../../core/events/paris-civil-time'
 import { afterNextRender, ChangeDetectorRef, Component, ElementRef, inject, Injectable, Injector, OnDestroy, OnInit, output, viewChild } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
+import { InjectionToken } from '@angular/core'
 import { Subscription } from 'rxjs'
 import {
   type AbstractControl,
@@ -52,6 +54,14 @@ import {
 import { MatDialog } from '@angular/material/dialog'
 
 import type { PublicListing } from '../../core/events/event-api.service'
+
+export interface EventFormPageHost {
+  complete(event: EventResponse): void
+  cancel(): void
+  persisted(event: EventResponse): void
+}
+
+export const EVENT_FORM_PAGE_HOST = new InjectionToken<EventFormPageHost>('EVENT_FORM_PAGE_HOST')
 
 export interface EventFormDialogData {
   mode: 'create' | 'edit'
@@ -203,6 +213,7 @@ function bookingUrlValidator(control: AbstractControl<string>): ValidationErrors
   providers: [{ provide: DateAdapter, useClass: EventFormDateAdapter }],
   imports: [
     ReactiveFormsModule,
+    NgTemplateOutlet,
     HatcastDialogDismiss,
     MatButtonModule,
     MatChipsModule,
@@ -233,7 +244,34 @@ export class EventFormDialog implements OnInit, OnDestroy {
   private readonly troupeApi = inject(TroupeApiService)
   private readonly organizerApi = inject(OrganizerApiService)
   private readonly dialog = inject(MatDialog)
-  private readonly ref = inject(MatDialogRef<EventFormDialog, EventResponse | PublicListing | boolean | undefined>)
+  private readonly ref = inject(MatDialogRef<EventFormDialog, EventResponse | PublicListing | boolean | undefined>, { optional: true })
+  protected readonly pageHost = inject(EVENT_FORM_PAGE_HOST, { optional: true })
+  private choicesDirty = false
+
+  protected markChoicesDirty(): void { this.choicesDirty = true }
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty || this.choicesDirty || this.publishDraft || this.revertToDraft || !!this.wishQuery.trim() || !!this.renamingWishKey
+  }
+
+  isSubmitting(): boolean { return this.saving || this.organizerSaving }
+
+  protected get formTitle(): string {
+    if (!this.pageHost) return this.data.mode === 'create' ? 'Nouvel événement' : this.data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : this.data.event?.eventNature && this.data.event.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle'
+    const nature = this.data.mode === 'create' ? this.selectedNature : this.editingNature
+    const name = nature === 'STAGE' ? 'stage' : nature === 'TRAINING' ? 'entraînement' : nature === 'ANNOUNCEMENT' ? 'annonce' : 'spectacle'
+    return this.data.mode === 'create' ? `Créer ${name === 'annonce' ? 'une annonce' : 'un ' + name}` : `Modifier ${name === 'annonce' || name === 'entraînement' ? 'l’' : 'le '}${name}`
+  }
+
+  protected changeTemplate(type: string): void {
+    this.selectedTemplate = type
+    this.markChoicesDirty()
+  }
+
+  private closeWithEvent(event: EventResponse): void {
+    if (this.pageHost) this.pageHost.complete(event)
+    else this.ref?.close(event)
+  }
   protected readonly data = inject<EventFormDialogData>(MAT_DIALOG_DATA)
   readonly organizersChanged = output<void>()
   readonly categoriesChanged = output<void>()
@@ -246,7 +284,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected typesLoading = false
   protected typesError = ''
   protected readonly agendaNatures = EVENT_NATURES.filter(nature => nature !== 'SHOW')
-  protected readonly compactCreate = this.data.mode === 'create' && !this.data.publicListing
+  protected readonly compactCreate = this.data.mode === 'create' && !this.data.publicListing && !this.pageHost
   private readonly injector = inject(Injector)
   private readonly details = viewChild.required<ElementRef<HTMLElement>>('details')
   protected detailsOpen = false
@@ -277,6 +315,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected get showTypeOptions(): string[] { return this.typeOptions('SHOW').filter(key => key !== 'survey') }
   protected get hasLegacySurvey(): boolean { return this.typeOptions('SHOW').includes('survey') }
   protected onEventChoiceChange(choice: string): void {
+    this.markChoicesDirty()
     if (choice.startsWith('show:') || choice.startsWith('type:')) {
       this.selectedTemplate = choice.slice(5)
       this.onNatureChange(typeNature(this.typeCatalog, this.selectedTemplate))
@@ -376,6 +415,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     afterNextRender(() => this.renameWishInput()?.nativeElement.focus(), { injector: this.injector })
   }
   protected finishWishRename(): void {
+    this.markChoicesDirty()
     const key = this.renamingWishKey
     if (!key) return
     const label = this.renameWishText.trim()
@@ -432,12 +472,14 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.formError = ''
   }
   protected addExistingWish(key: RoleKey): void {
+    this.markChoicesDirty()
     if (!this.matchingWishes.includes(key)) return
     this.roleNeeds = { ...this.roleNeeds, [key]: 1 }
     this.cancelWishPicker()
     this.syncWishMode()
   }
   protected chooseWish(value: string): void {
+    this.markChoicesDirty()
     if (value !== '__create__') {
       this.addExistingWish(value as RoleKey)
       return
@@ -448,19 +490,23 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.syncWishMode()
   }
   protected removeDraftWish(key: string): void {
+    this.markChoicesDirty()
     this.draftWishes = this.draftWishes.filter(wish => wish.key !== key)
     this.invalidWishCapacities.delete(key)
     this.syncWishMode()
   }
   protected setDraftWishCapacity(key: string, value: string): void {
+    this.markChoicesDirty()
     const capacity = this.parseWishCapacity(key, value)
     if (capacity === undefined) return
     this.draftWishes = this.draftWishes.map(wish => wish.key === key ? { ...wish, capacity } : wish)
   }
   protected setDraftWishReusable(key: string, reusable: boolean): void {
+    this.markChoicesDirty()
     this.draftWishes = this.draftWishes.map(wish => wish.key === key ? { ...wish, reusable } : wish)
   }
   protected clearWishes(): void {
+    this.markChoicesDirty()
     this.roleNeeds = Object.fromEntries(Object.keys(this.roleNeeds).map(key => [key, 0]))
     this.roleCapacities = {}
     this.draftWishes = []
@@ -469,9 +515,11 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.syncWishMode()
   }
   protected markWishReusable(key: string, checked: boolean): void {
+    this.markChoicesDirty()
     this.reusableWishKeys = checked ? [...this.reusableWishKeys, key] : this.reusableWishKeys.filter(item => item !== key)
   }
   protected removeWish(key: RoleKey): void {
+    this.markChoicesDirty()
     this.roleNeeds = { ...this.roleNeeds, [key]: 0 }
     this.invalidWishCapacities.delete(key)
     this.reusableWishKeys = this.reusableWishKeys.filter(item => item !== key)
@@ -484,6 +532,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     this.syncWishMode()
   }
   protected setRoleNeed(key: RoleKey, value: string): void {
+    this.markChoicesDirty()
     const capacity = this.parseWishCapacity(key, value)
     if (capacity === undefined) return
     const next = { ...this.roleCapacities }
@@ -507,6 +556,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     return capacity
   }
   protected onAvailabilityChange(enabled: boolean): void {
+    this.markChoicesDirty()
     this.selectedParticipationMode = enabled ? 'AVAILABILITY' : 'INFORMATION'
     this.wishPickerOpen = false
     if (!enabled || !this.supportsWishes) return
@@ -677,6 +727,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   }
 
   protected async submit(): Promise<void> {
+    if (this.isSubmitting()) return
     if (this.form.invalid || this.selectedCategoryMissing || this.categoriesLoading || !!this.categoriesError) {
       this.form.markAllAsTouched()
       return
@@ -723,7 +774,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
         this.formError = 'L’heure de fin publique doit être après l’heure de début.'
         return
       }
-      this.ref.close({
+      this.ref?.close({
         title: details.title,
         location: details.location,
         description: details.description,
@@ -779,6 +830,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
       if (JSON.stringify(this.roleNeeds) !== JSON.stringify(this.data.event?.roleSlots)) payload.roleSlots = { ...this.roleNeeds }
       if (JSON.stringify(this.roleCapacities) !== JSON.stringify(this.data.event?.roleCapacities)) payload.roleCapacities = { ...this.roleCapacities }
     }
+    const shouldPublish = this.publishDraft && this.showPublishDraftToggle()
     this.saving = true
     try {
       if (this.data.mode === 'create') {
@@ -787,11 +839,11 @@ export class EventFormDialog implements OnInit, OnDestroy {
           return
         }
         const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(this.rolePoll ? { roleSlots: this.roleNeeds, roleCapacities: this.roleCapacities, ...(payload.newWishes?.length ? { newWishes: payload.newWishes } : {}) } : {}), ...(bookingUrl ? { bookingUrl } : {}), ...(this.typeCatalog && (this.selectedNature === "SHOW" || this.selectedTemplate !== "custom") ? { templateType: this.selectedTemplate } : {}) })
-        if (!r.ok) {
+        if (!r.ok || !r.data) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return
         }
-        this.ref.close(r.data)
+        this.closeWithEvent(r.data)
       } else if (this.data.event) {
         if (this.revertToDraft && this.data.event.availabilityOpenedAt) {
           const confirmed = await this.confirmRevertToDraft(this.data.event.title)
@@ -805,8 +857,23 @@ export class EventFormDialog implements OnInit, OnDestroy {
             return
           }
           latest = r.data
+          if (this.pageHost) {
+            // A subsequent publication failure must not resend a successfully persisted wish creation.
+            this.pageHost.persisted(latest)
+            this.data.event = latest
+            this.initialSchedule = schedule
+            this.initialTemplate = latest.templateType
+            this.roleCatalog = latest.roleCatalog ?? this.roleCatalog
+            this.roleNeeds = { ...latest.roleSlots }
+            this.roleCapacities = { ...latest.roleCapacities }
+            this.draftWishes = []
+            this.reusableWishKeys = []
+            this.renamedWishLabels = {}
+            this.form.markAsPristine()
+            this.choicesDirty = false
+          }
         }
-        if (this.publishDraft && this.showPublishDraftToggle()) {
+        if (shouldPublish) {
           const openResult = await this.api.openAvailabilityResilient(this.data.seasonId, this.data.event.id)
           if (!openResult.ok || !openResult.data) {
             this.formError = openResult.errorMessage ?? 'Publication impossible.'
@@ -825,10 +892,11 @@ export class EventFormDialog implements OnInit, OnDestroy {
           }
           latest = closeResult.data
         }
-        this.ref.close(latest)
+        this.closeWithEvent(latest)
       }
     } finally {
       this.saving = false
+      this.changeDetector.markForCheck()
     }
   }
 
@@ -842,14 +910,14 @@ export class EventFormDialog implements OnInit, OnDestroy {
       if (!result.ok || !result.data) { this.organizersError = 'Impossible de charger les organisateur·ices.'; return }
       this.organizers = result.data
     } catch { this.organizersError = 'Impossible de charger les organisateur·ices.' }
-    finally { this.organizersLoading = false }
+    finally { this.organizersLoading = false; this.changeDetector.markForCheck() }
   }
 
   protected async removeOrganizer(userId: string): Promise<void> {
     const event = this.data.event
     if (!event || !this.data.canManageEventOrganizers || this.organizerSaving) return
     this.organizerSaving = true
-    this.ref.disableClose = true
+    if (this.ref) this.ref.disableClose = true
     this.organizersError = ''
     try {
       const result = await this.organizerApi.removeEventOrganizer(this.data.seasonId, event.id, userId)
@@ -857,7 +925,11 @@ export class EventFormDialog implements OnInit, OnDestroy {
       this.organizers = this.organizers.filter((organizer) => organizer.userId !== userId)
       this.organizersChanged.emit()
     } catch { this.organizersError = 'Retrait impossible.' }
-    finally { this.organizerSaving = false; this.ref.disableClose = false }
+    finally {
+      this.organizerSaving = false
+      if (this.ref) this.ref.disableClose = false
+      this.changeDetector.markForCheck()
+    }
   }
 
   protected openOrganizersDialog(): void {
@@ -882,6 +954,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   }
 
   protected onCategoryChanged(slug: string | null): void {
+    this.markChoicesDirty()
     this.selectedCategory = slug
     this.selectedCategoryMissing = false
   }
@@ -897,7 +970,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
         this.selectedCategoryMissing = !!this.selectedCategory && !result.data.some((category) => category.slug === this.selectedCategory)
       }
     } catch { this.categoriesError = 'Impossible de charger les catégories.' }
-    finally { this.categoriesLoading = false }
+    finally { this.categoriesLoading = false; this.changeDetector.markForCheck() }
   }
 
   protected retryCategories(): void {

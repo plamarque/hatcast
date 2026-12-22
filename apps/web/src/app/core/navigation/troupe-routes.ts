@@ -40,6 +40,14 @@ export function saisonEventPath(
   return ['/saison', troupeSlug, seasonSlug, 'event', eventSlug]
 }
 
+export function saisonEventCreatePath(troupeSlug: string, seasonSlug: string): string[] {
+  return [...saisonWorkspacePath(troupeSlug, seasonSlug), 'evenement', 'nouveau']
+}
+
+export function saisonEventEditPath(troupeSlug: string, seasonSlug: string, eventSlug: string): string[] {
+  return [...saisonEventPath(troupeSlug, seasonSlug, eventSlug), 'modifier']
+}
+
 export function saisonEventParticipantsAdminPath(
   troupeSlug: string,
   seasonSlug: string,

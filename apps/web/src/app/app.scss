@@ -3,14 +3,16 @@ app-pwa-install-banner:has(.pwa-system-banner) ~ app-pwa-update-banner .pwa-syst
   top: calc(3.25rem + env(safe-area-inset-top, 0));
 }
 
-/* On About, reserve the banners' actual height so the page and shell stay visible. */
-:host:has(app-account-about-tab) > div:has(.pwa-system-banner) {
+/* Reserve banners’ actual height on About and the full-page event editor. */
+:host:has(app-account-about-tab) > div:has(.pwa-system-banner),
+:host:has(app-event-form-page) > div:has(.pwa-system-banner) {
   position: sticky;
   top: 0;
   z-index: 100000;
 }
 
-:host:has(app-account-about-tab) ::ng-deep .pwa-system-banner {
+:host:has(app-account-about-tab) ::ng-deep .pwa-system-banner,
+:host:has(app-event-form-page) ::ng-deep .pwa-system-banner {
   position: static;
 }
 

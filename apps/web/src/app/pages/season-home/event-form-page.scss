@@ -1,0 +1,21 @@
+:host { display: block; min-height: calc(100dvh - var(--about-banner-height, 0px)); }
+
+.event-editor {
+  box-sizing: border-box;
+  margin-inline: auto;
+  min-height: calc(100dvh - var(--about-banner-height, 0px));
+  display: flex;
+  flex-direction: column;
+  max-width: 76rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0 max(1.5rem, env(safe-area-inset-left));
+}
+
+.editor-context { display: flex; align-items: center; gap: .75rem; min-width: 0; margin-bottom: .75rem; }
+.editor-context button { flex: 0 0 48px; width: 48px; height: 48px; }
+.editor-context app-context-breadcrumb { min-width: 0; }
+.editor-status { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1rem; }
+
+@media (max-width: 480px) {
+  .event-editor { padding-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right)); }
+  .editor-context { gap: .25rem; }
+}
