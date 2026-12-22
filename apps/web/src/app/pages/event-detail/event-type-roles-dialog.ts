@@ -82,7 +82,7 @@ export class EventTypeRolesDialog implements OnInit {
 
   protected get editableRoles(): RoleKey[] {
     if (!this.data.roleCatalog) return []
-    return groupRoleKeys(this.data.roleCatalog).filter(key => !this.data.roleCatalog![key].archived || (this.data.roleSlots[key] ?? 0) > 0)
+    return groupRoleKeys(this.data.roleCatalog).filter(key => (!this.data.roleCatalog![key].archived && this.data.roleCatalog![key].scope !== 'CHOICE') || (this.data.roleSlots[key] ?? 0) > 0)
   }
 
   protected customRoleEmoji(key: RoleKey): string | null { return isCustomRoleKey(key) ? roleEmoji(key, this.data.roleCatalog) : null }

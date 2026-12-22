@@ -39,6 +39,8 @@ export interface CategoryDeleteResult {
   affectedEventCount: number
 }
 
+export type GroupCreationProfile = 'ASSOCIATION' | 'SHOW_TROUPE'
+
 export interface TroupeListItem {
   id: string
   name: string
@@ -50,6 +52,8 @@ export interface TroupeListItem {
   membership: MembershipSummary
   activeMemberCount: number
   upcomingEventCount: number
+  creationProfile?: GroupCreationProfile
+  spectaclesEnabled?: boolean
 }
 
 /** Public directory card (FR32) — no membership or join policy. */
@@ -65,6 +69,8 @@ export interface PublicTroupeDirectoryItem {
 
 /** Troupe summary for platform-admin navigation (no membership). */
 export interface TroupeAdminSummary {
+  creationProfile?: GroupCreationProfile
+  spectaclesEnabled?: boolean
   id: string
   name: string
   slug: string
@@ -106,6 +112,7 @@ export interface AddTroupeExterneRequest {
 }
 
 export interface CreateTroupeRequest {
+  creationProfile?: GroupCreationProfile
   name: string
 }
 
@@ -288,6 +295,19 @@ export class TroupeApiService {
     }
   }
 
+  async updateChoice(troupeId: string, key: string, label?: string): ApiResult<GroupRoleCatalog> {
+    try {
+      const target = `/v1/troupes/${encodeURIComponent(troupeId)}/choices/${encodeURIComponent(key)}`
+      const res = await fetch(label === undefined ? target + '/archive' : target, {
+        method: label === undefined ? 'POST' : 'PATCH', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        ...(label === undefined ? {} : { body: JSON.stringify({ label }) }),
+      })
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      return { ok: true, status: res.status, data: await res.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
   listEventTypes(troupeId: string): ApiResult<GroupEventTypeCatalog> {
     return this.eventTypeRequest(troupeId, '', 'GET')
   }
@@ -422,7 +442,7 @@ export class TroupeApiService {
           'Content-Type': 'application/json',
           ...csrfHeaders(),
         },
-        body: JSON.stringify({ name: body.name.trim() }),
+        body: JSON.stringify({ name: body.name.trim(), creationProfile: body.creationProfile }),
       })
       if (!res.ok) {
         return { ok: false, status: res.status }
@@ -433,6 +453,19 @@ export class TroupeApiService {
     } catch {
       return { ok: false, status: 0 }
     }
+  }
+
+  async updateSpectaclesModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/spectacles-module`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: JSON.stringify({ enabled }),
+      })
+      if (!res.ok) return { ok: false, status: res.status }
+      this.invalidateCache()
+      return { ok: true, status: res.status, data: await res.json() }
+    } catch { return { ok: false, status: 0 } }
   }
 
   async updateTroupe(troupeId: string, body: UpdateTroupeRequest): ApiResult<TroupeListItem> {

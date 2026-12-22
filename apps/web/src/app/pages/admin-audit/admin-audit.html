@@ -5,7 +5,7 @@
         <app-context-breadcrumb
           [layout]="'troupe'"
           [leafTitle]="pageTitle()"
-          [troupeName]="troupeName()!"
+          [troupeName]="troupeName()!" [association]="isAssociation()"
           [troupeSlug]="troupeSlug()!"
           [troupeLogoUrl]="troupeLogoUrl()"
         />
@@ -13,7 +13,7 @@
         <app-context-breadcrumb
           [layout]="'season'"
           [leafTitle]="pageTitle()"
-          [troupeName]="troupeName()!"
+          [troupeName]="troupeName()!" [association]="isAssociation()"
           [troupeSlug]="troupeSlug()!"
           [troupeLogoUrl]="troupeLogoUrl()"
           [seasonTitle]="se.title"

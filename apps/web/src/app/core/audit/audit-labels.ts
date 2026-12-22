@@ -27,6 +27,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditActionType, string> = {
   TROUPE_EVENT_TYPE_UPDATED: 'Type modifié',
   TROUPE_EVENT_TYPE_ARCHIVED: 'Type archivé',
   TROUPE_DRAW_SETTINGS_UPDATED: 'Réglages du tirage modifiés',
+  TROUPE_SPECTACLES_MODULE_UPDATED: 'Module Spectacles modifié',
   TROUPE_ROLE_CREATED: 'Rôle créé',
   TROUPE_ROLE_RENAMED: 'Rôle renommé',
   TROUPE_ROLE_ARCHIVED: 'Rôle archivé',

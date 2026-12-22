@@ -124,6 +124,60 @@ class TroupeCreationIntegrationTest {
             .andExpect(status().isOk)
     }
 
+    @Test
+    fun `association module is reversible and ordinary choices have independent capacities`() {
+        val admin = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "association-profile-admin")
+        val outsider = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "association-profile-outsider")
+        fun write(builder: MockHttpServletRequestBuilder, body: String, expected: Int = 200): JsonNode {
+            val response = mockMvc.perform(builder.cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().`is`(expected)).andReturn().response
+            return mapper.readTree(response.contentAsString)
+        }
+        val association = write(post("/v1/troupes"), """{"name":"Association 23.23","creationProfile":"ASSOCIATION"}""", 201)
+        assertEquals(false, association["spectaclesEnabled"].asBoolean())
+        val id = association["id"].asText()
+        val group = "/v1/troupes/$id"
+        val season = write(post("$group/seasons"), """{"title":"Saison"}""")
+        val events = "/v1/seasons/${season["id"].asText()}/events"
+        val day = java.time.LocalDate.now().plusDays(2)
+        write(post(events), """{"title":"Spectacle refusé","schedule":{"startDate":"$day"}}""", 403)
+        write(post(events), """{"title":"Association","eventNature":"EVENT","participationMode":"INFORMATION","schedule":{"startDate":"$day"}}""")
+        write(post("$group/roles"), """{"label":"Rôle de spectacle"}""", 403)
+        write(post("$group/event-types"), """{"label":"Format interdit","nature":"SHOW","roleSlots":{}}""", 403)
+        write(post("$group/event-types"), """{"label":"Capacité invalide","nature":"EVENT","roleSlots":{},"newChoices":[{"label":"Choix","capacity":1.5}]}""", 400)
+        val types = write(post("$group/event-types"), """{"label":"Stage samedi","nature":"EVENT","roleSlots":{},"newChoices":[{"label":"Groupe A","capacity":15},{"label":"Groupe B","capacity":15}]}""", 201)
+        val first = types.fields().asSequence().first { it.value["label"].asText() == "Stage samedi" }
+        val choiceKey = first.value["roleSlots"].fieldNames().next()
+        val secondTypes = write(post("$group/event-types"), """{"label":"Stage mardi","nature":"EVENT","roleSlots":{"$choiceKey":1},"choiceCapacities":{"$choiceKey":12},"newChoices":[{"label":"Groupe C"}]}""", 201)
+        val second = secondTypes.fields().asSequence().first { it.value["label"].asText() == "Stage mardi" }
+        assertEquals(12, second.value["choiceCapacities"][choiceKey].asInt())
+        assertEquals(15, secondTypes[first.key]["choiceCapacities"][choiceKey].asInt())
+        assertEquals(2, second.value["roleSlots"].size())
+        assertEquals(1, second.value["choiceCapacities"].size())
+        val typedOccurrence = write(post(events), """{"title":"Stage typé","eventNature":"EVENT","participationMode":"SELECTION","templateType":"${second.key}","schedule":{"startDate":"$day"}}""")
+        assertEquals("EVENT", typedOccurrence["eventNature"].asText())
+        assertTrue(typedOccurrence["rolePoll"].asBoolean())
+        assertEquals(12, typedOccurrence["roleCapacities"][choiceKey].asInt())
+        assertEquals(1, typedOccurrence["roleCapacities"].size())
+        write(post(events), """{"title":"Ancien client","eventNature":"EVENT","participationMode":"SELECTION","templateType":"${second.key}","roleSlots":{"$choiceKey":1},"schedule":{"startDate":"$day"}}""", 409)
+        val sameLabel = write(post("$group/event-types"), """{"label":"Stage indépendant","nature":"EVENT","roleSlots":{},"newChoices":[{"label":"Groupe A","capacity":7}]}""", 201)
+        val independent = sameLabel.fields().asSequence().first { it.value["label"].asText() == "Stage indépendant" }
+        assertTrue(choiceKey !in independent.value["roleSlots"].fieldNames().asSequence().toSet())
+        val other = write(post("/v1/troupes"), """{"name":"Autre association 23.23","creationProfile":"ASSOCIATION"}""", 201)
+        write(post("/v1/troupes/${other["id"].asText()}/event-types"), """{"label":"Référence étrangère","nature":"EVENT","roleSlots":{"$choiceKey":1}}""", 400)
+        write(patch("$group/event-types/${first.key}"), """{"label":"Ancien client","nature":"EVENT","roleSlots":{"$choiceKey":1}}""", 409)
+        mockMvc.perform(put("$group/spectacles-module").cookie(outsider).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"enabled":true}""")).andExpect(status().isForbidden)
+        assertTrue(write(put("$group/spectacles-module"), """{"enabled":true}""")["enabled"].asBoolean())
+        val show = write(post(events), """{"title":"Cabaret","schedule":{"startDate":"$day"}}""")
+        val before = troupeRepository.findById(UUID.fromString(id)).orElseThrow().eventTypeCatalog
+        assertEquals(false, write(put("$group/spectacles-module"), """{"enabled":false}""")["enabled"].asBoolean())
+        mockMvc.perform(get("$events/${show["id"].asText()}").cookie(admin)).andExpect(status().isOk)
+        write(post(events), """{"title":"Second spectacle refusé","schedule":{"startDate":"$day"}}""", 403)
+        assertTrue(write(put("$group/spectacles-module"), """{"enabled":true}""")["enabled"].asBoolean())
+        assertEquals(before, troupeRepository.findById(UUID.fromString(id)).orElseThrow().eventTypeCatalog)
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
     fun `new season includes its admin from the first availability through selection`(draw: Boolean) {

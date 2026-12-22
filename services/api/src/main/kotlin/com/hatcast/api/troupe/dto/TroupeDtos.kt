@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import com.hatcast.api.avatar.AvatarService
 import com.hatcast.api.participant.ParticipantRowPresentation
 import com.hatcast.api.troupe.TroupeBaselineRole
+import com.hatcast.api.troupe.GroupCreationProfile
 import com.hatcast.api.troupe.TroupeEntity
 import com.hatcast.api.troupe.TroupeJoinPolicy
 import com.hatcast.api.troupe.TroupeLogoService
@@ -66,6 +67,8 @@ data class TroupeListItemDto(
      * [com.hatcast.api.agenda.UserAgendaRepository.findUpcomingForUser] eligibility per troupe.
      */
     val upcomingEventCount: Long,
+    val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
+    val spectaclesEnabled: Boolean = true,
 ) {
     companion object {
         fun from(
@@ -90,6 +93,8 @@ data class TroupeListItemDto(
                 membership = MembershipSummaryDto.from(membership),
                 activeMemberCount = activeMemberCount,
                 upcomingEventCount = upcomingEventCount,
+                creationProfile = troupe.creationProfile,
+                spectaclesEnabled = troupe.spectaclesEnabled,
             )
     }
 }
@@ -146,6 +151,8 @@ data class TroupeAdminSummaryDto(
     val slug: String,
     val joinPolicy: TroupeJoinPolicy,
     val isDemo: Boolean,
+    val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
+    val spectaclesEnabled: Boolean = true,
 ) {
     companion object {
         fun from(troupe: TroupeEntity): TroupeAdminSummaryDto =
@@ -155,6 +162,8 @@ data class TroupeAdminSummaryDto(
                 slug = troupe.slug,
                 joinPolicy = troupe.joinPolicy,
                 isDemo = troupe.isDemo,
+                creationProfile = troupe.creationProfile,
+                spectaclesEnabled = troupe.spectaclesEnabled,
             )
     }
 }
@@ -167,9 +176,10 @@ data class UpdateTroupeJoinPolicyRequest(
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class CreateTroupeRequest(
-    @field:NotBlank(message = "Le nom de la troupe ne peut pas être vide.")
+    @field:NotBlank(message = "Le nom de l’association ne peut pas être vide.")
     @field:Size(max = 255)
     val name: String,
+    val creationProfile: GroupCreationProfile? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)

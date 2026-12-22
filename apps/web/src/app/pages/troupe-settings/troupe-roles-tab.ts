@@ -101,7 +101,7 @@ export class TroupeRolesTab {
   private readonly api = inject(TroupeApiService)
   private readonly snack = inject(MatSnackBar)
   protected readonly catalog = signal<GroupRoleCatalog>({})
-  protected readonly keys = computed(() => groupRoleKeys(this.catalog()))
+  protected readonly keys = computed(() => groupRoleKeys(this.catalog()).filter(key => this.catalog()[key].scope !== 'CHOICE'))
   protected readonly loading = signal(true)
   protected readonly error = signal(false)
   protected readonly saving = signal(false)

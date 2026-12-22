@@ -11,9 +11,9 @@ object EventDrawEligibility {
             event.roleSlots.values.none { it > 0 }
         ) "AVAILABILITY" else event.participationMode
 
-    /** Stage and training collect wishes until the explicit selection workflow is enabled. */
+    /** Choice-based ordinary events collect wishes until the explicit selection workflow is enabled. */
     fun isRolePoll(event: EventEntity): Boolean =
-        event.rolePoll && event.eventNature in setOf("STAGE", "TRAINING") && event.participationMode == "SELECTION"
+        event.rolePoll && event.eventNature in setOf("EVENT", "STAGE", "TRAINING") && event.participationMode == "SELECTION"
 
     fun requireSelectionMode(event: EventEntity) {
         if (event.eventNature != "SHOW" && event.participationMode != "SELECTION") {

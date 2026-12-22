@@ -59,7 +59,7 @@ export class TroupeCard {
   }
 
   protected upcomingLabel(count: number): string {
-    return count === 1 ? '1 spectacle à venir' : `${count} spectacles à venir`
+    return count === 1 ? '1 événement à venir' : `${count} événements à venir`
   }
 
   protected onDiscoverLogin(): void {

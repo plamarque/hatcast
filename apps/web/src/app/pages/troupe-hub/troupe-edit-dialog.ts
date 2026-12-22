@@ -33,17 +33,17 @@ export interface TroupeEditDialogData {
     MatSnackBarModule,
   ],
   template: `
-    <h2 mat-dialog-title>Modifier la troupe</h2>
+    <h2 mat-dialog-title>Modifier {{ association ? 'l’association' : 'la troupe' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="troupe-edit-dialog">
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="troupe-edit-dialog__field">
-          <mat-label>Nom de la troupe</mat-label>
+          <mat-label>Nom {{ association ? 'de l’association' : 'de la troupe' }}</mat-label>
           <input matInput formControlName="name" maxlength="255" />
           @if (form.controls.name.hasError('required')) {
             <mat-error>Le nom ne peut pas être vide.</mat-error>
           }
         </mat-form-field>
-        <p class="troupe-edit-dialog__help">L’adresse web de la troupe ne change pas.</p>
+        <p class="troupe-edit-dialog__help">L’adresse web {{ association ? 'de l’association' : 'de la troupe' }} ne change pas.</p>
 
         <div class="troupe-edit-dialog__logo-row">
           <span class="troupe-edit-dialog__logo-preview" aria-hidden="true">
@@ -54,7 +54,7 @@ export interface TroupeEditDialogData {
             }
           </span>
           <div class="troupe-edit-dialog__logo-actions">
-            <span class="troupe-edit-dialog__logo-label">Logo de la troupe</span>
+            <span class="troupe-edit-dialog__logo-label">Logo {{ association ? 'de l’association' : 'de la troupe' }}</span>
             @if (selectedLogoFile(); as file) {
               <span class="troupe-edit-dialog__logo-hint">{{ file.name }}</span>
             } @else {
@@ -93,7 +93,7 @@ export interface TroupeEditDialogData {
             formControlName="description"
             maxlength="500"
             rows="4"
-            placeholder="Présente la troupe en quelques mots."
+            [placeholder]="association ? 'Présente l’association en quelques mots.' : 'Présente la troupe en quelques mots.'"
           ></textarea>
           <mat-hint align="end">{{ form.controls.description.value.length }}/500</mat-hint>
         </mat-form-field>
@@ -186,6 +186,7 @@ export class TroupeEditDialog {
   private readonly dialogRef = inject(MatDialogRef<TroupeEditDialog, TroupeListItem | undefined>)
   private readonly destroyRef = inject(DestroyRef)
   protected readonly data = inject<TroupeEditDialogData>(MAT_DIALOG_DATA)
+  protected readonly association = this.data.troupe.creationProfile === 'ASSOCIATION'
 
   /** Blob preview from file picker — revoked on replace and dialog destroy. */
   private previewBlobUrl: string | null = null

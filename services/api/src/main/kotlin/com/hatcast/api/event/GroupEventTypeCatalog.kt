@@ -13,6 +13,8 @@ data class GroupEventTypeDefinition(
     val roleSlots: Map<String, Int>,
     val archived: Boolean = false,
     val nature: String = "SHOW",
+    @get:com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    val choiceCapacities: Map<String, Int>? = null,
 )
 
 data class GroupEventTypeCatalog(val definitions: Map<String, GroupEventTypeDefinition>) {
@@ -27,7 +29,9 @@ data class GroupEventTypeCatalog(val definitions: Map<String, GroupEventTypeDefi
 
     fun requireForNature(key: String, nature: String, existingKey: String? = null): GroupEventTypeDefinition {
         val definition = requireType(key, existingKey)
-        if (definition.nature != nature) {
+        val ordinaryCompatibility = definition.nature != "SHOW" && nature != "SHOW" &&
+            (definition.nature == "EVENT" || nature == "EVENT")
+        if (definition.nature != nature && !ordinaryCompatibility) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce type n’appartient pas à cette nature d’événement.")
         }
         return definition

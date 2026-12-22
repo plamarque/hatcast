@@ -24,7 +24,7 @@ export class MemberTroupeMenuService {
   readonly troupeReady = signal(false)
   readonly seasonReady = signal(false)
   readonly troupeLabel = computed(() => this.troupe()?.name ??
-    (this.loading() ? 'Chargement…' : this.error() ? 'Indisponible' : 'Mes troupes'))
+    (this.loading() ? 'Chargement…' : this.error() ? 'Indisponible' : 'Mes associations'))
   readonly seasonLabel = computed(() => this.season()?.title ??
     (this.loading() ? 'Chargement…' : this.error() ? 'Saison indisponible' : 'Aucune saison'))
   readonly troupeLink = computed(() => this.troupe() ? ['/troupes', this.troupe()!.slug] : ['/troupes'])

@@ -75,7 +75,7 @@ flowchart LR
 - **Prevents:** la propagation d’un changement de catalogue vers d’autres groupes.
 - **Rule:** Chaque groupe possède ses définitions persistantes de rôles et de types, initialisées depuis les modèles existants. Ceux-ci ne sont pas une source d’héritage dynamique après initialisation. Les références historiques se résolvent avec l’identité du groupe ; chaque ajout est propre à celui-ci.
 
-Les formats partagent le catalogue de rôles de spectacle. Un type générique porte ses choix. Une reprise explicite dans la même association conserve une identité commune, avec capacité propre à chaque offre. Une occurrence peut proposer un choix ponctuel. Aucun rapprochement par libellé. Préserver les références des anciens créneaux, y compris les réponses, affectations et historiques. Ne jamais exposer un choix ponctuel comme rôle de spectacle.
+Les formats partagent le catalogue de rôles de spectacle. Un type générique porte ses choix, sans activité prédéfinie obligatoire. La valeur technique `EVENT` désigne le type ou événement ordinaire générique. Les natures historiques d’annonce, stage et entraînement restent résolubles. Passer un type ordinaire historique à `EVENT` conserve sa clé, ses offres et la nature effective des occurrences existantes ; les références génériques et ordinaires sont compatibles. Interdire les transitions entre les deux catalogues lorsqu’elles invalident une référence existante. Une reprise explicite dans la même association conserve une identité commune, avec capacité propre à chaque offre. Une occurrence peut proposer un choix ponctuel, avec ou sans type. Une action explicite et autorisée peut ajouter ce choix au type de l’occurrence : promouvoir ou partager la même identité, conserver les références et enregistrer atomiquement la définition, l’offre d’événement et l’offre de type. L’autorisation de créer un événement ne confère pas d’autorisation de modifier un catalogue. Les autres offres déjà enregistrées gardent leurs capacités. Aucun rapprochement par libellé. Préserver les références des anciens créneaux, y compris les réponses, affectations et historiques. Ne jamais exposer un choix ponctuel comme rôle de spectacle.
 
 ### AD-6 — Préférences de rôles par groupe [ADOPTED]
 
@@ -158,7 +158,7 @@ PWA préservent les nouveaux champs déjà enregistrés.
 
 - **Binds:** CAP-10, dates, publication, réponses et affectations.
 - **Prevents:** les parcours incohérents entre accueil, agenda, détail, API et rappels.
-- **Rule:** Le modèle événement de saison porte la nature, distincte du type et
+- **Rule:** Le modèle événement de saison porte le genre événement (`EVENT`) ou spectacle (`SHOW`) et les valeurs historiques de nature, distincts du type et
   de la catégorie, et le mode de participation. Titre et date de début suffisent
   à créer le brouillon. La date de fin reprend celle du début par défaut.
   Les heures et autres détails restent facultatifs pour la création interne.
@@ -228,7 +228,7 @@ PWA préservent les nouveaux champs déjà enregistrés.
 
 - **CAP-8 / Q-5 — séries :** besoin d’entraînement non confirmé ; pas de modèle de récurrence, d’exceptions ou d’édition groupée dans ce contrat. Reprendre après confirmation du besoin.
 - **Q-4 — Arbitrages ouverts.** Accès direct hors saison, valeurs proposées par nature,
-  filtre par nature et changements permis après réponse ou affectation.
+  filtre de présentation par type ou nature historique et changements permis après réponse ou affectation.
   Préserver les droits de lecture actuels et les données déjà saisies.
 - **Contrats racine.** Aligner `SPEC.md`, `DOMAIN.md`, `ARCH.md` et OpenAPI
   lors de l’implémentation.

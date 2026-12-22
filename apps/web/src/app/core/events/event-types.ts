@@ -30,10 +30,11 @@ export interface GroupRoleDefinition {
   archived: boolean
   emoji?: string | null
   wishEventId?: string | null
+  scope?: 'SHOW' | 'CHOICE' | 'LEGACY_SHARED'
 }
 
 export type GroupRoleCatalog = Record<string, GroupRoleDefinition>
-export type GroupRoleLabels = Omit<GroupRoleDefinition, 'position' | 'archived' | 'wishEventId'>
+export type GroupRoleLabels = Omit<GroupRoleDefinition, 'position' | 'archived' | 'wishEventId' | 'scope'>
 
 export function isCustomRoleKey(key: string): key is `role_${string}` {
   return /^role_[0-9]{10}_[a-f0-9]{32}$/.test(key)
@@ -44,13 +45,13 @@ export function groupRoleKeys(catalog?: GroupRoleCatalog): RoleKey[] {
   return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position).filter((key): key is RoleKey => (ROLE_KEYS as readonly string[]).includes(key) || isCustomRoleKey(key))
 }
 
-export const EVENT_NATURES = ['SHOW', 'TRAINING', 'STAGE', 'ANNOUNCEMENT'] as const
+export const EVENT_NATURES = ['SHOW', 'EVENT', 'TRAINING', 'STAGE', 'ANNOUNCEMENT'] as const
 export type EventNature = (typeof EVENT_NATURES)[number]
 export const EVENT_NATURE_LABELS: Record<EventNature, string> = {
-  ANNOUNCEMENT: 'Annonce', STAGE: 'Stage', TRAINING: 'Atelier', SHOW: 'Spectacle',
+  EVENT: 'Événement', ANNOUNCEMENT: 'Annonce', STAGE: 'Stage', TRAINING: 'Atelier', SHOW: 'Spectacle',
 }
 export const EVENT_NATURE_ICONS: Record<EventNature, string> = {
-  ANNOUNCEMENT: '📣', STAGE: '🎓', TRAINING: '🏃', SHOW: '🎭',
+  EVENT: '📅', ANNOUNCEMENT: '📣', STAGE: '🎓', TRAINING: '🏃', SHOW: '🎭',
 }
 
 export interface GroupEventTypeDefinition {
@@ -59,9 +60,10 @@ export interface GroupEventTypeDefinition {
   roleSlots: RoleSlots
   archived: boolean
   nature?: EventNature
+  choiceCapacities?: RoleSlots | null
 }
 export type GroupEventTypeCatalog = Record<string, GroupEventTypeDefinition>
-export type GroupEventTypeRequest = Pick<GroupEventTypeDefinition, 'label' | 'roleSlots'> & { nature: EventNature }
+export type GroupEventTypeRequest = Pick<GroupEventTypeDefinition, 'label' | 'roleSlots' | 'choiceCapacities'> & { nature: EventNature; newChoices?: { label: string; capacity: number | null }[] }
 
 export function typeNature(catalog: GroupEventTypeCatalog | undefined, key: string): EventNature {
   return catalog?.[key]?.nature ?? 'SHOW'
@@ -70,7 +72,7 @@ export function typeNature(catalog: GroupEventTypeCatalog | undefined, key: stri
 export function eventTypeChoices(catalog?: GroupEventTypeCatalog, current?: string, nature: string = 'SHOW'): string[] {
   if (!catalog) return nature === 'SHOW' ? [...TEMPLATE_DISPLAY_ORDER] : []
   return Object.keys(catalog).sort((a, b) => catalog[a].position - catalog[b].position)
-    .filter(key => typeNature(catalog, key) === nature && (!catalog[key].archived || key === current))
+    .filter(key => (typeNature(catalog, key) === nature || (nature !== 'SHOW' && nature !== 'EVENT' && key === current && typeNature(catalog, key) === 'EVENT')) && (!catalog[key].archived || key === current))
 }
 
 export type EventTypeId =
@@ -373,6 +375,7 @@ export function getEventTypeLabel(typeId: string, catalog?: GroupEventTypeCatalo
 
 /** Visual identity of an activity; independent of role templates and participation mode. */
 export const ACTIVITY_PRESENTATION = {
+  EVENT: { icon: EVENT_NATURE_ICONS.EVENT, label: EVENT_NATURE_LABELS.EVENT },
   ANNOUNCEMENT: { icon: EVENT_NATURE_ICONS.ANNOUNCEMENT, label: EVENT_NATURE_LABELS.ANNOUNCEMENT },
   STAGE: { icon: EVENT_NATURE_ICONS.STAGE, label: EVENT_NATURE_LABELS.STAGE },
   TRAINING: { icon: EVENT_NATURE_ICONS.TRAINING, label: EVENT_NATURE_LABELS.TRAINING },

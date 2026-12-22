@@ -1,0 +1,17 @@
+{
+  "command": "HATCAST_E2E_NO_BROWSER_INSTALL=1 PLAYWRIGHT_REUSE_SERVERS=0 scripts/run_e2e.sh -- --project=chromium-23-23",
+  "discovered": [
+    "project:chromium-23-23",
+    "spec:apps/web/e2e/story-23-23-association-administration.spec.ts"
+  ],
+  "disposition": "run",
+  "outcome": "passed",
+  "rationale": "Administration de l\u2019association, type g\u00e9n\u00e9rique et module Spectacles",
+  "report_reference": "apps/web/playwright-report/index.html",
+  "schema": "hatcast.story-e2e-evidence.v1",
+  "selection": [
+    "project:chromium-23-23"
+  ],
+  "story_key": "23-23-simplifier-l-administration-et-specialiser-les-spectacles",
+  "target": "23-23"
+}

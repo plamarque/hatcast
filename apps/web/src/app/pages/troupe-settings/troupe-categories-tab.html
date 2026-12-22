@@ -6,7 +6,7 @@
   } @else if (loadError()) {
     <p class="troupe-categories-tab__error">Impossible de charger les catégories.</p>
   } @else {
-    <ul class="troupe-categories-tab__list" aria-label="Catégories de spectacle">
+    <ul class="troupe-categories-tab__list" aria-label="Catégories d’événements">
       @for (category of categories(); track category.slug) {
         <li class="troupe-categories-tab__row" [class.troupe-categories-tab__row--default]="isDefaultCategory(category)">
           <div class="troupe-categories-tab__label-block">

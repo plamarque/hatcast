@@ -19,6 +19,8 @@ fun requireUnambiguousWishLabels(labels: Collection<String>) {
     }
 }
 
+enum class GroupRoleScope { SHOW, CHOICE, LEGACY_SHARED }
+
 /** A role key is an identity within its owning group, independent of its labels. */
 data class GroupRoleDefinition(
     val position: Int,
@@ -33,6 +35,7 @@ data class GroupRoleDefinition(
     val emoji: String? = null,
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val wishEventId: UUID? = null,
+    val scope: GroupRoleScope = GroupRoleScope.LEGACY_SHARED,
 )
 
 /** Persisted snapshot owned by one group. Resolve even archived definitions for historical references. */
@@ -45,15 +48,21 @@ data class GroupRoleCatalog(val definitions: Map<String, GroupRoleDefinition>) {
     fun forEvent(eventId: UUID? = null): GroupRoleCatalog =
         GroupRoleCatalog(definitions.filterValues { it.wishEventId == null || it.wishEventId == eventId })
 
-    fun validateNeeds(requested: Map<String, Int>, previous: Map<String, Int> = emptyMap(), eventId: UUID? = null) {
+    fun validateNeeds(requested: Map<String, Int>, previous: Map<String, Int> = emptyMap(), eventId: UUID? = null, scope: GroupRoleScope? = null) {
         RoleTemplates.validate(requested)
         val available = forEvent(eventId)
         for ((key, count) in requested) {
-            if (available.requireRole(key).archived && count > (previous[key] ?: 0)) {
+            val definition = available.requireRole(key)
+            if (count > (previous[key] ?: 0) && scope != null && definition.scope != GroupRoleScope.LEGACY_SHARED && definition.scope != scope) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce choix ou rôle ne correspond pas à cette activité.")
+            }
+            if (definition.archived && count > (previous[key] ?: 0)) {
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle archivé dans ce groupe : $key")
             }
         }
     }
+
+    fun showRoles(): GroupRoleCatalog = GroupRoleCatalog(definitions.filterValues { it.wishEventId == null && it.scope != GroupRoleScope.CHOICE })
 
     /** Global historical account preferences remain limited to the original roles. */
     fun requireHistoricalRole(roleKey: String): GroupRoleDefinition {
@@ -62,7 +71,7 @@ data class GroupRoleCatalog(val definitions: Map<String, GroupRoleDefinition>) {
     }
 
     companion object {
-        fun historicalDefaults(): GroupRoleCatalog = GroupRoleCatalog(
+        fun historicalDefaults(scope: GroupRoleScope = GroupRoleScope.LEGACY_SHARED): GroupRoleCatalog = GroupRoleCatalog(
             RoleKeys.ALL.mapIndexed { position, key ->
                 key to GroupRoleDefinition(
                     position = position,
@@ -72,6 +81,7 @@ data class GroupRoleCatalog(val definitions: Map<String, GroupRoleDefinition>) {
                     pluralLabel = RoleLabels.label(key, plural = true),
                     masculinePluralLabel = RoleLabels.label(key, MemberGender.MALE, plural = true),
                     femininePluralLabel = RoleLabels.label(key, MemberGender.FEMALE, plural = true),
+                    scope = scope,
                 )
             }.toMap(),
         )

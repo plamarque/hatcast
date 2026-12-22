@@ -644,6 +644,7 @@ class TroupeMembershipService(
                 scopeKind = OrganizerScopeKind.TROUPE_ADMIN,
                 scopeId = membership.troupe.id,
                 scopeName = membership.troupe.name,
+                association = membership.troupe.creationProfile == GroupCreationProfile.ASSOCIATION,
             ),
         )
     }

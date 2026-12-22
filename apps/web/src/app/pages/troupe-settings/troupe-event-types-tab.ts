@@ -3,20 +3,18 @@ import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dial
 import { HatcastDialogDismiss } from '../../shared/dialog-chrome/hatcast-dialog-dismiss'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
-import { MatCheckboxModule } from '@angular/material/checkbox'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
 import { MatIconModule } from '@angular/material/icon'
 import { MatMenuModule } from '@angular/material/menu'
-import { MatSelectModule } from '@angular/material/select'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { GroupEventTypeCatalog, GroupEventTypeRequest, GroupRoleCatalog, groupRoleKeys, RoleKey, ROLE_COUNT_MAX, EVENT_NATURES, EVENT_NATURE_ICONS, EVENT_NATURE_LABELS, EventNature, typeNature, EVENT_TYPE_IDS } from '../../core/events/event-types'
+import { GroupEventTypeCatalog, GroupEventTypeRequest, GroupRoleCatalog, groupRoleKeys, RoleKey, ROLE_COUNT_MAX, typeNature } from '../../core/events/event-types'
 import { TroupeApiService } from '../../core/troupes/troupe-api.service'
 import { roleEmoji } from '../../shared/event-roles/event-roles'
 
 @Component({
   selector: 'app-troupe-event-types-tab',
-  imports: [FormsModule, MatDialogModule, HatcastDialogDismiss, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, MatIconModule, MatMenuModule, MatSelectModule],
+  imports: [FormsModule, MatDialogModule, HatcastDialogDismiss, MatButtonModule, MatFormFieldModule, MatInputModule, MatIconModule, MatMenuModule],
   templateUrl: './troupe-event-types-tab.html',
   styles: `
     .types { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1rem 0; }
@@ -37,17 +35,21 @@ import { roleEmoji } from '../../shared/event-roles/event-roles'
     .role-list > button { justify-self: start; }
     .role-row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem 48px; gap: .25rem; align-items: center; }
     .role-name { overflow-wrap: anywhere; min-width: 0; }
-    .role-count { min-width: 0; width: 100%; }
+    .role-row mat-form-field, .role-count { min-width: 0; width: 100%; }
     .role-row button { width: 48px; height: 48px; }
     .form-hint { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); margin: 0; }
     .notice { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
-    .role-removal { display: grid; gap: .5rem; }
-    .role-removal mat-checkbox { min-height: 48px; }
     button { min-height: 48px; }
   `,
 })
 export class TroupeEventTypesTab implements OnDestroy {
   readonly troupeId = input.required<string>()
+  readonly mode = input<'show' | 'ordinary'>('ordinary')
+  protected newChoices: { label: string; capacity: number | null }[] = []
+  protected choiceCapacities: Record<string, number | null> = {}
+  protected get ordinary(): boolean { return this.mode() === 'ordinary' }
+  protected get showOnly(): boolean { return this.mode() === 'show' }
+  protected get itemName(): string { return this.showOnly ? 'format' : 'type' }
   private readonly api = inject(TroupeApiService)
   private readonly snack = inject(MatSnackBar)
   protected readonly catalog = signal<GroupEventTypeCatalog>({})
@@ -59,49 +61,30 @@ export class TroupeEventTypesTab implements OnDestroy {
   private readonly dialog = inject(MatDialog)
   private readonly editor = viewChild.required<TemplateRef<unknown>>('editor')
   private readonly confirmation = viewChild.required<TemplateRef<unknown>>('confirmation')
+  private readonly choiceEditor = viewChild.required<TemplateRef<unknown>>('choiceEditor')
+  protected choiceLabelDraft = ''
   private activeDialog?: MatDialogRef<unknown>
   protected readonly archives = signal(false)
-  protected readonly archivedCount = computed(() => Object.values(this.catalog()).filter(type => type.archived).length)
+  protected readonly archivedCount = computed(() => Object.values(this.catalog()).filter(type => type.archived && ((type.nature ?? 'SHOW') === 'SHOW') === this.showOnly).length)
   protected readonly groups = computed(() => {
     const catalog = this.catalog()
-    const keys = Object.keys(catalog).filter(key => catalog[key].archived === this.archives())
+    const keys = Object.keys(catalog).filter(key => catalog[key].archived === this.archives() && (typeNature(catalog, key) === 'SHOW') === this.showOnly)
       .sort((a, b) => catalog[a].position - catalog[b].position)
+    if (this.ordinary) return keys.length ? [{ id: 'EVENT', label: 'Types personnalisés', icon: '', keys }] : []
     return [
-      ...EVENT_NATURES.map(id => ({
-        id, label: EVENT_NATURE_LABELS[id], icon: EVENT_NATURE_ICONS[id],
-        keys: keys.filter(key => key !== 'survey' && typeNature(catalog, key) === id),
-      })),
+      { id: 'SHOW', label: 'Formats de spectacle', icon: '🎭', keys: keys.filter(key => key !== 'survey') },
       { id: 'survey', label: 'Sondage de disponibilités', icon: '📊', keys: keys.filter(key => key === 'survey') },
     ].filter(group => group.keys.length)
   })
-  protected draft: GroupEventTypeRequest = { label: '', roleSlots: {}, nature: 'SHOW' }
-  protected roleRemovalConfirmed = false
-
-  protected changeNature(nature: EventNature): void {
-    this.draft.nature = nature
-    this.roleRemovalConfirmed = false
-  }
-
-  protected removesRoleDefaults(): boolean {
-    const original = this.catalog()[this.editing() ?? '']
-    return this.draft.nature === 'ANNOUNCEMENT' && (
-      Object.values(original?.roleSlots ?? {}).some(count => count > 0) ||
-      Object.values(this.draft.roleSlots).some(count => count > 0)
-    )
-  }
+  protected draft: GroupEventTypeRequest = { label: '', roleSlots: {}, nature: 'EVENT' }
 
   protected duplicateName(): boolean {
     const label = this.draft.label.trim().toLocaleLowerCase('fr')
     return !!label && Object.entries(this.catalog()).some(([key, type]) =>
-      key !== this.editing() && !type.archived && typeNature(this.catalog(), key) === this.draft.nature &&
+      key !== this.editing() && !type.archived && (typeNature(this.catalog(), key) === 'SHOW') === this.showOnly &&
       type.label.trim().toLocaleLowerCase('fr') === label
     )
   }
-
-  protected readonly natures = EVENT_NATURES
-  protected readonly natureIcons = EVENT_NATURE_ICONS
-  protected readonly natureLabels = EVENT_NATURE_LABELS
-  protected historicalType(): boolean { return (EVENT_TYPE_IDS as string[]).includes(this.editing() ?? '') }
 
   constructor() { effect(() => { this.troupeId(); void this.load() }) }
 
@@ -116,13 +99,17 @@ export class TroupeEventTypesTab implements OnDestroy {
     return groupRoleKeys(this.roles()).filter(key => Object.hasOwn(this.draft.roleSlots, key))
   }
   protected availableRoles(): RoleKey[] {
-    return groupRoleKeys(this.roles()).filter(key => !this.roles()[key].archived && !Object.hasOwn(this.draft.roleSlots, key))
+    return groupRoleKeys(this.roles()).filter(key => {
+      const role = this.roles()[key]
+      return !role.archived && !Object.hasOwn(this.draft.roleSlots, key) && (this.showOnly ? role.scope !== 'CHOICE' : role.scope === 'CHOICE' || (role.scope === 'LEGACY_SHARED' && this.choiceSources(key).length > 0))
+    })
   }
   protected addRole(key: RoleKey): void {
-    if (this.availableRoles().includes(key)) this.draft.roleSlots[key] = 1
+    if (this.availableRoles().includes(key)) { this.draft.roleSlots[key] = 1; this.choiceCapacities[key] = null }
   }
   protected removeRole(key: RoleKey): void {
     delete this.draft.roleSlots[key]
+    delete this.choiceCapacities[key]
   }
   protected maxNeeds(key: string): number {
     return this.roles()[key].archived ? this.catalog()[this.editing() ?? '']?.roleSlots[key] ?? 0 : ROLE_COUNT_MAX
@@ -144,32 +131,64 @@ export class TroupeEventTypesTab implements OnDestroy {
   }
   protected edit(key: string): void {
     const existing = this.catalog()[key]
-    this.draft = { label: existing?.label ?? '', nature: typeNature(this.catalog(), key), roleSlots: Object.fromEntries(Object.entries(existing?.roleSlots ?? {}).filter(([, count]) => count > 0)) }
-    this.roleRemovalConfirmed = false
+    this.newChoices = []
+    this.choiceCapacities = { ...(existing?.choiceCapacities ?? existing?.roleSlots ?? {}) }
+    this.draft = { label: existing?.label ?? '', nature: this.showOnly ? 'SHOW' : 'EVENT', roleSlots: Object.fromEntries(Object.entries(existing?.roleSlots ?? {}).filter(([, count]) => count > 0)) }
     this.editing.set(key)
     this.activeDialog = this.dialog.open(this.editor(), { width: '28rem', maxWidth: 'calc(100vw - 2rem)', autoFocus: 'first-heading' })
   }
   protected async save(): Promise<void> {
     const key = this.editing()
-    if (key === null || this.saving() || (this.removesRoleDefaults() && !this.roleRemovalConfirmed)) return
-    const roleSlots = this.draft.nature !== 'ANNOUNCEMENT' ? Object.fromEntries(Object.entries(this.draft.roleSlots).map(([role, count]) => [role, count ?? 0])) : {}
+    if (key === null || this.saving()) return
+    const roleSlots = Object.fromEntries(Object.entries(this.draft.roleSlots).map(([role, count]) => [role, count ?? 0]))
     if (Object.entries(roleSlots).some(([role, count]) => !Number.isInteger(count) || count < 1 || count > this.maxNeeds(role))) {
       this.snack.open('Vérifie les nombres de places.', 'OK', { duration: 5000 })
+      return
+    }
+    const choices = this.ordinary ? this.newChoices.map(choice => ({ label: choice.label.trim(), capacity: choice.capacity })) : []
+    const capacities = Object.fromEntries(Object.keys(roleSlots).flatMap(role => this.choiceCapacities[role] == null ? [] : [[role, this.choiceCapacities[role]!]]))
+    if (this.ordinary && (choices.some(choice => !choice.label || (choice.capacity != null && (!Number.isInteger(choice.capacity) || choice.capacity < 1 || choice.capacity > ROLE_COUNT_MAX))) || Object.values(capacities).some(cap => !Number.isInteger(cap) || cap < 1 || cap > ROLE_COUNT_MAX))) {
+      this.snack.open('Vérifie les libellés et les capacités.', 'OK', { duration: 5000 })
       return
     }
     const id = this.troupeId()
     if (this.activeDialog) this.activeDialog.disableClose = true
     this.saving.set(true)
-    const result = await this.api.saveEventType(id, key, { label: this.draft.label.trim(), roleSlots, nature: this.draft.nature })
+    const result = await this.api.saveEventType(id, key, { label: this.draft.label.trim(), roleSlots, nature: this.draft.nature, ...(this.ordinary ? { choiceCapacities: capacities, newChoices: choices } : {}) })
     this.saving.set(false)
     if (id !== this.troupeId()) return
     if (this.activeDialog) this.activeDialog.disableClose = false
-    if (result.data) { this.catalog.set(result.data); this.activeDialog?.close() }
+    if (result.data) {
+      this.catalog.set(result.data); this.activeDialog?.close()
+      if (choices.length) { const result = await this.api.listRoles(id); if (id === this.troupeId() && result.data) this.roles.set(result.data) }
+    }
     this.snack.open(result.ok ? 'Type enregistré.' : result.errorMessage ?? 'Enregistrement impossible.', 'OK', { duration: 5000 })
+  }
+  protected choiceSources(key: string): string[] {
+    return Object.entries(this.catalog()).filter(([_, type]) => (type.nature ?? 'SHOW') !== 'SHOW' && (type.roleSlots[key] ?? 0) > 0).map(([_, type]) => type.label)
+  }
+  protected manageChoice(key: string, archive = false): void {
+    const id = this.troupeId()
+    this.choiceLabelDraft = this.roles()[key].label
+    const ref = this.dialog.open(this.choiceEditor(), { width: '26rem', data: { archive, key } })
+    ref.afterClosed().subscribe(async confirmed => {
+      if (confirmed !== true || id !== this.troupeId()) return
+      const result = await this.api.updateChoice(id, key, archive ? undefined : this.choiceLabelDraft.trim())
+      if (id !== this.troupeId()) return
+      if (result.data) this.roles.set(result.data)
+      this.snack.open(result.ok ? (archive ? 'Choix archivé.' : 'Choix renommé.') : result.errorMessage ?? 'Modification impossible.', 'OK', { duration: 5000 })
+    })
+  }
+  protected addChoice(): void { this.newChoices.push({ label: '', capacity: null }) }
+  protected removeNewChoice(index: number): void { this.newChoices.splice(index, 1) }
+  protected selectionSummary(key: string): string {
+    const type = this.catalog()[key]
+    const capacities = type.choiceCapacities ?? type.roleSlots
+    return Object.keys(type.roleSlots).filter(role => type.roleSlots[role] > 0).map(role => `${this.roles()[role]?.label ?? role} · ${capacities[role] ?? 'sans limite'}`).join(' · ')
   }
   protected confirmArchive(key: string): void {
     const id = this.troupeId()
-    const activity = key === 'survey' ? 'Sondage de disponibilités' : this.natureLabels[typeNature(this.catalog(), key)]
+    const activity = key === 'survey' ? 'Sondage de disponibilités' : this.showOnly ? 'Spectacle' : 'Événement'
     this.activeDialog = this.dialog.open(this.confirmation(), {
       width: '24rem', maxWidth: 'calc(100vw - 2rem)', data: { label: this.catalog()[key].label, activity },
     })

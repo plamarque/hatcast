@@ -59,6 +59,7 @@ import { UserAvatarComponent } from '../../shared/user-avatar/user-avatar'
   styleUrl: './membres-tab.scss',
 })
 export class MembresTab implements OnInit, OnDestroy {
+  readonly association = input(false)
   readonly troupeId = input.required<string>()
   readonly profileSeasonId = input('')
   readonly profileSeasonSlug = input('')

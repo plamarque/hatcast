@@ -1,97 +1,49 @@
-@use '../../../styles/hatcast-pill-tab-bar' as pill-tabs;
-
 .troupe-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
-  max-width: 56rem;
+  max-width: 70rem;
   margin: 0 auto;
-  padding: 0 1rem 2rem;
+  padding: .5rem 1rem 2rem;
 }
-
-.troupe-settings__header {
-  align-items: center;
-  display: flex;
-  gap: 0.75rem;
-  justify-content: space-between;
-  padding-top: 0.5rem;
-}
-
-.troupe-settings__header-left {
-  display: flex;
-  align-items: center;
+.troupe-settings__header { min-width: 0; }
+.troupe-settings__spinner { display: flex; justify-content: center; padding: 2rem; }
+.troupe-settings__title { font: var(--mat-sys-headline-small); margin: 0; }
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.settings-nav, .settings-detail {
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+  border-radius: 1rem;
   min-width: 0;
-  flex: 1;
 }
-
-.troupe-settings__spinner {
-  display: flex;
-  justify-content: center;
-  padding: 2rem;
+.settings-nav { padding: .375rem; }
+.settings-nav button[mat-list-item] {
+  min-height: 64px;
+  border: 0;
+  text-align: start;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  border-radius: .75rem;
 }
-
-.troupe-settings__content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-}
-
-.troupe-settings__title {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-
-.troupe-settings__title.cdk-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-}
-
-.troupe-settings__intro {
-  color: color-mix(in srgb, var(--mat-sys-on-surface) 72%, transparent);
-  margin: 0;
-}
-
-.troupe-settings__tabs {
-  margin-top: 0.25rem;
-  min-width: 0;
-
-  @include pill-tabs.group($centered: false);
-}
-
-.troupe-settings__formulas {
-  display: grid;
-  gap: .75rem;
-  padding-block: 1rem;
-  border-top: 1px solid var(--mat-sys-outline-variant);
-
-  h2 {
-    font: var(--mat-sys-title-medium);
-    margin: 0;
-  }
-
-  p {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0;
-  }
-}
-
-@media (max-width: 480px) {
-  .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
-    min-width: 0;
-    min-height: 48px;
-    padding-inline: 0.5rem;
-  }
-}
-
-@media (max-width: 380px) {
-  .troupe-settings__tabs ::ng-deep .mat-mdc-tab {
-    min-width: 48px;
-    padding-inline: .25rem;
-  }
+.settings-nav button[mat-list-item].mat-mdc-list-item-activated { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.settings-nav button[mat-list-item]:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+.settings-nav ::ng-deep .mdc-list-item__content { text-align: start; }
+.settings-nav h2[matSubheader] { font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); margin: .75rem 1rem .25rem; padding: 0; min-height: 0; }
+.settings-module { padding: .5rem 1rem; }
+.settings-module mat-slide-toggle { width: 100%; }
+.settings-module ::ng-deep .mat-mdc-slide-toggle { display: flex; justify-content: space-between; min-height: 48px; }
+.settings-module ::ng-deep .mat-internal-form-field { width: 100%; justify-content: space-between; }
+.settings-module ::ng-deep .mdc-label { flex: 1; text-align: start; font: var(--mat-sys-title-medium); }
+.settings-detail { padding: 1rem; display: none; }
+.settings-detail h2 { font: var(--mat-sys-title-large); margin: .25rem 0 .75rem; }
+.settings-detail p { color: var(--mat-sys-on-surface-variant); margin: 0 0 .75rem; }
+.settings-layout--detail .settings-detail { display: block; }
+.settings-layout--detail .settings-nav { display: none; }
+.settings-back { margin-bottom: .75rem; min-height: 48px; }
+.troupe-settings__formulas { display: grid; gap: .75rem; padding-block: 1rem; border-top: 1px solid var(--mat-sys-outline-variant); }
+@media (min-width: 840px) {
+  .settings-layout { grid-template-columns: minmax(16rem, 19rem) minmax(0, 1fr); align-items: start; }
+  .settings-layout .settings-nav, .settings-layout .settings-detail { display: block; }
+  .settings-back { display: none; }
+  .settings-detail { padding: 1.5rem; }
 }

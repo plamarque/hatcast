@@ -21,7 +21,7 @@ The navigation trigger retains the resolved name and logo.
 | Confirmation | Recorded later response to an offer, by a member or authorized proxy. |
 | Withdrawal | A participant leaves a commitment; the role becomes available. |
 | Actual attendance | What happened; not proven by availability, selection or confirmation. |
-| Event nature | Spectacle, vie associative, stage or entraînement. Show equity retains its own history. |
+| Event kind | Événement (`EVENT`) or Spectacle (`SHOW`); the older announcement, stage and training natures remain historical classifications. Participation is resolved separately. |
 | Participation mode | Information, availability or wishes. Team formation is a separate decision. |
 | Capacity | Maximum assignments overall or per choice when specified. Unused capacity is not a staffing shortage. |
 | Sondage | Independent consultation with its own options and optional deadline. |

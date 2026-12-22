@@ -624,7 +624,7 @@ describe('TroupeHub', () => {
       }),
     })
     await vi.waitFor(() => {
-      expect(fixture.nativeElement.textContent).toContain('Aucun spectacle à venir cette saison.')
+      expect(fixture.nativeElement.textContent).toContain('Aucun événement à venir cette saison.')
     })
   })
 
@@ -822,7 +822,7 @@ describe('TroupeHub', () => {
       ],
     })
     const backLink = fixture.nativeElement.querySelector('.troupe-hub__top-actions a') as HTMLAnchorElement
-    expect(backLink?.getAttribute('aria-label')).toBe('Retour à la liste des troupes')
+    expect(backLink?.getAttribute('aria-label')).toBe('Retour à la liste des associations')
     expect(backLink.textContent).toContain('arrow_back')
     expect(backLink.getAttribute('href')).toBe('/troupes')
     expect(fixture.nativeElement.querySelector('.troupe-hub__hero a[href="/troupes"]')).toBeNull()

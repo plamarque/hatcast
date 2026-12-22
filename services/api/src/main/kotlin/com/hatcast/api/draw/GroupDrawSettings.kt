@@ -54,6 +54,7 @@ class GroupDrawSettingsService(
     private val jdbc: JdbcTemplate,
     private val entityManager: EntityManager,
     private val audit: AuditEventRecorder,
+    private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     @Transactional(readOnly = true)
     fun get(id: UUID, principal: SessionUserPrincipal): DrawSettingsResponse {
@@ -64,9 +65,10 @@ class GroupDrawSettingsService(
     @Transactional
     fun update(id: UUID, request: DrawSettingsRequest, principal: SessionUserPrincipal): DrawSettingsResponse {
         access.requireCanManageTroupe(principal, id)
+        spectaclesModuleService.requireEnabled(id)
         val enabledByDefault = request.enabledByDefault
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Renseigne le défaut de tirage.")
-        val catalog = roles.lockCatalog(id).forEvent()
+        val catalog = roles.lockCatalog(id).showRoles()
         val troupe = load(id)
         entityManager.refresh(troupe)
         if (request.rolePriority.distinct() != request.rolePriority ||
@@ -98,7 +100,7 @@ class GroupDrawSettingsService(
 
     private fun response(troupe: TroupeEntity): DrawSettingsResponse =
         DrawSettingsResponse(troupe.drawEnabledDefault,
-            DrawRolePriority.resolve(troupe.roleCatalog, DrawRolePriority.decode(troupe.drawRolePriority)).map { key ->
+            DrawRolePriority.resolve(troupe.roleCatalog.showRoles(), DrawRolePriority.decode(troupe.drawRolePriority)).map { key ->
                 val role = troupe.roleCatalog.requireRole(key)
                 DrawPriorityRole(key, role.label, role.archived)
             })

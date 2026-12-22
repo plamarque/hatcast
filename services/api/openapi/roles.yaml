@@ -56,6 +56,30 @@ paths:
           description: Rôle inconnu du groupe
         '403':
           description: Accès refusé
+  /troupes/{troupeId}/choices/{roleKey}:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/RoleKey'
+    patch:
+      summary: Renommer un choix partagé en conservant son identité
+      requestBody:
+        $ref: '#/components/requestBodies/Labels'
+      responses:
+        '200':
+          $ref: '#/components/responses/Catalog'
+        '400': {description: Choix ou libellé invalide}
+        '403': {description: Accès refusé}
+  /troupes/{troupeId}/choices/{roleKey}/archive:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/RoleKey'
+    post:
+      summary: Archiver un choix partagé sans perdre les références
+      responses:
+        '200':
+          $ref: '#/components/responses/Catalog'
+        '400': {description: Choix invalide}
+        '403': {description: Accès refusé}
 components:
   securitySchemes:
     cookieAuth:
@@ -111,4 +135,5 @@ components:
           properties:
             position: { type: integer, minimum: 0 }
             archived: { type: boolean }
+            scope: { type: string, enum: [SHOW, CHOICE, LEGACY_SHARED], description: Catalog scope. LEGACY_SHARED retains historical identities. }
             wishEventId: { type: string, format: uuid, nullable: true, description: Event-local wish scope; omitted for reusable roles. }

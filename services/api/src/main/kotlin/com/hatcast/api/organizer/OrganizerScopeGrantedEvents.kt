@@ -13,4 +13,6 @@ data class OrganizerScopeGrantedEvent(
     val scopeKind: OrganizerScopeKind,
     val scopeId: UUID,
     val scopeName: String,
+    val ordinaryEvent: Boolean = false,
+    val association: Boolean = false,
 )

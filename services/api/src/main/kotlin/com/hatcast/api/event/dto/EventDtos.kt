@@ -157,6 +157,7 @@ data class CreateEventRequest(
     val schedule: EventSchedule? = null,
     val eventNature: String? = null,
     val participationMode: String? = null,
+    val choiceCatalogAware: Boolean = false,
 )
 
 @JsonDeserialize(using = UpdateEventRequestDeserializer::class)
