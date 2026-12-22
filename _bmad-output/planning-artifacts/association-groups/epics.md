@@ -20,23 +20,22 @@ inputDocuments:
 
 ## Vue d’ensemble
 
-Les onze stories validées couvrent la personnalisation des associations.
-Le Correct Course du 17 décembre 2026 étend l’epic à l’agenda de saison.
-Les repères A1–A3 et B1–B3 décrivent les résultats à couvrir au prochain
-raffinement. Ce sont les repères du Correct Course, sans IDs de tracker.
+Révision validée le 22 décembre 2026. Les contrats des parcours livrés servent de référence de compatibilité. Les quatre nouvelles stories décrivent les évolutions du produit. Voir [le plan](../../../PLAN.md) pour les priorités.
 
 ## Inventaire des exigences
 
 ### Exigences fonctionnelles
 
-- **CAP-1 — Vocabulaire générique :** employer Groupe, Événement, Type et Sélection dans les interfaces existantes et nouvelles, noms accessibles, aides, notifications et messages générés ; préserver contenus utilisateur et traces d’audit.
+- **CAP-1 — Vocabulaire contextuel.** Association ou Troupe selon le contexte, puis vocabulaire propre à chaque fiche, y compris dans les messages et noms accessibles.
 - **CAP-2 — Identité et navigation :** afficher nom et logo du groupe résolu avec repli accessible et lisibilité mobile ; groupe, saison et statistiques partagent le contexte autorisé, y compris au changement de groupe et en cas de données indisponibles.
-- **CAP-3 — Tirage facultatif :** défaut par groupe résolu pour chaque nouveau spectacle en mode sélection ; sans tirage, interdire tirage et simulations dans l’API et masquer formules, calculs et informations de chance, y compris dans le choix manuel ; conserver affectation, publication, couleurs de participation, catégories et statistiques.
+- **CAP-3 — Tirage facultatif :** activation explicite par type ou format compatible pour les sélections ; sans tirage, interdire tirage et simulations dans l’API et masquer formules, calculs et informations de chance, y compris dans le choix manuel ; conserver affectation, publication, couleurs de participation, catégories et statistiques.
 - **CAP-4 — Rôles et préférences :** catalogues autonomes par groupe initialisés depuis les modèles existants ; créer, renommer et archiver sans impact intergroupe, avec identités et références historiques stables ; préserver les besoins déjà offerts après archivage ; préférences par adhésion, initialisées sans changer leur sens ; statistiques par rôle, total par personne compté une fois par événement, regroupements théâtre préservés.
-- **CAP-5 — Types :** catalogue autonome par groupe, création, renommage et archivage avec identité stable ; chaque type fournit besoins par défaut et choix de confirmation à trois valeurs ; besoins propres à l’événement éditables et non écrasés silencieusement ; nature, type et catégorie restent distincts.
-- **CAP-6 — Bénévolat :** défaut de groupe seul, obligatoire ou facultatif pour les nouveaux événements avec sélection ; en facultatif, candidatures joueur seul, bénévole seul ou les deux valides si les rôles sont offerts, pour soi comme par proxy ; rôles non offerts indisponibles.
+- **CAP-5 — Types :** catalogue autonome par groupe, création, renommage et archivage avec identité stable ; types avec choix locaux ou partagés explicitement, formats avec rôles, besoins par défaut et choix de confirmation à trois valeurs ; besoins propres à l’événement éditables et non écrasés silencieusement ; nature, type et catégorie restent distincts.
+- **CAP-6 — Bénévolat :** défaut de groupe seul, obligatoire ou facultatif pour les nouveaux spectacles avec sélection ; en facultatif, candidatures joueur seul, bénévole seul ou les deux valides si les rôles sont offerts, pour soi comme par proxy ; rôles non offerts indisponibles.
 - **CAP-7 — Confirmation facultative :** choix par type avec défaut de groupe et règle effective durable ; sans confirmation, validation établit un engagement « sélectionné », notifié sans tâche ni demande de confirmation, avec désistement ; déverrouillage préserve les engagements, revalidation inchangée silencieuse, retrait non inversé et remplacement validé notifié aux personnes entrante et sortante ; aucune présence réelle ni acceptation fictive déduite.
-- **CAP-9 — Vocabulaire par groupe :** personnaliser uniquement Groupe, Événement, Type et Sélection ; rôles nommés dans leur catalogue, repli sur les formes communes, chrome multigroupe commun, contexte propre par élément ; Saison, Dispos et Équipe inchangés par implication.
+- **CAP-9 — Spectacles.** Profils initiaux et module réversible, actif pour les troupes existantes.
+- **CAP-11 — Équipe.** Sélection de N disponibles ou par choix, manuelle ou assistée. Validation explicite.
+- **CAP-12 — Sondages.** Consultations autonomes dans l’association, sur l’Accueil et à échéance dans l’agenda.
 - **CAP-10 / Q-4 — Agenda de saison**. Les admins et organisateurs de la saison
   créent un brouillon avec titre et date de début. Les organisateurs modifient
   les informations générales de tous les événements de leur saison, quel que
@@ -61,17 +60,19 @@ raffinement. Ce sont les repères du Correct Course, sans IDs de tracker.
 - **AD-1 :** évolution ciblée de la V2 Angular / Kotlin-Spring / PostgreSQL existante, sans fork par activité, moteur générique ni infrastructure nouvelle.
 - **AD-2 / AD-3 / AD-5 :** identités indépendantes des libellés, non recyclées ; catalogues persistants autonomes, sans héritage dynamique ; archives résolubles pour références et besoins existants, exclues des nouveaux choix.
 - **AD-6 :** préférences portées par adhésion ; ancienne mutation globale ambiguë échoue explicitement et ne propage plus ; préparer transition des anciens clients.
-- **AD-7 / AD-8 :** préserver calculs et regroupements théâtre, candidatures wildcard et parité existante ; rôles ajoutés comptés et éligibles au tirage autorisé, sans classification implicite ; ordre historique puis ordre stable du catalogue avec départage par identité, exclusions inter-rôles conservées. Tirage et simulation réservés aux spectacles éligibles. Les activités hors spectacle restent exclues de l’historique de tirage, du rejeu, de l’équité et des statistiques des spectacles.
-- **AD-9 :** nouveaux groupes initialisés avec tirage autorisé, bénévolat obligatoire si proposé et confirmation requise par défaut.
+- **AD-7 / AD-8 :** préserver calculs et regroupements théâtre, candidatures wildcard et parité existante ; rôles ajoutés comptés et éligibles au tirage autorisé, sans classification implicite ; ordre historique puis ordre stable du catalogue avec départage par identité, exclusions inter-rôles conservées. Tirage et simulation soumis à la méthode effective et au périmètre d’équité. Les activités hors spectacle restent exclues de l’historique de tirage, du rejeu, de l’équité et des statistiques des spectacles.
+- **AD-9 :** profil à la création, spectacles initialisés avec tirage autorisé, bénévolat obligatoire si proposé et confirmation requise par défaut.
 - **AD-10 :** formes grammaticales explicites avec repli commun, y compris messages serveur et accessibilité ; ne pas réécrire audit ni contenu rédigé.
 - **AD-4 / AD-11 / AD-12 :** statut persistant `SELECTED`, API `selected`, distinct de `CONFIRMED` et du brouillon ; engagements et équipe complète reconnus sans libellé fictif ; proxy, retrait, notifications, tâches, rappels et lecteurs cohérents.
 - **AD-13 / AD-14 / AD-15 :** résolution serveur transactionnelle sur vue cohérente, autorisation contextualisée et transition compatible documentée avant toute opération réelle. Aucune migration exécutée dans ce cadrage.
 - **AD-16**. Événement et timeline communs, dates de début et fin, trois modes, publication publique distincte et capacité contrôlée par rôle.
 
+- **AD-17 / AD-18.** Séparer réponses et constitution, distinguer consultation autonome et disponibilité datée.
+
 ### Exigences UX
 
 - **UX-1 :** afficher nom et logo du groupe avec repli accessible, lisibles sur téléphone ; conserver un contexte cohérent et autorisé pour navigation et raccourcis.
-- **UX-2 :** appliquer les mots communs et personnalisés aux libellés, formes grammaticales, aides, erreurs, noms accessibles et messages ; employer les mots communs pour le chrome multigroupe.
+- **UX-2 :** appliquer les termes communs et spécialisés aux libellés, formes grammaticales, aides, erreurs, noms accessibles et messages ; employer les mots communs pour le chrome multigroupe.
 - **UX-3 :** sans tirage, retirer les commandes de tirage et formule et toute présentation de chance, sans masquer les actions manuelles, catégories, filtres ou états de participation.
 - **UX-4 :** distinguer clairement sélectionné, confirmé, en attente et retrait sans dépendre uniquement de la couleur ; ne pas proposer d’action de confirmation aux sélectionnés sans confirmation.
 - **UX-5 :** fournir les réglages autorisés de groupe, catalogues, préférences et type avec états d’erreur, repli, archivage et besoins existants compréhensibles ; composants Material, tokens, clavier et cibles tactiles selon UX-DR11.
@@ -79,29 +80,24 @@ raffinement. Ce sont les repères du Correct Course, sans IDs de tracker.
 
 ### Carte de couverture
 
-Couverture par story : CAP-1 → 23.1 et 23.9 ; CAP-2 → 23.2 ; CAP-3 → 23.3 et 23.6 ; CAP-4 → 23.3a, 23.3, 23.4 et 23.6 ; CAP-5 → 23.5 et 23.8 ; CAP-6 → 23.7 ; CAP-7 → 23.8a et 23.8 ; CAP-9 → 23.9. UX-1 → 23.2 ; UX-2 → 23.1 et 23.9 ; UX-3 → 23.6 ; UX-4 → 23.8 ; UX-5 → 23.3, 23.4, 23.5 et 23.9 ; UX-6 → 23.7.
-
-- **CAP-1 → Epic association-groups :** vocabulaire commun
-- **CAP-2 → Epic association-groups :** identité et navigation
-- **CAP-3 → Epic association-groups :** tirage facultatif
-- **CAP-4 → Epic association-groups :** rôles, préférences et statistiques
-- **CAP-5 → Epic association-groups :** types et besoins
-- **CAP-6 → Epic association-groups :** bénévolat facultatif
-- **CAP-7 → Epic association-groups :** confirmation facultative
-- **CAP-9 → Epic association-groups :** vocabulaire par groupe
-- **CAP-10 → Epic 23**. A1 → 23.10, A2 → 23.11, A3 → 23.12, B1 → 23.13, B2 → 23.14 et B3 → 23.15, avec 23.3a, 23.3, 23.5, 23.6a et le parcours manuel de 23.6.
-- **CAP-8**. Séries reportées.
+| Capacités | Stories et parcours |
+|---|---|
+| CAP-1, CAP-2, CAP-9 | 23.2, 23.23 et 23.24 · identité et vocabulaire |
+| CAP-4, CAP-5, CAP-6 | 23.3a, 23.3, 23.5, 23.23, 23.24, 23.4 et 23.7 · catalogues, préférences et bénévolat |
+| CAP-10 | 23.10 à 23.20, 23.22 et 23.24 · agenda et création |
+| CAP-3, CAP-7, CAP-11 | 23.6a, 23.6, 23.13 à 23.15, 23.17, 23.24 et 23.26 · équipe, équité et confirmation |
+| CAP-12 | 23.25 · sondages autonomes |
 
 ## Epic et stories
 
 ## Epic 23 : Organiser les activités de son association avec HatCast
 
-Les associations configurent leurs rôles, types, règles et vocabulaire, recueillent les disponibilités et organisent leurs sélections avec ou sans tirage et confirmation, en préservant les usages et données théâtre.
+Les associations configurent leurs types, choix, règles et module Spectacles, recueillent les disponibilités et organisent leurs sélections avec ou sans tirage et confirmation, en préservant les usages et données théâtre.
 
 L’agenda de saison rassemble aussi les annonces, rendez-vous ouverts,
-entraînements et stages. L’epic couvre CAP-1 à CAP-7, CAP-9 et CAP-10.
+entraînements et stages. L’epic couvre CAP-1 à CAP-7, CAP-9 à CAP-12.
 
-### Couverture à raffiner pour l’agenda, les stages et les ateliers
+### Référence historique des parcours agenda, stages et ateliers
 
 | Repère | Résultat et critères à reprendre |
 |---|---|
@@ -118,7 +114,7 @@ simulation. Comparer les probabilités, prédécesseurs, avertissements de rejeu
 et statistiques des spectacles avant et après ajout d’un stage et d’un
 entraînement. Refaire la comparaison avec une composition manuelle validée
 pour B2. Le réglage de priorité des rôles et la confirmation facultative
-de 23.8 ne sont pas requis pour ces parcours.
+de 23.26 ne sont pas requis pour ces parcours.
 
 Réutiliser l’éditeur, la timeline et les onglets Infos, Dispos et Équipe selon
 le mode. Vérifier la checklist Material 3, le clavier, le mobile, les intitulés
@@ -130,19 +126,7 @@ par nature, le filtre et les changements après réponse ou affectation.
 
 ### Story 23.1 : Employer un vocabulaire commun aux associations
 
-En tant que membre ou organisateur, je veux retrouver des termes compréhensibles pour mon association, afin d’utiliser HatCast sans devoir transposer le vocabulaire du théâtre.
-
-**Références :** CAP-1, AD-1, AD-10, UX-DR11.
-
-**Critères d’acceptation :**
-
-1. **Étant donné** une interface HatCast V2, **lorsque** j’accède aux parcours existants ou à un événement ancien, **alors** les libellés communs utilisent « Groupe », « Événement », « Type » et « Sélection » à la place de « Troupe », « Spectacle », « Format » et « Compo/Composition », avec les formes grammaticales adaptées au contexte.
-2. **Étant donné** un contrôle, une aide, une erreur ou un état vide, **lorsque** son libellé concerne l’un de ces concepts, **alors** son texte visible et son nom accessible utilisent le même vocabulaire commun.
-3. **Étant donné** une notification ou un message généré, **lorsqu’il** emploie l’un de ces concepts, **alors** il utilise également le vocabulaire commun.
-4. **Étant donné** un contenu rédigé par un utilisateur ou une trace d’audit historique, **lorsque** la nouvelle version est utilisée, **alors** ce contenu et cette trace restent inchangés. Les routes, identifiants techniques et données existantes n’ont pas à être renommés pour modifier les libellés.
-5. **Étant donné** un groupe de théâtre existant, **lorsque** ses membres utilisent les parcours concernés, **alors** leurs accès, données et comportements restent inchangés ; la modification de vocabulaire respecte la checklist Material 3 et l’accessibilité de HatCast.
-
-**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle de story et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; documenter les points non applicables ou dérogations.
+Périmètre repris par **23.23**. Identifiant historique conservé pour la traçabilité.
 
 ### Story 23.2 : Reconnaître son groupe dans la navigation
 
@@ -200,6 +184,8 @@ Les nouveaux rôles ne sont activés qu’avec la prise en charge complète des 
 **Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle de story et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; documenter les points non applicables ou dérogations.
 
 ### Story 23.4 : Choisir ses rôles préférés pour chaque groupe
+
+**Périmètre Spectacles.** Cette règle concerne les rôles de spectacle de la troupe. Les choix des événements génériques restent indépendants.
 
 En tant que membre de plusieurs groupes, je veux définir mes préférences de rôles séparément dans chacun, afin que mes choix correspondent aux activités de chaque association.
 
@@ -284,6 +270,8 @@ En tant qu’administrateur de groupe, je veux désactiver le tirage pour les no
 
 ### Story 23.7 : Rendre le bénévolat facultatif
 
+**Périmètre Spectacles.** Cette règle concerne les rôles de spectacle de la troupe. Les choix des événements génériques restent indépendants.
+
 En tant qu’administrateur de groupe, je veux décider si une disponibilité implique aussi une candidature bénévole, afin que les membres puissent répondre selon l’organisation de leur association.
 
 **Références :** CAP-6, AD-9, AD-13, AD-14, AD-15, UX-DR11.
@@ -301,58 +289,15 @@ En tant qu’administrateur de groupe, je veux décider si une disponibilité im
 
 ### Story 23.8a : Préparer la compatibilité de l’état sélectionné
 
-En tant que responsable technique, je veux préparer les lecteurs et clients à l’état sélectionné, afin de pouvoir activer la sélection sans confirmation sans transition incompatible.
-
-**Références :** CAP-7, AD-4, AD-11, AD-12, AD-14, AD-15.
-
-**Critères d’acceptation :**
-
-1. Les API et lecteurs concernés, notamment interface, agenda, statistiques, tâches, rappels et notifications, sont inventoriés et préparés à traiter explicitement `SELECTED` / `selected` comme engagement distinct de `CONFIRMED`, sans déduire une présence réelle.
-2. La compatibilité des anciens clients PWA, la transition mixte, les vérifications et le retour arrière sont définis et vérifiés avant toute écriture de `SELECTED` ; une transition incompatible est empêchée.
-3. Aucun événement ne produit `SELECTED` et aucune option de confirmation facultative n’est activée dans cette étape. Le parcours de confirmation existant et sa provenance proxy restent inchangés.
-
-**UI : N/A** pour l’activation produit ; les adaptations nécessaires aux lecteurs UI respectent la checklist Material 3 lorsque applicable.
+Périmètre repris par **23.26**. Identifiant historique conservé pour la traçabilité.
 
 ### Story 23.8 : Sélectionner sans demander de confirmation
 
-En tant qu’organisateur, je veux pouvoir valider une sélection sans demander une seconde réponse aux personnes choisies, afin de respecter le fonctionnement de mon groupe tout en les informant.
-
-**Références :** CAP-5, CAP-7, AD-4, AD-9, AD-11 à AD-15, UX-DR11. **Prérequis :** 23.8a.
-
-L’activation de `SELECTED` et du parcours sans confirmation intervient ensemble après vérification de la transition.
-
-**Critères d’acceptation :**
-
-1. **Étant donné** les réglages du groupe et d’un type, **lorsqu’un** administrateur les configure, **alors** le groupe possède un défaut de confirmation et le type peut choisir hériter, requise ou non requise. La confirmation est requise par défaut pour un nouveau groupe.
-2. **Étant donné** ces réglages, **lorsqu’un** événement individuel est créé, **alors** le serveur résout et conserve sa règle effective. Les modifications ultérieures des défauts ou du type ne la changent pas ; aucun éditeur de confirmation par événement n’est ajouté.
-3. **Étant donné** un événement sans confirmation, **lorsque** l’organisateur valide une affectation, **alors** celle-ci devient un engagement persistant `SELECTED`, exposé `selected` et présenté comme sélectionné, distinct de `CONFIRMED`. La personne est informée après validation, sans tâche, demande ni rappel de confirmation.
-4. **Étant donné** une équipe dont les places requises sont engagées ou dispensées, **lorsque** son état est affiché, **alors** elle peut être complète sans prétendre que toutes les personnes ont confirmé. Aucune action de confirmation, y compris par proxy ou agenda, n’est proposée ni acceptée par l’API pour cet événement.
-5. **Étant donné** une sélection validée sans confirmation, **lorsqu’elle** est déverrouillée puis revalidée sans changement, **alors** les engagements sont conservés et aucune nouvelle notification n’est envoyée. Les modifications de brouillon restent silencieuses.
-6. **Étant donné** une personne sélectionnée qui se désiste, **lorsqu’elle** se retire, **alors** sa place est libérée et son retrait reste dans l’historique ; une revalidation ne la réaffecte pas silencieusement. Une nouvelle affectation devient un engagement après validation explicite.
-7. **Étant donné** un remplacement, **lorsqu’il** est validé, **alors** la personne entrante et la personne sortante sont informées après la transaction. Le remplissage autorisé d’une place libre dans une sélection déjà validée suit la même règle de validation explicite.
-8. **Étant donné** un événement nécessitant une confirmation, **lorsque** le parcours existant est utilisé, **alors** les confirmations, y compris par proxy avec leur provenance, gardent leur sens et leur fonctionnement. Ni sélection ni confirmation ne prouve la présence réelle.
-9. **Étant donné** les API, lecteurs, statistiques, notifications et clients PWA existants, **lorsque** ce nouvel état est introduit, **alors** leur compatibilité et le retour arrière sont préparés avant toute écriture de `SELECTED` ; une transition mixte incompatible est empêchée.
-
-**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle de story et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; documenter les points non applicables ou dérogations.
+Périmètre repris par **23.26**. Identifiant historique conservé pour la traçabilité.
 
 ### Story 23.9 : Adapter le vocabulaire à son groupe
 
-En tant qu’administrateur de groupe, je veux personnaliser quelques mots utilisés pour notre activité, afin que les membres retrouvent un vocabulaire familier.
-
-**Références :** CAP-1, CAP-9, AD-10, AD-14, UX-DR11.
-
-**Critères d’acceptation :**
-
-1. **Étant donné** les droits d’administration du groupe, **lorsque** je configure son vocabulaire, **alors** je peux personnaliser les concepts Groupe, Événement, Type et Sélection. Les noms de rôles restent gérés dans leur catalogue ; Saison, Dispos et Équipe ne changent pas par implication.
-2. **Étant donné** les formes grammaticales nécessaires à l’interface, **lorsque** je renseigne les termes du groupe, **alors** leurs formes explicites peuvent être utilisées sans construire une phrase incorrecte. Une forme absente utilise la forme commune correspondante.
-3. **Étant donné** une surface, notification ou un message généré clairement rattaché à un groupe, **lorsqu’il** est affiché ou produit, **alors** il utilise les termes de ce groupe, y compris dans les noms accessibles, aides et erreurs.
-4. **Étant donné** une vue multigroupe ou un contenu sans groupe univoque, **lorsqu’il** est affiché, **alors** son chrome utilise les termes communs. Chaque élément associé clairement à un groupe utilise les termes de ce groupe, sans reprendre ceux d’un autre groupe.
-5. **Étant donné** un contenu rédigé par un utilisateur ou une trace d’audit historique, **lorsque** le vocabulaire est modifié, **alors** ce contenu et cette trace ne sont pas réécrits.
-6. **Étant donné** deux groupes, **lorsqu’un** administrateur modifie le vocabulaire de l’un, **alors** les termes de l’autre restent inchangés et les règles d’accès existantes sont respectées.
-
-La présentation précise des formes grammaticales reste à concevoir dans le respect de ce contrat.
-
-**Acceptance Criteria — Material 3 (UI) :** appliquer M3-1 à M3-5 du modèle de story et la checklist `docs/v2/technical/FRONTEND_UI.md` aux surfaces modifiées ; documenter les points non applicables ou dérogations.
+Périmètre repris par **23.23**. Identifiant historique conservé pour la traçabilité.
 
 ### Story 23.10 : Créer un événement de saison avec ses dates
 
@@ -451,7 +396,7 @@ En tant qu’organisateur, je veux sélectionner manuellement des volontaires da
 
 En tant que personne sélectionnée pour un stage ou un entraînement, je veux confirmer ou refuser ma place, afin que l’organisateur connaisse la composition retenue.
 
-**Références :** CAP-10, AD-4, AD-14 à AD-16, Correct Course B3, UX-DR11. **Prérequis :** 23.14. La confirmation facultative de 23.8 n’est pas nécessaire.
+**Références :** CAP-10, AD-4, AD-14 à AD-16, Correct Course B3, UX-DR11. **Prérequis :** 23.14. La confirmation facultative de 23.26 n’est pas nécessaire.
 
 **Critères d’acceptation :**
 
@@ -625,3 +570,80 @@ En tant qu’organisateur de saison ou administrateur autorisé à créer des é
 - **M3-5.** Vérifier la checklist [FRONTEND_UI.md](../../../docs/v2/technical/FRONTEND_UI.md) et documenter la recette responsive.
 
 **Notes de préparation** — Réutiliser les permissions de création de saison, les routes et le formulaire existants ; le catalogue des destinations doit rester indépendant du contenu filtré de l’agenda. Coordonner la story 23.19, qui remplace la modale actuelle par un formulaire pleine page, afin d’éviter deux parcours de création.
+
+### Story 23.23 : Simplifier l’administration et spécialiser les spectacles
+
+En tant qu’administrateur, je veux préparer les activités de mon association sans devoir gérer des rôles de scène pour chaque atelier.
+
+**Références** — CAP-1, CAP-2, CAP-4, CAP-5, CAP-9, AD-2 à AD-5, AD-9, AD-10, AD-14 et AD-15. Reprend 23.1 et 23.9. Réutilise 23.2, 23.3a, 23.3 et 23.5.
+
+**Critères d’acceptation**
+
+1. À la création, Association initialise Spectacles désactivé et Troupe de spectacle l’active. Une troupe existante retrouve ses formats, rôles, règles et historiques avec le module actif.
+2. Un administrateur peut désactiver puis réactiver Spectacles. Vérifier les droits côté serveur, y compris par lien direct. Désactivé, le module retire la création et les réglages spécialisés. Les événements ordinaires, fiches existantes, liens publics et engagements restent utilisables. Réactiver restitue la configuration.
+3. Une troupe administre séparément Formats et Rôles de spectacle, et Types d’événements avec leurs choix et capacités. Un atelier peut proposer deux groupes de 15 sans intervention dans le catalogue spectacle. Les créneaux existants restent identifiables après renommage ou archivage.
+4. Deux types peuvent reprendre explicitement le même choix dans une association, chacun avec sa capacité. Un homonyme créé séparément garde son identité. Refuser les références étrangères et préserver les offres, réponses et affectations passées.
+5. Les écrans, aides, erreurs, notifications et noms accessibles emploient le vocabulaire du glossaire. Tester une troupe présentant simultanément un cabaret et un atelier, puis une vue multi-association. Préserver les contenus saisis et l’audit. Aucun réglage lexical libre.
+6. Comparer avant et après sur des données de référence les droits, clés historiques, souhaits, compositions, statistiques et chances. Documenter compatibilité des anciens clients et retour arrière avant toute conversion.
+
+**Acceptance Criteria — Material 3 (UI)**
+
+M3-1 à M3-5, UX-DR11, UX-1, UX-2 et UX-5. Réutiliser les contrôles Material et tokens du thème. Vérifier le basculement au clavier, le focus, les libellés longs, les cibles tactiles et les deux thèmes sur téléphone et ordinateur.
+
+### Story 23.24 : Simplifier la création des spectacles et événements
+
+En tant qu’organisateur, je veux ouvrir un formulaire adapté à mon activité et pouvoir retenir des personnes disponibles sans inventer de rôle.
+
+**Références** — CAP-1, CAP-5, CAP-9 à CAP-11, AD-13 à AD-17. Réutilise 23.10 à 23.15, 23.17, 23.19, 23.22 et les catalogues de 23.23.
+
+**Critères d’acceptation**
+
+1. Depuis le + de Mon agenda et la création de saison, résoudre la destination autorisée puis proposer Spectacle si actif et Événement. Vérifier plusieurs saisons, révocation des droits, accès direct et retour au calendrier avec filtres et position.
+2. Réutiliser l’éditeur pleine page en création et modification. Spectacle propose format, rôles et effectifs, billetterie et publication publique selon les droits et le consentement existants. Événement propose un type facultatif et des choix éventuels. Aucun champ masqué ne bloque ou ne transmet une valeur obsolète.
+3. Créer une annonce avec titre et date, une activité à disponibilité simple ou une activité avec choix. Reprendre les valeurs du modèle. Permettre l’ajout de choix ponctuels et l’adaptation des capacités sans modifier le modèle. Conserver les réponses lors des modifications compatibles et empêcher la suppression silencieuse d’un choix utilisé.
+4. Une collecte seule conserve les compteurs distincts, le refus et l’absence de réponse, y compris par procuration. Aucune affectation, tâche de confirmation ou alerte d’équipe incomplète. Préserver les anciens sondages datés et la répartition des ateliers.
+5. Pour 20 disponibles, l’organisateur peut activer explicitement une équipe de 12 et sélectionner manuellement 12 personnes sans créer de choix. Rejeter une treizième affectation concurrente et les candidatures devenues indisponibles. Utiliser le parcours existant de validation et confirmation.
+6. Vérifier un événement sur plusieurs jours, un atelier à deux créneaux et un cabaret. Maintenir les règles de tirage et d’isolation existantes. La sélection simple doit fonctionner avec les seules aides déjà autorisées.
+
+**Acceptance Criteria — Material 3 (UI)**
+
+M3-1 à M3-5, UX-DR11, UX-1 à UX-3 et UX-6. Réutiliser le bouton et l’éditeur Material. Tester focus au retour, navigation clavier, validation lisible, contrastes et commandes tactiles en clair et sombre sur téléphone et ordinateur.
+
+### Story 23.25 : Créer des sondages autonomes
+
+En tant qu’organisateur, je veux consulter les membres sans devoir programmer un événement pour recueillir leurs réponses.
+
+**Références** — CAP-12, AD-14, AD-15, AD-18. Réutilise le + de 23.24, l’Accueil et Mon agenda.
+
+**Critères d’acceptation**
+
+1. Proposer Sondage dans le + pour les personnes habilitées, y compris sans Spectacles. Résoudre l’association autorisée indépendamment du droit de créer un événement dans une saison. Documenter les droits de création, de consultation des résultats et de clôture avant développement.
+2. Saisir une question, des choix propres au sondage, une réponse unique ou multiple et éventuellement une échéance. Publier sans date d’événement. Refuser les options étrangères et les réponses incompatibles avec la cardinalité.
+3. Retrouver la consultation dans la rubrique Sondages de l’association. Sur l’Accueil, présenter l’action aux membres concernés tant qu’une réponse est attendue. Une réponse retire l’action et reste modifiable depuis la rubrique pendant l’ouverture.
+4. Avec échéance, afficher celle-ci dans l’agenda et ouvrir la même consultation. Sans échéance, ne créer aucune entrée datée. Tester les limites de date et les comptes appartenant à plusieurs associations.
+5. Les résultats reflètent la dernière réponse de chacun. Une modification remplace le vote précédent. La clôture manuelle ou l’échéance interdit toute nouvelle réponse, y compris par requête concurrente. Le responsable retrouve les résultats clôturés.
+6. Vérifier l’absence d’effet sur rôles, disponibilités, équipes, statistiques et chances. Préserver les sondages historiques et les souhaits des ateliers.
+
+**Acceptance Criteria — Material 3 (UI)**
+
+M3-1 à M3-5 et UX-DR11. Utiliser radios et cases Material, tokens et noms accessibles. Tester annonce des erreurs et de la clôture, clavier, focus, résultats lisibles sans couleur seule et cibles tactiles en clair et sombre sur téléphone et ordinateur.
+
+### Story 23.26 : Généraliser la constitution des équipes
+
+En tant qu’organisateur, je veux choisir une méthode adaptée aux places disponibles et pouvoir valider la sélection avec ou sans seconde réponse.
+
+**Références** — CAP-3, CAP-5, CAP-7, CAP-11, AD-4, AD-7 à AD-9, AD-11 à AD-17. Étend 23.6, 23.6a, 23.13 à 23.17 et 23.24. Reprend 23.8a et 23.8. Indépendante des sondages autonomes.
+
+**Critères d’acceptation**
+
+1. Configurer par type ou format la collecte, la constitution facultative et l’aide compatible. La sélection manuelle reste disponible. Conserver les règles effectives des fiches antérieures et les plafonds globaux ou par choix.
+2. Pour un match de hockey, autoriser le tirage équitable et sa simulation sur une sélection explicitement configurée. Sinon, refuser les commandes côté serveur et masquer formules, probabilités et explications, y compris dans les candidatures manuelles. Conserver les couleurs de participation.
+3. Conserver les catégories pour les filtres et statistiques avec ou sans tirage. Vérifier le partage volontaire d’historique entre deux types pour une identité et une catégorie communes, l’isolation des homonymes, saisons et associations et le cas sans choix. Comparer les résultats, prédécesseurs, chances, rejeux et exports des spectacles historiques.
+4. Pour plusieurs alternatives, maximiser les souhaits satisfaits, privilégier les personnes avec un seul choix puis équilibrer les groupes selon les capacités. Préserver les affectations compatibles, le Coach manuel, le départage stable et les contrôles transactionnels de 23.17. L’organisateur ajuste le brouillon avant validation.
+5. Avant toute écriture de SELECTED, vérifier lecteurs, API, agenda, statistiques, tâches, rappels, notifications, anciennes PWA et retour arrière. Empêcher une transition mixte incompatible. Préserver les confirmations existantes et leur provenance.
+6. Résoudre la confirmation par type ou format avec héritage de l’association. Si elle est requise, conserver le parcours membre et proxy. Sinon, la validation engage la personne comme « sélectionnée », informe sans tâche, demande ni rappel et permet de compléter l’équipe sans attester une présence.
+7. Le déverrouillage conserve les engagements. Une revalidation identique reste silencieuse. Un retrait libère la place et ne peut être annulé implicitement. Un remplacement validé informe une seule fois les personnes entrante et sortante après la transaction. Tester aussi le remplissage ultérieur d’une place libre.
+
+**Acceptance Criteria — Material 3 (UI)**
+
+M3-1 à M3-5, UX-DR11, UX-3 à UX-6. Réutiliser Équipe et les composants Material. Vérifier au clavier et au toucher les aides disponibles, les états sélectionné et confirmé sans couleur seule, le focus et les contrastes en clair et sombre sur téléphone et ordinateur.

@@ -276,7 +276,7 @@ development_status:
   11-7-observabilite-des-panneaux-de-chances-posthog: done  # Manual closure: BUG-BMAD-001 accent mismatch prevents BMad planner transition
 
   epic-23: in-progress
-  23-1-employer-un-vocabulaire-commun-aux-associations: backlog
+  23-1-employer-un-vocabulaire-commun-aux-associations: cancelled
   23-2-reconnaître-son-groupe-dans-la-navigation: done
   23-3a-préparer-les-catalogues-de-rôles-par-groupe: done
   23-3-gérer-les-rôles-de-son-groupe: done
@@ -284,9 +284,9 @@ development_status:
   23-5-définir-les-types-d-événements-de-son-groupe: done
   23-6-organiser-une-sélection-sans-tirage-et-régler-la-priorité-de: done
   23-7-rendre-le-bénévolat-facultatif: backlog
-  23-8a-préparer-la-compatibilité-de-l-état-sélectionné: backlog
-  23-8-sélectionner-sans-demander-de-confirmation: backlog
-  23-9-adapter-le-vocabulaire-à-son-groupe: backlog
+  23-8a-préparer-la-compatibilité-de-l-état-sélectionné: cancelled
+  23-8-sélectionner-sans-demander-de-confirmation: cancelled
+  23-9-adapter-le-vocabulaire-à-son-groupe: cancelled
   epic-23-retrospective: optional
 
   epic-25: in-progress
@@ -381,3 +381,7 @@ development_status:
   26-15-découvrir-un-documentaire-une-prédiction-ou-une-cérémonie: backlog
   epic-26-retrospective: optional
   23-22-créer-un-événement-depuis-mon-agenda: done
+  23-23-simplifier-l-administration-et-spécialiser-les-spectacles: backlog
+  23-24-simplifier-la-création-des-spectacles-et-événements: backlog
+  23-25-créer-des-sondages-autonomes: backlog
+  23-26-généraliser-la-constitution-des-équipes: backlog

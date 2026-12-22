@@ -7,8 +7,8 @@ paradigm: architecture en couches et modules métier
 scope: Ouverture de HatCast V2 aux groupes associatifs
 status: final
 created: 2026-10-27
-updated: 2026-12-17
-binds: [CAP-1, CAP-2, CAP-3, CAP-4, CAP-5, CAP-6, CAP-7, CAP-9, CAP-10]
+updated: 2026-12-22
+binds: [CAP-1, CAP-2, CAP-3, CAP-4, CAP-5, CAP-6, CAP-7, CAP-9, CAP-10, CAP-11, CAP-12]
 sources:
   - ../../../specs/spec-association-groups/SPEC.md
   - ../../../specs/spec-association-groups/configuration-contract.md
@@ -33,9 +33,11 @@ flowchart LR
     EVENEMENT --> MODE{Mode de participation}
     MODE --> INFO[Information sans réponse]
     MODE --> DISPO[Disponibilité simple]
-    MODE --> SELECTION[Sélection par rôle]
-    SELECTION --> TIRAGE{Spectacle avec tirage activé}
-    TIRAGE -->|Oui| CHANCES[Tirage et simulation]
+    MODE --> WISH[Souhaits par choix ou rôle]
+    DISPO -->|Équipe demandée| TEAM[Sélection manuelle]
+    WISH -->|Équipe demandée| TEAM
+    TEAM -->|Aide facultative| AUTO[Tirage ou répartition selon éligibilité]
+    METIER --> POLL[Sondage autonome et échéance facultative]
     METIER --> DB[(PostgreSQL)]
     METIER --> AUDIT[Audit transactionnel]
     METIER --> NOTIF[Notifications après commit]
@@ -45,7 +47,7 @@ flowchart LR
 
 ### AD-1 — V2 commune [ADOPTED]
 
-- **Binds:** CAP-1 à CAP-7, CAP-9 et CAP-10.
+- **Binds:** CAP-1 à CAP-7, CAP-9 à CAP-12.
 - **Prevents:** les variantes indépendantes théâtre/sport et une refonte générale prématurée.
 - **Rule:** Étendre les parcours et services V2 existants uniquement aux points nécessaires aux capacités demandées.
 
@@ -73,11 +75,13 @@ flowchart LR
 - **Prevents:** la propagation d’un changement de catalogue vers d’autres groupes.
 - **Rule:** Chaque groupe possède ses définitions persistantes de rôles et de types, initialisées depuis les modèles existants. Ceux-ci ne sont pas une source d’héritage dynamique après initialisation. Les références historiques se résolvent avec l’identité du groupe ; chaque ajout est propre à celui-ci.
 
+Les formats partagent le catalogue de rôles de spectacle. Un type générique porte ses choix. Une reprise explicite dans la même association conserve une identité commune, avec capacité propre à chaque offre. Une occurrence peut proposer un choix ponctuel. Aucun rapprochement par libellé. Préserver les références des anciens créneaux, y compris les réponses, affectations et historiques. Ne jamais exposer un choix ponctuel comme rôle de spectacle.
+
 ### AD-6 — Préférences de rôles par groupe [ADOPTED]
 
 - **Binds:** préférences de membre, disponibilité, catalogues.
 - **Prevents:** la propagation d’une préférence ou d’une clé personnalisée entre groupes.
-- **Rule:** Les préférences de rôles appartiennent à l’adhésion et sont validées dans le catalogue du groupe. Initialiser depuis les préférences existantes : une liste explicite reste explicite et la valeur vide historique signifie toujours dynamiquement « tous les rôles » du groupe, y compris les futurs rôles. Une modification ultérieure affecte uniquement le groupe choisi. L’ancien chemin global sans contexte groupe ne doit plus écrire sur les adhésions : une mutation ambiguë échoue explicitement ; sa lecture ne prétend pas représenter les préférences d’un groupe. La transition des anciens clients est définie avant tout déploiement. Nom et genre du profil restent communs.
+- **Rule:** Les préférences de rôles de spectacle appartiennent à l’adhésion et sont validées dans le catalogue du groupe. Initialiser depuis les préférences existantes : une liste explicite reste explicite et la valeur vide historique signifie toujours dynamiquement « tous les rôles » du groupe, y compris les futurs rôles. Une modification ultérieure affecte uniquement le groupe choisi. L’ancien chemin global sans contexte groupe ne doit plus écrire sur les adhésions : une mutation ambiguë échoue explicitement ; sa lecture ne prétend pas représenter les préférences d’un groupe. La transition des anciens clients est définie avant tout déploiement. Nom et genre du profil restent communs.
 
 ### AD-7 — Statistiques par rôle [ADOPTED]
 
@@ -97,24 +101,23 @@ Les comptes de disponibilité simple restent propres à l’événement.
 - **Prevents:** l’attribution implicite de la sémantique `player` ou `volunteer` à un rôle ajouté.
 - **Rule:** Sur un spectacle dont le tirage est activé, tous les rôles offerts sont éligibles, y compris les rôles ajoutés, avec les facteurs communs existants calculés selon leur identité et historique propres. Par défaut, conserver l’ordre historique des rôles existants puis traiter les rôles ajoutés selon un ordre stable défini par le catalogue, avec départage par identité stable. Un administrateur peut définir la priorité des rôles dans une section dédiée aux réglages du tirage ; la priorité choisie est commune au tirage et aux simulations futurs. Un changement de priorité ne réécrit ni les résultats ni les snapshots de chances déjà enregistrés. Préserver les exclusions inter-rôles du tirage et l’indicateur de parité dans son périmètre ; aucune classification automatique ni configuration de parité par rôle. Les rôles restent disponibles pour sélection manuelle et statistiques sans tirage.
 
-Une règle serveur commune limite l’éligibilité au tirage aux spectacles en mode
-sélection. Les commandes de tirage et de simulation refusent le reste. Les
-lecteurs API et UI appliquent la même règle aux formules et données de chance,
-y compris dans le choix manuel, les réponses et les nouveaux snapshots.
+Le serveur vérifie la sélection, la méthode effective et le périmètre d’équité pour le tirage, la simulation et les lecteurs de chances. La seule activation de Spectacles ne suffit pas. Pour les événements génériques, refuser par défaut et n’autoriser que les sélections explicitement compatibles. Tant que ce contrat étendu est indisponible, maintenir le refus hors spectacle. Sans tirage, masquer les chances y compris pour le choix manuel.
 
-### AD-9 — Initialisation des groupes [ADOPTED]
+Le calcul générique isole association, saison, catégorie et identité du choix partagé ou sélection sans choix. Deux libellés identiques ne partagent aucun historique par inférence. Les catégories restent accessibles aux statistiques indépendamment du tirage. Les périmètres historiques des spectacles, y compris les comparaisons entre catégories, gardent leurs propres règles.
+
+### AD-9### AD-9 — Initialisation des groupes [ADOPTED]
 
 - **Binds:** création de groupe et réglages.
 - **Prevents:** des comportements initiaux divergents entre groupes et la régression des usages existants.
-- **Rule:** Initialiser un nouveau groupe avec tirage autorisé, bénévolat obligatoire si des places `volunteer` sont proposées, et confirmation requise par défaut ; le type peut choisir sa règle de confirmation ou hériter du groupe. Un administrateur peut ensuite modifier ces défauts pour les nouveaux événements.
+- **Rule:** Le profil Association initialise Spectacles désactivé et Troupe de spectacle l’active. Activer pour les troupes historiques. L’administration autorisée peut basculer le module. Le serveur contrôle les créations et réglages spécialisés. La désactivation conserve la gestion des engagements et fiches existants, les formats, les droits et les historiques. La réactivation retrouve la configuration. Les spectacles héritent initialement du tirage autorisé et du bénévolat obligatoire si proposé. Confirmation requise par défaut, surcharge par type ou format.
 
-### AD-10 — Vocabulaire contextuel [ADOPTED]
+### AD-10### AD-10 — Vocabulaire contextuel [ADOPTED]
 
 - **Binds:** CAP-1, CAP-2, CAP-9 et vues multigroupes.
 - **Prevents:** la contamination entre groupes et la dépendance à une traduction générale.
-- **Rule:** Les termes communs sont Groupe, Événement, Type et Sélection. Un groupe peut personnaliser uniquement ces concepts ; les rôles sont nommés dans son catalogue. Saison, Dispos et Équipe ne changent pas par implication. Une surface, notification ou message généré rattaché à un groupe utilise ses termes et leurs formes explicites ; le chrome multigroupe et les contenus sans groupe univoque utilisent les termes communs. Une forme absente retombe sur la forme commune. Appliquer aussi aux noms accessibles, aides et erreurs. Les contenus utilisateur et traces d’audit ne sont pas réécrits.
+- **Rule:** Résoudre Association ou Troupe selon le contexte autorisé, puis Événement, Type, Choix et Sélection ou Spectacle, Format, Rôle et Composition selon la fiche. Une troupe peut organiser les deux. Dans une vue agrégée, les commandes communes utilisent le vocabulaire général. Les composants, messages serveur, notifications et noms accessibles suivent la même résolution, y compris les formes grammaticales. Aucun dictionnaire à éditer. Préserver les textes saisis et les instantanés d’audit.
 
-### AD-11 — Réouverture et désistement [ADOPTED]
+### AD-11### AD-11 — Réouverture et désistement [ADOPTED]
 
 - **Binds:** sélection sans confirmation, verrouillage et remplacements.
 - **Prevents:** la perte des engagements et la réaffectation implicite d’une personne désistée.
@@ -130,13 +133,11 @@ y compris dans le choix manuel, les réponses et les nouveaux snapshots.
 
 - **Binds:** CAP-3, CAP-5, CAP-6, CAP-7, CAP-10 et création d’événement.
 - **Prevents:** la rétroactivité des réglages et les désaccords entre affichage, API et notifications.
-- **Rule:** À la création d’un événement en mode sélection, le serveur résout et persiste transactionnellement les règles effectives de tirage, d’obligation bénévole (défaut du groupe uniquement) et de confirmation, ainsi que les besoins issus du type, sur une vue cohérente des défauts. Le choix de confirmation du type est « hériter », « requis » ou « non requis » ; seuls les besoins explicitement fournis et validés à la création remplacent les besoins par défaut. Les consommateurs utilisent les règles de l’événement, jamais les défauts courants pour réinterpréter un événement existant. En bénévolat facultatif, joueur seul, bénévole seul ou les deux sont valides lorsque les rôles correspondants sont offerts ; validation identique pour soi et proxy. Les besoins restent éditables ; un changement de type ne les réinitialise pas implicitement et ne modifie pas les règles effectives. Cette persistance ne crée pas d’éditeur d’override de confirmation ou bénévolat. Le tirage et ses simulations sont refusés côté API lorsque la règle effective le désactive ; les données et contrôles de formule, explications et probabilités ne sont pas exposés dans les parcours de l’événement, y compris le choix manuel de candidats, qui reste disponible. Les couleurs d’état restent visibles.
+- **Rule:** À la création d’un événement en mode sélection, le serveur résout et persiste transactionnellement les règles effectives de tirage, d’obligation bénévole (spectacles uniquement, défaut de la troupe) et de confirmation, ainsi que les besoins issus du type, sur une vue cohérente des défauts. Le choix de confirmation du type est « hériter », « requis » ou « non requis » ; seuls les besoins explicitement fournis et validés à la création remplacent les besoins par défaut. Les consommateurs utilisent les règles de l’événement, jamais les défauts courants pour réinterpréter un événement existant. En bénévolat facultatif, joueur seul, bénévole seul ou les deux sont valides lorsque les rôles correspondants sont offerts ; validation identique pour soi et proxy. Les besoins restent éditables ; un changement de type ne les réinitialise pas implicitement et ne modifie pas les règles effectives. Cette persistance ne crée pas d’éditeur d’override de confirmation ou bénévolat. Le tirage et ses simulations sont refusés côté API lorsque la règle effective le désactive ; les données et contrôles de formule, explications et probabilités ne sont pas exposés dans les parcours de l’événement, y compris le choix manuel de candidats, qui reste disponible. Les couleurs d’état restent visibles.
 
-Les modes information et disponibilité simple ne résolvent ni besoins de rôle,
-ni obligation bénévole, ni confirmation. Le défaut de tirage du groupe ne peut
-activer le tirage que sur un spectacle en mode sélection.
+L’information exclut toute réponse. La collecte seule exclut équipe, bénévolat et confirmation. Distinguer réponse simple et constitution explicite parmi les disponibles. Résoudre méthode, capacité et besoins au niveau de la fiche. Une évolution de modèle ou du module ne réinterprète jamais les réponses historiques.
 
-### AD-14 — Autorité et isolation [ADOPTED]
+### AD-14### AD-14 — Autorité et isolation [ADOPTED]
 
 - **Binds:** catalogues, règles, préférences, navigation et vues agrégées.
 - **Prevents:** les accès ou références d’un groupe utilisés dans un autre.
@@ -167,22 +168,36 @@ PWA préservent les nouveaux champs déjà enregistrés.
   séparément un opt-in et les métadonnées publiques requises.
 - Le serveur refuse les réponses pour un événement informatif. En disponibilité
   simple, soi et proxy autorisé écrivent le même état par personne. Le décompte
-  distingue Dispo, Pas dispo et Non renseigné. Ces deux modes excluent affectation
-  et confirmation. Les tâches et notifications existantes s’appliquent aux
+  distingue Dispo, Pas dispo et Non renseigné. Ces réponses seules excluent affectation
+  et confirmation. AD-17 régit la constitution explicite. Les tâches et notifications existantes s’appliquent aux
   actions permises. Information exclut les rappels de disponibilité et
-  disponibilité simple exclut les alertes d’équipe incomplète.
-- Les stages et ateliers peuvent proposer plusieurs créneaux à travers les
-  identités du catalogue de groupe. Une personne peut exprimer plusieurs souhaits,
+  collecte simple seule exclut les alertes d’équipe incomplète.
+- Les stages et ateliers peuvent proposer plusieurs créneaux comme choix.
+  Conserver les identités historiques des rôles de créneau. Une personne peut exprimer plusieurs souhaits,
   un refus explicite ou aucune réponse ; les compteurs par rôle et le total
   distinct utilisent la même réponse, y compris par proxy. Le sondage peut rester
   autonome, sans affectation, confirmation, tâche d’équipe incomplète ni rappel de
   vacance. La sélection manuelle est déclenchée explicitement si nécessaire ; le
   libellé de créneau ne porte pas de calendrier indépendant.
-- La sélection conserve les identités du catalogue de groupe. Les capacités
-  facultatives appartiennent aux rôles offerts par l’événement. Le serveur
+- La sélection conserve les identités des choix et rôles offerts. Les capacités
+  facultatives appartiennent aux offres de l’événement. Le serveur
   vérifie le plafond dans la transaction d’affectation, y compris en concurrence.
   Une capacité inutilisée ne crée ni équipe incomplète ni rappel de vacance.
   Les stages à places limitées réutilisent la confirmation et les remplacements.
+
+### AD-17 — Constitution des équipes [ADOPTED]
+
+- **Binds:** CAP-3, CAP-5, CAP-7, CAP-10, CAP-11.
+- **Prevents:** choix fictif, attribution implicite et confusion entre réponse et engagement.
+- **Rule:** Séparer collecte, décision de constituer une équipe, aide facultative et confirmation. Réutiliser l’équipe et sa validation. Pour N places sans choix, vérifier directement l’éligibilité des disponibles et le plafond global, sans créer de rôle au catalogue. Pour des alternatives, respecter souhaits et capacités par offre. Recontrôler les droits, réponses et plafonds dans la transaction, même en concurrence. Le brouillon reste ajustable et silencieux.
+- La répartition équilibre les alternatives selon les règles des ateliers, préserve les affectations compatibles et laisse le Coach manuel. Le tirage dépend d’AD-8. La validation seule engage le parcours de confirmation ou l’état sélectionné (AD-4, AD-11 et AD-12). Aucun effet de bord d’une simple consultation.
+
+### AD-18 — Sondage autonome [ADOPTED]
+
+- **Binds:** CAP-12, association, Accueil et agenda.
+- **Prevents:** fausse date d’événement, pollution des rôles et cumul de votes après modification.
+- **Rule:** La consultation appartient à une association et possède question, options locales, cardinalité, échéance éventuelle et clôture. L’API vérifie les droits et remplace la réponse courante du membre de façon atomique tant que la consultation est ouverte. Une clôture ou échéance atteinte interdit les écritures tardives. Les résultats utilisent les réponses courantes.
+- La rubrique Sondages, l’action sur l’Accueil et l’échéance éventuelle dans l’agenda pointent vers la même consultation autorisée. Aucune saison ni date fictive, aucune affectation, statistique de spectacle ou candidature. Les disponibilités historiques `survey` et les souhaits des ateliers conservent leurs contrats.
 
 ## Conventions de cohérence
 
@@ -198,7 +213,7 @@ PWA préservent les nouveaux champs déjà enregistrés.
 
 | Capacité | Frontière | Invariants |
 | --- | --- | --- |
-| CAP-1 / CAP-9 | Copy commune et vocabulaire du groupe | AD-1, AD-10, AD-14 |
+| CAP-1 / CAP-9 | Module et vocabulaire contextuel | AD-1, AD-9, AD-10, AD-14 |
 | CAP-2 | Navigation, groupe et saison | AD-10, AD-14 |
 | CAP-3 | Tirage, simulations, probabilités et catégories | AD-7, AD-8, AD-13, AD-14 |
 | CAP-4 | Catalogue de rôles et consommateurs | AD-2, AD-3, AD-5 à AD-8, AD-14, AD-15 |
@@ -206,6 +221,8 @@ PWA préservent les nouveaux champs déjà enregistrés.
 | CAP-6 | Bénévolat et disponibilités self/proxy | AD-9, AD-13 à AD-15 |
 | CAP-7 | Sélection, engagement et notifications | AD-4, AD-11 à AD-15 |
 | CAP-10 | Agenda de saison, dates, publication et modes de participation | AD-1, AD-7, AD-8, AD-13 à AD-16 |
+| CAP-11 | Constitution et aides facultatives | AD-7, AD-8, AD-13 à AD-17 |
+| CAP-12 | Consultation autonome | AD-14, AD-15, AD-18 |
 
 ## Différé et réconciliation
 
