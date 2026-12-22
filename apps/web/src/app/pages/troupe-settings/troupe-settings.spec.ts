@@ -164,15 +164,15 @@ describe('TroupeSettings', () => {
     const { fixture } = await setup()
     await fixture.whenStable()
     const instance = fixture.componentInstance as unknown as {
-      selectedTabIndex: () => number
+      currentSection: () => string
     }
-    expect(instance.selectedTabIndex()).toBe(1)
+    expect(instance.currentSection()).toBe('formulas')
     expect(fixture.nativeElement.textContent).toContain('Formules de tirage')
     expect(fixture.nativeElement.textContent).not.toContain('Politiques')
     const tabLabels = Array.from(
-      fixture.nativeElement.querySelectorAll('.mdc-tab__text-label') as NodeListOf<HTMLElement>,
+      fixture.nativeElement.querySelectorAll('.settings-nav [matListItemTitle]') as NodeListOf<HTMLElement>,
     ).map((el) => el.textContent?.trim())
-    expect(tabLabels).toEqual(['Catégories', 'Compos', 'Rôles', 'Types'])
+    expect(tabLabels).toEqual(['Général', 'Types d’événements', 'Catégories', 'Formats de spectacle', 'Rôles de spectacle', 'Compositions et tirage'])
   })
 
   it('opens the group type catalog from its deep link', async () => {
@@ -198,7 +198,7 @@ describe('TroupeSettings', () => {
       enabledByDefault: true,
       roles: [{ key: 'player', label: 'Joueur', archived: false }, { key: 'referee', label: 'Arbitre', archived: false }],
     })
-    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    root.querySelector<HTMLButtonElement>('app-troupe-draw-settings-tab [role="switch"]')!.click()
     fixture.detectChanges()
     expect(root.textContent).not.toContain('Ordre de tirage des rôles')
     expect(root.textContent).not.toContain('Formules de tirage')
@@ -213,7 +213,7 @@ describe('TroupeSettings', () => {
       expect(root.textContent).toContain('Réglages enregistrés.')
     })
     expect(root.textContent).not.toContain('Formules de tirage')
-    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    root.querySelector<HTMLButtonElement>('app-troupe-draw-settings-tab [role="switch"]')!.click()
     fixture.detectChanges()
     await fixture.whenStable()
     expect(root.textContent).toContain('Ordre de tirage des rôles')
@@ -229,13 +229,13 @@ describe('TroupeSettings', () => {
     let rejectSave!: (result: { ok: boolean; status: number }) => void
     vi.mocked(api.drawSettings).mockImplementationOnce(() => new Promise(resolve => { rejectSave = resolve }))
     const root = fixture.nativeElement as HTMLElement
-    root.querySelector<HTMLButtonElement>('[role="switch"]')!.click()
+    root.querySelector<HTMLButtonElement>('app-troupe-draw-settings-tab [role="switch"]')!.click()
     fixture.detectChanges()
     expect(root.textContent).toContain('Enregistrement…')
     rejectSave({ ok: false, status: 500 })
     await vi.waitFor(() => {
       fixture.detectChanges()
-      expect(root.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true')
+      expect(root.querySelector('app-troupe-draw-settings-tab [role="switch"]')?.getAttribute('aria-checked')).toBe('true')
     })
     expect(root.textContent).toContain('Formules de tirage')
     expect(root.textContent).toContain('Impossible d’enregistrer les réglages.')
@@ -253,14 +253,14 @@ describe('TroupeSettings', () => {
     expect(TestBed.inject(DrawFormulaApiService).list).not.toHaveBeenCalled()
   })
 
-  it('defaults to categories tab without query param', async () => {
+  it('defaults to settings overview without query param', async () => {
     queryParamMap$.next(convertToParamMap({}))
     const { fixture } = await setup()
     await fixture.whenStable()
     const instance = fixture.componentInstance as unknown as {
-      selectedTabIndex: () => number
+      currentSection: () => string
     }
-    expect(instance.selectedTabIndex()).toBe(0)
-    expect(fixture.nativeElement.textContent).toContain('Les catégories séparent les stats')
+    expect(instance.currentSection()).toBe('home')
+    expect(fixture.nativeElement.textContent).toContain('Les événements standard sont toujours disponibles')
   })
 })

@@ -150,7 +150,7 @@ describe('MemberTroupeMenuService', () => {
   it('uses three-entry no-troupe fallback', async () => {
     troupes.listMyTroupes.mockResolvedValue(ok([]))
     await service.refresh()
-    expect(service.troupeLabel()).toBe('Mes troupes')
+    expect(service.troupeLabel()).toBe('Mes associations')
     expect(service.troupeLink()).toEqual(['/troupes'])
     expect(service.troupeReady()).toBe(true)
     expect(service.seasonLabel()).toBe('Aucune saison')

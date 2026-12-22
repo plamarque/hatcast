@@ -66,6 +66,12 @@ This section complements the **legacy** admin behaviour described elsewhere in t
 
 ---
 
+## Association and Spectacles module (V2)
+
+- A group created with the Association profile begins with ordinary events. A Troupe de spectacle begins with Spectacles enabled. Existing groups retain their show configuration. A group administrator can switch Spectacles off and on in group settings. The switch controls new show creation and specialized settings; existing shows, public links and commitments keep their effective rules and access permissions.
+- Event types with choices belong to ordinary activities and have a free name without a required nature. New ordinary events may use the generic `EVENT` kind; historical activity natures retain their effective behavior. Show formats use the show role catalog. An ordinary event can exist without a custom type; types offer optional defaults. Choices have distinct identities; explicitly reusing a choice keeps that identity with independent capacities in each offer. Renaming or archiving a choice preserves referenced history. Settings list the standard event, ordinary types and categories, with spectacle formats, roles and draw settings revealed by the Spectacles switch.
+- Generated wording uses the group profile and event nature. Common cross-group views use association and event terminology. Personal text, event titles, names, audit snapshots and historical keys are preserved.
+
 ## Public troupe agendas (V2)
 
 Authorized organizers and administrators confirm the public listing for an eligible draft when opening availability. Opening availability and creating that listing occur together. Troupes without a public agenda continue to open availability internally. For already open shows, the Public / Privé selector can confirm or withdraw public visibility independently of internal availability. It requires a confirmed public title, description, venue and start time. The existing event form presents these fields for confirmation with the event title, venue and time prefilled. The event description is shared by the event form and the public listing; confirming publication saves any change to that same description. Existing published text is retained during the transition. Changes to the internal start time leave the confirmed public time intact.

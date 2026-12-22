@@ -74,12 +74,12 @@ export class TroupeCategoryDeleteDialog implements OnInit {
   protected readonly impactCopy = () => {
     const count = this.eventCount()
     if (count === 0) {
-      return 'Aucun spectacle n’utilise cette catégorie.'
+      return 'Aucun événement n’utilise cette catégorie.'
     }
     if (count === 1) {
-      return `1 spectacle utilise cette catégorie. Il sera basculé en ${this.data.defaultCategoryLabel}.`
+      return `1 événement utilise cette catégorie. Il sera basculé en ${this.data.defaultCategoryLabel}.`
     }
-    return `${count} spectacles utilisent cette catégorie. Ils seront basculés en ${this.data.defaultCategoryLabel}.`
+    return `${count} événements utilisent cette catégorie. Ils seront basculés en ${this.data.defaultCategoryLabel}.`
   }
 
   async ngOnInit(): Promise<void> {

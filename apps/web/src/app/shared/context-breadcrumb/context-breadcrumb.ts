@@ -28,6 +28,7 @@ export class ContextBreadcrumb {
 
   readonly troupeId = input<string>('')
   readonly troupeName = input.required<string>()
+  readonly association = input(false)
   readonly troupeSlug = input.required<string>()
   readonly troupeLogoUrl = input<string | null>(null)
   readonly seasonTitle = input<string>('')
@@ -80,7 +81,7 @@ export class ContextBreadcrumb {
     if (leaf?.trim()) {
       parts.push(leaf)
     }
-    return `Troupe : ${parts.join(', ')}`
+    return `${this.association() ? 'Association' : 'Troupe'} : ${parts.join(', ')}`
   })
 
   protected readonly showTroupeImage = computed(

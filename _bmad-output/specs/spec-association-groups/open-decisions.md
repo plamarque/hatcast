@@ -40,12 +40,16 @@ organizer and category administration permissions remain in effect.
 
 **Follow-up:** Decide whether to restrict existing direct links for group members
 outside a season. Preserve current access and personal agenda scope absent a change.
-Nature presets, a timeline nature filter and permitted changes after responses
+Historical nature presentation, a future filter by ordinary types/Kinds and permitted changes after responses
 or assignments remain open. Never silently discard answers or assignments.
 
 ### Sondages autonomes — décision du 22 décembre 2026
 
 CAP-12 couvre les consultations autonomes. Rubrique de l’association, réponses attendues sur l’Accueil et échéances dans l’agenda. Les choix restent locaux. Conserver les anciens sondages datés. L’association à un événement, la visibilité nominative des résultats et les droits détaillés de publication restent à préciser.
+
+### Ordinary event kind (decision of 22 December 2026)
+
+The type editor uses the ordinary event catalog with a free type name and optional participation defaults and choices. It no longer asks for an activity nature. The generic `EVENT` kind supports ordinary event participation; historical announcement, stage and training occurrences retain their classification and effective rules. The event editor should offer a standard event and custom types, with no requirement to choose one of those historical natures. Show-specific features continue to depend on `SHOW` and effective eligibility. The generic team methods follow the separate formation decision.
 
 ## Q-5 — Linked series: deferred
 

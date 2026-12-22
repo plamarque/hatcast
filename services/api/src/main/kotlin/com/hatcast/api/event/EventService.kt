@@ -54,6 +54,7 @@ class EventService(
     private val eventPublisher: ApplicationEventPublisher,
     private val guestInvitationAccess: GuestInvitationAccessService,
     private val groupRoleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
+    private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     companion object {
         /** Fuseau pour la borne « début du jour civil » (liste à venir / agenda). */
@@ -217,7 +218,7 @@ class EventService(
     private fun validateRoleCapacities(offered: Map<String, Int>, capacities: Map<String, Int>): Map<String, Int> {
         RoleTemplates.validate(capacities)
         if (capacities.keys.any { (offered[it] ?: 0) <= 0 }) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La capacité doit correspondre à un rôle proposé.")
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "La capacité doit correspondre à un choix proposé.")
         }
         return capacities.filterValues { it > 0 }
     }
@@ -246,23 +247,24 @@ class EventService(
         }
         val mode = body.participationMode ?: "SELECTION"
         val nature = body.eventNature ?: if (mode == "INFORMATION") "ANNOUNCEMENT" else "SHOW"
-        if (nature !in setOf("SHOW", "ANNOUNCEMENT", "STAGE", "TRAINING") ||
+        if (nature !in setOf("SHOW", "EVENT", "ANNOUNCEMENT", "STAGE", "TRAINING") ||
             (when (nature) {
                 "SHOW" -> mode != "SELECTION"
-                "STAGE", "TRAINING" -> mode !in setOf("INFORMATION", "AVAILABILITY", "SELECTION")
+                "EVENT", "STAGE", "TRAINING" -> mode !in setOf("INFORMATION", "AVAILABILITY", "SELECTION")
                 else -> mode !in setOf("INFORMATION", "AVAILABILITY")
             })
         ) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Nature ou mode de participation indisponible.")
         }
+        if (nature == "SHOW") spectaclesModuleService.requireEnabled(season.troupe.id)
         val information = mode == "INFORMATION"
         val simpleAvailability = mode == "AVAILABILITY"
         if ((information || simpleAvailability) && body.roleSlots.orEmpty().values.any { it != 0 }) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce mode de participation ne peut pas proposer de rôles.")
         }
         val eventId = UUID.randomUUID()
-        val rolePoll = nature in setOf("STAGE", "TRAINING") && !information && !simpleAvailability
-        if (!rolePoll && body.newWishes.isNotEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les souhaits concernent un stage ou un entraînement.")
+        val rolePoll = nature in setOf("EVENT", "STAGE", "TRAINING") && !information && !simpleAvailability
+        if (!rolePoll && body.newWishes.isNotEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les choix concernent un événement avec collecte de souhaits.")
         val newWishes = groupRoleCatalogService.appendEventWishes(season.troupe, eventId, body.newWishes, emptyList(), emptyMap(), principal)
         val requestedType = body.templateType?.trim()?.takeIf { it.isNotEmpty() }
         val needsRoles = !information && !simpleAvailability
@@ -271,6 +273,11 @@ class EventService(
         val types = season.troupe.eventTypeCatalog
         val templateType = if (needsRoles && nature == "SHOW") requestedType ?: types.defaultType() else requestedType ?: EventTypes.DEFAULT_LEGACY
         if (typedActivity) types.requireForNature(templateType, nature)
+        if (rolePoll && types.definitions[templateType]?.choiceCapacities != null &&
+            !body.choiceCatalogAware && body.roleSlots != null
+        ) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Actualise HatCast avant de modifier les choix de ce type.")
+        }
         val roleSlots = if (information || simpleAvailability) {
             RoleTemplates.emptySlots()
         } else {
@@ -279,19 +286,22 @@ class EventService(
             val requested = if (body.roleSlots != null) RoleTemplates.normalize(body.roleSlots) else {
                 RoleTemplates.normalize(definition?.roleSlots.orEmpty().filterKeys { !roleCatalog.requireRole(it).archived })
             }
-            roleCatalog.validateNeeds(requested, eventId = eventId)
+            roleCatalog.validateNeeds(requested, eventId = eventId, scope = if (nature == "SHOW") com.hatcast.api.role.GroupRoleScope.SHOW else com.hatcast.api.role.GroupRoleScope.CHOICE)
             val offered = requested + newWishes.mapValues { it.value ?: 1 }
             if (rolePoll) validateWishChoices(requireNotNull(catalog), eventId, offered)
             if (nature != "SHOW" && offered.values.none { it > 0 }) {
-                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un rôle pour recueillir les souhaits.")
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un choix pour recueillir les souhaits.")
             }
             offered
         }
         if (!rolePoll && body.roleCapacities != null) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les capacités concernent uniquement les souhaits par rôle.")
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les capacités concernent uniquement les choix proposés.")
         }
         val capacities = if (rolePoll) {
-            val existing = body.roleCapacities ?: roleSlots.filter { (key, count) -> key !in newWishes && count > 0 }
+            val existing = body.roleCapacities ?: if (body.roleSlots == null) {
+                types.definitions[templateType]?.choiceCapacities?.filterKeys { (roleSlots[it] ?: 0) > 0 }
+                    ?: roleSlots.filter { (key, count) -> key !in newWishes && count > 0 }
+            } else roleSlots.filter { (key, count) -> key !in newWishes && count > 0 }
             validateRoleCapacities(roleSlots, existing + newWishes.mapNotNull { (key, capacity) -> capacity?.let { key to it } }.toMap())
         } else emptyMap()
         if (rolePoll) validateWishStorage(roleSlots, capacities)
@@ -420,7 +430,7 @@ class EventService(
             throw ResponseStatusException(HttpStatus.CONFLICT, "Ce mode de participation ne propose pas de rôles.")
         }
         if ((body.roleCapacities.isPresent || body.newWishes.isNotEmpty() || body.reusableWishKeys.isNotEmpty() || body.renamedWishLabels.isNotEmpty()) && !EventDrawEligibility.isRolePoll(e)) {
-            throw ResponseStatusException(HttpStatus.CONFLICT, "Les capacités concernent uniquement les souhaits par rôle.")
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Les capacités concernent uniquement les choix proposés.")
         }
         if (body.bookingUrl.isPresent) {
             if (e.archived) {
@@ -538,13 +548,13 @@ class EventService(
             val existingCustomSlots = e.roleSlots.filterKeys(RoleKeys::isCustom)
             val normalized = RoleTemplates.normalize(existingCustomSlots + raw + newWishes.mapValues { it.value ?: 1 })
             val catalog = groupRoleCatalogService.lockCatalogForEvent(e.season.troupe)
-            catalog.validateNeeds(normalized, e.roleSlots, eventId)
+            catalog.validateNeeds(normalized, e.roleSlots, eventId, if (e.eventNature == "SHOW") com.hatcast.api.role.GroupRoleScope.SHOW else com.hatcast.api.role.GroupRoleScope.CHOICE)
             if (EventDrawEligibility.isRolePoll(e)) {
                 validateWishChoices(catalog, eventId, normalized)
                 availabilityService.requireNoWishVotesRemoved(e, normalized)
             }
             if (EventDrawEligibility.isRolePoll(e) && normalized.values.none { it > 0 }) {
-                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un rôle pour recueillir les souhaits.")
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un choix pour recueillir les souhaits.")
             }
             e.roleSlots = normalized
             if (EventDrawEligibility.isRolePoll(e)) {
@@ -556,8 +566,9 @@ class EventService(
             e.roleCapacities = validateRoleCapacities(e.roleSlots, capacities + newWishes.mapNotNull { (key, capacity) -> capacity?.let { key to it } }.toMap())
         }
         if (EventDrawEligibility.isRolePoll(e)) {
+            if (body.renamedWishLabels.isNotEmpty()) validateWishChoices(groupRoleCatalogService.lockCatalogForEvent(e.season.troupe), eventId, e.roleSlots)
             if (e.roleSlots.values.none { it > 0 }) {
-                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un rôle pour recueillir les souhaits.")
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Propose au moins un choix pour recueillir les souhaits.")
             }
             validateWishStorage(e.roleSlots, e.roleCapacities)
         }
@@ -634,7 +645,7 @@ class EventService(
     private fun changeParticipationMode(event: EventEntity, mode: String) {
         if (mode == event.participationMode) return
         val allowed = when (event.eventNature) {
-            "STAGE", "TRAINING" -> setOf("INFORMATION", "AVAILABILITY", "SELECTION")
+            "EVENT", "STAGE", "TRAINING" -> setOf("INFORMATION", "AVAILABILITY", "SELECTION")
             "ANNOUNCEMENT" -> setOf("INFORMATION", "AVAILABILITY")
             else -> emptySet()
         }

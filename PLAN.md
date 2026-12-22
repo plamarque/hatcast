@@ -14,8 +14,8 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 | Ordre | Story | Résultat livrable |
 |---|---|---|
-| 1 | 23.23 — Administration et module Spectacles | Profils, vocabulaire contextuel, formats, rôles et choix des types. |
-| 2 | 23.24 — Création simplifiée | Deux parcours depuis le + et sélection manuelle de N disponibles sans choix. |
+| 1 | 23.23 — Administration et module Spectacles | Profils, vocabulaire contextuel, formats, rôles et types ordinaires génériques sans nature à configurer. |
+| 2 | 23.24 — Création simplifiée | Deux parcours depuis le +, type ordinaire facultatif et participation indépendante des natures historiques ; sélection manuelle de N disponibles sans choix. |
 | 3 | 23.25 — Sondages autonomes | Troisième entrée du +, rubrique, Accueil et échéances dans l’agenda. |
 | Différée | 23.26 — Constitution des équipes | Après 23.24, indépendamment de 23.25. Tirage et répartition généralisés, confirmation facultative. |
 

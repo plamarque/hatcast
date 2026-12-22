@@ -56,7 +56,7 @@ while preserving existing theatre use, data and access.
 - **CAP-5 — Group event-type catalog**
   - **intent:** Organizers reuse types appropriate to their activities.
   - **success:** Each group has an autonomous type catalog initialized from
-    existing models and can create, rename and archive types such as a hockey
+    existing models and can create, rename and archive ordinary types without selecting a predefined activity nature, such as a meeting or a hockey
     match. Stable identities preserve event history. For selections, types define default role
     needs or choices and confirmation choice; event needs remain independently editable and
     types stay distinct from categories. Default changes do not silently alter

@@ -98,6 +98,7 @@ export interface NewWishOption {
 }
 
 export interface CreateEventBody {
+  choiceCatalogAware?: boolean
   eventNature?: string
   participationMode?: string
   title: string

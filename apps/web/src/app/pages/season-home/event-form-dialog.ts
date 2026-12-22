@@ -75,6 +75,7 @@ export interface EventFormDialogData {
   canManageComposition?: boolean
   troupeId?: string
   troupeSlug?: string
+  spectaclesEnabled?: boolean
   canManageTroupe?: boolean
   canManageEventOrganizers?: boolean
   organizers?: OrganizerResponse[] | null
@@ -259,8 +260,8 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected get formTitle(): string {
     if (!this.pageHost) return this.data.mode === 'create' ? 'Nouvel événement' : this.data.event?.participationMode === 'INFORMATION' ? 'Modifier l’annonce' : this.data.event?.eventNature && this.data.event.eventNature !== 'SHOW' ? 'Modifier l’événement' : 'Modifier le spectacle'
     const nature = this.data.mode === 'create' ? this.selectedNature : this.editingNature
-    const name = nature === 'STAGE' ? 'stage' : nature === 'TRAINING' ? 'entraînement' : nature === 'ANNOUNCEMENT' ? 'annonce' : 'spectacle'
-    return this.data.mode === 'create' ? `Créer ${name === 'annonce' ? 'une annonce' : 'un ' + name}` : `Modifier ${name === 'annonce' || name === 'entraînement' ? 'l’' : 'le '}${name}`
+    const name = nature === 'STAGE' ? 'stage' : nature === 'TRAINING' ? 'entraînement' : nature === 'ANNOUNCEMENT' ? 'annonce' : nature === 'EVENT' ? 'événement' : 'spectacle'
+    return this.data.mode === 'create' ? `Créer ${name === 'annonce' ? 'une annonce' : 'un ' + name}` : `Modifier ${name === 'annonce' || name === 'entraînement' || name === 'événement' ? 'l’' : 'le '}${name}`
   }
 
   protected changeTemplate(type: string): void {
@@ -312,8 +313,8 @@ export class EventFormDialog implements OnInit, OnDestroy {
     if (this.typesLoading || this.typesError || !this.typeCatalog) return []
     return eventTypeChoices(this.typeCatalog, undefined, nature)
   }
-  protected get showTypeOptions(): string[] { return this.typeOptions('SHOW').filter(key => key !== 'survey') }
-  protected get hasLegacySurvey(): boolean { return this.typeOptions('SHOW').includes('survey') }
+  protected get showTypeOptions(): string[] { return this.data.spectaclesEnabled === false ? [] : this.typeOptions('SHOW').filter(key => key !== 'survey') }
+  protected get hasLegacySurvey(): boolean { return this.data.spectaclesEnabled !== false && this.typeOptions('SHOW').includes('survey') }
   protected onEventChoiceChange(choice: string): void {
     this.markChoicesDirty()
     if (choice.startsWith('show:') || choice.startsWith('type:')) {
@@ -326,7 +327,9 @@ export class EventFormDialog implements OnInit, OnDestroy {
   }
   protected get editingNature(): EventNature { return (this.data.event?.eventNature ?? 'SHOW') as EventNature }
   protected get templateOrder(): string[] {
-    return eventTypeChoices(this.typeCatalog, this.data.mode === 'edit' ? this.initialTemplate : undefined, this.editingNature)
+    const current = this.data.mode === 'edit' ? this.initialTemplate : undefined
+    const types = eventTypeChoices(this.typeCatalog, current, this.editingNature)
+    return this.editingNature !== 'SHOW' && this.editingNature !== 'EVENT' ? [...new Set([...types, ...eventTypeChoices(this.typeCatalog, current, 'EVENT')])] : types
   }
   protected async loadTypes(): Promise<void> {
     if (!this.data.troupeId) return
@@ -356,7 +359,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   }
   protected getEventTypeLabel(type: string): string { return getEventTypeLabel(type, this.typeCatalog) }
   protected readonly activityPresentation = ACTIVITY_PRESENTATION
-  protected selectedNature = "SHOW"
+  protected selectedNature = this.data.spectaclesEnabled === false ? "EVENT" : "SHOW"
   protected selectedParticipationMode = "INFORMATION"
   protected roleCatalog: GroupRoleCatalog | undefined = this.data.event?.roleCatalog
   protected roleNeeds: Record<string, number> = {}
@@ -378,7 +381,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   private wishesInitialized = false
   protected get supportsWishes(): boolean {
     const nature = this.data.mode === 'edit' ? this.editingNature : this.selectedNature
-    return nature === 'STAGE' || nature === 'TRAINING'
+    return nature === 'EVENT' || nature === 'STAGE' || nature === 'TRAINING'
   }
   protected get canChangeAvailabilityMode(): boolean {
     const event = this.data.event
@@ -393,7 +396,13 @@ export class EventFormDialog implements OnInit, OnDestroy {
   protected get rolePoll(): boolean { return this.showWishEditor && this.selectedParticipationMode === 'SELECTION' }
   protected get editableRoleKeys(): RoleKey[] {
     if (!this.roleCatalog) return []
-    return groupRoleKeys(this.roleCatalog).filter(key => !this.roleCatalog![key].archived || (this.data.event?.roleSlots[key] ?? 0) > 0)
+    return groupRoleKeys(this.roleCatalog).filter(key => {
+      const role = this.roleCatalog![key]
+      const existing = (this.data.event?.roleSlots[key] ?? 0) > 0
+      const show = (this.data.mode === 'edit' ? this.editingNature : this.selectedNature) === 'SHOW'
+      const usedInOrdinaryType = Object.values(this.typeCatalog ?? {}).some(type => (type.nature ?? 'SHOW') !== 'SHOW' && (type.roleSlots[key] ?? 0) > 0)
+      return existing || (!role.archived && (show ? role.scope !== 'CHOICE' : role.scope === 'CHOICE' || role.scope === undefined || (role.scope === 'LEGACY_SHARED' && usedInOrdinaryType)))
+    })
   }
   protected get offeredRoleKeys(): RoleKey[] {
     return this.editableRoleKeys.filter(key => (this.roleNeeds[key] ?? 0) > 0)
@@ -420,7 +429,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     if (!key) return
     const label = this.renameWishText.trim()
     if (!label || label.length > 128) {
-      this.formError = 'Renseigne un libellé de souhait.'
+      this.formError = 'Renseigne un libellé de choix.'
       return
     }
     this.renamedWishLabels = { ...this.renamedWishLabels, [key]: label }
@@ -452,7 +461,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   }
   protected get canCreateWish(): boolean {
     const label = this.normalizeWishSearch(this.wishQuery)
-    return !!label && !Object.values(this.roleCatalog ?? {}).some(role => !role.archived && this.normalizeWishSearch(role.label) === label)
+    return !!label && !Object.entries(this.roleCatalog ?? {}).some(([key, role]) => (this.roleNeeds[key] ?? 0) > 0 && this.normalizeWishSearch(role.label) === label)
       && !this.draftWishes.some(wish => this.normalizeWishSearch(wish.label) === label)
   }
   protected openWishPicker(): void {
@@ -572,7 +581,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
   private loadRoleDefaults(): void {
     this.roleNeeds = Object.fromEntries(Object.entries(this.typeCatalog?.[this.selectedTemplate]?.roleSlots ?? {})
       .filter(([key, count]) => count > 0 && !this.roleCatalog?.[key]?.archived))
-    this.roleCapacities = { ...this.roleNeeds }
+    this.roleCapacities = { ...(this.typeCatalog?.[this.selectedTemplate]?.choiceCapacities ?? this.roleNeeds) }
     this.wishesInitialized = true
     this.syncWishMode()
   }
@@ -592,7 +601,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
     } catch { this.rolesError = 'Impossible de charger les souhaits.' }
     finally { this.rolesLoading = false; this.changeDetector.markForCheck() }
   }
-  protected selectedTemplate = "cabaret"
+  protected selectedTemplate = this.data.spectaclesEnabled === false ? "custom" : "cabaret"
   protected initialTemplate = "cabaret"
   protected selectedCategory: string | null = null
   protected categoryOptions: ReturnType<typeof buildEventCategoryOptions> = []
@@ -816,12 +825,12 @@ export class EventFormDialog implements OnInit, OnDestroy {
       return
     }
     if (this.rolePoll && (this.rolesLoading || this.rolesError)) {
-      this.formError = 'Attends le chargement des souhaits ou réessaie.'
+      this.formError = 'Attends le chargement des choix ou réessaie.'
       return
     }
     if (this.rolePoll && !this.data.publicListing && this.canEditDetails) {
       if (this.rolesLoading || this.rolesError || !this.offeredRoleKeys.length && !this.draftWishes.length) {
-        this.formError = 'Conserve au moins un souhait pour cet événement.'
+        this.formError = 'Conserve au moins un choix pour cet événement.'
         return
       }
       if (this.draftWishes.length) payload.newWishes = this.draftWishes.map(({ label, capacity, reusable }) => ({ label, capacity, reusable }))
@@ -838,7 +847,7 @@ export class EventFormDialog implements OnInit, OnDestroy {
           this.formError = 'Choisis un type actif.'
           return
         }
-        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(this.rolePoll ? { roleSlots: this.roleNeeds, roleCapacities: this.roleCapacities, ...(payload.newWishes?.length ? { newWishes: payload.newWishes } : {}) } : {}), ...(bookingUrl ? { bookingUrl } : {}), ...(this.typeCatalog && (this.selectedNature === "SHOW" || this.selectedTemplate !== "custom") ? { templateType: this.selectedTemplate } : {}) })
+        const r = await this.api.createEvent(this.data.seasonId, { ...details, schedule, ...(this.selectedNature !== "SHOW" ? { eventNature: this.selectedNature, participationMode: this.selectedParticipationMode } : {}), ...(this.rolePoll ? { ...(this.typeCatalog?.[this.selectedTemplate]?.choiceCapacities != null ? { choiceCatalogAware: true } : {}), roleSlots: this.roleNeeds, roleCapacities: this.roleCapacities, ...(payload.newWishes?.length ? { newWishes: payload.newWishes } : {}) } : {}), ...(bookingUrl ? { bookingUrl } : {}), ...(this.typeCatalog && (this.selectedNature === "SHOW" || this.selectedTemplate !== "custom") ? { templateType: this.selectedTemplate } : {}) })
         if (!r.ok || !r.data) {
           this.formError = r.errorMessage ?? 'Création impossible.'
           return

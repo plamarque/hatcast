@@ -620,6 +620,20 @@ class EventControllerIntegrationTest {
             .andExpect(status().isBadRequest)
         mockMvc.perform(get("$events/$eventId").cookie(admin)).andExpect(status().isOk)
             .andExpect(jsonPath("$.templateType").value(key)).andExpect(jsonPath("$.eventNature").value("STAGE"))
+        // A legacy type may become generic without changing the historical event or its identity.
+        mockMvc.perform(patch("$catalog/$key").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""{"label":"Atelier de recette","nature":"EVENT","roleSlots":{"coach":1,"player":14},"choiceCapacities":{"coach":1,"player":14}}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.$key.nature").value("EVENT"))
+        mockMvc.perform(patch("$events/$eventId").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"$key","eventTypeCatalogAware":true}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.templateType").value(key))
+            .andExpect(jsonPath("$.eventNature").value("STAGE")).andExpect(jsonPath("$.participationMode").value("AVAILABILITY"))
+        mockMvc.perform(post(events).cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content(base.dropLast(1) + ""","eventNature":"EVENT","participationMode":"SELECTION"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.eventNature").value("EVENT"))
+            .andExpect(jsonPath("$.rolePoll").value(true)).andExpect(jsonPath("$.drawAllowed").value(false))
+            .andExpect(jsonPath("$.roleCapacities.player").value(14))
         mockMvc.perform(patch("$events/$eventId").cookie(admin).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content("""{"templateType":"custom","eventTypeCatalogAware":true}"""))
             .andExpect(status().isOk).andExpect(jsonPath("$.templateType").value("custom"))
@@ -1572,14 +1586,15 @@ class EventControllerIntegrationTest {
         val seasonId = createSeasonForEventsTests(admin)
         seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(seasonId).orElseThrow())
         val rolesUrl = "/v1/troupes/$seedTroupeId/roles"
-        fun createRole(label: String): String {
-            val response = mockMvc.perform(post(rolesUrl).cookie(admin).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("""{"label":"$label"}"""))
-                .andExpect(status().isCreated).andReturn()
+        fun createChoice(label: String): String {
+            mockMvc.perform(post("/v1/troupes/$seedTroupeId/event-types").cookie(admin).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"label":"$label","nature":"STAGE","roleSlots":{},"newChoices":[{"label":"$label"}]}"""))
+                .andExpect(status().isCreated)
+            val response = mockMvc.perform(get(rolesUrl).cookie(admin)).andExpect(status().isOk).andReturn()
             return mapper.readTree(response.response.contentAsString).fields().asSequence().first { it.value["label"].asText() == label }.key
         }
-        val first = createRole("Groupe 18 h 20")
-        val second = createRole("Groupe 20 h 30")
+        val first = createChoice("Groupe 18 h 20")
+        val second = createChoice("Groupe 20 h 30")
         val proxyId = createSeasonParticipantForTests(seasonId, "Stage proxy")
         val day = LocalDate.now(EventService.AGENDA_ZONE).plusDays(1)
         val collection = "/v1/seasons/$seasonId/events"
@@ -1634,7 +1649,7 @@ class EventControllerIntegrationTest {
         mockMvc.perform(patch(url).cookie(admin).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content("""{"newWishes":[{"label":"Pas dispo"}]}"""))
             .andExpect(status().isBadRequest)
-        mockMvc.perform(patch("$rolesUrl/$first").cookie(admin).with(csrf())
+        mockMvc.perform(patch("/v1/troupes/$seedTroupeId/choices/$first").cookie(admin).with(csrf())
             .contentType(MediaType.APPLICATION_JSON).content("""{"label":"Groupe 18 h 25"}"""))
             .andExpect(status().isOk)
         mockMvc.perform(get("$url/availability/summary").cookie(admin)).andExpect(status().isOk)

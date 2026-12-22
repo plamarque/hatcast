@@ -10,7 +10,7 @@
         <mat-icon aria-hidden="true">home</mat-icon>
       </a>
       <span class="troupes-list__breadcrumb-sep" aria-hidden="true">›</span>
-      <span aria-current="page">Troupes</span>
+      <span aria-current="page">Associations</span>
     </nav>
   </header>
 
@@ -19,7 +19,7 @@
   } @else {
     <section class="troupes-list__section" aria-labelledby="mes-troupes-heading">
       <div class="troupes-list__section-head">
-        <h2 id="mes-troupes-heading" class="troupes-list__section-title">Mes troupes</h2>
+        <h2 id="mes-troupes-heading" class="troupes-list__section-title">Mes associations</h2>
         @if (authenticated()) {
           <button
             mat-flat-button
@@ -29,7 +29,7 @@
             (click)="openCreateTroupeDialog()"
           >
             <mat-icon aria-hidden="true">add</mat-icon>
-            Créer une troupe
+            Créer un groupe
           </button>
         }
       </div>
@@ -51,7 +51,7 @@
             Chargement impossible
           </h3>
           <p class="troupes-list__empty-text">
-            Nous n’avons pas pu charger tes troupes. Réessaie dans un instant.
+            Nous n’avons pas pu charger tes associations. Réessaie dans un instant.
           </p>
           <button mat-flat-button color="primary" type="button" (click)="loadTroupes()">
             Réessayer
@@ -60,7 +60,7 @@
       } @else if (troupes().length === 0) {
         <div class="troupes-list__empty">
           <p class="troupes-list__empty-text">
-            Tu n’appartiens à aucune troupe pour l’instant. Crée la tienne ou rejoins la troupe de
+            Tu n’appartiens à aucune association pour l’instant. Crée la tienne ou rejoins la troupe de
             démonstration pour commencer.
           </p>
           <div class="troupes-list__empty-actions">
@@ -72,7 +72,7 @@
               (click)="openCreateTroupeDialog()"
             >
               <mat-icon aria-hidden="true">add</mat-icon>
-              Créer une troupe
+              Créer un groupe
             </button>
             <button
               mat-stroked-button
@@ -127,7 +127,7 @@
         </section>
       } @else if (filteredDiscoverTroupes().length === 0) {
         <p class="troupes-list__discover-copy">
-          Aucune autre troupe publique à découvrir pour l’instant.
+          Aucune autre association publique à découvrir pour l’instant.
         </p>
       } @else {
         <div class="troupes-list__grid">

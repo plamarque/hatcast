@@ -232,6 +232,7 @@ class OrganizerAccessService(
                 scopeKind = OrganizerScopeKind.EVENT,
                 scopeId = eventId,
                 scopeName = event.title,
+                ordinaryEvent = event.eventNature != "SHOW",
             ),
         )
         return OrganizerResponseDto.from(saved)

@@ -137,6 +137,38 @@ paths:
         '409':
           description: Conflit d'unicité slug après plusieurs tentatives
 
+  /troupes/{troupeId}/spectacles-module:
+    put:
+      tags: [Troupes]
+      summary: Activer ou désactiver le module Spectacles
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: troupeId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+      responses:
+        '200':
+          description: État enregistré
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+        '403': {description: Administration requise}
+
   /troupes/{troupeId}:
     patch:
       tags: [Troupes]
@@ -1406,6 +1438,8 @@ components:
       type: object
       required: [id, name, slug, joinPolicy, isDemo, membership]
       properties:
+        creationProfile: {type: string, enum: [ASSOCIATION, SHOW_TROUPE], description: Profil de création du groupe. Les appels antérieurs sans profil initialisent une troupe.}
+        spectaclesEnabled: {type: boolean, default: true}
         id:
           type: string
           format: uuid
@@ -1450,6 +1484,8 @@ components:
       type: object
       required: [id, name, slug, joinPolicy, isDemo]
       properties:
+        creationProfile: {type: string, enum: [ASSOCIATION, SHOW_TROUPE], description: Profil de création du groupe. Les appels antérieurs sans profil initialisent une troupe.}
+        spectaclesEnabled: {type: boolean, default: true}
         id:
           type: string
           format: uuid
@@ -1695,6 +1731,7 @@ components:
       type: object
       required: [name]
       properties:
+        creationProfile: {type: string, enum: [ASSOCIATION, SHOW_TROUPE], description: Profil de création du groupe. Les appels antérieurs sans profil initialisent une troupe.}
         name:
           type: string
           maxLength: 255

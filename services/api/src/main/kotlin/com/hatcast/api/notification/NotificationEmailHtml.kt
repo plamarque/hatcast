@@ -1,5 +1,7 @@
 package com.hatcast.api.notification
 
+import com.hatcast.api.event.EventVocabulary
+
 object NotificationEmailHtml {
     enum class EmailVariant { ACTION, GOOD_NEWS, ORGA_ALERT, TRANSACTIONAL }
 
@@ -10,6 +12,7 @@ object NotificationEmailHtml {
         val seasonTitle: String,
         val roleBadge: String? = null,
         val horizonBadge: String? = null,
+        val vocabulary: EventVocabulary = EventVocabulary(true),
     )
 
     private const val FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
@@ -47,18 +50,18 @@ object NotificationEmailHtml {
 
     fun bold(text: String): String = "<strong>${escape(text)}</strong>"
 
-    fun ctaLabel(relativeUrl: String): String =
+    fun ctaLabel(relativeUrl: String, vocabulary: EventVocabulary = EventVocabulary(true)): String =
         when {
             relativeUrl.contains("showConfirm=true") -> "Confirmer ma participation"
             relativeUrl.contains("tab=dispos") -> "Indiquer mes disponibilités"
-            relativeUrl.contains("tab=equipe") -> "Voir la composition"
-            relativeUrl.contains("tab=infos") -> "Voir les infos du spectacle"
+            relativeUrl.contains("tab=equipe") -> "Voir la ${vocabulary.selection}"
+            relativeUrl.contains("tab=infos") -> "Voir les infos ${vocabulary.ofEvent}"
             relativeUrl.contains("/compte/notifications") -> "Gérer mes notifications"
             else -> "Ouvrir dans HatCast"
         }
 
-    fun ctaBlock(absoluteUrl: String, relativeUrl: String, outline: Boolean = false): String {
-        val label = escape(ctaLabel(relativeUrl))
+    fun ctaBlock(absoluteUrl: String, relativeUrl: String, outline: Boolean = false, vocabulary: EventVocabulary = EventVocabulary(true)): String {
+        val label = escape(ctaLabel(relativeUrl, vocabulary))
         val buttonStyle =
             if (outline) {
                 "display:inline-block;min-height:48px;padding:12px 28px;font-size:15px;font-weight:600;" +

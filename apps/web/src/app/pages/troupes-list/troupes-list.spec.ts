@@ -138,7 +138,7 @@ describe('TroupesList', () => {
     await settle(fixture)
 
     const breadcrumb = fixture.nativeElement.querySelector('.troupes-list__breadcrumb')
-    expect(breadcrumb?.textContent).toContain('Troupes')
+    expect(breadcrumb?.textContent).toContain('Associations')
     expect(breadcrumb?.textContent).not.toContain('Mon agenda')
     const homeLink = breadcrumb?.querySelector('a[href="/accueil"]')
     expect(homeLink).not.toBeNull()
@@ -158,7 +158,7 @@ describe('TroupesList', () => {
       '/v1/public/troupes/t-1/logo?v=1',
     )
     expect(fixture.nativeElement.textContent).toContain('3 membres')
-    expect(fixture.nativeElement.textContent).toContain('2 spectacles à venir')
+    expect(fixture.nativeElement.textContent).toContain('2 événements à venir')
   })
 
   it('n’affiche pas le menu admin par scope', async () => {
@@ -194,7 +194,7 @@ describe('TroupesList', () => {
 
     expect(fixture.componentInstance['troupes']().length).toBe(0)
     expect(fixture.nativeElement.textContent).toContain('troupe de démonstration')
-    expect(fixture.nativeElement.textContent).toContain('Créer une troupe')
+    expect(fixture.nativeElement.textContent).toContain('Créer un groupe')
   })
 
   it('ouvre le dialogue de création et navigue vers le hub après succès', async () => {
@@ -204,7 +204,7 @@ describe('TroupesList', () => {
 
     await settle(fixture)
     const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>
-    const createBtn = Array.from(buttons).find((b) => b.textContent?.includes('Créer une troupe'))
+    const createBtn = Array.from(buttons).find((b) => b.textContent?.includes('Créer un groupe'))
     expect(createBtn).toBeDefined()
     createBtn?.click()
     fixture.detectChanges()

@@ -318,7 +318,7 @@ export class EventDetail implements OnDestroy, OnInit {
   })
   protected readonly visibleTabs = computed((): EventDetailTab[] => {
     const ev = this.event()
-    const workshop = ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
+    const workshop = ev?.eventNature === 'EVENT' || ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
     const surveyOnly = (workshop && !ev?.rolePoll && !ev?.manualSelection) ||
       (ev?.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW')
     const tabs: EventDetailTab[] = surveyOnly ? ['dispos'] : ['dispos', 'equipe']

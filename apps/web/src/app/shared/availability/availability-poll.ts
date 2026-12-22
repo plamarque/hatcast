@@ -419,7 +419,7 @@ export class AvailabilityPoll {
     const subject = this.subject()
     const rawRoleKeys = checkedRoleKeysFromSubject(this.roleSlots(), subject)
     if (subject.status === 'available' && this.hasRoles() && rawRoleKeys.length === 0) {
-      this.commentError.set('Choisis au moins un rôle avant de modifier cette disponibilité.')
+      this.commentError.set(this.rolePoll() ? 'Indique au moins un choix avant de modifier cette disponibilité.' : 'Choisis au moins un rôle avant de modifier cette disponibilité.')
       return
     }
     const roleKeys = subject.status === 'available'
@@ -447,7 +447,7 @@ export class AvailabilityPoll {
     if (!result.ok || !result.data) {
       if (result.status === 400) {
         this.commentError.set(
-          'Réponse invalide. Vérifie les rôles et le commentaire.',
+          `Réponse invalide. Vérifie les ${this.rolePoll() ? 'choix' : 'rôles'} et le commentaire.`,
         )
       }
       return

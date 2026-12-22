@@ -2,7 +2,7 @@
   <header class="editor-context">
     <button mat-icon-button type="button" aria-label="Retour" (click)="goBack()"><mat-icon aria-hidden="true">arrow_back</mat-icon></button>
     @if (context(); as ctx) {
-      <app-context-breadcrumb class="event-editor-breadcrumb" layout="event" [troupeId]="ctx.troupe.id" [troupeName]="ctx.troupe.name"
+      <app-context-breadcrumb class="event-editor-breadcrumb" layout="event" [association]="ctx.troupe.creationProfile === 'ASSOCIATION'" [troupeId]="ctx.troupe.id" [troupeName]="ctx.troupe.name"
         [troupeSlug]="ctx.troupe.slug" [troupeLogoUrl]="ctx.troupe.logoUrl ?? null"
         [seasonTitle]="ctx.season.title" [seasonSlug]="ctx.season.slug" />
     }

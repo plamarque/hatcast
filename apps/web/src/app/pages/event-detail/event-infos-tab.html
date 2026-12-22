@@ -1,5 +1,5 @@
 <main class="event-infos">
-  <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" aria-label="Informations du spectacle">
+  <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" [attr.aria-label]="activity() ? 'Informations de l’événement' : 'Informations du spectacle'">
     <div class="event-infos__toolbar">
       <div class="event-infos__banner-meta">
         @if (event().participationMode === 'INFORMATION') {
@@ -49,7 +49,7 @@
       }
       @if (canEdit() || canManageEventOrganizers() || canShare()) {
         <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
-          aria-label="Actions du spectacle">
+          [attr.aria-label]="activity() ? 'Actions de l’événement' : 'Actions du spectacle'">
           <mat-icon aria-hidden="true">more_vert</mat-icon>
         </button>
         <mat-menu #showMenu="matMenu">
@@ -163,7 +163,7 @@
           aria-labelledby="composition-status-help-trigger" data-testid="composition-status-help-panel">
           <mat-icon aria-hidden="true">info</mat-icon>
           @if (isDraft()) {
-            <p>@if (canManageComposition()) { Ce spectacle n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités. } @else { Ce spectacle est en brouillon : il n’apparaît plus dans l’agenda et tu ne peux pas modifier tes disponibilités pour le moment. }</p>
+            <p>@if (canManageComposition()) { {{ activity() ? 'Cet événement' : 'Ce spectacle' }} n’est pas visible dans l’agenda des membres. Publie-le pour rouvrir la collecte des disponibilités. } @else { {{ activity() ? 'Cet événement' : 'Ce spectacle' }} est en brouillon : il n’apparaît plus dans l’agenda et tu ne peux pas modifier tes disponibilités pour le moment. }</p>
           } @else {
             <p data-testid="composition-status-hint">{{ eventStatus()?.managerGuideline || statusHelpText() }}</p>
           }
@@ -173,7 +173,7 @@
   @if (detailsExpanded()) {
   <section id="event-infos-extra" class="event-infos__expanded" aria-label="Informations complémentaires">
   <div class="event-infos__format-summary">
-    <span class="event-infos__label">{{ activity() ? 'Nature de l’événement' : 'Type de spectacle' }}</span>
+    <span class="event-infos__label">{{ activity() ? 'Nature de l’événement' : 'Format de spectacle' }}</span>
     <span>{{ typeIcon() }} {{ typeLabel() }}</span>
   </div>
   @if (event().description?.trim(); as description) {

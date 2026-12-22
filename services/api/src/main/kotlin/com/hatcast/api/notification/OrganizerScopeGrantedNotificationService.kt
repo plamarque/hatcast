@@ -37,7 +37,7 @@ class OrganizerScopeGrantedNotificationService(
             return
         }
 
-        val roleLabel = roleLabelFor(event.scopeKind)
+        val roleLabel = roleLabelFor(event)
         val eventId = event.scopeId.takeIf { event.scopeKind == OrganizerScopeKind.EVENT }
         val scopeName = event.scopeName.trim().ifEmpty { "HatCast" }
         val subject = "Tu es désormais $roleLabel sur HatCast"
@@ -96,10 +96,10 @@ class OrganizerScopeGrantedNotificationService(
         return port.isAllowed(userId, NotificationCategory.ORG_SCOPE_GRANTED, NotificationChannel.PUSH)
     }
 
-    private fun roleLabelFor(scopeKind: OrganizerScopeKind): String =
-        when (scopeKind) {
-            OrganizerScopeKind.EVENT -> "organisateur du spectacle"
+    private fun roleLabelFor(event: OrganizerScopeGrantedEvent): String =
+        when (event.scopeKind) {
+            OrganizerScopeKind.EVENT -> if (event.ordinaryEvent) "organisateur de l’événement" else "organisateur du spectacle"
             OrganizerScopeKind.SEASON -> "organisateur de saison"
-            OrganizerScopeKind.TROUPE_ADMIN -> "admin de la troupe"
+            OrganizerScopeKind.TROUPE_ADMIN -> if (event.association) "admin de l’association" else "admin de la troupe"
         }
 }

@@ -305,7 +305,6 @@ export class TroupeHub implements OnInit, OnDestroy {
         label: 'Paramètres',
         icon: 'settings',
         routerLink: troupeAdminSettingsPath(slug),
-        queryParams: { tab: 'categories' },
       },
     ]
     if (this.canViewAuditTroupe()) {

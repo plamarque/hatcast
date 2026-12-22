@@ -55,8 +55,8 @@
           mat-icon-button
           class="troupe-hub__back"
           routerLink="/troupes"
-          aria-label="Retour à la liste des troupes"
-          title="Retour à la liste des troupes"
+          aria-label="Retour à la liste des associations"
+          title="Retour à la liste des associations"
         >
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
         </a>
@@ -67,7 +67,7 @@
             scope="troupe"
             [items]="troupeAdminItems()"
             triggerVariant="stroked"
-            triggerLabel="Gérer la troupe"
+            [triggerLabel]="t.creationProfile === 'ASSOCIATION' ? 'Gérer l’association' : 'Gérer la troupe'"
           />
         </div>
       }
@@ -313,15 +313,15 @@
           </section>
 
           <section class="troupe-hub__section" aria-labelledby="troupe-teaser-heading">
-            <h2 id="troupe-teaser-heading" class="troupe-hub__section-title">Prochains spectacles</h2>
+            <h2 id="troupe-teaser-heading" class="troupe-hub__section-title">Prochains événements</h2>
             @if (loadingDashboard() && teaserMonthGroups().length === 0) {
               <div class="troupe-hub__inline-spinner" role="status">
-                <mat-spinner diameter="24" aria-label="Chargement des spectacles" />
+                <mat-spinner diameter="24" aria-label="Chargement des événements" />
               </div>
             } @else if (workspaceLoadError()) {
-              <p class="troupe-hub__status">Impossible de charger les prochains spectacles.</p>
+              <p class="troupe-hub__status">Impossible de charger les prochains événements.</p>
             } @else if (teaserMonthGroups().length === 0) {
-              <p class="troupe-hub__status">Aucun spectacle à venir cette saison.</p>
+              <p class="troupe-hub__status">Aucun événement à venir cette saison.</p>
             } @else {
               <app-season-agenda
                 [monthGroups]="teaserMonthGroups()"

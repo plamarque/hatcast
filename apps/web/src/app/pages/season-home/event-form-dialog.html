@@ -60,12 +60,12 @@
       </mat-form-field>
       @if (data.troupeId && typesLoading) { <p role="status">Chargement des types d’événements…</p> }
       @if (data.troupeId && typesError) { <p role="alert">{{ typesError }}</p><button type="button" mat-button (click)="loadTypes()">Réessayer</button> }
-      @if (data.troupeId && !typesLoading && !typesError && selectedNature === 'SHOW' && !selectedTemplate && !showTypeOptions.length) { <p role="status">Aucun type de spectacle actif. Tu peux choisir une autre activité.</p> }
+      @if (data.troupeId && !typesLoading && !typesError && selectedNature === 'SHOW' && !selectedTemplate && !showTypeOptions.length) { <p role="status">Aucun format de spectacle actif. Tu peux choisir une autre activité.</p> }
     }
     @if (data.mode === 'edit' && !data.publicListing) {
       @if (editingNature === 'SHOW' || templateOrder.length > 0) {
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full">
-        <mat-label>{{ editingNature === 'SHOW' && selectedTemplate !== 'survey' ? 'Type de spectacle' : 'Activité' }}</mat-label>
+        <mat-label>{{ editingNature === 'SHOW' && selectedTemplate !== 'survey' ? 'Format de spectacle' : 'Activité' }}</mat-label>
         <mat-select [value]="selectedTemplate" [disabled]="!canEditFormat || saving" (selectionChange)="changeTemplate($event.value)">
           @if (editingNature !== 'SHOW') { <mat-option value="custom">{{ natureIcons[editingNature] }} {{ natureLabels[editingNature] }}</mat-option> }
           @for (type of templateOrder; track type) {
@@ -136,7 +136,7 @@
         <div class="wish-heading">
           <h3>Choix du sondage</h3>
           @if (data.mode === 'create' && offeredRoleKeys.length + draftWishes.length > 1) {
-            <button type="button" mat-button class="wish-add" aria-label="Retirer tous les souhaits" (click)="clearWishes()">Tout retirer</button>
+            <button type="button" mat-button class="wish-add" aria-label="Retirer tous les choix" (click)="clearWishes()">Tout retirer</button>
           }
         </div>
         <div class="wish-preview">
@@ -150,7 +150,7 @@
             </button>
           }
         </div>
-        @if (rolesLoading) { <p class="form-hint" role="status">Chargement des souhaits…</p> }
+        @if (rolesLoading) { <p class="form-hint" role="status">Chargement des choix…</p> }
         @else if (rolesError) { <p role="alert">{{ rolesError }}</p><button mat-button type="button" (click)="loadRoles()">Réessayer</button> }
         @else {
           @if (hasWishChoices) {
@@ -382,7 +382,7 @@
           @if (!organizersLoading && !organizersError && organizers.length === 0) {
             <p class="form-hint">Aucun·e organisateur·ice attitré·e</p>
           }
-          <mat-chip-set aria-label="Organisateur·ices du spectacle">
+          <mat-chip-set [attr.aria-label]="editingNature === 'SHOW' ? 'Organisateur·ices du spectacle' : 'Organisateur·ices de l’événement'">
             @for (organizer of organizers; track organizer.userId) {
               <mat-chip [removable]="!organizerSaving" (removed)="removeOrganizer(organizer.userId)">
                 {{ organizer.displayName || organizer.email }}

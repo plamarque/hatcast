@@ -99,7 +99,7 @@ export class EventFormPage implements OnInit, OnDestroy {
           return
         }
         this.permissions = result.data
-        data = { mode: 'create', seasonId: season.id, troupeId: troupe.id, troupeSlug: troupe.slug }
+        data = { mode: 'create', seasonId: season.id, troupeId: troupe.id, troupeSlug: troupe.slug, ...(troupe.spectaclesEnabled === false ? { spectaclesEnabled: false } : {}) }
       } else {
         const result = await this.events.getEventPage(season.id, eventRef, { tab: 'infos', bySlug: !UUID_IN_PATH_REGEX.test(eventRef) })
         if (request !== this.request) return

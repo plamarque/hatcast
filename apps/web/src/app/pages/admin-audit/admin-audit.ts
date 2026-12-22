@@ -92,6 +92,7 @@ export class AdminAudit implements OnDestroy, OnInit {
   protected readonly season = signal<SeasonResponse | null>(null)
   protected readonly troupeId = signal<string | null>(null)
   protected readonly troupeName = signal<string | null>(null)
+  protected readonly isAssociation = signal(false)
   protected readonly troupeSlug = signal<string | null>(null)
   protected readonly troupeLogoUrl = signal<string | null>(null)
   protected readonly permissions = signal<MySeasonPermissions | null>(null)
@@ -321,6 +322,7 @@ export class AdminAudit implements OnDestroy, OnInit {
       this.troupeContext.selectTroupe(troupe.id)
       this.troupeId.set(troupe.id)
       this.troupeName.set(troupe.name)
+      this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')
       this.troupeSlug.set(troupe.slug)
       this.troupeLogoUrl.set(troupe.logoUrl ?? null)
       const isTroupeAdmin = troupe.membership.baselineRole === 'TROUPE_ADMIN'
@@ -369,6 +371,7 @@ export class AdminAudit implements OnDestroy, OnInit {
     this.troupeContext.selectTroupe(resolved.troupe.id)
     this.troupeId.set(resolved.troupe.id)
     this.troupeName.set(resolved.troupe.name)
+    this.isAssociation.set(resolved.troupe.creationProfile === 'ASSOCIATION')
     this.troupeSlug.set(resolved.troupe.slug)
     this.troupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
     this.season.set(resolved.season)

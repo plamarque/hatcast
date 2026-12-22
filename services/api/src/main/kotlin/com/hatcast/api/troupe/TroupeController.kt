@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -56,6 +57,7 @@ class TroupeController(
     private val troupeLogoService: TroupeLogoService,
     private val publicTroupeService: PublicTroupeService,
     private val roleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
+    private val spectaclesModuleService: SpectaclesModuleService,
 ) {
     /** Troupe(s) où l'utilisateur courant a une adhésion active. */
     @GetMapping
@@ -94,6 +96,13 @@ class TroupeController(
         @Valid @RequestBody body: UpdateTroupeRequest,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): TroupeListItemDto = troupeService.update(troupeId, body, principal)
+
+    @PutMapping("/{troupeId}/spectacles-module")
+    fun updateSpectaclesModule(
+        @PathVariable troupeId: UUID,
+        @RequestBody body: SpectaclesModuleRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): SpectaclesModuleResponse = spectaclesModuleService.update(troupeId, body, principal)
 
     /** Logo bytes for active troupe members (includes troupes hidden from public directory). */
     @GetMapping("/{troupeId}/logo")
@@ -176,6 +185,15 @@ class TroupeController(
         @PathVariable roleKey: String,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ) = roleCatalogService.archive(troupeId, roleKey, principal)
+
+    @PatchMapping("/{troupeId}/choices/{key}")
+    fun renameChoice(@PathVariable troupeId: UUID, @PathVariable key: String,
+        @RequestBody body: com.hatcast.api.event.NewTypeChoiceRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal) = roleCatalogService.updateChoice(troupeId, key, body.label, principal)
+
+    @PostMapping("/{troupeId}/choices/{key}/archive")
+    fun archiveChoice(@PathVariable troupeId: UUID, @PathVariable key: String,
+        @AuthenticationPrincipal principal: SessionUserPrincipal) = roleCatalogService.updateChoice(troupeId, key, null, principal)
 
     @GetMapping("/{troupeId}/categories")
     fun listCategories(

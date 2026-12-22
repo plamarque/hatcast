@@ -296,6 +296,25 @@ class NotificationEmailBodyBuilderTest {
         assertTrue(html.contains("J-7"), "Horizon badge J-7 missing")
     }
 
+    @Test
+    fun `ordinary event vocabulary does not rewrite an authored title`() {
+        val event = sampleEvent().apply { eventNature = "STAGE"; title = "Atelier spectacle et composition" }
+        val intent = NotificationIntent.EVENT_DRAFT_CREATED
+        val payload = payloadBuilder.build(intent, event, "Alice")
+        assertEquals("📝 Nouvel événement", payload.title)
+        assertTrue(payload.body.contains("Atelier spectacle et composition"))
+        val html = builder.buildHtml(
+            intent = NotificationIntent.COMPOSITION_SHARED, event = event, recipientName = "Alice",
+            recipientGender = null, category = NotificationIntent.COMPOSITION_SHARED.toCategory(), roleKey = null,
+            actorDisplayName = "Patrice", proxyChangeSummary = null, customMessageBody = null,
+            eventDetailsChangeSummary = null, reasonSummary = null, reminderWindow = null,
+            relativeUrl = "/saison/saison-test/event/gala?tab=equipe",
+        )
+        assertTrue(html.contains("Nouvelle sélection proposée"))
+        assertTrue(html.contains("Voir la sélection"))
+        assertTrue(html.contains("Atelier spectacle et composition"))
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun buildForIntent(intent: NotificationIntent): String =

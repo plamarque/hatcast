@@ -4,8 +4,9 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
+import { MatRadioModule } from '@angular/material/radio'
 
-import { TroupeApiService } from '../../core/troupes/troupe-api.service'
+import { TroupeApiService, type GroupCreationProfile } from '../../core/troupes/troupe-api.service'
 
 @Component({
   selector: 'app-create-troupe-dialog',
@@ -15,16 +16,17 @@ import { TroupeApiService } from '../../core/troupes/troupe-api.service'
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    MatRadioModule,
   ],
   template: `
-    <h2 mat-dialog-title>Créer une troupe</h2>
+    <h2 mat-dialog-title>Créer un groupe</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="form">
         <p class="slug-hint">
           L’identifiant d’URL (slug) est généré automatiquement à partir du nom.
         </p>
         <mat-form-field appearance="outline" class="full">
-          <mat-label>Nom de la troupe</mat-label>
+          <mat-label>Nom du groupe</mat-label>
           <input matInput formControlName="name" autocomplete="organization" maxlength="255" />
           @if (form.controls.name.touched && form.controls.name.errors?.['required']) {
             <mat-error>Obligatoire</mat-error>
@@ -33,6 +35,13 @@ import { TroupeApiService } from '../../core/troupes/troupe-api.service'
             <mat-error>{{ serverError() }}</mat-error>
           }
         </mat-form-field>
+        <mat-radio-group formControlName="creationProfile" aria-label="Profil du groupe" class="profiles">
+          <mat-radio-button value="ASSOCIATION">Association</mat-radio-button>
+          <p>Événements, ateliers et vie associative. Spectacles désactivé au départ.</p>
+          <mat-radio-button value="SHOW_TROUPE">Troupe de spectacle</mat-radio-button>
+          <p>Événements et fonctions dédiées aux spectacles, formats, rôles et compositions.</p>
+        </mat-radio-group>
+        <p class="slug-hint">Le module Spectacles peut être modifié dans les paramètres.</p>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -56,6 +65,8 @@ import { TroupeApiService } from '../../core/troupes/troupe-api.service'
       min-width: min(100vw - 2rem, 28rem);
       padding-top: 0.5rem;
     }
+    .profiles { display: grid; gap: .25rem; }
+    .profiles p { margin: 0 0 .75rem 3rem; color: var(--mat-sys-on-surface-variant); }
     .full {
       width: 100%;
     }
@@ -77,6 +88,7 @@ export class CreateTroupeDialog {
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(255)]],
+    creationProfile: this.fb.nonNullable.control<GroupCreationProfile>('ASSOCIATION'),
   })
 
   protected async submit(): Promise<void> {
@@ -87,7 +99,7 @@ export class CreateTroupeDialog {
     }
     this.saving.set(true)
     try {
-      const r = await this.api.createTroupe({ name: this.form.controls.name.value.trim() })
+      const r = await this.api.createTroupe({ name: this.form.controls.name.value.trim(), creationProfile: this.form.controls.creationProfile.value })
       if (r.ok && r.data?.slug) {
         this.ref.close(r.data.slug)
         return
