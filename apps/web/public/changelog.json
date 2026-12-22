@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.12.1",
+    "date": "2026-12-22",
+    "changes": [
+      "✨ Navigation — retrouve l’icône de ta troupe dans la barre de navigation.",
+      "✨ Pour les orgas — crée des événements avec le bouton « + » de ton agenda et édite-les en pleine page.",
+      "🔧 Agenda — des cartes homogènes dans les différentes vues.",
+      "✨ Pour les admins — active les fonctions de spectacle selon les besoins de ton association.",
+      "✨ Ateliers — configure les choix et leurs capacités directement dans les types d’événements."
+    ]
+  },
+  {
     "version": "2.12.0",
     "date": "2026-12-21",
     "changes": [
