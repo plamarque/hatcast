@@ -5,6 +5,11 @@
 > Journal technique aligné sur CHANGELOG.md (entrée anglaise pour cette version).
 
 
+## [2.12.1] - 2026-12-22
+
+> Journal technique aligné sur CHANGELOG.md (entrée anglaise pour cette version).
+
+
 ## [2.12.0] - 2026-12-21
 
 > Journal technique aligné sur CHANGELOG.md (entrée anglaise pour cette version).
