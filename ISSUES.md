@@ -20,10 +20,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-254 — Création d’événement difficile à trouver depuis Mon agenda
 
-- **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, navigation organisateur et création d’événement.
+- **Status:** Corrigé localement, placement validé par Patrice. **Severity:** Low. **Affected area:** V2, navigation organisateur et création d’événement.
 - **Observed behavior:** Un organisateur a signalé qu’il ne retrouvait plus la commande de création d’événement. Elle est accessible depuis le menu de la saison, ce qui impose de rejoindre cet écran depuis le parcours membre.
 - **Expected behavior:** L’accès à la création d’événement doit être facile à retrouver pour les utilisateurs qui disposent de ce droit.
-- **Notes:** L’analyse PostHog du 21 décembre 2026 confirme que Mon agenda est l’écran le plus visité par l’organisateur concerné sur les 90 derniers jours. Le formulaire de création existant et ses permissions sont réutilisables.
+- **Notes:** L’analyse PostHog du 21 décembre 2026 confirme que Mon agenda est l’écran le plus visité par l’organisateur concerné sur les 90 derniers jours. Le formulaire de création pleine page commun à la saison et ses permissions sont réutilisés.
+- **Fix:** Bouton circulaire dans l’en-tête de Mon agenda, réservé aux utilisateurs ayant au moins une saison autorisée, choix des destinations le cas échéant et retour sur le calendrier lors d’une annulation.
+- **Vérification:** 300 tests Angular ciblés et E2E isolé `chromium-23-22` réussi deux fois (3 tests chacune, authentification incluse). Création réelle sur fixture E2E, retour avec date conservée, accès direct refusé au membre ordinaire. Placement et correction des cartes déjà validés par Patrice.
 
 ### BUG-253 — Cartes de l’agenda de saison restées à l’ancien format
 

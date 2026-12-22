@@ -82,6 +82,24 @@ describe('UserAgenda', () => {
     expect(snack.open).toHaveBeenCalledWith('Tu ne peux pas créer d’événement dans cette saison.', 'OK', { duration: 5000 })
   })
 
+  it('ouvre le formulaire pleine page depuis Agenda et transmet les filtres de retour', async () => {
+    const target = { troupeId: TROUPE_A, troupeName: 'Troupe A', troupeSlug: 'troupe-a', seasonId: SEASON_A, seasonTitle: 'Saison A', seasonSlug: 'saison-a' }
+    creation.listTargets.mockResolvedValue([target])
+    creation.canOpenTarget.mockResolvedValue(true)
+    await settle(fixture)
+    fixture.componentInstance['selectedTroupeId'].set(TROUPE_A)
+    fixture.componentInstance['selectedSeasonId'].set(SEASON_A)
+    fixture.componentInstance['selectedDate'].set('2026-01-15')
+    fixture.componentInstance['calendarOpen'].set(true)
+    fixture.detectChanges()
+    await fixture.componentInstance['openCreationTarget'](target)
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/saison', 'troupe-a', 'saison-a', 'evenement', 'nouveau'], {
+      queryParams: { returnTo: 'agenda', returnTroupeId: TROUPE_A, returnSeasonId: SEASON_A },
+    })
+    expect(localStorage.getItem('hatcast:agenda-calendar:user-1')).toBe('open')
+    expect(JSON.parse(sessionStorage.getItem('hatcast:agenda-calendar:user-1')!)).toEqual(expect.objectContaining({ date: '2026-01-15', troupeId: TROUPE_A, seasonId: SEASON_A }))
+  })
+
   beforeEach(async () => {
     vi.setSystemTime(new Date('2026-01-01T12:00:00Z'))
     localStorage.clear()

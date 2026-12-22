@@ -9,6 +9,7 @@ import { ActivatedRoute, Router } from '@angular/router'
 import { firstValueFrom, Subscription } from 'rxjs'
 
 import { AuthApiService } from '../../core/auth/auth-api.service'
+import { parseAgendaFilterUuid } from '../../core/agenda/user-agenda-filters-storage'
 import { ProductAnalyticsService } from '../../core/analytics/product-analytics.service'
 import { resolveActorScope } from '../../core/analytics/organizer-analytics'
 import { EventApiService, type EventResponse } from '../../core/events/event-api.service'
@@ -146,6 +147,17 @@ export class EventFormPage implements OnInit, OnDestroy {
   }
 
   protected goBack(): void {
+    const query = this.route.snapshot.queryParamMap
+    if (!this.persistedEvent && !this.route.snapshot.paramMap.get('eventSlug') && query.get('returnTo') === 'agenda') {
+      void this.router.navigate(['/agenda'], {
+        queryParams: {
+          troupeId: parseAgendaFilterUuid(query.get('returnTroupeId')),
+          seasonId: parseAgendaFilterUuid(query.get('returnSeasonId')),
+        },
+        replaceUrl: true,
+      })
+      return
+    }
     const context = this.context()
     if (!context) { void this.router.navigate(['/troupes']); return }
     const event = this.persistedEvent

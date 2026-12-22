@@ -16,7 +16,7 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 - **Epic 23 — [23.20, calendrier mensuel de Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2320--naviguer-dans-mon-agenda-avec-un-calendrier-mensuel)** — Done, recette validée par Patrice. Calendrier repliable et lecture par plage de dates associés à la timeline existante, séparateurs mensuels conservés. La reprise de La Malice (23.18) et la synchronisation avec les agendas externes sont indépendantes.
 
-- **Epic 23 — [23.22, créer un événement depuis Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2322--créer-un-événement-depuis-mon-agenda)** — In progress, direction UX validée. Les droits, le bouton et le parcours de création actuel sont implémentés. Coordonner la navigation de création pleine page avec 23.19 avant recette finale. Réf. BUG-254.
+- **Epic 23 — [23.22, créer un événement depuis Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2322--créer-un-événement-depuis-mon-agenda)** — Done. Raccourci validé par Patrice, droits et destinations vérifiés, formulaire pleine page de 23.19 réutilisé avec retour vers Mon agenda. Vérifications Angular et E2E réussies ; clôture locale autorisée. Réf. BUG-254.
 
 - **Normative docs (v0.1):** AGENTS.md, SPEC.md, DOMAIN.md, ARCH.md, PLAN.md, DEVELOPMENT.md, and `docs/adr/` are in place. Align code and behaviour with them over time.
 - **Monorepo:** Vue 3 SPA (V1) lives under **`legacy/`**; **`apps/web/`** and **`services/api/`** are reserved for the V2 stack. See [docs/shared/technical/MONOREPO.md](docs/shared/technical/MONOREPO.md) and [docs/shared/technical/BRANCH_ENVIRONMENTS.md](docs/shared/technical/BRANCH_ENVIRONMENTS.md).

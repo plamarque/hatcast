@@ -1,0 +1,17 @@
+{
+  "command": "HATCAST_E2E_NO_BROWSER_INSTALL=1 PLAYWRIGHT_REUSE_SERVERS=0 scripts/run_e2e.sh -- --project=chromium-23-22",
+  "discovered": [
+    "project:chromium-23-22",
+    "spec:apps/web/e2e/story-23-22-agenda-event-creation.spec.ts"
+  ],
+  "disposition": "run",
+  "outcome": "passed",
+  "rationale": "Creation pleine page depuis Agenda, retour et droits",
+  "report_reference": "apps/web/playwright-report/index.html",
+  "schema": "hatcast.story-e2e-evidence.v1",
+  "selection": [
+    "project:chromium-23-22"
+  ],
+  "story_key": "23-22-creer-un-evenement-depuis-mon-agenda",
+  "target": "23-22"
+}

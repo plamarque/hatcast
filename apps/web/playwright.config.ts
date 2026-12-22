@@ -85,6 +85,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
       dependencies: ['setup-admin'],
     },
+    {
+      name: 'chromium-23-22',
+      testMatch: /story-23-22-agenda-event-creation\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup-admin'],
+    },
     { name: 'chromium-advent-answer', testMatch: /advent-(answer|member)\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'chromium-accueil-feedback',

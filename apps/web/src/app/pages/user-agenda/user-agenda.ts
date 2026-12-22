@@ -1,9 +1,8 @@
 import { Component, computed, DestroyRef, effect, inject, OnInit, signal, ElementRef, viewChild, afterNextRender, Injector } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import { MatDialog, MatDialogModule } from '@angular/material/dialog'
+import { MatDialogModule } from '@angular/material/dialog'
 import { MatMenuModule } from '@angular/material/menu'
 import { MatTooltipModule } from '@angular/material/tooltip'
-import { firstValueFrom } from 'rxjs'
 import { MatIconModule } from '@angular/material/icon'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
@@ -27,7 +26,7 @@ import {
 } from '../../core/agenda/user-agenda-api.service'
 import { rememberCurrentUrlForPostLogin } from '../../core/navigation/auth-redirect.helper'
 import { DemoTroupeJoinService } from '../../core/troupes/demo-troupe-join.service'
-import { saisonEventPath } from '../../core/navigation/troupe-routes'
+import { saisonEventCreatePath, saisonEventPath } from '../../core/navigation/troupe-routes'
 import {
   buildAgendaFilterChips,
   buildAgendaFilterDimensions,
@@ -46,8 +45,6 @@ import { agendaDate, coversDay, dateLabel, eventEnd, eventStart, monthStart, shi
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
 import { AgendaEventCreationService, type AgendaEventCreationTarget } from '../../core/agenda/agenda-event-creation.service'
-import type { EventResponse } from '../../core/events/event-api.service'
-import type { EventFormDialog, EventFormDialogData } from '../season-home/event-form-dialog'
 
 const PAGE_SIZE = 50
 
@@ -89,7 +86,6 @@ export class UserAgenda implements OnInit {
   private readonly filterPanel = inject(FilterPanelService)
   private readonly troupeContext = inject(TroupeContextService)
   private readonly eventCreation = inject(AgendaEventCreationService)
-  private readonly dialog = inject(MatDialog)
   private readonly platformAdmin = signal(false)
   protected readonly creationBusy = signal(false)
   private readonly availableCreationTargets = signal<AgendaEventCreationTarget[]>([])
@@ -350,21 +346,15 @@ export class UserAgenda implements OnInit {
         void this.refreshCreationTargets(userId)
         return
       }
-      const { EventFormDialog: FormDialog } = await import('../season-home/event-form-dialog')
-      if (this.destroyRef.destroyed || this.auth.sessionUser()?.id !== userId) return
-      const result = await firstValueFrom(this.dialog.open<EventFormDialog, EventFormDialogData, EventResponse | boolean | undefined>(
-        FormDialog, {
-          data: { mode: 'create', seasonId: target.seasonId, troupeId: target.troupeId, troupeSlug: target.troupeSlug },
-          autoFocus: 'first-heading', width: 'min(100vw - 2rem, 28rem)',
+      this.persistFilterSelection()
+      this.rememberCalendar()
+      await this.router.navigate(saisonEventCreatePath(target.troupeSlug, target.seasonSlug), {
+        queryParams: {
+          returnTo: 'agenda',
+          returnTroupeId: this.selectedTroupeId(),
+          returnSeasonId: this.selectedSeasonId(),
         },
-      ).afterClosed())
-      if (!result || this.destroyRef.destroyed || this.auth.sessionUser()?.id !== userId) return
-      this.snack.open(typeof result === 'object' && result.participationMode === 'INFORMATION' ? 'Annonce créée.' : 'Événement créé.', 'OK', { duration: 4000 })
-      if (typeof result === 'object' && result.slug) {
-        void this.router.navigate(saisonEventPath(target.troupeSlug, target.seasonSlug, result.slug))
-      } else {
-        await this.loadAgenda(true)
-      }
+      })
     } catch {
       if (!this.destroyRef.destroyed) this.snack.open('Impossible de charger le formulaire. Réessaie.', 'OK', { duration: 5000 })
     } finally {
