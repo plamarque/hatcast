@@ -577,6 +577,34 @@ class UserAgendaIntegrationTest {
   }
 
   @Test
+  fun `range includes historical and ongoing events across civil month boundary with pagination`() {
+    val member = signIn("agenda-range", "agenda-range@example.com", "Agenda Range")
+    val season = createDirectSeason(title = "Agenda range")
+    val stage = createDirectEvent(season, "Stage continu", Instant.parse("2020-12-31T10:00:00Z"))
+    stage.scheduleStartDate = java.time.LocalDate.parse("2020-12-31")
+    stage.scheduleEndDate = java.time.LocalDate.parse("2021-01-02")
+    eventRepository.save(stage)
+    val show = createDirectEvent(season, "Spectacle", Instant.parse("2021-01-01T22:59:59Z"))
+    createDirectEvent(season, "Jour suivant", Instant.parse("2021-01-02T23:00:00Z"))
+    createDirectEvent(season, "Archivé", Instant.parse("2021-01-01T10:00:00Z"), archived = true)
+    val hiddenSeason = createDirectSeason(title = "Non accessible")
+    createDirectEvent(hiddenSeason, "Masqué", Instant.parse("2021-01-01T10:00:00Z"))
+    linkDirectSeasonParticipant(season, member)
+
+    val range = "/v1/me/agenda?scope=range&fromDate=2021-01-01&toDate=2021-01-02&size=1"
+    mockMvc.perform(get(range).cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.totalElements").value(2))
+      .andExpect(jsonPath("$.totalPages").value(2))
+      .andExpect(jsonPath("$.content[0].eventId").value(stage.id.toString()))
+    mockMvc.perform(get("$range&page=1").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.content[0].eventId").value(show.id.toString()))
+    mockMvc.perform(get("/v1/me/agenda?scope=range&fromDate=2021-01-02&toDate=2021-01-01").cookie(member.cookie))
+      .andExpect(status().isBadRequest)
+  }
+
+  @Test
   fun `troupeId filter restricts results`() {
     val admin = signInAdmin("agenda-admin-troupe", "agenda-admin-troupe@example.com", "Agenda Admin Troupe")
     val seasonId = createSeason(admin.cookie, "Agenda troupe filter")

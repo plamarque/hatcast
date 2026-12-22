@@ -49,7 +49,7 @@ const withTask: MeInboxResponse = {
 async function prepare(page: Page) {
   const state = {
     data: empty, status: 200, requests: 0, release: null as (() => void) | null,
-    agenda: [nextEvent] as UserAgendaItem[], agendaStatus: 200,
+    agenda: [nextEvent] as UserAgendaItem[], agendaStatus: 200, filterBarVisible: false,
   }
   await page.addInitScript(
     ({ data }) => {
@@ -97,7 +97,7 @@ async function prepare(page: Page) {
         size: 50,
         totalElements: state.agenda.length,
         totalPages: 1,
-        filterBarVisible: false,
+        filterBarVisible: state.filterBarVisible,
         noParticipation: false,
       }
     }
@@ -144,6 +144,44 @@ test('desktop navigation stays clickable and keyboard accessible with the Advent
   await expect(gift).toBeVisible()
   await gift.click()
   await expect(page).toHaveURL(/\/avent$/)
+})
+
+test('BUG-250 — agenda controls clear the mobile gift and account menu', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  const state = await prepare(page)
+  state.filterBarVisible = true
+  await page.goto('/agenda')
+  const header = page.locator('.user-agenda__header')
+  const month = header.getByRole('button', { name: 'Mois', exact: true })
+  const filter = header.getByTestId('filter-trigger')
+  const gift = page.locator('#advent-entry-mobile')
+  const account = page.locator('.member-shell__account-trigger')
+  await expect(gift).toBeVisible()
+  await expect(account).toBeVisible()
+  await expect(month).toBeVisible()
+  await expect(filter).toBeVisible()
+  await expect(header.locator('.user-agenda__subtitle')).toHaveCount(0)
+
+  for (const width of [320, 402]) {
+    await page.setViewportSize({ width, height: 874 })
+    const monthBox = (await month.boundingBox())!
+    const filterBox = (await filter.boundingBox())!
+    const giftBox = (await gift.boundingBox())!
+    const accountBox = (await account.boundingBox())!
+    expect(monthBox.x + monthBox.width).toBeLessThan(filterBox.x)
+    expect(monthBox.y).toBe(filterBox.y)
+    expect(monthBox.y).toBeGreaterThanOrEqual(giftBox.y + giftBox.height)
+    expect(filterBox.y).toBeGreaterThanOrEqual(accountBox.y + accountBox.height)
+    await month.click()
+    await expect(page.locator('#agenda-calendar')).toBeVisible()
+    await expect(month).toHaveAttribute('aria-expanded', 'true')
+    await month.click()
+    await expect(page.locator('#agenda-calendar')).toHaveCount(0)
+    await filter.click()
+    await expect(page.getByTestId('user-agenda-criteria-panel')).toBeVisible()
+    await filter.click()
+    await expect(page.getByTestId('user-agenda-criteria-panel')).toHaveCount(0)
+  }
 })
 
 for (const viewport of [

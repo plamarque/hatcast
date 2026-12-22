@@ -180,9 +180,10 @@ export class EventInfosTab {
   protected readonly typeLabel = computed(() => {
     const event = this.event()
     const nature = this.activity()
+    const typeLabel = getEventTypeLabel(event.templateType, event.eventTypeCatalog)
     return nature
-      ? (event.templateType === 'custom' ? nature.label : nature.label + ' · ' + getEventTypeLabel(event.templateType, event.eventTypeCatalog))
-      : getEventTypeLabel(event.templateType, event.eventTypeCatalog)
+      ? (event.templateType === 'custom' || typeLabel === nature.label ? nature.label : nature.label + ' · ' + typeLabel)
+      : typeLabel
   })
   protected readonly summaryRoleKeys = computed((): RoleKey[] =>
     rolesWithSlots(normalizeRoleSlots(this.event().roleSlots)),

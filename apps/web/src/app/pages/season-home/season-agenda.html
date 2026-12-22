@@ -31,69 +31,23 @@
       </div>
     }
 
-    @for (group of monthGroups(); track group.monthKey) {
+    @for (group of cardGroups(); track group.monthKey) {
       <section class="season-agenda__month">
         <div class="season-agenda__month-divider">
           <span class="season-agenda__month-pill">{{ group.monthLabel }}</span>
         </div>
 
         @for (ev of group.events; track ev.id) {
-          <article
-            class="agenda-card agenda-card--row agenda-card--interactive"
-            [class.agenda-card--draft]="isEventDraft(ev)"
-            role="button"
-            tabindex="0"
-            [attr.aria-label]="variant() === 'history' ? historyCardAriaLabel(ev) : null"
-            (click)="openEvent(ev.slug)"
-            (keydown.enter)="openEvent(ev.slug)"
-            (keydown.space)="openEvent(ev.slug); $event.preventDefault()"
-          >
-            <div class="agenda-card__date">
-              <span class="agenda-card__day">{{ ev.dayNumber }}</span>
-              <span class="agenda-card__weekday">{{ ev.dayName }}</span>
-            </div>
-            <div class="agenda-card__body">
-              <h2 class="agenda-card__title">{{ ev.title }}</h2>
-              @if (endDateLabel(ev.schedule?.endDate, ev.startsAt); as end) { <p>Jusqu’au {{ end }}</p> }
-              @if (ev.availabilityCounts; as counts) {
-                <p>{{ counts.available }} Dispo · {{ counts.unavailable }} Pas dispo · {{ counts.unknown }} Non renseigné</p>
-              }
-              <div class="agenda-card__badges">
-                @if (activity(ev.eventNature); as kind) {
-                  <span class="agenda-card__type-icon" aria-hidden="true">{{ kind.icon }}</span>
-                  <span>{{ kind.label }}</span>
-                }
-                @if (ev.participationMode === 'INFORMATION') {
-                  <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Information' }}</span>
-                } @else if (ev.rolePoll && !ev.manualSelection) {
-                  <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Sondage avec souhaits' }}</span>
-                } @else if (ev.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW') {
-                  <span>{{ isEventDraft(ev) ? 'Brouillon' : 'Disponibilité simple' }}</span>
-                } @else {
-                  @if (!activity(ev.eventNature)) {
-                    <span class="agenda-card__type-icon" aria-hidden="true">{{ typeIcon(ev.templateType) }}</span>
-                  }
-                  <app-composition-status-badge [badge]="ev.teamStatusBadge" />
-                }
-                @if (categoryBadgeLabel(ev); as tagLabel) {
-                  <span class="agenda-card__badge agenda-card__badge--category">{{ tagLabel }}</span>
-                }
-              </div>
-            </div>
-            @if (ev.participationMode !== 'INFORMATION') {
-            <div class="agenda-card__status">
-              <app-agenda-participation-status
-                [myAvailabilityStatus]="ev.myAvailabilityStatus"
-                [participantFocus]="ev.participantFocus"
-                [viewerGender]="viewerGender()"
-                [canEditAvailability]="!(ev.archived && ev.manualSelection) && canEditAvailabilityOnCard(ev)"
-                [canConfirmParticipation]="!(ev.archived && ev.manualSelection) && canConfirmParticipationOnCard(ev)"
-                (availabilityClick)="onStatusAvailabilityClick(ev.id, $event.status)"
-                (participationClick)="onStatusParticipationClick(ev.id)"
-              />
-            </div>
-            }
-          </article>
+          <app-agenda-event-card
+            [item]="ev.cardItem"
+            [categoryLabel]="categoryBadgeLabel(ev)"
+            [viewerGender]="viewerGender()"
+            [canEditAvailability]="!(ev.archived && ev.manualSelection) && canEditAvailabilityOnCard(ev)"
+            [canConfirmParticipation]="!(ev.archived && ev.manualSelection) && canConfirmParticipationOnCard(ev)"
+            (openEvent)="eventClick.emit(ev.slug)"
+            (availabilityClick)="availabilityClick.emit({ eventId: ev.id, status: $event.status })"
+            (participationClick)="participationClick.emit({ eventId: ev.id })"
+          />
         }
       </section>
     }

@@ -15,8 +15,8 @@ test.describe('E1 — orga stats saison & audit (desktop)', () => {
 
   test('E1-ORG-010 — vue Statistiques saison', async ({ page, request }) => {
     const fx = await resolveE1Context(request)
-    await openSeasonStats(page, fx)
-    await expect(page.locator('.season-statistics__table tbody tr').first()).toBeVisible({
+    const table = await openSeasonStats(page, fx)
+    await expect(table.locator('tbody tr').first()).toBeVisible({
       timeout: 30_000,
     })
   })

@@ -64,6 +64,7 @@ describe('UserAgenda', () => {
   let navigateSpy: ReturnType<typeof vi.fn>
   let snack: { open: ReturnType<typeof vi.fn> }
   beforeEach(async () => {
+    vi.setSystemTime(new Date('2026-01-01T12:00:00Z'))
     localStorage.clear()
     sessionStorage.clear()
     agendaApi = {
@@ -128,7 +129,72 @@ describe('UserAgenda', () => {
   afterEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it('loads all pages and counts an ongoing event once per covered day', async () => {
+    const stage = agendaItem('stage', 'Stage', '2026-01-09T10:00:00Z', { endDate: '2026-01-10' })
+    const show = agendaItem('show', 'Spectacle', '2026-01-10T18:00:00Z')
+    agendaApi.listAgenda
+      .mockResolvedValueOnce({ ok: true, status: 200, data: agendaResponse([stage], { totalPages: 2 }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, data: agendaResponse([show], { page: 1, totalPages: 2 }) })
+    await settle(fixture)
+    fixture.componentInstance['toggleCalendar']()
+    fixture.detectChanges()
+    const day = (date: string) => fixture.nativeElement.querySelector('[data-day="' + date + '"]')
+    expect(day('2026-01-09').getAttribute('aria-label')).toContain('1 événement')
+    expect(day('2026-01-10').getAttribute('aria-label')).toContain('2 événements')
+    expect(day('2026-01-09').classList.contains('after')).toBe(true)
+    expect(day('2026-01-10').classList.contains('before')).toBe(true)
+    await fixture.componentInstance['chooseDate']('2026-01-10')
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('[data-date="2026-01-10"]').querySelectorAll('app-agenda-event-card')).toHaveLength(2)
+    expect(fixture.nativeElement.querySelectorAll('app-agenda-event-card')).toHaveLength(2)
+    await fixture.componentInstance['chooseDate']('2026-01-12')
+    fixture.detectChanges()
+    expect(day('2026-01-12').getAttribute('aria-pressed')).toBe('true')
+    expect(fixture.nativeElement.querySelector('[data-date="2026-01-12"]').textContent).toContain('Aucun événement')
+  })
+
+  it('keeps only monthly dividers while retaining the individual date anchors', async () => {
+    agendaApi.listAgenda.mockResolvedValue({
+      ok: true, status: 200, data: agendaResponse([
+        agendaItem('jan-a', 'Spectacle A', '2026-01-09T18:00:00Z'),
+        agendaItem('jan-b', 'Spectacle B', '2026-01-10T18:00:00Z'),
+        agendaItem('feb', 'Spectacle C', '2026-02-02T18:00:00Z'),
+      ]),
+    })
+    await settle(fixture)
+    const dividers = () => [...fixture.nativeElement.querySelectorAll('.user-agenda__month-pill')]
+      .map((element: Element) => element.textContent?.trim())
+    expect(dividers()).toEqual(['janvier 2026', 'février 2026'])
+    await fixture.componentInstance['chooseDate']('2026-01-10')
+    fixture.detectChanges()
+    expect(dividers()).toEqual(['janvier 2026', 'février 2026'])
+    expect(fixture.nativeElement.querySelector('[data-date="2026-01-10"] .agenda-card__title').textContent)
+      .toContain('Spectacle B')
+    expect(fixture.nativeElement.querySelector('[data-date="2026-01-10"] .user-agenda__month-pill')).toBeNull()
+  })
+
+  it('ignores a delayed response when the member jumps to a newer month', async () => {
+    await settle(fixture)
+    let resolveSlow!: (value: unknown) => void
+    agendaApi.listAgenda
+      .mockImplementationOnce(() => new Promise(resolve => { resolveSlow = resolve }))
+      .mockResolvedValueOnce({ ok: true, status: 200, data: agendaResponse([
+        agendaItem('new', 'Spectacle de mai', '2027-05-01T18:00:00Z'),
+      ]) })
+    const first = fixture.componentInstance['chooseDate']('2027-01-01')
+    await fixture.componentInstance['chooseDate']('2027-05-01')
+    resolveSlow({ ok: true, status: 200, data: agendaResponse([
+      agendaItem('old', 'Ancien résultat', '2027-01-01T18:00:00Z'),
+    ]) })
+    await first
+    fixture.detectChanges()
+    expect(fixture.componentInstance['selectedDate']()).toBe('2027-05-01')
+    expect(fixture.nativeElement.textContent).toContain('Spectacle de mai')
+    expect(fixture.nativeElement.textContent).not.toContain('Ancien résultat')
   })
 
   it('preloads viewer gender once and passes it to participation status cards', async () => {
@@ -203,7 +269,7 @@ describe('UserAgenda', () => {
     await settle(fixture)
 
     const text = fixture.nativeElement.textContent
-    expect(agendaApi.listAgenda).toHaveBeenCalledWith({ page: 0, size: 50, scope: 'upcoming' })
+    expect(agendaApi.listAgenda).toHaveBeenCalledWith(expect.objectContaining({ page: 0, size: 50, scope: 'range' }))
     expect(text).toContain('Mon agenda')
     expect(text).toContain('janvier 2026')
     expect(text).toContain('février 2026')
@@ -264,7 +330,7 @@ describe('UserAgenda', () => {
 
     await settle(fixture)
 
-    expect(fixture.nativeElement.textContent).toContain('Aucun spectacle à venir.')
+    expect(fixture.nativeElement.textContent).toContain('Aucun événement le')
     expect(fixture.nativeElement.textContent).not.toContain('Chargement impossible')
   })
 
@@ -283,7 +349,7 @@ describe('UserAgenda', () => {
     )
     expect(getPendingPostLoginRedirect()).toBe('/agenda')
     expect(navigateSpy).toHaveBeenCalledWith(['/connexion'], { replaceUrl: true })
-    expect(agendaApi.listAgenda).toHaveBeenCalledOnce()
+    expect(agendaApi.listAgenda).not.toHaveBeenCalled()
     expect(fixture.nativeElement.querySelectorAll('app-agenda-event-card')).toHaveLength(0)
     expect(troupeContext.load).not.toHaveBeenCalled()
   })
@@ -399,7 +465,7 @@ describe('UserAgenda', () => {
     await settle(fixture)
 
     expect(agendaApi.listAgenda).toHaveBeenCalledWith(
-      expect.objectContaining({ troupeId: TROUPE_A, scope: 'upcoming' }),
+      expect.objectContaining({ troupeId: TROUPE_A, scope: 'range' }),
     )
   })
 
@@ -427,11 +493,11 @@ describe('UserAgenda', () => {
     await fixture.componentInstance['onClearFilters']()
     await settle(fixture)
 
-    expect(agendaApi.listAgenda).toHaveBeenCalledWith({
+    expect(agendaApi.listAgenda).toHaveBeenCalledWith(expect.objectContaining({
       page: 0,
       size: 50,
-      scope: 'upcoming',
-    })
+      scope: 'range',
+    }))
     expect(sessionStorage.getItem(USER_AGENDA_FILTERS_STORAGE_KEY)).toBeNull()
   })
 
@@ -449,7 +515,7 @@ describe('UserAgenda', () => {
     await fixture.componentInstance['onTroupeFilterChange'](TROUPE_A)
     await settle(fixture)
 
-    expect(fixture.nativeElement.textContent).toContain('Aucun spectacle à venir.')
+    expect(fixture.nativeElement.textContent).toContain('Aucun événement le')
     expect(fixture.nativeElement.textContent).toContain('Essaie d’élargir les filtres.')
     expect(fixture.nativeElement.textContent).not.toContain('Tu n\'es inscrit')
   })
@@ -723,7 +789,7 @@ describe('UserAgenda', () => {
     fixture = TestBed.createComponent(UserAgenda)
     await settle(fixture)
 
-    expect(agendaApi.listAgenda).toHaveBeenCalledWith({ page: 0, size: 50, scope: 'upcoming' })
+    expect(agendaApi.listAgenda).toHaveBeenCalledWith(expect.objectContaining({ page: 0, size: 50, scope: 'range' }))
   })
   it.each(['openAvailability', 'openParticipation'] as const)('refreshes only after a saved %s action', async action => {
     await settle(fixture)

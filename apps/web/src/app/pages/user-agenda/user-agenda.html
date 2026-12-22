@@ -1,8 +1,13 @@
-<div class="user-agenda">
+<div class="user-agenda" [class.calendar-open]="calendarOpen()">
+  <aside class="user-agenda__sidebar">
   <header class="user-agenda__header">
     <h1 class="user-agenda__title">Mon agenda</h1>
     <div class="user-agenda__header-subline">
-      <p class="user-agenda__subtitle">Mes prochains spectacles.</p>
+      @if (!loadingSession()) {
+        <button mat-stroked-button type="button" class="month-toggle" [attr.aria-expanded]="calendarOpen()" aria-controls="agenda-calendar" (click)="toggleCalendar()">
+          <mat-icon>calendar_month</mat-icon>Mois<mat-icon>{{ calendarOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+      }
       @if (!loadingSession() && !loadError() && filterBarVisible()) {
         <div class="user-agenda__header-actions" data-testid="filter-trigger-column">
           <app-filter-trigger
@@ -39,6 +44,13 @@
     }
   }
 
+  @if (!loadingSession() && calendarOpen()) {
+    <div id="agenda-calendar">
+      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="items()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
+    </div>
+  }
+  </aside>
+  <div class="user-agenda__timeline" #timeline (scroll)="timelineScrolled()">
   @if (loadingSession()) {
     <p class="user-agenda__status" role="status">Vérification de la session…</p>
   } @else if (loadingAgenda()) {
@@ -80,26 +92,20 @@
         <a mat-stroked-button routerLink="/troupes">Mes troupes</a>
       </div>
     </section>
-  } @else if (filteredEmpty() && hasActiveFilters()) {
-    <section class="user-agenda__empty" aria-labelledby="agenda-filtered-empty-heading">
-      <h2 id="agenda-filtered-empty-heading" class="user-agenda__empty-title">Aucun spectacle à venir.</h2>
-      <p class="user-agenda__empty-text user-agenda__empty-text--hint">
-        Aucun spectacle à venir pour cette sélection. Essaie d’élargir les filtres.
-      </p>
-    </section>
-  } @else if (items().length === 0) {
-    <section class="user-agenda__empty" aria-labelledby="agenda-no-events-heading">
-      <h2 id="agenda-no-events-heading" class="user-agenda__empty-title">Aucun spectacle à venir.</h2>
-      <p class="user-agenda__empty-text">Ton agenda est prêt dès qu’un prochain spectacle est planifié.</p>
-    </section>
   } @else {
-    @for (group of monthGroups(); track group.monthKey) {
-      <section class="user-agenda__month">
-        <div class="user-agenda__month-divider">
-          <span class="user-agenda__month-pill">{{ group.monthLabel }}</span>
-        </div>
-
-        @for (ev of group.events; track ev.eventId) {
+    <button mat-button class="period-link" (click)="changePeriod(-1)"><mat-icon>expand_less</mat-icon> Période précédente</button>
+    @for (day of timelineDays(); track day.date) {
+      <section class="user-agenda__day" [attr.data-date]="day.date">
+        @if (day.monthLabel; as month) {
+          <div class="user-agenda__month-divider">
+            <h2 class="user-agenda__month-pill">{{ month }}</h2>
+          </div>
+        }
+        @if (day.events.length === 0) {
+          <p class="user-agenda__status">Aucun événement le {{ day.label }}.</p>
+          @if (filteredEmpty() && hasActiveFilters()) { <p class="user-agenda__status">Essaie d’élargir les filtres.</p> }
+        }
+        @for (ev of day.events; track ev.eventId) {
           <app-agenda-event-card [item]="ev" [viewerGender]="viewerGender()"
             [canEditAvailability]="canEditAvailabilityForItem(ev)"
             [canConfirmParticipation]="canConfirmParticipationForItem(ev)"
@@ -108,5 +114,7 @@
         }
       </section>
     }
+    <button mat-button class="period-link" (click)="changePeriod(1)">Période suivante <mat-icon>expand_more</mat-icon></button>
   }
+  </div>
 </div>

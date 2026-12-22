@@ -60,6 +60,11 @@ export interface CompositionDrawResponse {
   steps: CompositionDrawStep[]
 }
 
+export interface WorkshopAllocationResponse {
+  composition: CompositionResponse
+  unassigned: string[]
+}
+
 export interface CompositionCandidate {
   participantId: string
   displayName: string
@@ -214,6 +219,20 @@ async function readApiErrorMessage(res: Response): Promise<string | undefined> {
 
 @Injectable({ providedIn: 'root' })
 export class CompositionApiService {
+  async allocateWorkshop(seasonId: string, eventId: string, roleKeys: string[]): Promise<CompositionApiResult<WorkshopAllocationResponse>> {
+    try {
+      const res = await fetch(
+        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/composition/workshop/allocate`,
+        { method: 'POST', credentials: 'include', headers: { ...csrfHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ roleKeys }) },
+      )
+      if (!res.ok) return { ok: false, status: res.status, errorMessage: await readApiErrorMessage(res) }
+      const result = await res.json() as WorkshopAllocationResponse
+      return { ok: true, status: res.status, data: { ...result, composition: normalizeCompositionResponse(result.composition) } }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
   async getComposition(
     seasonId: string,
     eventId: string,

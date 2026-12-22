@@ -12,15 +12,28 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 - **Epic 23 — [23.18, reprise de l’agenda de La Malice](_bmad-output/planning-artifacts/association-groups/epics.md#story-2318--reprendre-lagenda-de-la-malice-en-préproduction)** — Backlog. Après clôture et intégration de 23.14 et 23.15, la reprise peut avancer indépendamment de 23.17. Sur lancement explicite, sauvegarder et isoler la préproduction, y synchroniser les données de production V2, migrer la copie, simuler puis tester la reprise en préproduction. La décision de bascule en production suivra la recette.
 
-- **Epic 23 — [23.19, créer et modifier un événement en pleine page](_bmad-output/planning-artifacts/association-groups/epics.md#story-2319--créer-et-modifier-un-événement-en-pleine-page)** — En revue locale, maquette validée et [story détaillée](_bmad-output/implementation-artifacts/23-19-creer-et-modifier-un-evenement-en-pleine-page.md) préparée en worktree dédié depuis `v2` locale `b5ad7df3`. S’appuie sur les parcours livrés par 23.5 et 23.10–23.14. Peut avancer indépendamment de 23.15 (déjà intégrée), 23.17 et 23.18 ; coordonner les éventuels changements concurrents. Implémentation et recette vidéo effectuées dans le worktree dédié ; validation PO et contrôle téléphone physique à venir.
+- **Epic 23 — [23.19, créer et modifier un événement en pleine page](_bmad-output/planning-artifacts/association-groups/epics.md#story-2319--créer-et-modifier-un-événement-en-pleine-page)** — Done, [story détaillée](_bmad-output/implementation-artifacts/23-19-creer-et-modifier-un-evenement-en-pleine-page.md). Formulaire pleine page implémenté et recette Mac validée par Patrice ; revalidation après les changements de `v2` et clôture locale autorisée le 22 décembre 2026. Contrôle téléphone physique restant.
 
-- **Epic 23 — [23.20, calendrier mensuel de Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2320--naviguer-dans-mon-agenda-avec-un-calendrier-mensuel)** — Backlog, option A validée. Conserver la timeline de 23.16 et lui associer un calendrier repliable. Prévoir la lecture par plage de dates et la recette mobile sur données de test. La reprise de La Malice (23.18) et la synchronisation avec les agendas externes sont indépendantes.
+- **Epic 23 — [23.20, calendrier mensuel de Mon agenda](_bmad-output/planning-artifacts/association-groups/epics.md#story-2320--naviguer-dans-mon-agenda-avec-un-calendrier-mensuel)** — Done, recette validée par Patrice. Calendrier repliable et lecture par plage de dates associés à la timeline existante, séparateurs mensuels conservés. La reprise de La Malice (23.18) et la synchronisation avec les agendas externes sont indépendantes.
 
 - **Normative docs (v0.1):** AGENTS.md, SPEC.md, DOMAIN.md, ARCH.md, PLAN.md, DEVELOPMENT.md, and `docs/adr/` are in place. Align code and behaviour with them over time.
 - **Monorepo:** Vue 3 SPA (V1) lives under **`legacy/`**; **`apps/web/`** and **`services/api/`** are reserved for the V2 stack. See [docs/shared/technical/MONOREPO.md](docs/shared/technical/MONOREPO.md) and [docs/shared/technical/BRANCH_ENVIRONMENTS.md](docs/shared/technical/BRANCH_ENVIRONMENTS.md).
 - **Application:** Firebase backend (Functions, Firestore); CI deploys the **legacy** client build to Firebase Hosting (staging/production). Tests: Playwright + custom runners under `legacy/tests/`; some envs require `test:with-server` when dev server cannot be started by Playwright.
 - **Known gaps:** Some docs in `docs/` are topic-heavy and not yet cross-referenced with SPEC/DOMAIN. No formal "definition of done" for feature work beyond "tests pass and deploy works."
 - **V2 deploy (Cloud Run + Neon):** **Release train V2.0.x** validé (**E3**, prod **v2.4.1** sur **`https://hatcast.app`**). **Epic 19** Wave D livré (**19.15→19.21** done ; **19.11–19.14** parked). **M4** bascule audience — **préparation immédiate** (décision PO **2026-07-11** : plus de spectacles été ; membres inactifs jusqu’à fin été ; fenêtre technique ouverte). Correctifs patch **v2.4.2** sur branche `v2` (non publiés). Pipeline : [DEPLOYMENT_WORKFLOW.md](docs/v2/technical/DEPLOYMENT_WORKFLOW.md) + **OPS-11**.
+
+## Anniversaires
+
+**[Epic 26 — Les anniversaires de la troupe](_bmad-output/planning-artifacts/birthdays/epics.md)** · Backlog. L’idée initialement appelée 23.21 devient un epic autonome. Aucun import via 23.18. Ordre interne proposé, sans changement de priorité des autres epics.
+
+| Étape | Dépendances et ordre | Sortie vérifiable |
+|---|---|---|
+| Choix et attention | Démarrer par 26.1. Puis 26.3 → 26.4. Raccorder 26.2 après 26.1 et 23.20, indépendamment du parcours depuis l’accueil. | Deux groupes fictifs, choix distincts, loge privée et grille inchangée. |
+| Première locale | Après 26.1 et 26.3, enchaîner 26.5 → 26.6 → 26.7. Puis 26.8 et 26.9 en parallèle, enfin 26.10. | Répéter le Malice Matin avec 0, 1, 3 et beaucoup d’idées. Vérifier les droits, la première à 20 h, le retrait et les deux téléchargements sans IA payante. |
+| IA maîtrisée | Après la première locale, 26.11 puis 26.12 et 26.13. | Comparer secours et mise en scène sur les mêmes idées. Simuler échec, retrait en cours de montage et deux fêtes concurrentes. Aucune dépense sans plafonds explicites. |
+| Répertoire | Après validation de la chaîne locale et des limites IA, 26.14 → 26.15. | Six catégories jouables, chacune éprouvée sans fournisseur. |
+
+Avant tout pilote réel, valider rétention, retrait, audience historique et 29 février. Avant traitement externe, valider les conditions du fournisseur, le coût maximal et la capacité du rendu isolé. Le suivi reste au statut backlog. Préparer les fiches de développement dans leurs worktrees au démarrage des stories.
 
 ## Current roadmap (2026-10-16)
 

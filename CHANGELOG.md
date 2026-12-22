@@ -1,5 +1,118 @@
 # Changelog
 
+## [2.12.0] - 2026-12-21
+
+### 🐛 Bug Fixes
+- fix(agenda): Clear mobile header controls
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- docs: Record mobile header correction
+- test(e2e): Scope season statistics grid
+- chore(v2): sync release v2.12.0-rc.2 artifacts to v2
+
+---
+
+## [2.12.0] - 2026-12-21
+
+### 🐛 Bug Fixes
+- fix(staging): Preserve rehearsal isolation
+- fix(agenda): Compact activity cards
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- chore(release): Refresh 2.12.0 notes
+- docs: Record agenda review findings
+- chore(v2): sync release v2.12.0-rc.1 artifacts to v2
+
+---
+
+## [2.12.0] - 2026-12-20
+
+### ✨ New Features
+- feat(agenda): Add monthly calendar navigation
+- feat: Add automatic workshop allocation
+- feat: Confirm workshop selections
+- feat(events): Add manual workshop selection
+- feat(draw): Add group draw settings
+- feat(story): merge 23-16-reconnaitre-les-evenements-dans-les-timelines
+- feat(agenda): Show timeline thumbnails
+- feat(events): Add stage role polls
+- feat(events): Manage group event types
+- feat(roles): Add custom role emojis
+- feat(roles): Manage group role catalogs
+- feat(roles): Prepare group role catalogs
+- feat(events): Collect simple availability
+- feat(events): Publish informational activities
+- feat(events): Isolate show draw and statistics
+- feat(events): Add season event dates
+- feat(story): merge 25-43-compenser-un-acces-tardif-au-classement-avent
+- feat(avent): Add compensatory points
+
+### 🐛 Bug Fixes
+- fix(events): Preserve pending workshop wishes
+- fix(events): Pause and resume availability
+- fix(events): Reuse standard team styling
+- fix(web): Group event dates and times
+- fix(web): Fit participant rosters on mobile
+- fix(events): Reuse team grid for workshop slots
+- fix(notification): Claim organizer grant scopes
+- fix(season): Sync roster on season creation
+- fix(avent): Improve sleigh race readability
+- fix(agenda): Show month on event cards
+- fix(events): Limit ticketing to shows
+- fix(avent): Bound race portrait processing
+- fix(agenda): Unify show descriptions
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- test(release): Refresh 2.12.0 fixtures
+- chore(release): Add 2.12.0 release notes
+- chore: Merge story 23.20 into v2
+- docs: Plan birthday celebrations in epic 26
+- chore: Merge story 23.17 into v2
+- chore: Merge story 23.15 into v2
+- docs: Plan monthly navigation in My Agenda
+- docs: Plan full-page event editor
+- chore: Mark story 23.14 done
+- docs: Close story 23.14 after acceptance
+- chore: Merge latest v2 into workshop story
+- chore: Reconcile workshop migration and IDs
+- docs: Record season activation bug
+- docs: Plan La Malice season calendar import
+- docs: Plan automatic workshop allocation
+- docs: Record unknown time in share message
+- docs(composition): Document validated slot removal
+- test(season): Reuse the synced proxy participant
+- chore(draw): Integrate story 23.6
+- chore(draw): Close story 23.6
+- chore(draw): Sync v2 before closure
+- chore(events): Integrate story 23.13
+- chore(events): Close story 23.13
+- chore(events): Integrate story 23.5
+- chore(roles): Integrate story 23.3
+- chore(roles): Close story 23.3
+- chore(roles): Integrate story 23.3a
+- docs: Record ticketing mobile validation
+- chore(events): Integrate story 23.12
+- docs: Scope workshop time slot surveys
+- chore(events): Integrate story 23.11
+- chore(events): Integrate story 23.6a
+- chore(release): Add 2.11.2 release notes
+- chore(events): Reconcile season event dates
+- docs: Define association agenda stories
+- docs: Integrate association agenda proposal
+- docs: Prepare association agenda proposal
+- docs(avent): Prepare compensation story
+- chore(bmad): Sync sprint status for 25-43-compenser-un-acces-tardif-au-classement-avent
+- docs(avent): Add compensation story
+- docs(avent): Define score compensation
+- docs(avent): Add compensation story
+- docs(avent): Define score compensation
+- chore(v2): sync release v2.11.1-rc.1 artifacts to v2
+
+---
+
 ## [2.11.1] - 2026-12-17
 
 ### ✨ New Features

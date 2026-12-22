@@ -51,9 +51,9 @@ export async function openEventTab(
 export async function openSeasonStats(page: Page, fx: E1CutoverFixture) {
   await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=stats`)
   await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
-  await expect(
-    page.locator('.season-statistics__table, .season-statistics__empty, .season-statistics__status'),
-  ).toBeVisible({ timeout: 45_000 })
+  const table = page.getByRole('region', { name: 'Grille statistiques participation', exact: true }).getByRole('table')
+  await expect(table.or(page.locator('.season-statistics__empty'))).toBeVisible({ timeout: 45_000 })
+  return table
 }
 
 export async function expectAuditJournalReady(page: Page) {

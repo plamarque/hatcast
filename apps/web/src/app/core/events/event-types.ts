@@ -47,7 +47,7 @@ export function groupRoleKeys(catalog?: GroupRoleCatalog): RoleKey[] {
 export const EVENT_NATURES = ['SHOW', 'TRAINING', 'STAGE', 'ANNOUNCEMENT'] as const
 export type EventNature = (typeof EVENT_NATURES)[number]
 export const EVENT_NATURE_LABELS: Record<EventNature, string> = {
-  ANNOUNCEMENT: 'Annonce', STAGE: 'Stage', TRAINING: 'Entraînement', SHOW: 'Spectacle',
+  ANNOUNCEMENT: 'Annonce', STAGE: 'Stage', TRAINING: 'Atelier', SHOW: 'Spectacle',
 }
 export const EVENT_NATURE_ICONS: Record<EventNature, string> = {
   ANNOUNCEMENT: '📣', STAGE: '🎓', TRAINING: '🏃', SHOW: '🎭',
@@ -373,9 +373,9 @@ export function getEventTypeLabel(typeId: string, catalog?: GroupEventTypeCatalo
 
 /** Visual identity of an activity; independent of role templates and participation mode. */
 export const ACTIVITY_PRESENTATION = {
-  ANNOUNCEMENT: { icon: '📣', label: 'Annonce' },
-  STAGE: { icon: '🎓', label: 'Stage' },
-  TRAINING: { icon: '🏃', label: 'Entraînement' },
+  ANNOUNCEMENT: { icon: EVENT_NATURE_ICONS.ANNOUNCEMENT, label: EVENT_NATURE_LABELS.ANNOUNCEMENT },
+  STAGE: { icon: EVENT_NATURE_ICONS.STAGE, label: EVENT_NATURE_LABELS.STAGE },
+  TRAINING: { icon: EVENT_NATURE_ICONS.TRAINING, label: EVENT_NATURE_LABELS.TRAINING },
 } as const
 
 export function activityPresentation(nature: string | null | undefined): { icon: string; label: string } | null {

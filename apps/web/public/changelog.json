@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.12.0",
+    "date": "2026-12-21",
+    "changes": [
+      "✨ Mon agenda — calendrier mensuel, vignettes et cartes événement plus lisibles.",
+      "✨ Pour les orgas — planifie des annonces, stages et ateliers, même sur plusieurs jours.",
+      "✨ Pour les orgas — personnalise les rôles, les types d’événements et les règles de tirage de ta troupe.",
+      "✨ Ateliers — indique tes créneaux préférés. Les orgas peuvent répartir automatiquement les participants et demander leur confirmation.",
+      "🔧 Avent — amélioration du classement et de la lisibilité de la course des traîneaux."
+    ]
+  },
+  {
     "version": "2.11.1",
     "date": "2026-12-17",
     "changes": [

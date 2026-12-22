@@ -336,6 +336,20 @@ describe('EventInfosTab', () => {
     expect(host.querySelector('a.event-infos__booking-link')).toBeNull()
   })
 
+  it('uses the workshop name without a redundant wish-poll label or duplicate type', () => {
+    const workshop = ev({ eventNature: 'TRAINING', participationMode: 'SELECTION', rolePoll: true,
+      templateType: 'atelier', eventTypeCatalog: { atelier: { position: 0, label: 'Atelier', nature: 'TRAINING', roleSlots: emptyRoleSlots(), archived: false } } })
+    fixture.componentRef.setInput('event', workshop)
+    fixture.detectChanges()
+    const host: HTMLElement = fixture.nativeElement
+    expect(host.textContent).not.toContain('Sondage avec souhaits')
+    expect(host.textContent).not.toContain('Atelier · Atelier')
+    expect(host.textContent).toContain('Atelier')
+    fixture.componentRef.setInput('event', { ...workshop, availabilityOpenedAt: null })
+    fixture.detectChanges()
+    expect(host.querySelector('.event-infos__banner-meta')?.textContent).toContain('Brouillon')
+  })
+
   it('hides description block when empty', () => {
     expect(document.querySelector('.event-infos__field--description')).toBeNull()
     expect(fixture.nativeElement.textContent).not.toContain('Non renseignée')

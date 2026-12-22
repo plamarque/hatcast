@@ -5,7 +5,7 @@ baseline_commit: b5ad7df332878c12cf2b3b894ec0e76f374322e5
 
 # Story 23.19 : Créer et modifier un événement en pleine page
 
-Status: review
+Status: done
 
 ## Story
 
@@ -47,7 +47,7 @@ Référence canonique : [Story 23.19 de l’epic 23](../planning-artifacts/assoc
 - [x] Adapter les tests Angular ciblés du formulaire, routes, contexte, entrées et publication ; ajouter des tests de page pour les cas nouvellement introduits. Vérifier la régression des permissions et des parcours métier, exécuter le build web et les suites pertinentes. (AC 1–8, M3-5)
 - [x] Mettre à jour la documentation normative pertinente pour la navigation et le formulaire effectivement livrés, et coordonner le diff avec les stories concurrentes. (AC 1–7)
 - [x] Préparer les données fictives de la recette, exécuter et filmer les cas principaux et complémentaires, vérifier les deux thèmes et la checklist Material 3. (AC 8, M3-1–5)
-- [ ] Recueillir la décision PO à partir de la recette vidéo ; contrôle sur téléphone physique à effectuer. (AC 8, M3-3)
+- [x] Consigner la décision PO à partir de la recette vidéo et son autorisation de clôture locale. Le contrôle sur téléphone physique reste à effectuer. (AC 8, M3-3)
 
 ## Dev Notes
 
@@ -127,7 +127,9 @@ Codex.
 - Revue responsive supplémentaire : 320 px en portrait avec souhait long, 740 × 360 en paysage sombre, clavier Tab jusqu’à la description, confirmation de sortie via le fil d’Ariane et retour navigateur, restauration de l’onglet Équipe. Les cibles des souhaits, du calendrier, des actions, de l’organisateur et du fil d’Ariane ont été adaptées à 48 px ; les interrupteurs Material ont une zone tactile mesurée de 52 × 48 px. Bandeau PWA réservé en flux pour éviter de cacher le contexte.
 - Checklist M3 : composants Material, tokens thème, contraste visuel clair/sombre, libellés accessibles, responsive, actions persistantes, restauration de la navigation et tests des templates vérifiés. Onglets propres au formulaire et rail dédié N/A. La confirmation spécialisée conserve son rendu et ses tests. Émulation Chromium ; validation sur téléphone physique (clavier système, zones sûres réelles) et zoom natif à effectuer. Le PO reste décisionnaire de la recette et de la clôture.
 
-- Recette manuelle PO sur ordinateur, filmée le 20 décembre 2026 (session `317d73d7-346c-4a6b-93e6-44f5508c140c`, média privé hors dépôt). À 00:40–01:40, Patrice vérifie le passage à la pleine page, le changement de nature vers Stage, la participation facultative, les capacités et la lisibilité de cinq choix ; à 01:43–02:05, création en brouillon puis ouverture de l’édition préremplie, fil d’Ariane et champs d’administration. À 02:06–02:13, validation orale explicite de la recette sur ordinateur. Aucune anomalie signalée. La sauvegarde en édition et la publication ne sont pas exécutées dans cette prise ; les vérifications agent précédentes les couvrent. La recette sur téléphone physique reste à effectuer. Clôture locale en attente d’une instruction explicite dans le fil.
+- Recette manuelle PO sur ordinateur, filmée le 20 décembre 2026 (session `317d73d7-346c-4a6b-93e6-44f5508c140c`, média privé hors dépôt). À 00:40–01:40, Patrice vérifie le passage à la pleine page, le changement de nature vers Stage, la participation facultative, les capacités et la lisibilité de cinq choix ; à 01:43–02:05, création en brouillon puis ouverture de l’édition préremplie, fil d’Ariane et champs d’administration. À 02:06–02:13, validation orale explicite de la recette sur ordinateur. Aucune anomalie signalée. La sauvegarde en édition et la publication ne sont pas exécutées dans cette prise ; les vérifications agent précédentes les couvrent. La recette sur téléphone physique reste à effectuer. Clôture locale autorisée explicitement par Patrice le 22 décembre 2026, malgré le contrôle téléphone physique restant.
+
+- Clôture le 22 décembre 2026 : réconciliation avec `v2` locale `6a471462` (23.17, 23.20, 23.2, corrections des cartes et artefacts RC). Seule l’entrée 23.19 est modifiée dans le tracker courant, les entrées récentes sont préservées. **492 tests Angular réussis sur 12 suites**, build Angular réussi et E2E isolé `chromium-23-19` réussi (authentification + scénario), attestation actualisée. La recette Mac est validée et la clôture locale autorisée ; aucune recette sur téléphone physique n’a été effectuée.
 
 ### File List
 
@@ -148,6 +150,7 @@ Codex.
 
 - 2026-12-20 : création et préparation de la story à partir de la décision PO et de la maquette validée.
 - 2026-12-20 : implémentation, vérifications ciblées, build, attestation E2E et recette vidéo ; passage en revue locale.
+- 2026-12-22 : recette Mac validée, réconciliation du tracker et revalidation sur la base v2 actuelle, clôture locale.
 
 ### Validation create-story
 

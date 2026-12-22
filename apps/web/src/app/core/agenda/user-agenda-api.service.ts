@@ -65,7 +65,9 @@ export interface UserAgendaResponse {
 export interface UserAgendaListParams {
   page?: number
   size?: number
-  scope?: 'upcoming'
+  scope?: 'upcoming' | 'range'
+  fromDate?: string
+  toDate?: string
   troupeId?: string
   seasonId?: string
 }
@@ -80,6 +82,8 @@ export class UserAgendaApiService {
       size: String(params.size ?? 50),
       scope: params.scope ?? 'upcoming',
     })
+    if (params.fromDate) q.set('fromDate', params.fromDate)
+    if (params.toDate) q.set('toDate', params.toDate)
     if (params.troupeId) {
       q.set('troupeId', params.troupeId)
     }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit } from '@angular/core'
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatIconModule } from '@angular/material/icon'
 import { MatMenuModule } from '@angular/material/menu'
@@ -17,6 +17,9 @@ import { MemberStatsShortcutService } from '../../core/navigation/member-stats-s
 import { LastVisitedTroupeShortcutService } from '../../core/navigation/last-visited-troupe-shortcut.service'
 import { isMemberStatsPath, pathFromUrl } from '../../layout/member-shell/member-shell-nav-visibility'
 import { MemberAccountMenuTrigger } from '../member-account-menu/member-account-menu-trigger'
+import { AuthApiService } from '../../core/auth/auth-api.service'
+import { lastVisitedTroupeVersion } from '../../core/navigation/last-visited-troupe-storage'
+import { lastVisitedSeasonVersion } from '../../core/navigation/last-visited-season-storage'
 
 @Component({
   selector: 'app-member-nav',
@@ -34,13 +37,16 @@ import { MemberAccountMenuTrigger } from '../member-account-menu/member-account-
   templateUrl: './member-nav.html',
   styleUrl: './member-nav.scss',
 })
-export class MemberNav implements OnInit {
+export class MemberNav {
   private readonly router = inject(Router)
+  private readonly auth = inject(AuthApiService)
   protected readonly statsShortcut = inject(MemberStatsShortcutService)
   protected readonly troupeShortcut = inject(LastVisitedTroupeShortcutService)
   protected readonly troupeMenu = inject(MemberTroupeMenuService)
   private readonly snack = inject(MatSnackBar)
   private readonly inboxBadge = inject(MemberInboxBadgeService)
+  private identityVersion: number | undefined
+  private readonly failedLogo = signal<string | null>(null)
 
   private readonly currentPath = toSignal(
     this.router.events.pipe(
@@ -57,6 +63,43 @@ export class MemberNav implements OnInit {
       this.troupeShortcut.refresh()
       this.statsShortcut.refresh()
     })
+    effect(() => {
+      this.currentPath()
+      lastVisitedTroupeVersion()
+      lastVisitedSeasonVersion()
+      const identity = this.auth.sessionIdentityVersion()
+      untracked(() => {
+        if (this.identityVersion !== identity) {
+          this.identityVersion = identity
+          this.troupeMenu.reset()
+        }
+        void this.troupeMenu.refresh()
+      })
+    })
+    effect(() => {
+      this.logoKey()
+      this.failedLogo.set(null)
+    })
+  }
+
+  protected readonly troupeTriggerLabel = computed(() =>
+    this.troupeMenu.error() && !this.troupeMenu.troupeReady()
+      ? 'Indisponible'
+      : this.troupeMenu.troupeLabel(),
+  )
+  protected readonly troupeTriggerAriaLabel = computed(() => `Menu du groupe : ${this.troupeTriggerLabel()}`)
+
+  private readonly logoKey = computed(() => {
+    const troupe = this.troupeMenu.troupe()
+    return troupe?.logoUrl ? `${troupe.id}:${troupe.logoUrl}` : null
+  })
+  protected readonly troupeLogoUrl = computed(() => {
+    if (this.troupeMenu.error() && !this.troupeMenu.troupeReady()) return null
+    return this.logoKey() !== this.failedLogo() ? this.troupeMenu.troupe()?.logoUrl ?? null : null
+  })
+
+  protected onTroupeLogoError(url: string): void {
+    if (this.troupeMenu.troupe()?.logoUrl === url) this.failedLogo.set(this.logoKey())
   }
 
   protected readonly isStatsTabActive = computed(() => {
@@ -95,7 +138,4 @@ export class MemberNav implements OnInit {
     if (error) this.snack.open(error, 'OK', { duration: 5000 })
   }
 
-  ngOnInit(): void {
-    // The navigation effect refreshes both context-dependent shortcuts.
-  }
 }

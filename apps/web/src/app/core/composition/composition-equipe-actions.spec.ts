@@ -37,6 +37,12 @@ describe('resolveEquipePrimaryAction', () => {
     ).toBe('fill')
   })
 
+  it('offers automatic allocation as the primary workshop action, then keeps publication primary', () => {
+    expect(resolveEquipeToolbarLayout(flags({ canAllocateWorkshop: true })).primary).toBe('allocate')
+    expect(resolveEquipeToolbarLayout(flags({ canAllocateWorkshop: true, canValidate: true, canShareDraw: true })))
+      .toEqual({ primary: 'publish', grid: ['publish', 'allocate', 'share'], overflow: [] })
+  })
+
   it('returns draw for empty composition', () => {
     expect(resolveEquipePrimaryAction(flags({ canDraw: true, hasAssignedSlot: false }))).toBe('draw')
   })

@@ -10,6 +10,104 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-255 — Espacement déséquilibré des cartes de Mon agenda
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, cartes événement partagées (Mon agenda, Accueil, agenda et historique de saison, Ma troupe).
+- **Observed behavior:** La capture de Patrice du 22 décembre 2026 montre une colonne date serrée contre le bord et le séparateur, ainsi qu’un bloc vignette, description et adresse visuellement trop dense.
+- **Expected behavior:** Préserver les données utiles à la consultation rapide avec une marge régulière, un espacement lisible des deux colonnes et un descriptif plus léger sur mobile.
+- **Fix:** Ajuster le composant partagé et la marge latérale de Mon agenda. Séparer davantage les colonnes et les informations, limiter l’aperçu à deux lignes sur téléphone.
+- **Vérification:** 119 tests Angular ciblés réussis. Chromium sur l’instance H2 isolée, Agenda à 320, 360, 393, 480 et 1280 px, Accueil et agenda de saison à 393 px : aucun débordement horizontal, marges de la date, séparation et espacements mesurés ; description limitée à deux lignes sur mobile. Captures réelles à 320 et 360 px en thème sombre. Rendu accepté par Patrice le 22 décembre 2026.
+
+### BUG-253 — Cartes de l’agenda de saison restées à l’ancien format
+
+- **Status:** Corrigé localement, rendu validé par Patrice. **Severity:** Low. **Affected area:** V2, Agenda et Historique de saison, aperçu Ma troupe.
+- **Observed behavior:** Sur l’agenda Malice 2026-2027, le statut personnel reste un carré à droite et les cartes omettent l’heure, la vignette, la description et le lieu présents dans Accueil et Mon agenda.
+- **Expected behavior:** Réutiliser la carte commune des événements, en conservant les catégories de saison, les filtres et les droits des actions.
+- **Fix:** Utiliser `AgendaEventCard` dans `SeasonAgenda`, avec les données de l’événement de saison et ses règles existantes d’interaction.
+- **Vérification:** Stack H2 avec compte fictif et Chromium à 320, 390 et 1280 px. Bandeau de participation pleine largeur sans débordement horizontal, ouverture du dialogue et de la fiche du spectacle, historique en lecture seule. La date affiche le jour de semaine, le numéro du jour, le mois et l’heure connue sur des lignes distinctes. La description est espacée de la vignette.
+
+### BUG-252 — Sélecteur E2E ambigu sur les statistiques de saison
+
+- **Status:** Corrigé localement, 5 tests E2E ciblés réussis. **Severity:** High (gate de release). **Affected area:** V2, E1-ORG-010 et consultation des statistiques.
+- **Observed behavior:** Le gate du RC 2.12.0-rc.2 (run GitHub 50695735693) échoue deux fois sur E1-ORG-010, car le sélecteur commun correspond à la grille principale et au tableau de participation par rôle.
+- **Expected behavior:** Vérifier le chargement effectif de la grille de participation principale et ses lignes, y compris lorsque la table des rôles est présente.
+- **Fix:** Cibler la région accessible de la grille principale, attendre la grille ou son état vide et compter uniquement ses lignes dans les assertions E1 et migration.
+
+### BUG-251 — Résumé collectif et libellés de mode superflus sur les cartes événement
+
+- **Status:** Corrigé et intégré localement dans v2. Recette sur téléphone acceptée par Patrice. **Severity:** Low. **Affected area:** V2, cartes d’atelier en sondage avec souhaits dans Accueil, Mon agenda, l’agenda de saison et le détail de l’atelier.
+- **Observed behavior:** La recette 23.18 sur staging affiche « 0 Dispo · 0 Pas dispo · 29 Non renseigné » et « Sondage avec souhaits » dans les cartes d’atelier, en plus du statut personnel.
+- **Expected behavior:** Les cartes d’événement restent compactes, avec le statut personnel et l’accès aux détails de participation. Les compteurs collectifs sont réservés à Dispos, y compris pour les annonces et les disponibilités simples. Les états de brouillon et d’équipe restent visibles. Le détail de l’activité évite aussi de répéter son nom lorsque la nature et le type se nomment Atelier.
+- **Notes:** Correction demandée par Patrice après recette de la reprise provisoire. La présentation est partagée entre les cartes et leurs libellés accessibles pour toutes les natures, y compris la disponibilité simple.
+
+### BUG-250 — Raccourci Avent au-dessus du bouton Mois sur mobile
+
+- **Status:** Corrigé localement dans v2, vérification visuelle sur copie de recette et test E2E ciblé réussis. **Severity:** Low. **Affected area:** V2, Mon agenda et raccourci Avent sur mobile.
+- **Observed behavior:** Sur Chromium émulé à 393 × 851 px, le pictogramme cadeau Avent chevauche le bord supérieur droit du bouton « Mois ». Le parcours du calendrier reste possible et les points correspondent aux cartes.
+- **Expected behavior:** Le raccourci Avent et les commandes de Mon agenda disposent de cibles distinctes sans recouvrement, y compris quand le calendrier est déplié.
+- **Fix:** Retirer le mois répété, placer les commandes Mois et Filtre dans une rangée en flux sous le titre, en réservant la place du cadeau et du profil sur mobile.
+- **Vérification:** Chromium à 320, 360 et 402 px, format court 320 × 480, paysage 667 × 375 et bureau 1728 × 1117. Ouverture du calendrier et des filtres vérifiée. Le raccourci Avent est présenté par une réponse simulée en navigateur sur la copie locale.
+
+### BUG-249 — Fixture PostgreSQL de confidentialité Avent incomplète après V105
+
+- **Status:** Corrigé localement, CI à confirmer. **Severity:** High (gate de release). **Affected area:** V2, CI Advent privacy regression.
+- **Observed behavior:** Le run GitHub 50679395438 échoue dans `AdventMemberPostgresTest`, test de prévisualisation privée, avec une erreur SQL PostgreSQL à la lecture du résultat. La fixture s’arrête à V99 tandis que le calcul du score consulte la table de compensations créée en V105.
+- **Expected behavior:** Vérifier la prévisualisation isolée avec les migrations utilisées par le calcul courant, sans modifier les assertions de confidentialité.
+- **Fix:** Appliquer V105 à la fixture PostgreSQL isolée du test de prévisualisation.
+- **Vérification:** Les cinq suites PostgreSQL du gate (12 tests, zéro échec ni test ignoré) passent après recompilation propre sur PostgreSQL 16 local jetable.
+
+### BUG-248 — Fixtures et assertions E2E obsolètes lors de la release 2.12.0
+
+- **Status:** Corrigé localement, suite complète et CI à confirmer. **Severity:** Medium. **Affected area:** V2, gate de release E2E local et CI.
+- **Observed behavior:** Le test de sélection manuelle 23.6a attend l’onglet Équipe sur un stage sans sondage de souhaits ni capacité configurée. Le test 19.20 attend deux onglets de paramètres alors que les stories 23.3 et 23.5 ont ajouté Rôles et Types. Le passage T1 du 20 décembre 2026 échoue sur ces deux tests (142 réussis, 7 ignorés, 2 non exécutés).
+- **Expected behavior:** Vérifier une sélection manuelle de stage à places limitées, sans tirage ni exposition des chances, et vérifier les quatre onglets de paramètres actuels avec absence de l’ancien onglet Politiques.
+- **Fix:** Initialiser et réinitialiser les paramètres de souhaits et capacités de la fixture E1, et vérifier explicitement les libellés des onglets actuels.
+- **Vérification:** Projets Playwright `e1-desktop-orga` et `chromium-19-20`, 13 tests réussis.
+
+
+### BUG-247 — Compteur d’un groupe d’atelier sur une ligne séparée
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Low. **Affected area:** V2, en-têtes de groupes dans Équipe.
+- **Observed behavior:** Patrice montre que le compteur « 8 / 10 » apparaît sous « Groupe de l’aprem » sur la capture de recette.
+- **Expected behavior:** Présenter le nom et le compteur sur la même ligne lorsque la largeur le permet, en conservant le compteur insécable.
+- **Fix:** Aligner le titre et le compteur sur leur ligne de base avec un conteneur flex, le libellé pouvant se replier s’il est exceptionnellement long.
+- **Vérification:** Chromium à 320 px en thème sombre, 390 et 1280 px en thème clair : titre et compteur sur la même ligne, sans débordement horizontal. Les 113 tests de l’onglet Équipe passent.
+
+
+### BUG-246 — Compteur des disponibles décalé après retour dans Dispos
+
+- **Status:** Clos localement avec la story 23.17, recette reproduite et acceptée par Patrice. **Severity:** Low. **Affected area:** V2, Dispos d’un stage.
+- **Observed behavior:** La vidéo du Stage XXX montre 18 disponibles au premier calcul. Entre 01:33 et 01:38, l’indicateur de Dispos paraît passer de 17 à 16 après le refus de Céline. À 02:18, il affiche de nouveau 17. Le journal d’audit local établit 18 personnes disponibles au premier calcul et 17 après le refus. Le résumé API final confirme 17 disponibles, 2 indisponibles et 13 sans réponse.
+- **Expected behavior:** Le compteur affiché suit le dernier état des réponses, y compris au retour de l’onglet Équipe.
+- **Cause:** `EventDetail` conserve un résumé de démarrage de l’onglet Dispos distinct du résumé courant. Les votes modifiaient uniquement ce dernier. La recréation de l’onglet au retour d’Équipe réutilisait donc les réponses initiales.
+- **Fix:** Les changements du résumé courant actualisent également le résumé utilisé pour rouvrir l’onglet, y compris les rafraîchissements réussis. Une réponse relative à un autre événement est ignorée.
+- **Vérification:** 97 tests Angular ciblés Dispos/détail événement dont un test de changement d’onglet après vote. Reproduction exacte sur une copie de Stage XXX par les contrôles de l’interface : 18 disponibles, puis 17 disponibles et 2 indisponibles après le refus de Céline ; le retrait d’un seul souhait de Nico conserve ces compteurs. Toutes les affectations résultantes respectent les souhaits.
+
+### BUG-245 — Répartition d’atelier bloquée après modification d’un souhait
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Medium. **Affected area:** V2, répartition automatique Stage/Entraînement (23.17).
+- **Observed behavior:** Sur Stage XXX, 18 volontaires sont initialement répartis en 9 + 9, tous selon leurs souhaits (lecture du journal d’audit). Céline devient indisponible après sa sélection le matin. La relance refuse toute répartition (409) jusqu’à son retrait manuel, puis affiche 8 + 9. Nico retire son souhait d’après-midi alors qu’il occupe une place l’après-midi. La relance est de nouveau refusée. Le résumé API final confirme qu’il souhaite uniquement le matin et reste assigné l’après-midi, alors que le matin a deux places libres.
+- **Expected behavior:** Une relance du calcul doit prendre en compte la modification de disponibilité des participants et produire une composition compatible. Conserver les affectations compatibles, puis libérer et recalculer les autres, y compris les affectations manuelles devenues incompatibles (décision Patrice).
+- **Cause:** `CompositionSlotAssignmentService.allocateWorkshop` refuse l’ensemble de la transaction dès qu’une affectation existante ne figure plus dans les souhaits courants. Le message générique n’indique ni les personnes ni les places concernées.
+- **Notes:** Recette vidéo 01:33–02:43, contrôlée contre les affectations et souhaits enregistrés en lecture seule sur H2.
+- **Fix:** La répartition filtre les affectations courantes sous verrou, conserve les places compatibles, libère les autres et recalcule les places libres dans la même transaction, avec audit des retraits et des nouvelles affectations. En cas de doublon entre groupes alternatifs une seule place compatible est conservée selon l’ordre stable des places.
+- **Vérification:** 39 tests API ciblés réussis, avec retrait d’un souhait, refus, affectations manuelles préalables, doublon, répartition 14 + 14 et concurrence. Recette Chromium émulée sur un stage H2 distinct de deux groupes de dix : 9 + 9, refus d’Alice (8 + 9), retrait du souhait après-midi de Nico (9 + 8, Nico déplacé au matin). Toutes les autres places sont conservées et le brouillon reste non validé. Le Stage XXX de Patrice a été consulté en lecture seule.
+
+### BUG-244 — Affectations déjà en place momentanément masquées pendant le tirage
+
+- **Status:** Ouvert, constat visuel et cause vérifiée dans le code le 20 décembre 2026. **Severity:** Low. **Affected area:** V2, Équipe et animation du tirage des spectacles.
+- **Observed behavior:** Lors de la recette de Patrice de la story 23.17 (05:14–05:20), Lætitia est affectée manuellement avant un tirage sur un rôle partiellement rempli. Sa ligne apparaît vide pendant la préparation/animation avant de retrouver son occupant dans le résultat final.
+- **Expected behavior:** Pendant un remplissage qui conserve les affectations existantes, ces personnes restent visibles sur leurs places.
+- **Cause:** `EventEquipeTab.draw()` appelle `beginDrawPrepare({ preserveExistingSlots: false })` puis initialise l’animation avec une liste vide, alors que le serveur conserve les occupants des rôles partiellement remplis. Aucun retrait persistant observé.
+
+### BUG-243 — Places des groupes d’atelier difficiles à distinguer dans Équipe
+
+- **Status:** Clos localement avec la story 23.17, recette acceptée par Patrice. **Severity:** Medium. **Affected area:** V2, Équipe Stage et Entraînement.
+- **Observed behavior:** Deux groupes dont les noms commencent par « Groupe » présentent leurs compteurs en tête de l’écran, puis leurs places dans une grille commune. Au défilement, les libellés de rôles tronqués se ressemblent et la limite entre groupes n’est pas identifiable (vidéo 02:56–03:20).
+- **Expected behavior:** L’organisateur peut reconnaître le groupe de chaque place et retrouver ses effectifs associés pendant le parcours de sélection.
+- **Cause:** Le rendu présente les en-têtes dans une section séparée, puis `slotRows()` aplatit les lignes de tous les groupes (`workshopRoles().flatMap(...)`).
+- **Fix:** Les en-têtes complets et compteurs sont insérés juste avant leurs places respectives. Les lignes réutilisent les contrôles de sélection et retrait d’Équipe. Le libellé de rôle répétitif est retiré des lignes d’atelier. Vérifié sur la recette Chromium à 390 px, deux groupes de 14 places.
+
 ### BUG-242 — Confirmation de stage ouverte sur le mauvais rôle
 
 - **Status:** Corrigé localement en 23.15. **Severity:** Medium. **Affected area:** V2, notifications, agenda et dialogue de participation.

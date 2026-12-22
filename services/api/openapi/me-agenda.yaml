@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: HatCast API — Mon agenda utilisateur (fragment)
   description: >
-    Agrégation paginée des spectacles à venir pour un membre connecté, toutes saisons confondues
+    Agrégation paginée des événements autorisés pour un membre connecté, toutes saisons confondues
     (participations saison ACTIVE ou participation événement ACTIVE). Un appel remplace N requêtes
     par saison pour l'écran Mon agenda (Story 12.2).
   version: 0.1.0
@@ -20,9 +20,9 @@ paths:
   /me/agenda:
     get:
       tags: [Mon agenda]
-      summary: Liste paginée de l'agenda personnel (spectacles à venir)
+      summary: Liste paginée de l’agenda personnel
       description: >
-        Retourne les événements non archivés dont `startsAt` ≥ début du jour civil Europe/Paris,
+        Retourne les événements non archivés qui recoupent la période demandée en Europe/Paris,
         pour les saisons non archivées où l'utilisateur est participant ACTIVE (saison ou événement).
         `filterBarVisible` indique si l'UI doit afficher les filtres troupe/saison (plus d'une troupe
         ou plus d'une saison avec participation ACTIVE).
@@ -31,11 +31,23 @@ paths:
       parameters:
         - name: scope
           in: query
-          description: upcoming = non archivés et à partir d'aujourd'hui (fuseau Paris)
+          description: upcoming = à partir d’aujourd’hui ; range = événements recoupant la plage civile inclusive en Europe/Paris. Les mêmes droits et filtres s’appliquent.
           schema:
             type: string
-            enum: [upcoming]
+            enum: [upcoming, range]
             default: upcoming
+        - name: fromDate
+          in: query
+          description: Date civile de début inclusive, requise pour range.
+          schema:
+            type: string
+            format: date
+        - name: toDate
+          in: query
+          description: Date civile de fin inclusive, requise pour range (un an maximum).
+          schema:
+            type: string
+            format: date
         - name: troupeId
           in: query
           description: Filtre optionnel par troupe (UUID). Saisons non participées → page vide.

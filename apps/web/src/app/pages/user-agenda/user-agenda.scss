@@ -1,7 +1,12 @@
 .user-agenda {
-  max-width: 56rem;
+  max-width: 72rem;
+  height: calc(100dvh - 4.5rem - env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 0;
   margin: 0 auto;
-  padding: 1rem 1rem 2rem;
+  padding: .5rem .75rem;
 }
 
 .user-agenda__header {
@@ -16,6 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.5rem;
   min-width: 0;
 }
@@ -50,57 +56,12 @@
   letter-spacing: -0.02em;
 }
 
-.user-agenda__subtitle {
-  margin: 0;
-  min-width: 0;
-  flex: 1 1 auto;
-  opacity: 0.85;
-  font-size: 0.95rem;
-}
-
-@media (min-width: 840px) {
-  .user-agenda__header-subline {
-    min-height: 0;
-    padding-inline-end: 0;
-  }
-
-  .user-agenda__header-actions {
-    position: static;
-  }
-}
-
-.user-agenda__user-btn {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.user-agenda__user-label {
-  max-width: 10rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .user-agenda__header {
-    flex-direction: column;
-    align-items: stretch;
-    margin-bottom: 0.5rem;
-  }
-
-  /* flex-basis 12rem en colonne forçait ~192px de hauteur vide sous le sous-titre */
-  .user-agenda__titles {
-    flex: 0 0 auto;
-  }
-
-  .user-agenda__header-actions {
-    justify-content: flex-start;
-  }
-
-  .user-agenda__user-label {
-    display: none;
+@media (max-width: 839px) {
+  .user-agenda__header { margin-bottom: .5rem; }
+  .user-agenda__title {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
   }
 }
 
@@ -155,13 +116,11 @@
   }
 }
 
-.user-agenda__month {
-  margin-bottom: 1.5rem;
+// Cartes événement : styles globaux (_hatcast-agenda-event-card.scss)
 
-  &:first-child .user-agenda__month-divider {
-    margin-top: 0.35rem;
-  }
-}
+.user-agenda__sidebar { flex: 0 0 auto; min-width: 0; }
+.user-agenda__timeline { flex: 1; min-height: 100px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.user-agenda__day { display: flow-root; }
 
 .user-agenda__month-divider {
   display: flex;
@@ -186,5 +145,37 @@
   text-transform: capitalize;
   background: color-mix(in srgb, var(--mat-sys-surface-container) 55%, transparent);
 }
+.user-agenda__day:last-of-type { min-height: 100%; }
+.month-toggle, .period-link { min-height: 48px; }
+.period-link { width: 100%; }
+@media (min-width: 840px) {
+  .user-agenda { flex-direction: row; gap: 1.5rem; height: 100dvh; }
+  .user-agenda__sidebar { width: min(36%, 21rem); overflow-y: auto; }
+}
+@media (max-width: 360px) {
+  .user-agenda__header-subline { gap: .25rem; }
+}
+@media (max-height: 500px) and (min-width: 481px) and (max-width: 839px) {
+  .user-agenda { flex-direction: row; gap: .5rem; }
+  .user-agenda__sidebar { width: min(48%, 21rem); overflow-y: auto; }
+}
 
-// Cartes événement : styles globaux (_hatcast-agenda-event-card.scss)
+@media (min-width: 840px) { .user-agenda:not(.calendar-open) .user-agenda__sidebar { width: min(30%, 16rem); } }
+
+/* Sur un petit téléphone, le calendrier reste accessible dans sa propre zone
+   défilante afin de réserver de la place aux cartes même sur six semaines. */
+@media (max-width: 480px) and (max-height: 660px) {
+  .user-agenda.calendar-open .user-agenda__sidebar {
+    display: flex;
+    flex-direction: column;
+    max-height: 65%;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 660px) {
+  .user-agenda.calendar-open #agenda-calendar {
+    flex: 1;
+    min-height: 0;
+  }
+}

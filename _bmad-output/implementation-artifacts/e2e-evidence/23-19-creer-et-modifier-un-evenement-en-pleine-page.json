@@ -6,7 +6,7 @@
   ],
   "disposition": "run",
   "outcome": "passed",
-  "rationale": "Cr\u00e9ation et modification pleine page, souhaits, retour gard\u00e9, erreur API et cible tactile",
+  "rationale": "Revalidation apr\u00e8s int\u00e9gration des stories 23.17, 23.20 et 23.2",
   "report_reference": "apps/web/playwright-report/index.html",
   "schema": "hatcast.story-e2e-evidence.v1",
   "selection": [
