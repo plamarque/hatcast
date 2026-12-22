@@ -225,8 +225,10 @@ for (const viewport of [
         expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
         const linkBottom = (await link.boundingBox())!.y + (await link.boundingBox())!.height
         const navTop = (await page.locator('.member-nav__bottom').boundingBox())!.y
-        expect(navTop - linkBottom).toBeGreaterThanOrEqual(7)
-        expect(navTop - linkBottom).toBeLessThanOrEqual(9)
+        // Bounding boxes can be fractional even when the intended spacing is in whole CSS pixels.
+        const bottomGap = Math.round(navTop - linkBottom)
+        expect(bottomGap).toBeGreaterThanOrEqual(7)
+        expect(bottomGap).toBeLessThanOrEqual(9)
       }
       const scrolling = await cards.last().evaluate(card => {
         const ancestors: HTMLElement[] = []

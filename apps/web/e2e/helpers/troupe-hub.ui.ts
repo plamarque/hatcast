@@ -107,7 +107,7 @@ export async function expectTroupeHubDashboardSections(page: Page): Promise<void
   await expect(page.getByRole('heading', { name: 'Personnes', exact: true })).toBeVisible({
     timeout: 45_000,
   })
-  await expect(page.getByRole('heading', { name: 'Prochains spectacles', exact: true })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Prochains événements', exact: true })).toBeVisible({
     timeout: 45_000,
   })
   await expect(page.locator('.troupe-hub__dashboard .troupe-hub__inline-spinner')).toHaveCount(0, {

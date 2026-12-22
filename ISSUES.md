@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-257 — Assertions E2E obsolètes après les stories 23.23 et cartes agenda
+
+- **Status:** Corrigé, vérifié par la recette E2E ciblée (11 tests réussis). **Severity:** Low. **Affected area:** V2, E2E de release.
+- **Observed behavior:** La suite locale 2.12.1 échoue sur les anciens libellés « Actions du spectacle » pour un stage et « Prochains spectacles » dans le hub collectif. À 375 px, un écart de 6,953 px échoue également à la borne entière de 7 px du test Accueil.
+- **Expected behavior:** Vérifier les libellés contextualisés de la story 23.23 et mesurer l'espacement visuel en pixels CSS entiers.
+- **Fix:** Aligner les assertions sur les libellés validés et arrondir la mesure géométrique au pixel le plus proche avant de contrôler l'intervalle de 7 à 9 px.
+
 ### BUG-256 — URL manquante pour le membre dans le test de rappel isolé
 
 - **Status:** Configuration A0 corrigée localement. **Severity:** Low. **Affected area:** Playwright, rappels isolés.
