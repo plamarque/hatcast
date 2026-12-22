@@ -12,12 +12,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-261 — Éditeur pleine page inaccessible pour une nouvelle troupe
 
-- **Status:** Reproduit sur `v2.12.1-rc.1`, corrigé et vérifié localement. **Severity:** High (parcours P0 D2). **Affected area:** V2, éditeur d'événement pleine page.
+- **Status:** Corrigé et recette D2 réussie sur `v2.12.1-rc.2`. **Severity:** High (parcours P0 D2). **Affected area:** V2, éditeur d'événement pleine page.
 - **Observed behavior:** La création depuis Mon agenda réussit, mais l'ouverture de l'éditeur de l'événement renvoie HTTP 403 et affiche « Impossible de charger cet événement ou accès non autorisé ».
 - **Expected behavior:** L'organisateur peut charger et modifier l'événement créé, y compris dans une troupe dont les catégories n'ont jamais été consultées.
 - **Cause:** Les deux points d'entrée de `EventPageService` ouvrent une transaction en lecture seule alors que le chargement peut synchroniser les participants et initialiser la catégorie Déplacements. PostgreSQL refuse l'INSERT dans `troupe_categories` (révision `hatcast-v2-staging-00191-gc2`, 22 décembre 2026 à 14:00 UTC).
 - **Fix:** Utiliser une transaction autorisant les écritures de synchronisation et d'initialisation déjà effectuées par les services appelés. Appliquer le même contrat au chargement agrégé de la saison et des catégories invitées qui effectuent cette même initialisation.
-- **Verification:** 71 tests API ciblés H2 réussis ; 3 tests de régression réussis sur PostgreSQL 17.12 local vierge (éditeur par slug, par identifiant et espace saison). Initialisation persistée une seule fois et modification de l'événement relue après sauvegarde. Recette staging du prochain RC à réaliser.
+- **Verification:** 71 tests API ciblés H2 réussis ; 3 tests de régression réussis sur PostgreSQL 17.12 local vierge (éditeur par slug, par identifiant et espace saison). Initialisation persistée une seule fois et modification de l'événement relue après sauvegarde.
+- **Recette RC2:** `5ff4746f`, Cloud Run `hatcast-v2-staging-00193-x2g`. Création depuis Mon agenda sur troupe fictive neuve, ouverture de l'éditeur, modification, sauvegarde HTTP valide puis relecture de la description depuis une nouvelle session (API et « Voir plus »). T1/E1 verts sur le même candidat.
 
 ### BUG-260 — Relance intermittente du test de préservation Accueil par l'Avent
 
@@ -28,10 +29,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-259 — Recette T3 historique désalignée du parcours actuel et du compte E2E
 
-- **Status:** Diagnostiqué sur `v2.12.1-rc.1`. **Severity:** Low. **Affected area:** V2, vérification migration T3.
+- **Status:** Reprise réelle T3 réussie sur `v2.12.1-rc.2`, alignement des tests historiques à réaliser. **Severity:** Low. **Affected area:** V2, vérification migration T3.
 - **Observed behavior:** Le contrôle SQL structurel passe. Les quatre tests historiques Playwright rencontrent le Quiz de l'Avent ouvert automatiquement. Après fermeture du quiz, les consultations agenda, déplacement, historique, activité, statistiques saison et audit sont possibles. Le golden personnel `20 / 12 / 3` ne correspond plus au compte E2E configuré : sur la saison 2025-2026 explicitement sélectionnée, `1 / 0 / 0` est affiché.
 - **Expected behavior:** Vérifier les routes et filtres actuels, sur une identité de recette dont le jeu de données golden est défini et reproductible.
 - **Diagnosis:** La lecture agrégée V115 en production montre `0 / 0 / 0` pour l'identité E2E ; la seule disponibilité positive de staging a été saisie pendant le gate E1 du RC. Les contrôles de référence avant/après V116/V117 sont conservés dans le rapport A0. Ne pas modifier le golden métier sans recaler son identité et sa base.
+- **Recette RC2:** Les quatre parcours sont réussis sur le RC2 en sélectionnant les vues historiques actuelles et l'identité golden définie dans `scripts/v2/fixtures/malice-migration-golden.json`, consultée depuis les comptes de recette. Les KPI `20 / 12 / 3` concordent entre l'interface et l'API sur la saison historique. L'assertion SQL structurelle passe. Les assertions Playwright historiques restent à aligner sur ces mêmes préconditions.
 
 ### BUG-258 — Fixture organisateur E1 absente après restauration staging
 
