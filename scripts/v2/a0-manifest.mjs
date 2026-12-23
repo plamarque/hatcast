@@ -62,19 +62,29 @@ export function reviewRecord(record, staging) {
   const { evidence, timing, verification, candidate, decisions } = record
   const acceptance = decisions.findLast(row => row.kind === 'staging-acceptance')
   const production = decisions.findLast(row => row.kind === 'production-go')
+  const waived = []
   const missing = verification.humanScenarioIds.filter(id => {
     const smoke = evidence.humanSmoke.findLast(row => row.scenarioId === id)
-    if (!smoke || smoke.result !== 'pass' || smoke.persistence === 'not-verified' ||
-        smoke.candidateSha !== candidate.sha || !acceptance?.scope.includes(smoke.id)) return true
+    if (!smoke || smoke.candidateSha !== candidate.sha || !acceptance?.scope.includes(smoke.id)) return true
     const target = evidence.stagingObservations.find(row => row.id === smoke.stagingObservationId)
-    return staging?.status !== 'matched' || target?.generationId !== staging.generationId ||
-      target.deployment.imageDigest !== staging.digest || target.deployment.revision !== staging.revision ||
-      !(time(smoke.observedAt) <= time(target.deployment.observedAt) &&
-        time(target.deployment.observedAt) <= time(acceptance.decidedAt) &&
-        time(acceptance.decidedAt) <= time(staging.observedAt))
+    const validStaging = staging?.status === 'matched' && target?.generationId === staging.generationId &&
+      target.deployment.imageDigest === staging.digest && target.deployment.revision === staging.revision &&
+      time(smoke.observedAt) <= time(target.deployment.observedAt) &&
+      time(target.deployment.observedAt) <= time(acceptance.decidedAt) &&
+      time(acceptance.decidedAt) <= time(staging.observedAt)
+    if (!validStaging) return true
+    if (smoke.result === 'pass' && smoke.persistence !== 'not-verified') return false
+    const waiver = decisions.findLast(row => row.kind === 'waiver' &&
+      row.candidateSha === candidate.sha && row.scope.includes(id) && row.scope.includes(smoke.id) &&
+      time(row.decidedAt) >= time(smoke.observedAt) && time(row.decidedAt) <= time(acceptance.decidedAt) &&
+      row.recordRevision <= acceptance.recordRevision)
+    if (!waiver) return true
+    waived.push({ scenarioId: id, smokeId: smoke.id, recordedResult: smoke.result,
+      persistence: smoke.persistence, decision: waiver })
+    return false
   })
   return {
-    humanSmoke: { missing, status: missing.length || !acceptance ? 'blocked' : 'recorded' },
+    humanSmoke: { missing, waived, status: missing.length || !acceptance ? 'blocked' : waived.length ? 'waived' : 'recorded' },
     stagingAcceptanceRecorded: Boolean(acceptance),
     productionGoRecorded: Boolean(production && acceptance && time(production.decidedAt) >= time(acceptance.decidedAt)),
     elapsedMs: time(record.updatedAt) - time(timing.candidateReadyAt),
