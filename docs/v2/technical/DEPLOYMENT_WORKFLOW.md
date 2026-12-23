@@ -274,8 +274,9 @@ Before enabling the gate, an operator must create the dedicated Identity Platfor
 **Objectif :** valider la parité consultation Malice (KPIs golden, historique, stats orga) **sans** bloquer les deploys pendant un reset Neon ou un replay en cours.
 
 1. GitHub → **Actions** → **Migration staging gate (Malice)** → **Run workflow**.
-2. Option **strict parity** : active les asserts `HATCAST_E2E_EVENTS_EXPECTED` / `DEPLACEMENTS_EXPECTED` (variables env `staging`) en plus du Playwright golden.
-3. En cas d’échec, artifact `migration-staging-playwright-report`.
+2. Pour l'observation A0, sélectionner la référence du candidat et renseigner l'empreinte de son image staging dans **a0 runtime digest**. Sans cette empreinte, le contrôle de migration conserve son verdict habituel et la preuve A0 est indisponible.
+3. Option **strict parity** : active les asserts `HATCAST_E2E_EVENTS_EXPECTED` / `DEPLACEMENTS_EXPECTED` (variables env `staging`) en plus du Playwright golden.
+4. En cas d’échec, artifact `migration-staging-playwright-report`. Les observations A0 sont publiées séparément dans `a0-migration-<run>-attempt-<n>`.
 
 **Local (debug)** — après migration complète :
 

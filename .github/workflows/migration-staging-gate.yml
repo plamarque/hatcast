@@ -6,6 +6,10 @@ name: Migration staging gate (Malice)
 on:
   workflow_dispatch:
     inputs:
+      a0_runtime_digest:
+        description: Runtime image digest from the candidate deployment (required for A0 evidence)
+        type: string
+        required: false
       strict_parity:
         description: >-
           Assert strict V1 parity (HATCAST_E2E_EVENTS_EXPECTED / DEPLACEMENTS_EXPECTED on staging env).
@@ -20,9 +24,17 @@ concurrency:
 jobs:
   migration-staging-gate:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     timeout-minutes: 25
     environment: staging
     env:
+      A0_PROJECT: ${{ secrets.GCP_PROJECT_ID }}
+      A0_REGION: ${{ vars.GCP_REGION || 'europe-west9' }}
+      A0_SERVICE: ${{ vars.CLOUD_RUN_SERVICE_NAME || 'hatcast-v2-staging' }}
+      A0_STRICT_PARITY: ${{ inputs.strict_parity }}
+      A0_RUNTIME_DIGEST: ${{ inputs.a0_runtime_digest }}
       BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
       PLAYWRIGHT_STAGING_E2E: '1'
       PLAYWRIGHT_BASE_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
@@ -71,10 +83,30 @@ jobs:
       - name: Install monorepo dependencies
         run: npm ci
 
+      - name: Authenticate Cloud Run evidence reader
+        id: a0_auth
+        if: vars.GCP_A0_READER_SERVICE_ACCOUNT != ''
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_A0_READER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          export_environment_variables: false
+
+      - name: Observe staging before migration checks
+        id: a0_before
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/collect-cloud-run-evidence.mjs before-t3 "${RUNNER_TEMP}/a0-migration/before.json"
+
       - name: Staging health check
         run: curl -fsS "${BASE_URL}/actuator/health" | head -c 500
 
       - name: Migration counts assert (E1 §6)
+        id: structural
         run: node scripts/v2/e1-staging-migration-assert.mjs
 
       - name: Install Playwright Chromium
@@ -82,10 +114,42 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run migration Playwright gate (MIG-E2E golden Malice)
+        id: playwright
         working-directory: apps/web
         env:
           CI: 'true'
-        run: npm run test:e2e:migration
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-migration/raw.json
+        run: npm run test:e2e:migration -- --reporter=github,json
+
+      - name: Observe staging after migration checks
+        id: a0_after
+        if: always() && steps.a0_before.outcome != '' && steps.a0_before.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/collect-cloud-run-evidence.mjs after-t3 "${RUNNER_TEMP}/a0-migration/after.json"
+
+      - name: Collect migration evidence
+        if: always() && steps.a0_before.outcome != '' && steps.a0_before.outcome != 'skipped'
+        continue-on-error: true
+        env:
+          A0_STRUCTURAL_OUTCOME: ${{ steps.structural.outcome }}
+          A0_PLAYWRIGHT_OUTCOME: ${{ steps.playwright.outcome }}
+          A0_JOB_STATUS: ${{ job.status }}
+        run: node scripts/v2/a0-migration-collector.mjs "${RUNNER_TEMP}/a0-migration"
+
+      - name: Publish migration evidence
+        if: always() && steps.a0_before.outcome != '' && steps.a0_before.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-migration-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/a0-migration/summary.json
+            ${{ runner.temp }}/a0-migration/results.json
+            ${{ runner.temp }}/a0-migration/before.json
+            ${{ runner.temp }}/a0-migration/after.json
+          if-no-files-found: warn
 
       - name: Upload Playwright report on failure
         if: failure()

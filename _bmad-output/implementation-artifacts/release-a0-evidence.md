@@ -65,3 +65,7 @@ Patrice a validé la répartition des dix cas ignorés, la comparaison de la sai
 ### Suivi après la release 2.12.1
 
 La release réelle a confirmé les preuves automatisées et les accords. Le diagnostic prend maintenant en compte la dérogation C5 et accepte l'examen d'une campagne distincte, en conservant son statut attribué par l'opérateur. L'authentification indépendante de la campagne de migration et de sa correspondance aux contrôles requis demeure ouverte. Le constat historique ne vaut pas exécution Actions.
+
+### Preuve de migration Actions
+
+Le workflow historique a été adapté pour attribuer ses quatre contrôles au candidat et exporter leurs résultats filtrés avec les observations staging. Le préflight vérifie l'identité de la tentative, les fichiers et versions résolues, le périmètre et la continuité. La validation GitHub réelle reste à réaliser sur un candidat contenant le changement. Le RC2 2.12.1 conserve la preuve séparée d'origine.

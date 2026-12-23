@@ -16,6 +16,32 @@ export async function attachRun(previous, source, runId, number) {
   const { run, jobs } = await source.run(runId, number)
   if (run.head_sha !== candidate.sha || String(run.id) !== runId || run.run_attempt !== number ||
       run.status !== 'completed') throw new Error('Run does not match candidate or attempt')
+  const migrationJobs = jobs.filter(job => job.name === 'migration-staging-gate')
+  if (migrationJobs.length) {
+    const check = verification.checks.find(item => item.id === 'migration')
+    const job = migrationJobs[0]
+    if (migrationJobs.length !== 1 || !check || job.head_sha !== candidate.sha ||
+        run.path?.split('@')[0] !== check.workflow) throw new Error('Ambiguous migration job')
+    const files = await source.artifact(runId, `a0-migration-${runId}-attempt-${number}`,
+      { summary: 'summary.json', results: 'results.json' }).catch(() => null)
+    const tests = files?.results?.tests ?? []
+    const skipped = tests.filter(test => test.outcome === 'skipped').map(test => test.id)
+    const clean = files?.summary?.candidateSha === candidate.sha && files.summary.runId === runId &&
+      files.summary.attempt === number && files.summary.structural === 'success' &&
+      files.summary.playwright === 'success' && files.results.available && files.results.errors === 0 &&
+      tests.length > 0 && tests.every(test => test.outcome === 'expected' && test.expectedStatus === 'passed' &&
+        test.attempts?.length === 1 && test.attempts[0].retry === 0 && test.attempts[0].status === 'passed')
+    evidence.attempts.push({ checkId: check.id, candidateSha: candidate.sha, workflow: check.workflow, runId,
+      attempt: number, runUrl: `https://github.com/${source.repo}/actions/runs/${runId}/attempts/${number}`,
+      inputsDigest: check.inputsDigest, executed: check.selection.filter(row => row.assertionIds.every(id =>
+        tests.some(test => test.id === id && test.project === row.project && test.outcome === 'expected'))),
+      startedAt: job.started_at, finishedAt: job.completed_at,
+      execution: ['success', 'failure'].includes(job.conclusion) ? 'completed' : job.conclusion === 'cancelled' ? 'cancelled' : 'incomplete',
+      result: job.conclusion === 'failure' ? 'failed' : clean && job.conclusion === 'success' ? 'pass' : 'blocked',
+      skippedAssertionIds: skipped, detail: `GitHub migration job ${job.id}: ${job.conclusion}; inputs require independent verification` })
+    timing.intervals.push({ step: `migration-${runId}-${number}`, kind: 'execution',
+      startedAt: job.started_at, finishedAt: job.completed_at })
+  }
   for (const [gate, jobName] of [['t1', 'e2e-smoke'], ['e1', 'e1-preprod-gate']]) {
     const matches = jobs.filter(job => job.name === jobName || job.name === jobName + ' / ' + jobName)
     if (!matches.length) continue
