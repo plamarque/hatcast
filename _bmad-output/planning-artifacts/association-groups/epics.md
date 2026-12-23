@@ -619,14 +619,14 @@ En tant qu’organisateur, je veux consulter les membres sans devoir programmer 
 
 1. Proposer Sondage dans le + pour les personnes habilitées, y compris sans Spectacles. Résoudre l’association autorisée indépendamment du droit de créer un événement dans une saison. Documenter les droits de création, de consultation des résultats et de clôture avant développement.
 2. Saisir une question, des choix propres au sondage, une réponse unique ou multiple et éventuellement une échéance. Publier sans date d’événement. Refuser les options étrangères et les réponses incompatibles avec la cardinalité.
-3. Retrouver la consultation dans la rubrique Sondages de l’association. Sur l’Accueil, présenter l’action aux membres concernés tant qu’une réponse est attendue. Une réponse retire l’action et reste modifiable depuis la rubrique pendant l’ouverture.
-4. Avec échéance, afficher celle-ci dans l’agenda et ouvrir la même consultation. Sans échéance, ne créer aucune entrée datée. Tester les limites de date et les comptes appartenant à plusieurs associations.
-5. Les résultats reflètent la dernière réponse de chacun. Une modification remplace le vote précédent. La clôture manuelle ou l’échéance interdit toute nouvelle réponse, y compris par requête concurrente. Le responsable retrouve les résultats clôturés.
+3. Retrouver la consultation dans la rubrique Sondages de l’association. Sur l’Accueil, présenter l’action aux membres concernés tant qu’une réponse est attendue. Chaque changement de choix s’enregistre automatiquement, sans quitter la fiche. Une réponse retire l’action et reste modifiable pendant l’ouverture. Effacer la réponse, y compris en décochant le dernier choix multiple, restaure l’action sur l’Accueil.
+4. Avec échéance, afficher la carte illustrée dans la timeline À venir de l’Accueil et dans Mon agenda, y compris après réponse, et ouvrir la même consultation. Sans échéance, ne créer aucune entrée datée. Tester les limites de date et les comptes appartenant à plusieurs associations.
+5. Les résultats reflètent la dernière réponse de chacun. Une modification remplace le vote précédent. La clôture manuelle ou l’échéance interdit toute nouvelle réponse jusqu’à réouverture explicite, y compris par requête concurrente. Les administrateurs peuvent rouvrir avec une échéance future facultative en conservant les votes, et modifier un sondage ouvert. Les choix conservés conservent leurs votes ; aucun choix voté ne peut être retiré. Le responsable retrouve les résultats clôturés.
 6. Vérifier l’absence d’effet sur rôles, disponibilités, équipes, statistiques et chances. Préserver les sondages historiques et les souhaits des ateliers.
 
 **Acceptance Criteria — Material 3 (UI)**
 
-M3-1 à M3-5 et UX-DR11. Utiliser radios et cases Material, tokens et noms accessibles. Tester annonce des erreurs et de la clôture, clavier, focus, résultats lisibles sans couleur seule et cibles tactiles en clair et sombre sur téléphone et ordinateur.
+M3-1 à M3-5 et UX-DR11. Réutiliser les lignes réelles de saisie de l’onglet Dispos et ses tuiles de compteurs par choix, selon les droits d’accès à la consultation. Afficher les noms et avatars des votants par choix dès publication aux membres autorisés, comme dans Dispos. Utiliser radios et cases Material, tokens et noms accessibles. Le menu association affiche une icône pour chaque destination. Tester annonce des erreurs et de la clôture, clavier, focus, résultats lisibles sans couleur seule et cibles tactiles en clair et sombre sur téléphone et ordinateur.
 
 ### Story 23.26 : Généraliser la constitution des équipes
 
@@ -649,3 +649,21 @@ Les méthodes s’appliquent aux événements ordinaires selon les règles de s�
 **Acceptance Criteria — Material 3 (UI)**
 
 M3-1 à M3-5, UX-DR11, UX-3 à UX-6. Réutiliser Équipe et les composants Material. Vérifier au clavier et au toucher les aides disponibles, les états sélectionné et confirmé sans couleur seule, le focus et les contrastes en clair et sombre sur téléphone et ordinateur.
+
+
+### Story 23.27 : Activer ou désactiver le module Sondages
+
+En tant qu’administrateur d’association, je veux pouvoir activer ou désactiver les sondages autonomes selon les besoins de mon association.
+
+**Références** — CAP-12, 23.25 et réglage du module Spectacles en 23.23. Demande de Patrice pendant la recette de 23.25 ; il confirme une story de suivi dédiée. À préparer après 23.25, indépendamment de 23.26.
+
+**Critères à préciser avant développement**
+
+1. Ajouter un réglage Sondages au niveau de l’association, avec une commande réservée aux administrateurs et protégée côté serveur.
+2. Préciser le comportement du +, du menu association, de la rubrique, des actions Accueil, des échéances dans l’agenda et des accès directs quand le module est désactivé.
+3. Définir les valeurs par défaut pour les associations nouvelles et existantes, et les effets sur les sondages en cours, les sondages clôturés et les échéances lors de la désactivation puis de la réactivation. Préserver les données existantes et les réponses individuelles.
+4. Le réglage porte sur les sondages autonomes. Vérifier la compatibilité des sondages historiques et des choix liés à un événement.
+
+**Acceptance Criteria — Material 3 (UI)**
+
+M3-1 à M3-5 et UX-DR11. Réutiliser les réglages de modules administratifs existants, avec libellés, état et éventuelle confirmation accessibles. Tester le menu, les raccourcis et les accès directs sur téléphone et ordinateur.

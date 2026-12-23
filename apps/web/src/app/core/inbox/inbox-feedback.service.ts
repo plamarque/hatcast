@@ -12,7 +12,7 @@ export class InboxFeedbackService {
   readonly confirmationPending = this.pending.asReadonly()
 
   observeInbox(data: MeInboxResponse): void {
-    if (data.actions.length > 0) this.pending.set(true)
+    if (data.actions.length > 0 || data.pollActions?.length) this.pending.set(true)
   }
 
   markPresented(): void {

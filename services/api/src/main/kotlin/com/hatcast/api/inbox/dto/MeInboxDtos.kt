@@ -3,6 +3,7 @@ package com.hatcast.api.inbox.dto
 import com.fasterxml.jackson.annotation.JsonValue
 import com.hatcast.api.agenda.UserAgendaRow
 import com.hatcast.api.agenda.dto.UserAgendaItemDto
+import com.hatcast.api.poll.PollSummary
 import java.time.Instant
 import java.util.UUID
 
@@ -85,4 +86,6 @@ data class MeInboxResponse(
   val nextEvent: UserAgendaItemDto?,
   val shortcuts: InboxShortcutsDto,
   val noParticipation: Boolean,
+  val pollActions: List<PollSummary> = emptyList(),
+  val hasPollMembership: Boolean = false,
 )

@@ -24,8 +24,17 @@ import { saisonEventPath } from '../../core/navigation/troupe-routes'
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
 import { AgendaEventCard } from '../../shared/participation/agenda-event-card'
+import { AgendaPollCard } from '../../shared/participation/agenda-poll-card'
 import { AgendaEventActionsService } from '../../shared/participation/agenda-event-actions.service'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
+import type { PollSummary } from '../../core/polls/poll-api.service'
+
+interface UpcomingEntry {
+  key: string
+  startsAt: string
+  event?: AgendaCardEnrichedItem
+  poll?: PollSummary
+}
 
 @Component({
   selector: 'app-member-home-todo',
@@ -35,6 +44,7 @@ import { TroupeContextService } from '../../core/troupes/troupe-context.service'
     MatSnackBarModule,
     RouterLink,
     AgendaEventCard,
+    AgendaPollCard,
   ],
   templateUrl: './member-home-todo.html',
   styleUrl: './member-home-todo.scss',
@@ -66,14 +76,27 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
   private destroyed = false
   protected readonly loadError = signal(false)
   protected readonly actions = signal<InboxAction[]>([])
+  protected readonly pollActions = signal<PollSummary[]>([])
+  protected readonly actionCount = computed(() => this.actions().length + this.pollActions().length)
   protected readonly completedGhosts = signal<CompletedGhost[]>([])
   protected readonly nextEvent = signal<AgendaCardEnrichedItem | null>(null)
   protected readonly upcomingEvents = signal<AgendaCardEnrichedItem[]>([])
+  protected readonly upcomingPolls = signal<PollSummary[]>([])
+  protected readonly upcomingEntries = computed(() => {
+    const entries: UpcomingEntry[] = [
+      ...this.upcomingEvents().map(event => ({ key: 'event:' + event.eventId, startsAt: event.startsAt, event })),
+      ...this.upcomingPolls().flatMap(poll => poll.deadline && Number.isFinite(Date.parse(poll.deadline))
+        ? [{ key: 'poll:' + poll.id, startsAt: poll.deadline, poll }] : []),
+    ]
+    return entries.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).slice(0, 5)
+  })
   protected readonly noParticipation = signal(false)
+  protected readonly pollMembershipOnly = signal(false)
   protected readonly referenceNow = signal(new Date())
   protected readonly viewerGender = signal<MemberGender | undefined>(undefined)
 
   private ghostTimer: ReturnType<typeof setTimeout> | null = null
+  private pollDeadlineTimer: ReturnType<typeof setTimeout> | null = null
   private lastSeenPreferencesRevision = -1
   private inboxLoadingRequests = 0
 
@@ -81,7 +104,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     effect(() => {
       const ready = this.inboxConfirmed() && !this.inboxRevalidating() &&
         !this.loadingInbox() && !this.loadingSession() && !this.noParticipation() &&
-        !this.loadError() && this.actions().length === 0 && this.completedGhosts().length === 0
+        !this.loadError() && this.actionCount() === 0 && this.completedGhosts().length === 0
       if (!ready) {
         this.cancelConfirmation()
         return
@@ -89,7 +112,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
       if (!this.inboxFeedback.confirmationPending()) return
       this.inboxFeedback.markPresented()
       this.feedbackAnnouncement.set('Tout est à jour')
-      if (!this.nextEvent()) return // This useful empty state remains visible.
+      if (!this.upcomingEntries().length) return // This useful empty state remains visible.
       this.confirmationPhase.set('shown')
       this.feedbackTimer = setTimeout(() => {
         if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -121,11 +144,11 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
 
   protected readonly showSeeAllInAgenda = computed(() => this.actions().length > MAX_VISIBLE_ACTIONS)
 
-  protected readonly showActionsSection = computed(() => this.actions().length > 0)
+  protected readonly showActionsSection = computed(() => this.actionCount() > 0)
 
   private readonly emptyInboxVisible = computed(
     () => this.inboxLoaded() && !this.noParticipation() && !this.loadingSession() &&
-      !this.loadingInbox() && !this.loadError() && this.actions().length === 0 &&
+      !this.loadingInbox() && !this.loadError() && this.actionCount() === 0 &&
       this.completedGhosts().length === 0,
   )
 
@@ -137,7 +160,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
   protected readonly showAllCaughtUpBanner = computed(() => {
     if (!this.emptyInboxVisible()) return false
     // Keep the useful no-upcoming-event state even on subsequent cached visits.
-    if (!this.nextEvent() && !this.inboxFeedback.confirmationPending()) return true
+    if (!this.upcomingEntries().length && !this.inboxFeedback.confirmationPending()) return true
     const phase = this.confirmationPhase()
     return this.inboxConfirmed() && !this.inboxRevalidating() &&
       phase !== 'idle' && phase !== 'dismissed'
@@ -151,7 +174,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     () =>
       !this.loadingSession() &&
       this.loadingInbox() &&
-      this.actions().length === 0 &&
+      this.actionCount() === 0 &&
       !this.noParticipation(),
   )
 
@@ -168,7 +191,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
   )
 
   protected readonly showNoUpcomingEventsEmpty = computed(
-    () => !this.nextEvent() && !this.noParticipation(),
+    () => !this.upcomingEntries().length && !this.noParticipation(),
   )
 
   async ngOnInit(): Promise<void> {
@@ -191,6 +214,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true
     this.cancelConfirmation()
+    this.clearPollDeadlineTimer()
     if (this.ghostTimer) {
       clearTimeout(this.ghostTimer)
       this.ghostTimer = null
@@ -217,7 +241,7 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
         await this.fetchInbox({
           force: true,
           showLoading: false,
-          fallbackAgendaGeneration: cached.nextEvent && !cached.noParticipation
+          fallbackAgendaGeneration: ((cached.nextEvent && !cached.noParticipation) || cached.hasPollMembership || cached.pollActions?.length)
             ? this.agendaGeneration
             : undefined,
         })
@@ -277,13 +301,25 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
 
     this.loadError.set(true)
     this.actions.set([])
+    this.pollActions.set([])
+    this.upcomingPolls.set([])
+    this.clearPollDeadlineTimer()
     this.nextEvent.set(null)
   }
 
   private applyInboxResponse(data: MeInboxResponse, confirmed = false): void {
     this.referenceNow.set(new Date())
     this.actions.set(data.actions)
-    this.noParticipation.set(data.noParticipation ?? false)
+    this.pollActions.set(data.pollActions ?? [])
+    const pendingDated = this.pollActions().filter(poll => poll.deadline && !poll.closed)
+    const hasPollMembership = data.hasPollMembership || this.pollActions().length > 0
+    // Keep previously fetched answered/closed cards while the latest agenda is loading.
+    this.upcomingPolls.update(previous => hasPollMembership
+      ? [...previous.filter(poll => (poll.answered || poll.closed) && !pendingDated.some(pending => pending.id === poll.id)), ...pendingDated]
+      : [])
+    this.schedulePollDeadlineRefresh(confirmed)
+    this.noParticipation.set((data.noParticipation ?? false) && !data.hasPollMembership && this.pollActions().length === 0)
+    this.pollMembershipOnly.set(data.noParticipation === true && (data.hasPollMembership === true || this.pollActions().length > 0))
     const next = data.nextEvent
     this.nextEvent.set(next ? enrichAgendaCardFields(next) : null)
     if (!next || data.noParticipation) this.upcomingEvents.set([])
@@ -292,9 +328,51 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     }
     const generation = ++this.agendaGeneration
     // The cached inbox can render the next event while the fresh inbox is loading.
-    if (confirmed && next && !data.noParticipation) void this.loadUpcomingEvents(generation)
+    if (confirmed && ((next && !data.noParticipation) || hasPollMembership)) void this.loadUpcomingEvents(generation)
     if (confirmed) this.detectCompletedGhosts(data.actions)
     this.inboxLoaded.set(true)
+  }
+
+  private clearPollDeadlineTimer(): void {
+    if (this.pollDeadlineTimer !== null) clearTimeout(this.pollDeadlineTimer)
+    this.pollDeadlineTimer = null
+  }
+
+  private schedulePollDeadlineRefresh(retry = false): void {
+    this.clearPollDeadlineTimer()
+    if (this.destroyed) return
+
+    const nextDeadline = [...this.pollActions(), ...this.upcomingPolls()].reduce((next, poll) => {
+      if (poll.closed || !poll.deadline) return next
+      const deadline = Date.parse(poll.deadline)
+      return Number.isFinite(deadline) ? Math.min(next, deadline) : next
+    }, Infinity)
+    if (!Number.isFinite(nextDeadline)) return
+
+    const remaining = nextDeadline - Date.now()
+    // Honor the server's state after expiry and retry later if its clock disagrees.
+    const delay = Math.min(2_147_483_647, remaining > 0 ? remaining : retry ? 30_000 : 100)
+    this.pollDeadlineTimer = setTimeout(() => {
+      this.pollDeadlineTimer = null
+      if (this.destroyed) return
+      if (this.loadingInbox() || this.inboxRevalidating()) {
+        this.schedulePollDeadlineRefresh(true)
+        return
+      }
+      void this.refreshPollDeadlines()
+    }, delay)
+  }
+
+  private async refreshPollDeadlines(): Promise<void> {
+    this.inboxRevalidating.set(true)
+    try {
+      await this.fetchInbox({ force: true, showLoading: false })
+    } finally {
+      if (!this.destroyed) {
+        this.inboxRevalidating.set(false)
+        this.schedulePollDeadlineRefresh(true)
+      }
+    }
   }
 
   private async loadUpcomingEvents(generation: number): Promise<void> {
@@ -307,7 +385,9 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     if (!response.ok || !response.data) return
     const events = response.data.content.slice(0, 5).map(enrichAgendaCardFields)
     this.upcomingEvents.set(events)
+    this.upcomingPolls.set(response.data.pollDeadlines ?? [])
     this.nextEvent.set(events[0] ?? null)
+    this.schedulePollDeadlineRefresh(true)
   }
 
   protected openAction(action: InboxAction): void {
@@ -320,6 +400,20 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
     }
     writeActedActions(acted)
     void this.router.navigateByUrl(action.deepLink)
+  }
+
+  protected openPoll(poll: PollSummary): void {
+    void this.router.navigate(['/troupes', poll.troupeSlug, 'sondages', poll.id], {
+      queryParams: { returnTo: 'accueil' },
+    })
+  }
+
+  protected pollDeadlineLabel(poll: PollSummary): string {
+    if (!poll.deadline) return 'Sans échéance'
+    const formatted = new Intl.DateTimeFormat('fr-FR', {
+      timeZone: 'Europe/Paris', dateStyle: 'medium', timeStyle: 'short',
+    }).format(new Date(poll.deadline))
+    return 'Échéance le ' + formatted
   }
 
   protected actionKey(action: InboxAction): string {
@@ -415,12 +509,18 @@ export class MemberHomeTodo implements OnInit, OnDestroy {
 
   /** Concrete relative-day chip (« Demain », « Dans 3 j »…) with urgent tone ≤ 2 days. */
   protected actionDateBadge(action: InboxAction): { label: string; urgent: boolean } | null {
+    return this.dateBadge(action.startsAt)
+  }
+
+  protected pollDateBadge(poll: PollSummary): { label: string; urgent: boolean } | null {
+    return poll.deadline ? this.dateBadge(poll.deadline) : null
+  }
+
+  private dateBadge(startsAt: string): { label: string; urgent: boolean } | null {
     const now = this.referenceNow()
-    const label = relativeDayLabel(action.startsAt, now)
-    if (!label) {
-      return null
-    }
-    return { label, urgent: calendarDaysFromNow(action.startsAt, now) <= URGENT_DAYS }
+    const label = relativeDayLabel(startsAt, now)
+    if (!label) return null
+    return { label, urgent: calendarDaysFromNow(startsAt, now) <= URGENT_DAYS }
   }
 
   private async loadViewerGender(): Promise<void> {

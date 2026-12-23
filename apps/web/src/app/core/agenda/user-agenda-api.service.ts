@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core'
 
 import type { AvailabilityStatus } from '../availability/availability-status'
 import type { TeamStatusBadge } from '../composition/composition-lifecycle'
+import type { PollGroup, PollSummary } from '../polls/poll-api.service'
 
 export interface UserAgendaItem {
   eventId: string
@@ -61,6 +62,11 @@ export interface UserAgendaResponse {
   filterBarVisible: boolean
   noParticipation: boolean
   participationFilters?: UserAgendaParticipationFilters | null
+  /** Standalone poll deadlines, separate from paginated season events. */
+  pollDeadlines?: PollSummary[]
+  pollGroups?: PollGroup[]
+  /** Event scopes when a poll member needs the filter catalog beyond the legacy visible bar. */
+  pollEventFilters?: UserAgendaParticipationFilters | null
 }
 
 export interface UserAgendaListParams {

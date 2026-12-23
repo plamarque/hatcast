@@ -6,7 +6,7 @@ import { signInWithE2eToken } from './helpers/e2e-api'
 import { isStagingE2e } from './helpers/e1-staging'
 
 async function openEditor(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Nouvel événement', exact: true }).click()
+  await page.getByRole('button', { name: /^(Créer|Nouvel événement)$/ }).click()
   await expect(page.getByRole('menu').or(page.locator('app-event-form-page'))).toBeVisible()
   if (await page.getByRole('menu').isVisible()) {
     const target = page.getByRole('menuitem').filter({ hasText: /Les Improbots.*2026-2027/ })
@@ -24,7 +24,7 @@ test('creates from Agenda and restores the calendar when cancelling', async ({ p
   await prepareE2ePage(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/agenda')
-  await expect(page.getByRole('button', { name: 'Nouvel événement', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^(Créer|Nouvel événement)$/ })).toBeVisible()
   await page.getByRole('button', { name: 'Mois', exact: true }).click()
   const day = page.locator('[data-day]').first()
   await day.click()
@@ -61,7 +61,7 @@ test('hides the action and denies a direct creation route for a regular member',
   await signInWithE2eToken(page.request, E2E_MEMBER_ID_TOKEN, baseURL!)
   await page.goto('/agenda')
   await expect(page.getByRole('heading', { name: 'Mon agenda' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Nouvel événement', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^(Créer|Nouvel événement)$/ })).toHaveCount(0)
   await page.goto(`/saison/${E1_SEED.troupeSlug}/${E1_SEED.seasonSlug}/evenement/nouveau?returnTo=agenda`)
   await expect(page.getByRole('alert')).toContainText('Vous ne pouvez pas créer')
   await page.getByRole('button', { name: 'Retour', exact: true }).click()

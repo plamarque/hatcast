@@ -98,6 +98,15 @@
       <p class="troupe-hub__guest-hint" role="note">Saisons où tu es invité·e.</p>
     }
 
+    @if (!isGuestViewer() || platformAdmin()) {
+      <section class="troupe-hub__polls" aria-labelledby="troupe-polls-heading">
+        <h2 id="troupe-polls-heading" class="troupe-hub__section-title">Sondages</h2>
+        <a mat-stroked-button [routerLink]="['/troupes', t.slug, 'sondages']">
+          <mat-icon aria-hidden="true">poll</mat-icon>Voir les sondages
+        </a>
+      </section>
+    }
+
     <section class="troupe-hub__dashboard" aria-labelledby="troupe-season-dashboard-heading">
       @if (loadingSeasons()) {
         <div class="troupe-hub__spinner" role="status">

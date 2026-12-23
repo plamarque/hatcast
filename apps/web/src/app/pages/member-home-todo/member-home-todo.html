@@ -132,14 +132,19 @@
               </h2>
               @if (showNoUpcomingEventsEmpty()) {
                 <p class="member-home-todo__celebration-text">
-                  Rien ne te retient pour l'instant. On te préviendra dès qu'un spectacle arrive.
+                  Rien ne te retient pour l'instant.
+                  @if (!pollMembershipOnly()) { On te préviendra dès qu'un spectacle arrive. }
                 </p>
                 <div class="member-home-todo__celebration-actions">
                   <a mat-stroked-button routerLink="/troupes">Mes troupes</a>
                 </div>
               } @else {
                 <p class="member-home-todo__celebration-text">
-                  Tu es à jour pour tes spectacles. Les prochains sont juste en dessous.
+                  @if (upcomingPolls().length) {
+                    Tu es à jour. Les prochaines échéances sont juste en dessous.
+                  } @else {
+                    Tu es à jour pour tes spectacles. Les prochains sont juste en dessous.
+                  }
                 </p>
               }
             </section>
@@ -151,8 +156,8 @@
         <section class="member-home-todo__section" aria-labelledby="todo-actions-heading">
           <h2 id="todo-actions-heading" class="member-home-todo__section-title">
             Actions requises
-            @if (actions().length > 1) {
-              <span class="member-home-todo__section-count" aria-hidden="true">· {{ actions().length }}</span>
+            @if (actionCount() > 1) {
+              <span class="member-home-todo__section-count" aria-hidden="true">· {{ actionCount() }}</span>
             }
           </h2>
           <div class="member-home-todo__action-cards">
@@ -195,6 +200,29 @@
                 </span>
               </button>
             }
+            @for (poll of pollActions(); track poll.id) {
+              <button type="button" class="member-home-todo__action-card member-home-todo__action-card--dispo"
+                data-testid="todo-action-poll" (click)="openPoll(poll)"
+                [attr.aria-label]="'Répondre au sondage · ' + poll.question + ' · ' + pollDeadlineLabel(poll)">
+                <span class="member-home-todo__check" aria-hidden="true">
+                  <span class="member-home-todo__check-box">
+                    <mat-icon class="member-home-todo__check-mark">check</mat-icon>
+                  </span>
+                </span>
+                <span class="member-home-todo__action-card-main">
+                  <span class="member-home-todo__action-card-head">
+                    <span class="member-home-todo__action-verb">Répondre au sondage</span>
+                    @if (pollDateBadge(poll); as badge) {
+                      <span class="member-home-todo__date-chip" [class.member-home-todo__date-chip--urgent]="badge.urgent">{{ badge.label }}</span>
+                    }
+                  </span>
+                  <span class="member-home-todo__action-card-subhead">
+                    <span class="member-home-todo__action-title">{{ poll.question }}</span>
+                    <mat-icon class="member-home-todo__action-card-chevron" aria-hidden="true">chevron_right</mat-icon>
+                  </span>
+                </span>
+              </button>
+            }
           </div>
           @if (showSeeAllInAgenda()) {
             <a
@@ -209,17 +237,21 @@
         </section>
       }
 
-      @if (upcomingEvents().length) {
+      @if (upcomingEntries().length) {
         <section class="member-home-todo__section member-home-todo__upcoming-section" aria-labelledby="todo-next-event-heading">
-          <h2 id="todo-next-event-heading" class="member-home-todo__section-title">Prochains spectacles</h2>
+          <h2 id="todo-next-event-heading" class="member-home-todo__section-title">{{ upcomingPolls().length ? 'À venir' : 'Prochains spectacles' }}</h2>
           <div class="member-home-todo__upcoming">
-            @for (next of upcomingEvents(); track next.eventId) {
+            @for (entry of upcomingEntries(); track entry.key) {
               <div class="member-home-todo__upcoming-card">
-                <app-agenda-event-card data-testid="todo-next-event-card" [item]="next" [featured]="true"
-                  [viewerGender]="viewerGender()" [canEditAvailability]="eventActions.canEditAvailability(next)"
-                  [canConfirmParticipation]="eventActions.canConfirmParticipation(next)"
-                  (openEvent)="openNextEvent(next)" (availabilityClick)="openAvailability(next)"
-                  (participationClick)="openParticipation(next)" />
+                @if (entry.event; as next) {
+                  <app-agenda-event-card data-testid="todo-next-event-card" [item]="next" [featured]="true"
+                    [viewerGender]="viewerGender()" [canEditAvailability]="eventActions.canEditAvailability(next)"
+                    [canConfirmParticipation]="eventActions.canConfirmParticipation(next)"
+                    (openEvent)="openNextEvent(next)" (availabilityClick)="openAvailability(next)"
+                    (participationClick)="openParticipation(next)" />
+                } @else if (entry.poll; as poll) {
+                  <app-agenda-poll-card [poll]="poll" [featured]="true" (openPoll)="openPoll(poll)" />
+                }
               </div>
             }
           </div>
