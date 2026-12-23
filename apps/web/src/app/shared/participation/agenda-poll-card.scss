@@ -1,0 +1,17 @@
+:host { display: block; min-width: 0; }
+
+.agenda-poll-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3rem;
+  font: inherit;
+  white-space: normal;
+  flex-direction: column;
+}
+
+.agenda-poll-card--static { margin-bottom: 0; }
+.agenda-poll-card:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+.agenda-poll-card__heading { display: flex; align-items: stretch; gap: .875rem; }
+.agenda-poll-card__heading .agenda-card__body { min-height: 0; }
+.agenda-card__date { box-sizing: border-box; min-width: 4.25rem; padding-inline: .375rem .75rem; gap: .125rem; }
+.agenda-card__month { font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); text-decoration: none; }

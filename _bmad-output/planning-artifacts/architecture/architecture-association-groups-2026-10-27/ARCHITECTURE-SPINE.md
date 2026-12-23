@@ -197,6 +197,7 @@ PWA préservent les nouveaux champs déjà enregistrés.
 - **Binds:** CAP-12, association, Accueil et agenda.
 - **Prevents:** fausse date d’événement, pollution des rôles et cumul de votes après modification.
 - **Rule:** La consultation appartient à une association et possède question, options locales, cardinalité, échéance éventuelle et clôture. L’API vérifie les droits et remplace la réponse courante du membre de façon atomique tant que la consultation est ouverte. Une clôture ou échéance atteinte interdit les écritures tardives. Les résultats utilisent les réponses courantes.
+- **Décision de droits et de confidentialité (23 décembre 2026).** Autorité de création, modification et clôture au niveau administration du groupe ; réponse pour soi par adhésion membre active, hors EXTERNE. Après validation en recette, résultats nominatifs par option accessibles aux membres autorisés dès la publication, avec noms et avatars. Les audits ne diffusent pas les choix ni une liste nominative de votants. Le modèle autonome et les contrats de lecture additifs préservent les anciennes PWA et l’audit d’événement.
 - La rubrique Sondages, l’action sur l’Accueil et l’échéance éventuelle dans l’agenda pointent vers la même consultation autorisée. Aucune saison ni date fictive, aucune affectation, statistique de spectacle ou candidature. Les disponibilités historiques `survey` et les souhaits des ateliers conservent leurs contrats.
 
 ## Conventions de cohérence

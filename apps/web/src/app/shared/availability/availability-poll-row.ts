@@ -1,12 +1,14 @@
-import { DatePipe } from '@angular/common'
+import { DatePipe, NgTemplateOutlet } from '@angular/common'
 import { Component, input, output, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatCheckboxModule } from '@angular/material/checkbox'
 import { MatIconModule } from '@angular/material/icon'
 import { MatProgressBarModule } from '@angular/material/progress-bar'
+import { MatRadioModule } from '@angular/material/radio'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 
 import type { CompositionPoolPreviewSegment } from '../../core/composition/composition-api.service'
+import type { PollVoter } from '../../core/polls/poll-api.service'
 import type { SummaryRoleCandidate } from '../../core/availability/availability-api.service'
 import { AvailabilityRecordedCandidates } from './availability-recorded-candidates'
 import { CompositionPoolPreview } from '../composition/composition-pool-preview'
@@ -17,7 +19,9 @@ import type { PollRowKind } from './availability-vote.utils'
   selector: 'app-availability-poll-row',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     MatCheckboxModule,
+    MatRadioModule,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
@@ -32,6 +36,8 @@ import type { PollRowKind } from './availability-vote.utils'
 export class AvailabilityPollRow {
   readonly rowKind = input.required<PollRowKind>()
   readonly roleKey = input<string | null>(null)
+  readonly choiceMode = input<'checkbox' | 'radio' | 'label'>('checkbox')
+  readonly resultsMode = input<'candidates' | 'voters' | 'aggregate' | 'hidden'>('candidates')
   readonly label = input.required<string>()
   readonly emoji = input<string | null>(null)
   readonly checked = input(false)
@@ -41,6 +47,7 @@ export class AvailabilityPollRow {
   readonly fillPercent = input(0)
   readonly counterText = input('')
   readonly avatars = input<SummaryRoleCandidate[]>([])
+  readonly voters = input<PollVoter[]>([])
   readonly expanded = input(false)
   readonly poolLoading = input(false)
   readonly poolSegments = input<CompositionPoolPreviewSegment[]>([])
@@ -80,13 +87,20 @@ export class AvailabilityPollRow {
   protected poolAriaLabel(): string {
     const label = this.label()
     const counter = this.counterText()
+    if (this.resultsMode() === 'voters') return `Voir les votants pour ${label} (${this.voters().length})`
     if (counter.includes('/')) {
       return `Voir les candidats pour ${label} (${counter})`
     }
     return `Voir les ${counter || '0'} membres pour ${label}`
   }
 
-  protected visibleAvatars(): SummaryRoleCandidate[] {
-    return this.avatars().slice(0, 3)
+  protected namedPeople() {
+    return this.resultsMode() === 'voters'
+      ? this.voters().map(voter => ({ ...voter, id: voter.userId }))
+      : this.avatars().map(candidate => ({ ...candidate, id: candidate.participantId }))
+  }
+
+  protected visibleAvatars() {
+    return this.namedPeople().slice(0, 3)
   }
 }

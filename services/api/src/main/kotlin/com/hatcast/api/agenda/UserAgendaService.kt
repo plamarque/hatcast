@@ -49,6 +49,8 @@ class UserAgendaService(
     seasonId: UUID?,
     fromDate: LocalDate? = null,
     toDate: LocalDate? = null,
+    pollGroupIds: Set<UUID> = emptySet(),
+    hasDatedPolls: Boolean = false,
   ): UserAgendaResponse {
     validatePagination(page, size)
     if (scope == UserAgendaScope.RANGE &&
@@ -124,6 +126,14 @@ class UserAgendaService(
         } else {
           null
         },
+      // A historically hidden single event scope becomes relevant with another
+      // association membership, or with deadlines independent of that season.
+      pollEventFilters =
+        if (page == 0 && !filterBarVisible && !participationContext.noParticipation &&
+          (hasDatedPolls || pollGroupIds.any { it !in participationContext.troupeIds })
+        ) {
+          participationFilters(participationContext.troupeIds, participationContext.seasonIds)
+        } else null,
     )
   }
 
@@ -169,8 +179,8 @@ class UserAgendaService(
     val seasonIds = scopes.map { it.seasonId }.toSet()
     val filterBarVisible = troupeIds.size > 1 || seasonIds.size > 1
     return ParticipationContext(
-      troupeIds = if (filterBarVisible) troupeIds else emptySet(),
-      seasonIds = if (filterBarVisible) seasonIds else emptySet(),
+      troupeIds = troupeIds,
+      seasonIds = seasonIds,
       filterBarVisible = filterBarVisible,
       noParticipation = scopes.isEmpty(),
     )

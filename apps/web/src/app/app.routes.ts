@@ -126,6 +126,36 @@ export const routes: Routes = [
         data: { auditScope: 'troupe' },
       },
       {
+        path: 'sondages/nouveau',
+        canDeactivate: [(component: { canLeaveEditor(): boolean | Promise<boolean> }) => component.canLeaveEditor()],
+        loadComponent: () => import('./pages/polls/poll-form-page').then(m => m.PollFormPage),
+      },
+      {
+        path: 'troupes/:slug/sondages/nouveau',
+        canDeactivate: [(component: { canLeaveEditor(): boolean | Promise<boolean> }) => component.canLeaveEditor()],
+        loadComponent: () => import('./pages/polls/poll-form-page').then(m => m.PollFormPage),
+      },
+      {
+        path: 'troupes/:slug/sondages/:pollId/modifier',
+        data: { pollEditorMode: 'edit' },
+        canDeactivate: [(component: { canLeaveEditor(): boolean | Promise<boolean> }) => component.canLeaveEditor()],
+        loadComponent: () => import('./pages/polls/poll-form-page').then(m => m.PollFormPage),
+      },
+      {
+        path: 'troupes/:slug/sondages/:pollId/reouvrir',
+        data: { pollEditorMode: 'reopen' },
+        canDeactivate: [(component: { canLeaveEditor(): boolean | Promise<boolean> }) => component.canLeaveEditor()],
+        loadComponent: () => import('./pages/polls/poll-form-page').then(m => m.PollFormPage),
+      },
+      {
+        path: 'troupes/:slug/sondages/:pollId',
+        loadComponent: () => import('./pages/polls/poll-detail-page').then(m => m.PollDetailPage),
+      },
+      {
+        path: 'troupes/:slug/sondages',
+        loadComponent: () => import('./pages/polls/poll-list-page').then(m => m.PollListPage),
+      },
+      {
         path: 'troupes/:slug',
         loadComponent: () =>
           import('./pages/troupe-hub/troupe-hub').then((m) => m.TroupeHub),

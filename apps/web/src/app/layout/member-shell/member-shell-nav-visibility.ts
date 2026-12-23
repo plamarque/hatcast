@@ -35,6 +35,8 @@ const MEMBER_NAV_PATH_PATTERNS: RegExp[] = [
   /^\/troupes$/,
   /^\/membre\/[^/]+$/,
   /^\/troupes\/[^/]+$/,
+  /^\/troupes\/[^/]+\/sondages$/,
+  /^\/troupes\/[^/]+\/sondages\/[0-9a-f-]{36}$/i,
   /^\/troupes\/[^/]+\/admin\/membres$/,
   /^\/troupes\/[^/]+\/admin\/parametres$/,
   /^\/troupes\/[^/]+\/admin\/audit$/,

@@ -28,6 +28,7 @@ import type { UserSummary } from '../../core/auth/auth-api.service'
 import { UserAgenda } from './user-agenda'
 import { AgendaEventActionsService } from '../../shared/participation/agenda-event-actions.service'
 import { AgendaEventCreationService } from '../../core/agenda/agenda-event-creation.service'
+import { PollApiService, type PollSummary } from '../../core/polls/poll-api.service'
 
 const TROUPE_A = 'a0000001-0000-4000-8000-000000000001'
 const SEASON_A = 'b0000001-0000-4000-8000-000000000001'
@@ -65,6 +66,7 @@ describe('UserAgenda', () => {
   let navigateSpy: ReturnType<typeof vi.fn>
   let snack: { open: ReturnType<typeof vi.fn> }
   let creation: { listTargets: ReturnType<typeof vi.fn>; canOpenTarget: ReturnType<typeof vi.fn> }
+  let pollApi: { listTargets: ReturnType<typeof vi.fn> }
   it('masque la création quand aucune saison ne l’autorise', async () => {
     await settle(fixture)
     expect(fixture.nativeElement.querySelector('[aria-label="Nouvel événement"]')).toBeNull()
@@ -140,6 +142,7 @@ describe('UserAgenda', () => {
     }
     snack = { open: vi.fn() }
     creation = { listTargets: vi.fn().mockResolvedValue([]), canOpenTarget: vi.fn().mockResolvedValue(false) }
+    pollApi = { listTargets: vi.fn().mockResolvedValue([]) }
     getPreferences = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -154,6 +157,7 @@ describe('UserAgenda', () => {
         { provide: TroupeContextService, useValue: troupeContext },
         { provide: UserAgendaApiService, useValue: agendaApi },
         { provide: AgendaEventCreationService, useValue: creation },
+        { provide: PollApiService, useValue: pollApi },
         { provide: MePreferencesApiService, useValue: { getPreferences, cacheRevision: () => 0 } },
         { provide: MatSnackBar, useValue: snack },
       ],
@@ -170,6 +174,115 @@ describe('UserAgenda', () => {
     sessionStorage.clear()
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it('attend les deux listes de destinations avant d’afficher le menu de création', async () => {
+    const target = { troupeId: TROUPE_A, troupeName: 'Troupe A', troupeSlug: 'troupe-a',
+      seasonId: SEASON_A, seasonTitle: 'Saison A', seasonSlug: 'saison-a' }
+    let resolveTargets!: (targets: typeof target[]) => void
+    creation.listTargets.mockReturnValue(new Promise(resolve => { resolveTargets = resolve }))
+    pollApi.listTargets.mockResolvedValue([{ id: TROUPE_A, name: 'Association A', slug: 'asso-a' }])
+    await settle(fixture)
+    expect(fixture.nativeElement.querySelector('[aria-label="Créer"]')).toBeNull()
+    resolveTargets([target])
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(fixture.componentInstance['showCreationButton']()).toBe(true)
+    })
+    const plus = fixture.nativeElement.querySelector('[aria-label="Créer"]') as HTMLButtonElement
+    expect(plus).not.toBeNull()
+    plus.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    const menuItems = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+    expect(menuItems.map(item => item.textContent?.trim())).toEqual(
+      expect.arrayContaining([expect.stringContaining('Spectacle'), expect.stringContaining('Sondage')]),
+    )
+  })
+
+  it('propose un sondage sans droit de création dans une saison', async () => {
+    pollApi.listTargets.mockResolvedValue([{ id: TROUPE_A, name: 'Association A', slug: 'asso-a' }])
+    await settle(fixture)
+    const plus = fixture.nativeElement.querySelector('[aria-label="Créer"]') as HTMLButtonElement
+    expect(plus).not.toBeNull()
+    plus.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    const menuItems = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
+    const poll = menuItems.find(item => item.textContent?.includes('Sondage'))
+    expect(poll).toBeDefined()
+    expect(menuItems.some(item => item.textContent?.includes('Spectacle'))).toBe(false)
+    poll!.click()
+    await fixture.whenStable()
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/troupes', 'asso-a', 'sondages', 'nouveau'], {
+      queryParams: { returnTo: 'agenda' },
+    })
+  })
+
+  it('affiche et ouvre une échéance dans le calendrier de Paris même sans saison', async () => {
+    const poll: PollSummary = {
+      id: 'poll-a', troupeId: TROUPE_A, troupeName: 'Association A', troupeSlug: 'asso-a',
+      question: 'Quel repas ?', multiple: false, deadline: '2026-01-15T23:30:00Z', closed: false, answered: false,
+    }
+    agendaApi.listAgenda.mockResolvedValue({
+      ok: true, status: 200,
+      data: agendaResponse([], { noParticipation: true, pollDeadlines: [poll], pollGroups: [{ id: TROUPE_A, name: 'Association A', slug: 'asso-a' }] }),
+    })
+    await settle(fixture)
+    fixture.componentInstance['toggleCalendar']()
+    fixture.detectChanges()
+    const day = fixture.nativeElement.querySelector('[data-day="2026-01-16"]')
+    expect(day.getAttribute('aria-label')).toContain('1 échéance de sondage')
+    const card = fixture.nativeElement.querySelector('[data-date="2026-01-16"] [data-testid="agenda-poll-deadline"]')
+    expect(card.textContent).toContain(poll.question)
+    expect(card.textContent).toContain('00:30')
+    expect(card.textContent).toContain('À répondre')
+    expect(card.textContent).not.toContain(poll.troupeName)
+    expect(fixture.nativeElement.querySelector('app-agenda-event-card')).toBeNull()
+    card.click()
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/troupes', 'asso-a', 'sondages', 'poll-a'], {
+      queryParams: { returnTo: 'agenda' },
+    })
+  })
+
+  it('réunit les catalogues de sondages et la saison accessible par invitation', async () => {
+    const invitedGroup = 'a0000002-0000-4000-8000-000000000002'
+    const catalog = {
+      troupes: [{ id: invitedGroup, name: 'Association B', slug: 'asso-b' }],
+      seasons: [{ id: SEASON_A, title: 'Saison invitée', slug: 'invitee', troupeId: invitedGroup }],
+    }
+    agendaApi.listAgenda.mockResolvedValue({
+      ok: true, status: 200,
+      data: agendaResponse([], {
+        pollGroups: [{ id: TROUPE_A, name: 'Association A', slug: 'asso-a' }],
+        pollEventFilters: catalog,
+      }),
+    })
+    await settle(fixture)
+    expect(fixture.componentInstance['filterBarVisible']()).toBe(true)
+    expect(fixture.componentInstance['participationFilters']()?.troupes.map(group => group.id)).toEqual([invitedGroup, TROUPE_A])
+    await fixture.componentInstance['onTroupeFilterChange'](invitedGroup)
+    await fixture.componentInstance['onSeasonFilterChange'](SEASON_A)
+    expect(agendaApi.listAgenda).toHaveBeenLastCalledWith(expect.objectContaining({ troupeId: invitedGroup, seasonId: SEASON_A }))
+    expect(fixture.componentInstance['selectedSeasonId']()).toBe(SEASON_A)
+  })
+
+  it('permet de filtrer la saison unique lorsque son association a des échéances autonomes', async () => {
+    const group = { id: TROUPE_A, name: 'Association A', slug: 'asso-a' }
+    agendaApi.listAgenda.mockResolvedValue({
+      ok: true, status: 200,
+      data: agendaResponse([], {
+        pollGroups: [group],
+        pollEventFilters: { troupes: [group], seasons: [
+          { id: SEASON_A, title: 'Saison A', slug: 'saison-a', troupeId: TROUPE_A },
+        ] },
+      }),
+    })
+    await settle(fixture)
+    expect(fixture.componentInstance['filterBarVisible']()).toBe(true)
+    await fixture.componentInstance['onSeasonFilterChange'](SEASON_A)
+    expect(agendaApi.listAgenda).toHaveBeenLastCalledWith(expect.objectContaining({ seasonId: SEASON_A }))
+    expect(fixture.componentInstance['selectedSeasonId']()).toBe(SEASON_A)
   })
 
   it('loads all pages and counts an ongoing event once per covered day', async () => {

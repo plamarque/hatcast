@@ -3,15 +3,17 @@
   <header class="user-agenda__header">
     <div class="user-agenda__title-row">
       <h1 class="user-agenda__title">Mon agenda</h1>
-      @if (creationTargets().length > 0) {
+      @if (showCreationButton()) {
         <button mat-icon-button type="button" class="user-agenda__create-button"
-          aria-label="Nouvel événement" matTooltip="Créer" [disabled]="creationBusy()"
-          [matMenuTriggerFor]="creationTargets().length > 1 || creationTargets()[0].spectaclesEnabled !== false ? creationMenu : null" (click)="createFromAgenda()">
+          [attr.aria-label]="pollTargets().length ? 'Créer' : 'Nouvel événement'" matTooltip="Créer" [disabled]="creationBusy()"
+          [matMenuTriggerFor]="useCreationMenu() ? creationMenu : null" (click)="createFromAgenda()">
           <mat-icon aria-hidden="true">add</mat-icon>
         </button>
         <mat-menu #creationMenu="matMenu">
           @if (creationTargets().length === 1) {
-            <button mat-menu-item (click)="openCreationTarget(creationTargets()[0], 'SHOW')"><mat-icon>theater_comedy</mat-icon>Spectacle</button>
+            @if (creationTargets()[0].spectaclesEnabled !== false) {
+              <button mat-menu-item (click)="openCreationTarget(creationTargets()[0], 'SHOW')"><mat-icon>theater_comedy</mat-icon>Spectacle</button>
+            }
             <button mat-menu-item (click)="openCreationTarget(creationTargets()[0], 'EVENT')"><mat-icon>event</mat-icon>Événement</button>
           } @else {
             @for (target of creationTargets(); track target.seasonId) {
@@ -21,6 +23,9 @@
                 <button mat-menu-item [matMenuTriggerFor]="creationKindMenu" [matMenuTriggerData]="{ target: target }">{{ target.troupeName }} · {{ target.seasonTitle }}</button>
               }
             }
+          }
+          @if (pollTargets().length > 0) {
+            <button mat-menu-item (click)="openPollCreation()"><mat-icon>poll</mat-icon>Sondage</button>
           }
         </mat-menu>
         <mat-menu #creationKindMenu="matMenu">
@@ -75,7 +80,7 @@
 
   @if (!loadingSession() && calendarOpen()) {
     <div id="agenda-calendar">
-      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="items()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
+      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="items()" [polls]="pollDeadlines()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
     </div>
   }
   </aside>
@@ -103,7 +108,7 @@
         Réessayer
       </button>
     </section>
-  } @else if (items().length === 0 && noParticipation()) {
+  } @else if (items().length === 0 && pollDeadlines().length === 0 && noParticipation()) {
     <section class="user-agenda__empty" aria-labelledby="agenda-no-participation-heading">
       <h2 id="agenda-no-participation-heading" class="user-agenda__empty-title">Aucune saison pour l’instant</h2>
       <p class="user-agenda__empty-text">
@@ -130,16 +135,20 @@
             <h2 class="user-agenda__month-pill">{{ month }}</h2>
           </div>
         }
-        @if (day.events.length === 0) {
+        @if (day.entries.length === 0) {
           <p class="user-agenda__status">Aucun événement le {{ day.label }}.</p>
           @if (filteredEmpty() && hasActiveFilters()) { <p class="user-agenda__status">Essaie d’élargir les filtres.</p> }
         }
-        @for (ev of day.events; track ev.eventId) {
-          <app-agenda-event-card [item]="ev" [viewerGender]="viewerGender()"
-            [canEditAvailability]="canEditAvailabilityForItem(ev)"
-            [canConfirmParticipation]="canConfirmParticipationForItem(ev)"
-            (openEvent)="openEvent(ev)" (availabilityClick)="openAvailability(ev)"
-            (participationClick)="openParticipation(ev)" />
+        @for (entry of day.entries; track entry.key) {
+          @if (entry.event; as ev) {
+            <app-agenda-event-card [item]="ev" [viewerGender]="viewerGender()"
+              [canEditAvailability]="canEditAvailabilityForItem(ev)"
+              [canConfirmParticipation]="canConfirmParticipationForItem(ev)"
+              (openEvent)="openEvent(ev)" (availabilityClick)="openAvailability(ev)"
+              (participationClick)="openParticipation(ev)" />
+          } @else if (entry.poll; as poll) {
+            <app-agenda-poll-card [poll]="poll" (openPoll)="openPoll(poll)" />
+          }
         }
       </section>
     }

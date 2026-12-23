@@ -1,3 +1,5 @@
+@use './availability-poll-layout' as layout;
+
 .availability-poll__hint {
   margin: 0 0 0.5rem;
   font-size: 0.8125rem;
@@ -10,14 +12,7 @@
   color: color-mix(in srgb, var(--mat-sys-on-surface) 72%, transparent);
 }
 
-.availability-poll__rows {
-  border: 1px solid var(--hatcast-availability-border);
-  border-radius: 0.85rem;
-  padding-inline: 0.65rem;
-  background: var(--mat-sys-surface);
-  min-width: 0;
-  overflow: hidden;
-}
+.availability-poll__rows { @include layout.rows; }
 
 .availability-poll__comment {
   margin-top: 1rem;

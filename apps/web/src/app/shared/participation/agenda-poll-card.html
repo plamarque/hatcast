@@ -1,0 +1,42 @@
+<ng-template #content>
+  <span class="agenda-poll-card__heading">
+    @if (date(); as date) {
+      <span class="agenda-card__date">
+        <span class="agenda-card__weekday">{{ date.dayName }}</span>
+        <strong class="agenda-card__day">{{ date.dayNumber }}</strong>
+        <abbr class="agenda-card__month" [attr.title]="date.month">{{ date.shortMonth }}</abbr>
+        <span class="agenda-card__time">{{ date.time }}</span>
+      </span>
+    }
+    <span class="agenda-card__body">
+      <span class="agenda-card__heading">
+        <img class="agenda-card__thumbnail" src="/img/sondage.jpg" alt="" loading="lazy" />
+        <span class="agenda-card__heading-copy">
+          <strong class="agenda-card__title">{{ poll().question }}</strong>
+          @if (!date()) {
+            <span class="agenda-card__details"><span class="agenda-card__meta-loc">Sans échéance</span></span>
+          }
+        </span>
+        @if (saving()) { <mat-spinner diameter="18" aria-hidden="true" /> }
+        @if (!interactive()) {
+          <ng-content select="[data-poll-card-actions]" />
+        }
+      </span>
+    </span>
+  </span>
+  <app-poll-response-status [answered]="poll().answered" [closed]="poll().closed" [canAnswer]="canAnswer()" />
+</ng-template>
+@if (interactive()) {
+  <button type="button" class="agenda-card agenda-card--row agenda-card--interactive agenda-poll-card"
+    [class.agenda-card--featured]="featured()"
+    [attr.data-testid]="featured() ? 'todo-next-poll-card' : 'agenda-poll-deadline'"
+    [attr.aria-label]="poll().question + ' · Sondage · ' + (date() ? 'Échéance le ' + date()!.label : 'Sans échéance') + ' · ' + responseLabel()"
+    (click)="openPoll.emit()">
+    <ng-container *ngTemplateOutlet="content" />
+  </button>
+} @else {
+  <article class="agenda-card agenda-card--row agenda-poll-card agenda-poll-card--static"
+    [class.agenda-card--featured]="featured()" aria-label="Informations du sondage">
+    <ng-container *ngTemplateOutlet="content" />
+  </article>
+}

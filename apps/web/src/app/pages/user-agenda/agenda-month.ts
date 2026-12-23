@@ -4,7 +4,8 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatSelectModule } from '@angular/material/select'
 import type { UserAgendaItem } from '../../core/agenda/user-agenda-api.service'
-import { civilDate, coversDay, dateLabel, eventEnd, eventStart, monthDays, monthStart, shiftDay } from './agenda-calendar.utils'
+import type { PollSummary } from '../../core/polls/poll-api.service'
+import { agendaDate, civilDate, coversDay, dateLabel, eventEnd, eventStart, monthDays, monthStart, shiftDay } from './agenda-calendar.utils'
 
 @Component({
   selector: 'app-agenda-month',
@@ -17,6 +18,7 @@ export class AgendaMonth {
   readonly selected = input.required<string>()
   readonly today = input.required<string>()
   readonly events = input.required<UserAgendaItem[]>()
+  readonly polls = input<PollSummary[]>([])
   readonly loading = input(false)
   readonly failed = input(false)
   readonly choose = output<string>()
@@ -33,14 +35,18 @@ export class AgendaMonth {
     if (!date) return null
     const known = !this.loading() && !this.failed()
     const events = known ? this.events().filter(event => coversDay(event, date)) : []
-    const count = events.length
+    const pollCount = known ? this.polls().filter(poll => poll.deadline && agendaDate(new Date(poll.deadline)) === date).length : 0
+    const count = events.length + pollCount
+    const eventLabel = events.length + (events.length === 1 ? ' événement' : ' événements')
+    const pollLabel = pollCount + (pollCount === 1 ? ' échéance de sondage' : ' échéances de sondage')
+    const itemsLabel = pollCount > 0 ? (events.length > 0 ? eventLabel + ', ' + pollLabel : pollLabel) : eventLabel
     return {
       date, number: Number(date.slice(-2)), count,
       dots: Array.from({ length: Math.min(count, 3) }),
       before: events.some(event => eventStart(event) < date),
       after: events.some(event => eventEnd(event) > date),
       label: dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-        + ', ' + (known ? count + (count === 1 ? ' événement' : ' événements') :
+        + ', ' + (known ? itemsLabel :
           this.loading() ? 'chargement des événements' : 'événements non chargés'),
     }
   }))

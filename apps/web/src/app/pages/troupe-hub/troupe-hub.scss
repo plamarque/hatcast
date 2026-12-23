@@ -409,3 +409,14 @@
   max-width: 100%;
   white-space: normal;
 }
+
+.troupe-hub__polls {
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+
+  .troupe-hub__section-title { margin: 0; }
+  a { min-height: 3rem; }
+}

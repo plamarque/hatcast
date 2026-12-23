@@ -72,6 +72,7 @@ class SecurityConfig(
                     .requestMatchers("/v1/advent-test/**").denyAll()
                     .requestMatchers(HttpMethod.GET, "/v1/me/agenda").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/me/inbox").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/v1/polls/targets").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/me/preferences").authenticated()
                     .requestMatchers(HttpMethod.PATCH, "/v1/me/preferences").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/me/notification-preferences").authenticated()

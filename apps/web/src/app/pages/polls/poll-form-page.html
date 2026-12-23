@@ -1,0 +1,106 @@
+<div class="poll-page poll-editor">
+  <header class="poll-header">
+    <button mat-icon-button type="button" aria-label="Retour" (click)="goBack()" [disabled]="submitting()">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    </button>
+    <h1>{{ mode() === 'edit' ? 'Modifier le sondage' : mode() === 'reopen' ? 'Réouvrir le sondage' : 'Nouveau sondage' }}</h1>
+  </header>
+  @if (group(); as association) {
+    <div class="poll-context">
+      <app-context-breadcrumb layout="troupe" [association]="true" [troupeId]="association.id"
+        [troupeSlug]="association.slug" [troupeName]="association.name" leafTitle="Sondages" [mobileOmitLeaf]="true" />
+      <span class="poll-mobile-context">{{ association.name }}</span>
+    </div>
+  }
+  @if (loading()) {
+    <div class="poll-loading" role="status"><mat-spinner diameter="32" />Chargement des associations…</div>
+  } @else if (loadError()) {
+    <p role="alert" class="poll-error">{{ loadError() }}</p>
+    <button mat-button type="button" (click)="load()">Réessayer</button>
+  } @else {
+    <form class="poll-form" (ngSubmit)="publish()" [attr.inert]="submitting() ? '' : null">
+      <div class="poll-editor-columns">
+        @if (mode() === 'reopen') {
+          <section class="poll-editor-section">
+            <h2>{{ question() }}</h2>
+            <p class="poll-meta">Les réponses enregistrées seront conservées.</p>
+          </section>
+        } @else {
+          <section class="poll-editor-section">
+            <h2>Informations du sondage</h2>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Association</mat-label>
+              @if (scopedSlug()) {
+                <input matInput [value]="group()?.name ?? ''" readonly />
+              } @else {
+                <mat-select [value]="groupId()" (selectionChange)="groupId.set($event.value)" required>
+                  @for (association of targets(); track association.id) {
+                    <mat-option [value]="association.id">{{ association.name }}</mat-option>
+                  }
+                </mat-select>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Question</mat-label>
+              <textarea matInput name="question" [ngModel]="question()" (ngModelChange)="question.set($event)"
+                rows="3" maxlength="500" required></textarea>
+            </mat-form-field>
+            <fieldset>
+              <legend>Choix de réponse</legend>
+              @for (choice of choices(); track $index; let index = $index) {
+                <div class="poll-choice-row">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Choix {{ index + 1 }}</mat-label>
+                    <input matInput [name]="'choice-' + index" [ngModel]="choice" (ngModelChange)="updateChoice(index, $event)"
+                      maxlength="255" required />
+                    @if (choiceVoteCount(index) > 0) { <mat-hint>{{ choiceVoteCount(index) }} {{ choiceVoteCount(index) === 1 ? 'vote' : 'votes' }}</mat-hint> }
+                  </mat-form-field>
+                  @if (choices().length > 2) {
+                    <button mat-icon-button type="button" [attr.aria-label]="'Retirer le choix ' + (index + 1)" [disabled]="!canRemoveChoice(index)" (click)="removeChoice(index)">
+                      <mat-icon aria-hidden="true">close</mat-icon>
+                    </button>
+                  }
+                </div>
+              }
+              <button mat-button type="button" (click)="addChoice()" [disabled]="choices().length >= 30">
+                <mat-icon aria-hidden="true">add</mat-icon>Ajouter un choix
+              </button>
+            </fieldset>
+          </section>
+        }
+        <section class="poll-editor-section">
+          <h2>Modalités de réponse</h2>
+          @if (mode() !== 'reopen') {
+          <fieldset>
+            <legend id="poll-answer-mode">Type de réponse</legend>
+            <mat-radio-group class="poll-options" aria-labelledby="poll-answer-mode" [value]="multiple()" [disabled]="mode() === 'edit'" (change)="multiple.set($event.value)">
+              <mat-radio-button [value]="false">Un seul choix</mat-radio-button>
+              <mat-radio-button [value]="true">Plusieurs choix</mat-radio-button>
+            </mat-radio-group>
+          </fieldset>
+          }
+          <mat-checkbox class="poll-option" [checked]="hasDeadline()" (change)="hasDeadline.set($event.checked)">Fixer une échéance</mat-checkbox>
+          @if (hasDeadline()) {
+            <div class="poll-date-row">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Date</mat-label>
+                <input matInput type="date" name="deadlineDate" [ngModel]="deadlineDate()" (ngModelChange)="deadlineDate.set($event)" required />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Heure</mat-label>
+                <input matInput type="time" name="deadlineTime" [ngModel]="deadlineTime()" (ngModelChange)="deadlineTime.set($event)" required />
+              </mat-form-field>
+            </div>
+            <p class="poll-meta">Heure de Paris.</p>
+          }
+          @if (mode() === 'create') { <p class="poll-info">Les membres peuvent voir les résultats et les noms des votants dès la publication.</p> }
+        </section>
+      </div>
+      @if (error()) { <p class="poll-error" role="alert">{{ error() }}</p> }
+      <div class="poll-actions">
+        <button mat-button type="button" (click)="goBack()" [disabled]="submitting()">Annuler</button>
+        <button mat-flat-button type="submit" [disabled]="submitting()">{{ submitting() ? 'Enregistrement…' : mode() === 'edit' ? 'Enregistrer' : mode() === 'reopen' ? 'Réouvrir le sondage' : 'Publier le sondage' }}</button>
+      </div>
+    </form>
+  }
+</div>

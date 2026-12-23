@@ -31,7 +31,7 @@ test('creates a standard event from Agenda and activates a team from simple avai
   await prepareE2ePage(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/agenda')
-  await page.getByRole('button', { name: 'Nouvel événement', exact: true }).click()
+  await page.getByRole('button', { name: /^(Créer|Nouvel événement)$/ }).click()
   const destination = page.getByRole('menuitem').filter({ hasText: /Les Improbots.*2026-2027/ })
   if (await destination.count()) await destination.click()
   await expect(page.getByRole('menuitem', { name: 'Spectacle', exact: true })).toBeVisible()

@@ -54,6 +54,7 @@ import {
   type MySeasonPermissions,
 } from '../../core/permissions/organizer-api.service'
 import { canEditSeasonEvents, canManageEvents as canManageEventsForSeason } from '../../core/permissions/organizer-permissions'
+import { PollApiService } from '../../core/polls/poll-api.service'
 import {
   ParticipantApiService,
   type ParticipantSelector,
@@ -134,6 +135,8 @@ export class SeasonHome implements OnDestroy, OnInit {
   private readonly contextSwitcherData = inject(ContextSwitcherDataService)
   private readonly eventsApi = inject(EventApiService)
   private readonly organizerApi = inject(OrganizerApiService)
+  private readonly pollApi = inject(PollApiService)
+  private readonly canCreatePoll = signal(false)
   private readonly participantApi = inject(ParticipantApiService)
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
@@ -400,6 +403,13 @@ export class SeasonHome implements OnDestroy, OnInit {
         action: () => this.openCreate('EVENT'),
       })
     }
+    if (this.canCreatePoll()) {
+      items.push({
+        label: 'Nouveau sondage',
+        icon: 'poll',
+        action: () => void this.openPollCreation(),
+      })
+    }
     if (this.canManageSeasonParticipants()) {
       items.push({
         label: 'Participants',
@@ -603,6 +613,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     this.agendaBootstrapRequestId = null
     this.season.set(null)
     this.seasonPermissions.set(null)
+    this.canCreatePoll.set(false)
     this.participantSelectors.set([])
     this.events.set([])
     this.totalElements.set(0)
@@ -679,6 +690,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     this.troupeSlug.set(resolved.troupe.slug)
     this.troupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
     this.season.set(resolved.season)
+    void this.refreshPollPermission(resolved.troupe.id, requestId)
     rememberLastVisitedSeasonSlug(resolved.season.slug, resolved.troupe.id)
     rememberLastVisitedTroupeSlug(resolved.troupe.slug)
     rememberLastMemberEntryPath(
@@ -1205,6 +1217,20 @@ export class SeasonHome implements OnDestroy, OnInit {
     }
     void this.router.navigate(saisonEventCreatePath(this.routeTroupeSlug(), this.slug()), {
       queryParams: { returnView: this.seasonView(), kind },
+    })
+  }
+
+  private async refreshPollPermission(troupeId: string, requestId: number): Promise<void> {
+    const targets = await this.pollApi.listTargets().catch(() => [])
+    if (requestId === this.seasonLoadRequestId) {
+      this.canCreatePoll.set(targets.some(group => group.id === troupeId))
+    }
+  }
+
+  protected async openPollCreation(): Promise<void> {
+    if (!this.canCreatePoll() || !this.season()) return
+    await this.router.navigate(['/troupes', this.troupeSlug(), 'sondages', 'nouveau'], {
+      queryParams: { returnTo: 'season', returnSeasonSlug: this.slug(), returnView: this.seasonView() },
     })
   }
 
