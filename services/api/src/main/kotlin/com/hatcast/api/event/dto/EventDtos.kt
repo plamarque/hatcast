@@ -53,6 +53,7 @@ data class EventResponseDto(
     val roleCapacities: Map<String, Int>? = null,
     val rolePoll: Boolean = false,
     val manualSelection: Boolean = false,
+    val simpleTeamCapacity: Int? = null,
 ) {
     companion object {
         fun from(
@@ -82,7 +83,8 @@ data class EventResponseDto(
                 templateType = e.templateType,
                 roleSlots = RoleTemplates.normalize(e.roleSlots),
                 rolePoll = com.hatcast.api.event.EventDrawEligibility.isRolePoll(e),
-                manualSelection = e.manualSelection && com.hatcast.api.event.EventDrawEligibility.isRolePoll(e),
+                manualSelection = e.manualSelection && (com.hatcast.api.event.EventDrawEligibility.isRolePoll(e) || e.simpleTeamCapacity != null),
+                simpleTeamCapacity = e.simpleTeamCapacity,
                 roleCapacities = e.roleCapacities.filterValues { it > 0 }.takeIf { e.rolePoll },
                 roleCatalog = e.season.troupe.roleCatalog.forEvent(e.id).definitions,
                 eventTypeCatalog = e.season.troupe.eventTypeCatalog.definitions,
@@ -133,6 +135,9 @@ data class NewWishOptionRequest(
     @field:JsonDeserialize(using = StrictEventIntegerDeserializer::class)
     val capacity: Int? = null,
     val reusable: Boolean = false,
+    val addToType: Boolean = false,
+    @field:JsonDeserialize(using = StrictEventIntegerDeserializer::class)
+    val typeCapacity: Int? = null,
 )
 
 data class CreateEventRequest(
@@ -190,4 +195,9 @@ data class UpdateEventRequest(
     /** Absent = inchangé ; `null` explicite = effacer (compartiment principal). */
     val category: JsonNullable<String> = JsonNullable.undefined(),
     val schedule: JsonNullable<EventSchedule> = JsonNullable.undefined(),
+)
+
+data class StartSelectionRequest(
+    @field:JsonDeserialize(using = StrictEventIntegerDeserializer::class)
+    val capacity: Int? = null,
 )

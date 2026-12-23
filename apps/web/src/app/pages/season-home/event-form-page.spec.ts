@@ -25,7 +25,7 @@ const event: EventResponse = {
 }
 
 describe('EventFormPage', () => {
-  async function setup(options: { edit?: boolean; permissions?: MySeasonPermissions; archived?: boolean; query?: Record<string, string> } = {}) {
+  async function setup(options: { edit?: boolean; permissions?: MySeasonPermissions; archived?: boolean; spectaclesEnabled?: boolean; query?: Record<string, string> } = {}) {
     const permissions = options.permissions ?? basePermissions
     const paramMap = convertToParamMap({ troupeSlug: 'troupe', seasonSlug: 'season', ...(options.edit ? { eventSlug: 'atelier' } : {}) })
     const navigate = vi.fn().mockResolvedValue(true)
@@ -38,7 +38,7 @@ describe('EventFormPage', () => {
         { provide: ActivatedRoute, useValue: { paramMap: of(paramMap), snapshot: { paramMap, queryParamMap: convertToParamMap(options.query ?? { returnView: 'history', returnTab: 'equipe' }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: AuthApiService, useValue: { ensureHatcastSession: vi.fn().mockResolvedValue({ ok: true, data: {} }) } },
-        { provide: TroupeSeasonResolverService, useValue: { resolveSeasonInTroupe: vi.fn().mockResolvedValue({ kind: 'resolved', troupe: { id: 'troupe-id', slug: 'troupe', name: 'Troupe' }, season: { id: 'season-id', slug: 'season', title: 'Saison' } }) } },
+        { provide: TroupeSeasonResolverService, useValue: { resolveSeasonInTroupe: vi.fn().mockResolvedValue({ kind: 'resolved', troupe: { id: 'troupe-id', slug: 'troupe', name: 'Troupe', spectaclesEnabled: options.spectaclesEnabled }, season: { id: 'season-id', slug: 'season', title: 'Saison' } }) } },
         { provide: OrganizerApiService, useValue: { mySeasonPermissions: vi.fn().mockResolvedValue({ ok: true, data: permissions }) } },
         { provide: EventApiService, useValue: { getEventPage } },
         { provide: MatDialog, useValue: { open: vi.fn() } },
@@ -59,6 +59,17 @@ describe('EventFormPage', () => {
     expect(state.formInjector()?.get(MAT_DIALOG_DATA)).toEqual(expect.objectContaining({ mode: 'create', seasonId: 'season-id', troupeId: 'troupe-id' }))
     state.goBack()
     expect(navigate).toHaveBeenCalledWith(['/saison', 'troupe', 'season'], { queryParams: { view: 'history' }, replaceUrl: true })
+  })
+
+  it('rejects direct show creation with the module disabled', async () => {
+    const { state } = await setup({ permissions: { ...basePermissions, isSeasonOrganizer: true }, spectaclesEnabled: false, query: { kind: 'SHOW' } })
+    expect(state.formInjector()).toBeNull()
+    expect(state.error()).toContain('Spectacles est désactivé')
+  })
+
+  it('opens the ordinary editor when Spectacles is disabled', async () => {
+    const { state } = await setup({ permissions: { ...basePermissions, isSeasonOrganizer: true }, spectaclesEnabled: false, query: { kind: 'EVENT' } })
+    expect(state.formInjector()?.get(MAT_DIALOG_DATA)).toEqual(expect.objectContaining({ creationKind: 'EVENT', spectaclesEnabled: false }))
   })
 
   it('returns to Agenda with the original filters after cancelling creation', async () => {

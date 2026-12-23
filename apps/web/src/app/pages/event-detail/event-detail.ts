@@ -320,7 +320,7 @@ export class EventDetail implements OnDestroy, OnInit {
     const ev = this.event()
     const workshop = ev?.eventNature === 'EVENT' || ev?.eventNature === 'STAGE' || ev?.eventNature === 'TRAINING'
     const surveyOnly = (workshop && !ev?.rolePoll && !ev?.manualSelection) ||
-      (ev?.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW')
+      (ev?.participationMode === 'AVAILABILITY' && ev.eventNature !== 'SHOW' && !ev.simpleTeamCapacity)
     const tabs: EventDetailTab[] = surveyOnly ? ['dispos'] : ['dispos', 'equipe']
     if (this.showActiviteTab()) {
       tabs.push('activite')
@@ -624,7 +624,7 @@ export class EventDetail implements OnDestroy, OnInit {
 
   protected onEventInfosUpdated(updated: EventResponse): void {
     const previous = this.event()
-    if (previous?.id === updated.id && previous.participationMode !== updated.participationMode) {
+    if (previous?.id === updated.id && (previous.participationMode !== updated.participationMode || previous.simpleTeamCapacity !== updated.simpleTeamCapacity)) {
       this.event.set(updated)
       this.composition.set(null)
       this.compositionLoaded.set(false)
@@ -635,7 +635,7 @@ export class EventDetail implements OnDestroy, OnInit {
       this.disposSummary.set(null)
       this.disposBootstrapSummary.set(null)
       this.tabBootstrapLoaded.set({ infos: true, dispos: false, equipe: false })
-      this.onTabChange(0)
+      this.onTabChange(updated.simpleTeamCapacity != null && previous.simpleTeamCapacity == null ? this.visibleTabs().indexOf('equipe') : 0)
       return
     }
     const current = updated.teamStatusBadge == null && previous?.id === updated.id

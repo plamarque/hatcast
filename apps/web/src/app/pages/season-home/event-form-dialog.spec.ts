@@ -827,6 +827,16 @@ describe('EventFormDialog slug field regression', () => {
 
 
 describe('EventFormDialog public listing', () => {
+  it('uses the same combined date and time field for public information', async () => {
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: event('ev-1'), publicListing: true })
+    expect(fixture.nativeElement.querySelector('h2').textContent.trim()).toBe('Informations pour le site public')
+    const date = fixture.nativeElement.querySelector('input[formControlName="startDate"]') as HTMLInputElement
+    const time = fixture.nativeElement.querySelector('input[formControlName="startTime"]') as HTMLInputElement
+    expect(time.type).toBe('time')
+    expect(time.getAttribute('aria-required')).toBe('true')
+    expect(date.closest('mat-form-field')).toBe(time.closest('mat-form-field'))
+  })
+
   it('converts historical public times using the Paris offset including seconds', async () => {
     const original = { ...event('ev-1'), location: 'Salle' }
     const { fixture, close } = await setup({ mode: 'edit', seasonId: 'season-1', event: original, publicListing: true })
@@ -1143,6 +1153,25 @@ describe('Event form page hosting', () => {
     resolveCreate({ ok: true, data: event('created') })
     await first
     expect(host.complete).toHaveBeenCalledTimes(1)
+  })
+
+  it('can remove the final unused choice in the shared editor without submitting stale needs', async () => {
+    const host = { complete: vi.fn(), cancel: vi.fn(), persisted: vi.fn() }
+    const key = 'role_0000000001_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    const definition = { label: 'Observer', position: 0, archived: false, pluralLabel: 'Observer', masculineLabel: 'Observer', feminineLabel: 'Observer', masculinePluralLabel: 'Observer', femininePluralLabel: 'Observer' }
+    const original: EventResponse = { ...event('ev-1'), eventNature: 'EVENT', participationMode: 'SELECTION', rolePoll: true,
+      roleSlots: { [key]: 1 }, roleCatalog: { [key]: definition }, roleCapacities: {} }
+    const saved = { ...original, participationMode: 'AVAILABILITY', rolePoll: false, roleSlots: {} }
+    const updateEvent = vi.fn().mockResolvedValue({ ok: true, data: saved })
+    const { fixture } = await setup({ mode: 'edit', seasonId: 'season-1', event: original }, { updateEvent }, undefined, undefined, host)
+    const remove = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Retirer Observer"]')!
+    expect(remove.disabled).toBe(false)
+    remove.click()
+    fixture.detectChanges()
+    await dialogHarness(fixture).submit()
+    expect(updateEvent).toHaveBeenCalledWith('season-1', 'ev-1', expect.objectContaining({ participationMode: 'AVAILABILITY' }))
+    expect(updateEvent.mock.calls[0][2]).not.toHaveProperty('roleSlots')
+    expect(updateEvent.mock.calls[0][2]).not.toHaveProperty('roleCapacities')
   })
 
   it('retries failed publication without recreating a wish already saved', async () => {

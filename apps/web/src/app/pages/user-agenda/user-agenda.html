@@ -5,14 +5,29 @@
       <h1 class="user-agenda__title">Mon agenda</h1>
       @if (creationTargets().length > 0) {
         <button mat-icon-button type="button" class="user-agenda__create-button"
-          aria-label="Nouvel événement" matTooltip="Nouvel événement" [disabled]="creationBusy()"
-          [matMenuTriggerFor]="creationTargets().length > 1 ? creationMenu : null" (click)="createFromAgenda()">
+          aria-label="Nouvel événement" matTooltip="Créer" [disabled]="creationBusy()"
+          [matMenuTriggerFor]="creationTargets().length > 1 || creationTargets()[0].spectaclesEnabled !== false ? creationMenu : null" (click)="createFromAgenda()">
           <mat-icon aria-hidden="true">add</mat-icon>
         </button>
         <mat-menu #creationMenu="matMenu">
-          @for (target of creationTargets(); track target.seasonId) {
-            <button mat-menu-item (click)="openCreationTarget(target)">{{ target.troupeName }} · {{ target.seasonTitle }}</button>
+          @if (creationTargets().length === 1) {
+            <button mat-menu-item (click)="openCreationTarget(creationTargets()[0], 'SHOW')"><mat-icon>theater_comedy</mat-icon>Spectacle</button>
+            <button mat-menu-item (click)="openCreationTarget(creationTargets()[0], 'EVENT')"><mat-icon>event</mat-icon>Événement</button>
+          } @else {
+            @for (target of creationTargets(); track target.seasonId) {
+              @if (target.spectaclesEnabled === false) {
+                <button mat-menu-item (click)="openCreationTarget(target, 'EVENT')">{{ target.troupeName }} · {{ target.seasonTitle }}</button>
+              } @else {
+                <button mat-menu-item [matMenuTriggerFor]="creationKindMenu" [matMenuTriggerData]="{ target: target }">{{ target.troupeName }} · {{ target.seasonTitle }}</button>
+              }
+            }
           }
+        </mat-menu>
+        <mat-menu #creationKindMenu="matMenu">
+          <ng-template matMenuContent let-target="target">
+            <button mat-menu-item (click)="openCreationTarget(target, 'SHOW')"><mat-icon>theater_comedy</mat-icon>Spectacle</button>
+            <button mat-menu-item (click)="openCreationTarget(target, 'EVENT')"><mat-icon>event</mat-icon>Événement</button>
+          </ng-template>
         </mat-menu>
       }
     </div>

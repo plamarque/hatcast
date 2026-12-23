@@ -387,7 +387,7 @@ describe('SeasonHome', () => {
       }>
     }
     const items = cmp.seasonAdminItems()
-    expect(items.map((i) => i.label)).toEqual(['Nouvel événement', 'Participants', 'Organisateur·ices', 'Exporter'])
+    expect(items.map((i) => i.label)).toEqual(['Nouveau spectacle', 'Nouvel événement', 'Participants', 'Organisateur·ices', 'Exporter'])
     expect(items.find((i) => i.label === 'Participants')?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
 
     const trigger = fixture.nativeElement.querySelector(
@@ -419,7 +419,7 @@ describe('SeasonHome', () => {
     })
     fixture.detectChanges()
 
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouvel événement', 'Exporter'])
+    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouveau spectacle', 'Nouvel événement', 'Exporter'])
     expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
   })
 
@@ -448,6 +448,7 @@ describe('SeasonHome', () => {
     expect(cmp.canManageSettings()).toBe(false)
     expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual([
       'Modifier',
+      'Nouveau spectacle',
       'Nouvel événement',
       'Exporter',
     ])
@@ -461,7 +462,7 @@ describe('SeasonHome', () => {
     cmp.season.set(season('season-1', 'troupe-1'))
     cmp.seasonPermissions.set({ ...defaultPermissions(), isSeasonOrganizer: true })
     cmp.openCreate()
-    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'evenement', 'nouveau'], { queryParams: { returnView: 'agenda' } })
+    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'evenement', 'nouveau'], { queryParams: { returnView: 'agenda', kind: 'EVENT' } })
     expect(dialog.open).not.toHaveBeenCalled()
   })
 

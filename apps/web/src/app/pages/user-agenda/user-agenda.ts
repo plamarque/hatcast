@@ -44,7 +44,7 @@ import { AgendaMonth } from './agenda-month'
 import { agendaDate, coversDay, dateLabel, eventEnd, eventStart, monthStart, shiftDay } from './agenda-calendar.utils'
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
-import { AgendaEventCreationService, type AgendaEventCreationTarget } from '../../core/agenda/agenda-event-creation.service'
+import { AgendaEventCreationService, type AgendaEventCreationTarget, type EventCreationKind } from '../../core/agenda/agenda-event-creation.service'
 
 const PAGE_SIZE = 50
 
@@ -330,10 +330,10 @@ export class UserAgenda implements OnInit {
 
   protected createFromAgenda(): void {
     const targets = this.creationTargets()
-    if (targets.length === 1) void this.openCreationTarget(targets[0])
+    if (targets.length === 1 && targets[0].spectaclesEnabled === false) void this.openCreationTarget(targets[0], 'EVENT')
   }
 
-  protected async openCreationTarget(target: AgendaEventCreationTarget): Promise<void> {
+  protected async openCreationTarget(target: AgendaEventCreationTarget, kind: EventCreationKind = 'EVENT'): Promise<void> {
     const userId = this.user()?.id
     if (!userId || this.creationBusy() || !this.creationTargets().some(candidate => candidate.seasonId === target.seasonId)) return
     this.creationBusy.set(true)
@@ -351,6 +351,7 @@ export class UserAgenda implements OnInit {
       await this.router.navigate(saisonEventCreatePath(target.troupeSlug, target.seasonSlug), {
         queryParams: {
           returnTo: 'agenda',
+          kind,
           returnTroupeId: this.selectedTroupeId(),
           returnSeasonId: this.selectedSeasonId(),
         },

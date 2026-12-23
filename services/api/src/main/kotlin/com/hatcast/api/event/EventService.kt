@@ -265,8 +265,8 @@ class EventService(
         val eventId = UUID.randomUUID()
         val rolePoll = nature in setOf("EVENT", "STAGE", "TRAINING") && !information && !simpleAvailability
         if (!rolePoll && body.newWishes.isNotEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les choix concernent un événement avec collecte de souhaits.")
-        val newWishes = groupRoleCatalogService.appendEventWishes(season.troupe, eventId, body.newWishes, emptyList(), emptyMap(), principal)
         val requestedType = body.templateType?.trim()?.takeIf { it.isNotEmpty() }
+        val newWishes = groupRoleCatalogService.appendEventWishes(season.troupe, eventId, body.newWishes, emptyList(), emptyMap(), principal, requestedType)
         val needsRoles = !information && !simpleAvailability
         val typedActivity = !needsRoles && requestedType != null && requestedType != EventTypes.DEFAULT_LEGACY
         val catalog = if (needsRoles || typedActivity) groupRoleCatalogService.lockCatalogForEvent(season.troupe) else null
@@ -299,7 +299,7 @@ class EventService(
         }
         val capacities = if (rolePoll) {
             val existing = body.roleCapacities ?: if (body.roleSlots == null) {
-                types.definitions[templateType]?.choiceCapacities?.filterKeys { (roleSlots[it] ?: 0) > 0 }
+                types.definitions[templateType]?.choiceCapacities?.filterKeys { it !in newWishes && (roleSlots[it] ?: 0) > 0 }
                     ?: roleSlots.filter { (key, count) -> key !in newWishes && count > 0 }
             } else roleSlots.filter { (key, count) -> key !in newWishes && count > 0 }
             validateRoleCapacities(roleSlots, existing + newWishes.mapNotNull { (key, capacity) -> capacity?.let { key to it } }.toMap())
@@ -372,14 +372,26 @@ class EventService(
     }
 
     @Transactional
-    fun startSelection(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal): EventResponseDto {
+    fun startSelection(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal, capacity: Int? = null): EventResponseDto {
         val event = loadEventForPublicationUpdate(seasonId, eventId)
         troupeAccess.requireActiveMember(principal, event.season.troupe.id)
         if (!organizerAccess.canManageComposition(eventId, seasonId, principal)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
-        if (!EventDrawEligibility.isRolePoll(event) || event.archived) {
+        if (event.archived || (!EventDrawEligibility.isRolePoll(event) &&
+                (event.eventNature == "SHOW" || event.participationMode != "AVAILABILITY" || !event.isPublished()))) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "La sélection manuelle est indisponible pour cet événement.")
+        }
+        if (event.participationMode == "AVAILABILITY") {
+            if (capacity == null || capacity !in 1..RoleKeys.MAX_COUNT) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Indique un nombre de places de 1 à 100.")
+            }
+            if (event.simpleTeamCapacity != null && event.simpleTeamCapacity != capacity) {
+                throw ResponseStatusException(HttpStatus.CONFLICT, "Une équipe a déjà été activée pour cet événement.")
+            }
+            event.simpleTeamCapacity = capacity
+        } else if (capacity != null) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Cet événement utilise les capacités de ses choix.")
         }
         WorkshopSelection.activate(event, principal.userId, auditRecorder)
         eventRepository.save(event)
@@ -534,7 +546,7 @@ class EventService(
             e.templateType = t
             if (t == "survey") e.setPublicListing(null)
         }
-        val newWishes = groupRoleCatalogService.appendEventWishes(e.season.troupe, eventId, body.newWishes, body.reusableWishKeys, body.renamedWishLabels, principal)
+        val newWishes = groupRoleCatalogService.appendEventWishes(e.season.troupe, eventId, body.newWishes, body.reusableWishKeys, body.renamedWishLabels, principal, e.templateType)
         if (body.roleSlots.isPresent || newWishes.isNotEmpty()) {
             val raw = if (body.roleSlots.isPresent) body.roleSlots.get() else e.roleSlots
             if (raw == null) {
@@ -644,6 +656,7 @@ class EventService(
 
     private fun changeParticipationMode(event: EventEntity, mode: String) {
         if (mode == event.participationMode) return
+        if (event.simpleTeamCapacity != null) throw ResponseStatusException(HttpStatus.CONFLICT, "Une équipe est déjà activée pour cet événement.")
         val allowed = when (event.eventNature) {
             "EVENT", "STAGE", "TRAINING" -> setOf("INFORMATION", "AVAILABILITY", "SELECTION")
             "ANNOUNCEMENT" -> setOf("INFORMATION", "AVAILABILITY")

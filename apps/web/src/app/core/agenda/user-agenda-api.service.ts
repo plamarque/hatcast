@@ -14,6 +14,7 @@ export interface UserAgendaItem {
   availabilityCounts?: import('../events/event-api.service').AvailabilityCounts | null
   eventNature?: string
   rolePoll?: boolean
+  simpleTeamCapacity?: number | null
   location: string | null
   description?: string | null
   troupeId: string

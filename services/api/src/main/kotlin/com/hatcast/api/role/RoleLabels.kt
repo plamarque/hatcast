@@ -91,6 +91,7 @@ object RoleLabels {
         plural: Boolean = false,
         catalog: GroupRoleCatalog? = null,
     ): String {
+        if (roleKey == com.hatcast.api.composition.WorkshopSelection.SIMPLE_TEAM_SLOT) return if (plural) "Participants" else "Participant"
         catalog?.resolve(roleKey)?.let { role ->
             return when (gender) {
                 MemberGender.MALE -> if (plural) role.masculinePluralLabel else role.masculineLabel

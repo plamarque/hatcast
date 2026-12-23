@@ -71,7 +71,7 @@ describe('UserAgenda', () => {
   })
 
   it('affiche le raccourci et revérifie les droits au lancement', async () => {
-    const target = { troupeId: TROUPE_A, troupeName: 'Troupe A', troupeSlug: 'troupe-a', seasonId: SEASON_A, seasonTitle: 'Saison A', seasonSlug: 'saison-a' }
+    const target = { troupeId: TROUPE_A, troupeName: 'Troupe A', troupeSlug: 'troupe-a', seasonId: SEASON_A, seasonTitle: 'Saison A', seasonSlug: 'saison-a', spectaclesEnabled: false }
     creation.listTargets.mockResolvedValue([target])
     await settle(fixture)
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Nouvel événement"]')
@@ -94,7 +94,7 @@ describe('UserAgenda', () => {
     fixture.detectChanges()
     await fixture.componentInstance['openCreationTarget'](target)
     expect(navigateSpy).toHaveBeenLastCalledWith(['/saison', 'troupe-a', 'saison-a', 'evenement', 'nouveau'], {
-      queryParams: { returnTo: 'agenda', returnTroupeId: TROUPE_A, returnSeasonId: SEASON_A },
+      queryParams: { returnTo: 'agenda', kind: 'EVENT', returnTroupeId: TROUPE_A, returnSeasonId: SEASON_A },
     })
     expect(localStorage.getItem('hatcast:agenda-calendar:user-1')).toBe('open')
     expect(JSON.parse(sessionStorage.getItem('hatcast:agenda-calendar:user-1')!)).toEqual(expect.objectContaining({ date: '2026-01-15', troupeId: TROUPE_A, seasonId: SEASON_A }))

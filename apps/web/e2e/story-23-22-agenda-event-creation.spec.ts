@@ -9,7 +9,9 @@ async function openEditor(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Nouvel événement', exact: true }).click()
   await expect(page.getByRole('menu').or(page.locator('app-event-form-page'))).toBeVisible()
   if (await page.getByRole('menu').isVisible()) {
-    await page.getByRole('menuitem').filter({ hasText: /Les Improbots.*2026-2027/ }).click()
+    const target = page.getByRole('menuitem').filter({ hasText: /Les Improbots.*2026-2027/ })
+    if (await target.count()) await target.click()
+    await page.getByRole('menuitem', { name: 'Spectacle', exact: true }).click()
   }
   await expect(page).toHaveURL(new RegExp(`/saison/${E1_SEED.troupeSlug}/${E1_SEED.seasonSlug}/evenement/nouveau\\?`))
   await expect(page.locator('app-event-form-page')).toBeVisible()

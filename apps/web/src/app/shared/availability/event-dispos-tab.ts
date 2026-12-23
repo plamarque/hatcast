@@ -82,7 +82,7 @@ export class EventDisposTab implements OnDestroy {
   )
 
   protected readonly simpleCounts = computed(() => {
-    const participants = this.summary()?.participants ?? []
+    const participants = [...new Map((this.summary()?.participants ?? []).map(participant => [participant.userId ?? participant.participantId, participant])).values()]
     return {
       available: participants.filter(p => p.status === 'available').length,
       unavailable: participants.filter(p => p.status === 'unavailable').length,

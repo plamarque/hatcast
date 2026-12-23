@@ -203,6 +203,12 @@ components:
         rolePoll:
           type: boolean
           description: Event collects autonomous wishes without composition.
+        simpleTeamCapacity:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 100
+          description: Global capacity when a simple team has been activated.
         eventNature:
           type: string
           description: Nature used to label the activity independently of its participation mode.

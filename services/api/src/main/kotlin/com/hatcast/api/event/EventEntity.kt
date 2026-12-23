@@ -55,6 +55,9 @@ class EventEntity(
     var rolePoll: Boolean = false,
     @Column(name = "manual_selection", nullable = false)
     var manualSelection: Boolean = false,
+    /** Global capacity for manual selection from simple availability. */
+    @Column(name = "simple_team_capacity")
+    var simpleTeamCapacity: Int? = null,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)

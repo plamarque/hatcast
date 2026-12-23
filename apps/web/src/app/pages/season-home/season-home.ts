@@ -191,6 +191,7 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected readonly loadingEvents = signal(false)
   protected readonly troupeId = signal<string | null>(null)
   protected readonly troupeName = signal<string | null>(null)
+  protected readonly spectaclesEnabled = signal(true)
   protected readonly troupeSlug = signal<string | null>(null)
   protected readonly troupeLogoUrl = signal<string | null>(null)
 
@@ -388,10 +389,15 @@ export class SeasonHome implements OnDestroy, OnInit {
       })
     }
     if (canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() })) {
+      if (this.spectaclesEnabled()) items.push({
+        label: 'Nouveau spectacle',
+        icon: 'theater_comedy',
+        action: () => this.openCreate('SHOW'),
+      })
       items.push({
         label: 'Nouvel événement',
         icon: 'add',
-        action: () => this.openCreate(),
+        action: () => this.openCreate('EVENT'),
       })
     }
     if (this.canManageSeasonParticipants()) {
@@ -669,6 +675,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     }
     this.troupeId.set(resolved.troupe.id)
     this.troupeName.set(resolved.troupe.name)
+    this.spectaclesEnabled.set(resolved.troupe.spectaclesEnabled !== false)
     this.troupeSlug.set(resolved.troupe.slug)
     this.troupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
     this.season.set(resolved.season)
@@ -1187,7 +1194,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     })
   }
 
-  protected openCreate(): void {
+  protected openCreate(kind: 'SHOW' | 'EVENT' = 'EVENT'): void {
     const s = this.season()
     if (!s) {
       return
@@ -1197,7 +1204,7 @@ export class SeasonHome implements OnDestroy, OnInit {
       return
     }
     void this.router.navigate(saisonEventCreatePath(this.routeTroupeSlug(), this.slug()), {
-      queryParams: { returnView: this.seasonView() },
+      queryParams: { returnView: this.seasonView(), kind },
     })
   }
 

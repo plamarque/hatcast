@@ -33,7 +33,8 @@ export const FORMAT_AND_ROLES_HELP =
 
 export interface EventTypeRolesDialogData {
   seasonId: string
-  eventId: string
+  eventId?: string
+  creation?: boolean
   templateType: string
   roleSlots: Record<string, number>
   roleCatalog?: GroupRoleCatalog
