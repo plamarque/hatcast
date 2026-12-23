@@ -4,6 +4,14 @@
 name: Migration staging gate (Malice)
 
 on:
+  workflow_call:
+    inputs:
+      a0_runtime_digest:
+        type: string
+        required: false
+      strict_parity:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       a0_runtime_digest:

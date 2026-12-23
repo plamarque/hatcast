@@ -16,12 +16,12 @@ export async function attachRun(previous, source, runId, number) {
   const { run, jobs } = await source.run(runId, number)
   if (run.head_sha !== candidate.sha || String(run.id) !== runId || run.run_attempt !== number ||
       run.status !== 'completed') throw new Error('Run does not match candidate or attempt')
-  const migrationJobs = jobs.filter(job => job.name === 'migration-staging-gate')
+  const migrationJobs = jobs.filter(job => ['migration-staging-gate', 'a0-migration / migration-staging-gate'].includes(job.name))
   if (migrationJobs.length) {
     const check = verification.checks.find(item => item.id === 'migration')
     const job = migrationJobs[0]
     if (migrationJobs.length !== 1 || !check || job.head_sha !== candidate.sha ||
-        run.path?.split('@')[0] !== check.workflow) throw new Error('Ambiguous migration job')
+        ![check.workflow, '.github/workflows/deploy-v2-cloud-run.yml'].includes(run.path?.split('@')[0])) throw new Error('Ambiguous migration job')
     const files = await source.artifact(runId, `a0-migration-${runId}-attempt-${number}`,
       { summary: 'summary.json', results: 'results.json' }).catch(() => null)
     const tests = files?.results?.tests ?? []

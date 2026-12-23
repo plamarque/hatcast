@@ -11,12 +11,17 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: 'Deploy application or validate PostHog only'
+        description: 'Deploy application, validate PostHog, or observe migration evidence'
         type: choice
         default: deploy
         options:
           - deploy
           - posthog-check
+          - a0-migration
+      a0_runtime_digest:
+        description: Runtime image digest from the staging deployment for migration observation
+        type: string
+        required: false
   push:
     branches: [v2, staging-v2]
     # Prod tags only (vX.Y.Z). RC tags (*-rc.*) are audit for promote-tag-to-prod — no CI (GitHub forbids tags + tags-ignore together).
@@ -47,7 +52,7 @@ permissions:
 
 jobs:
   classify-ref:
-    if: github.event_name != 'workflow_dispatch' || inputs.operation != 'posthog-check'
+    if: github.event_name != 'workflow_dispatch' || inputs.operation == 'deploy'
     runs-on: ubuntu-latest
     outputs:
       target_env: ${{ steps.classify.outputs.target_env }}
@@ -425,6 +430,14 @@ jobs:
           name: a0-staging-deploy-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/a0-deploy/
           if-no-files-found: error
+
+  a0-migration:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-migration' && github.ref == 'refs/heads/staging-v2'
+    uses: ./.github/workflows/migration-staging-gate.yml
+    with:
+      a0_runtime_digest: ${{ inputs.a0_runtime_digest }}
+      strict_parity: false
+    secrets: inherit
 
   posthog-check:
     if: github.event_name == 'workflow_dispatch' && inputs.operation == 'posthog-check'

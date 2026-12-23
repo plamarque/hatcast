@@ -13,7 +13,7 @@ const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).joi
     : JSON.stringify(value)
 
 function fixture() {
-  const paths = [workflow, 'package-lock.json', 'apps/web/playwright.config.ts',
+  const paths = [workflow, '.github/workflows/deploy-v2-cloud-run.yml', 'package-lock.json', 'apps/web/playwright.config.ts',
     'apps/web/e2e/migration/migration-consultation.mobile.spec.ts',
     'apps/web/e2e/migration/migration-consultation.desktop.spec.ts',
     'scripts/v2/e1-staging-migration-assert.mjs', 'scripts/v2/fixtures/malice-migration-golden.json',
@@ -91,4 +91,16 @@ test('imports a failed migration without inventing success', async () => {
   const result = await attachRun(record, source, '123', 1)
   assert.equal(result.evidence.attempts[0].result, 'failed')
   assert.equal(record.evidence.attempts.length, 0)
+})
+
+test('attributes a reusable migration workflow to its exact caller and revision', async () => {
+  const { check, candidate, staging, attempt, source, data, metadata } = fixture()
+  const caller = '.github/workflows/deploy-v2-cloud-run.yml'
+  metadata.run.path = caller + '@refs/heads/staging-v2'
+  metadata.run.referenced_workflows = [{ path: `${repo}/${workflow}@refs/heads/staging-v2`, sha }]
+  metadata.jobs[0].name = 'a0-migration / migration-staging-gate'
+  data.summary.workflowRef = `${repo}/${caller}@refs/heads/staging-v2`
+  assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'pass')
+  metadata.run.referenced_workflows[0].sha = 'c'.repeat(40)
+  assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'blocked')
 })
