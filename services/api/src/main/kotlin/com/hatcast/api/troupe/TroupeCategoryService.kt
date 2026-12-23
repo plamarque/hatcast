@@ -38,7 +38,7 @@ class TroupeCategoryService(
         return buildCategoryList(troupeId)
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     fun listForGuestWorkspace(
         seasonId: UUID,
         principal: SessionUserPrincipal,

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { reviewMigration } from './a0-migration.mjs'
 import { attachRun, attemptFiles } from './a0-attach.mjs'
 import { reviewRecord, validateRecord } from './a0-manifest.mjs'
 import { disposition, missingTransfers, selection } from './a0-selection.mjs'
@@ -457,17 +458,28 @@ export async function preflight(manifest, source) {
       recordedDisposition: waiverRecorded ? 'waived' : verdict,
       verdict, reasons: history.length ? [] : ['attempt-missing'], attempts: history })
   }
+  const stagingReport = reports.find(row => row.gate === 'e1')?.attempts?.at(-1)?.staging
   for (const check of manifest.verification.checks) {
     if (check.requirement === 'blocking' && !reports.some(row => row.checkId === check.id)) {
-      reports.push({ gate: check.id, checkId: check.id, verdict: 'blocked', reasons: ['separate-proof-required'] })
+      if (check.id === 'migration') {
+        const proof = await source.migrationProof?.().catch(() => null)
+        reports.push({ gate: check.id, checkId: check.id,
+          ...reviewMigration(check, manifest.candidate, stagingReport, proof) })
+      } else {
+        reports.push({ gate: check.id, checkId: check.id, verdict: 'blocked', reasons: ['separate-proof-required'] })
+      }
     }
   }
-  const stagingReport = reports.find(row => row.gate === 'e1')?.attempts?.at(-1)?.staging
   const record = manifest.releaseId ? reviewRecord(manifest, stagingReport) : null
   return {
     mode: 'observation', source: source.kind, candidateSha: manifest.candidate.sha,
-    verdict: reports.every(report => report.verdict === 'pass') ? 'pass'
-      : reports.some(report => report.verdict === 'failed') ? 'failed' : 'blocked',
+    verdict: reports.some(report => report.verdict === 'failed') ? 'failed'
+      : reports.some(report => report.verdict === 'blocked') ? 'blocked'
+        : reports.some(report => report.verdict === 'recorded') ? 'recorded' : 'pass',
+    releaseReadiness: reports.some(report => ['failed', 'blocked'].includes(report.verdict)) ||
+      (record && record.humanSmoke.status === 'blocked') ? 'blocked'
+      : reports.some(report => report.verdict === 'recorded') ? 'operator-review-required'
+        : record?.humanSmoke.status === 'waived' ? 'waived' : 'observed',
     checks: reports,
     humanSmoke: record?.humanSmoke ?? { status: 'not-evaluated', recorded: manifest.evidence.humanSmoke?.length ?? 0 },
     record,
@@ -592,6 +604,7 @@ async function main() {
   const { values } = parseArgs({ options: {
     'propose-profiles': { type: 'string' }, prepare: { type: 'string' }, profiles: { type: 'string' },
     'attach-run': { type: 'string' }, attempt: { type: 'string' },
+    'migration-proof': { type: 'string' },
     manifest: { type: 'string' }, repo: { type: 'string' }, 'evidence-dir': { type: 'string' },
   } })
   if (values.prepare && values.profiles) {
@@ -617,6 +630,13 @@ async function main() {
       freshFixture: async () => json(join(replay, 'fixture-fresh.json')),
       fresh: async () => json(join(replay, 'fresh.json')),
     } : liveSource(values.repo, tmp)
+    if (values['migration-proof']) {
+      const dir = values['migration-proof']
+      source.migrationProof = async () => ({ metadata: json(join(dir, 'metadata.json')),
+        results: readFileSync(join(dir, 'results.json')), before: readFileSync(join(dir, 'before.json')),
+        after: readFileSync(join(dir, 'after.json')), structural: readFileSync(join(dir, 'structural.txt')),
+        script: readFileSync(join(dir, 'campaign.mjs')) })
+    }
     if (values['propose-profiles']) {
       const profiles = await proposeProfiles(source, values['propose-profiles'], Number(values.attempt))
       console.log(JSON.stringify(profiles, null, 2))

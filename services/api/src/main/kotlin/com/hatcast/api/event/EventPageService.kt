@@ -37,7 +37,8 @@ class EventPageService(
     private val compositionService: CompositionService,
     private val eventOrganizerRepository: EventOrganizerRepository,
 ) {
-    @Transactional(readOnly = true)
+    // Loading the page can synchronize participants and seed default categories.
+    @Transactional
     fun loadPageById(
         seasonId: UUID,
         eventId: UUID,
@@ -54,7 +55,7 @@ class EventPageService(
             principal = principal,
         )
 
-    @Transactional(readOnly = true)
+    @Transactional
     fun loadPageBySlug(
         seasonId: UUID,
         slug: String,

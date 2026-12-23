@@ -1,5 +1,53 @@
 # Changelog
 
+## [2.12.1] - 2026-12-22
+
+### 🐛 Bug Fixes
+- fix(event): Allow page initialization writes
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- docs: Record release test discrepancies
+- docs: Record staging E1 fixture recovery
+- chore(v2): sync release v2.12.1-rc.1 artifacts to v2
+
+---
+
+## [2.12.1] - 2026-12-22
+
+### ✨ New Features
+- feat(story): merge 23-23-simplifier-l-administration-et-specialiser-les-spectacles
+- feat: Simplify association administration
+- feat(story): merge 23-22-creer-un-evenement-depuis-mon-agenda
+- feat(agenda): Open full-page event editor
+- feat(story): Merge story 23.19 into v2
+- feat(agenda): Add event creation shortcut
+- feat(story): Merge group identity story 23.2
+- feat(ui): Show group identity in navigation
+- feat(events): Use full-page event editor
+
+### 🐛 Bug Fixes
+- fix(agenda): Balance event card spacing
+- fix(agenda): Unify season event cards
+
+### 📝 Other Changes
+- chore(v2): promote v2 to staging-v2
+- test(e2e): Cover association settings sections
+- test(e2e): Align association assertions
+- chore(release): Prepare 2.12.1 notes
+- Merge branch 'feat/release-a0-finalisation' into v2
+- docs: Record association story planning
+- ci(release): Complete A0 evidence observation
+- chore(story): Merge full-page editor from v2
+- chore: Close story 23.19 and reconcile v2
+- docs: Record story 23.19 manual review
+- chore(story): Merge v2 into agenda shortcut
+- chore(bmad): Sync sprint status for 23-22-creer-un-evenement-depuis-mon-agenda
+- docs: Register agenda event creation story
+- chore(v2): sync release v2.12.0-rc.3 artifacts to v2
+
+---
+
 ## [2.12.0] - 2026-12-21
 
 ### 🐛 Bug Fixes

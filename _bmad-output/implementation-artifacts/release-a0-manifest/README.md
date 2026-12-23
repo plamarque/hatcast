@@ -82,3 +82,13 @@ Patrice a validé le 22 décembre les deux sondages et la sélection manuelle su
 ### Contrôles externes observés le 22 décembre
 
 Le dépôt conserve les artefacts 90 jours par défaut. Les rapports HTML d'échec T1 et E1 demandent respectivement 7 et 14 jours. Les artefacts A0 suivent la valeur par défaut. Aucun ruleset renvoyé, branche staging-v2 sans protection classique, environnement production limité aux tags v* par une règle de branche. Le script de promotion, la publication directe de tags et les déclenchements manuels des workflows ne consultent pas A0. Les tags RC servent à l'audit. Vérifier les permissions avant toute activation.
+
+## Dérogation et campagne de migration distincte
+
+Le diagnostic conserve le résultat original de chaque scénario humain. Une dérogation est reconnue lorsque sa portée désigne le scénario et son observation, le candidat correspond, et la décision intervient entre l'observation et l'acceptation du staging. La recette affiche alors `waived` et les détails de la décision. Une observation absente, une autre révision ou une dérogation hors périmètre reste bloquée. L'auteur et la source de la décision restent à vérifier par l'opérateur.
+
+Pour une campagne de migration séparée, `--migration-proof DIR` lit `metadata.json`, `results.json`, `before.json`, `after.json`, `structural.txt` et `campaign.mjs`. Le dossier est conservé par l'opérateur. Les empreintes de ces fichiers, la portée, le candidat, les observations Cloud Run et la correspondance des scénarios sont contrôlés. Le statut `recorded` indique une campagne attribuée par l'opérateur et non un résultat GitHub Actions authentifié. La correspondance des scénarios et les dates déclarées doivent être revues sur leurs sources. Une modification de fichier, une couverture absente, un candidat ou un staging différent bloque cette observation.
+
+La structure `metadata.json` contient `version: 1`, `checkId`, `candidateSha`, `inputsDigest`, `fixtureIds`, `operator`, `review`, `source`, `windowStart`, `windowEnd`, `digests` et `mapping`. Les empreintes `sha256:` concernent les octets exacts des cinq fichiers. Chaque entrée du mapping relie `suite`, `project`, `assertionId` et `caseId`, sans doublon. Les bornes de la fenêtre sont attribuées par l'opérateur à partir des traces de la campagne et encadrées par les observations Cloud Run. La sortie structurelle possède sa propre provenance et doit être examinée séparément.
+
+Le résultat global `recorded` et la disposition `operator-review-required` indiquent qu'une preuve séparée reste à authentifier et à accepter. Le diagnostic reste en observation, et l'utilisation de cette option n'octroie aucune autorisation de promotion.

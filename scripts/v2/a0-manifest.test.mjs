@@ -124,3 +124,26 @@ test('prepares from independently approved profiles and rejects unverified input
   profiles.e1.unresolved.push('missing')
   assert.throws(() => prepareRecord(context, profiles), /Invalid approved profile/)
 })
+
+test('recognizes a scoped waiver without changing the original smoke result', () => {
+  const record = example('with-evidence')
+  const smoke = record.evidence.humanSmoke[0]
+  const acceptance = record.decisions.find(row => row.kind === 'staging-acceptance')
+  smoke.result = 'blocked'
+  smoke.persistence = 'not-verified'
+  const waiver = { ...acceptance, kind: 'waiver', scope: [smoke.scenarioId, smoke.id] }
+  record.decisions.splice(record.decisions.indexOf(acceptance), 0, waiver)
+  const target = record.evidence.stagingObservations.at(-1)
+  const staging = { status: 'matched', generationId: target.generationId, digest: target.deployment.imageDigest,
+    revision: target.deployment.revision, observedAt: record.updatedAt }
+  let report = reviewRecord(record, staging)
+  assert.equal(report.humanSmoke.status, 'waived')
+  assert.equal(report.humanSmoke.waived[0].recordedResult, 'blocked')
+  waiver.scope = [smoke.scenarioId]
+  report = reviewRecord(record, staging)
+  assert.deepEqual(report.humanSmoke.missing, [smoke.scenarioId])
+  waiver.scope = [smoke.scenarioId, smoke.id]
+  waiver.decidedAt = "2026-12-10T09:21:00Z"
+  assert.deepEqual(reviewRecord(record, staging).humanSmoke.missing, [smoke.scenarioId])
+  assert.equal(reviewRecord(record, { ...staging, generationId: 'other' }).humanSmoke.status, 'blocked')
+})
