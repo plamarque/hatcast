@@ -26,7 +26,7 @@ try {
   // Incomplete or absent reports stay unavailable; no raw output is published.
 }
 const files = [
-  '.github/workflows/migration-staging-gate.yml', 'package-lock.json', 'apps/web/playwright.config.ts',
+  '.github/workflows/migration-staging-gate.yml', '.github/workflows/deploy-v2-cloud-run.yml', 'package-lock.json', 'apps/web/playwright.config.ts',
   'apps/web/e2e/migration/migration-consultation.mobile.spec.ts',
   'apps/web/e2e/migration/migration-consultation.desktop.spec.ts',
   'scripts/v2/e1-staging-migration-assert.mjs', 'scripts/v2/fixtures/malice-migration-golden.json',

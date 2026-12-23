@@ -6,7 +6,8 @@ const canonical = value => Array.isArray(value) ? '[' + value.map(canonical).joi
 const digest = value => 'sha256:' + createHash('sha256').update(value).digest('hex')
 const timestamp = value => typeof value === 'string' ? Date.parse(value) : NaN
 const workflow = '.github/workflows/migration-staging-gate.yml'
-const requiredFiles = [workflow, 'package-lock.json', 'apps/web/playwright.config.ts',
+const callerWorkflow = '.github/workflows/deploy-v2-cloud-run.yml'
+const requiredFiles = [workflow, callerWorkflow, 'package-lock.json', 'apps/web/playwright.config.ts',
   'apps/web/e2e/migration/migration-consultation.mobile.spec.ts',
   'apps/web/e2e/migration/migration-consultation.desktop.spec.ts',
   'scripts/v2/e1-staging-migration-assert.mjs', 'scripts/v2/fixtures/malice-migration-golden.json',
@@ -27,14 +28,17 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
       before: 'before.json', after: 'after.json' }).catch(() => null),
   ])
   const run = metadata?.run
-  const matches = (metadata?.jobs ?? []).filter(job => job.name === 'migration-staging-gate')
+  const matches = (metadata?.jobs ?? []).filter(job => ['migration-staging-gate', 'a0-migration / migration-staging-gate'].includes(job.name))
   const job = matches[0]
   const { summary, results, before, after } = files ?? {}
-  const ref = `${source.repo}/${workflow}@`
+  const caller = run?.path?.split('@')[0]
+  const ref = `${source.repo}/${caller}@`
+  const workflowMatches = caller === workflow || (caller === callerWorkflow &&
+    run.referenced_workflows?.some(row => row.path?.split('@')[0] === `${source.repo}/${workflow}` && row.sha === candidate.sha))
   if (!metadata || !summary || !results || !before || !after || matches.length !== 1 ||
       String(run.id) !== attempt.runId || run.run_attempt !== attempt.attempt ||
       metadata.latestAttempt !== attempt.attempt || run.head_sha !== candidate.sha ||
-      run.path?.split('@')[0] !== workflow || run.status !== 'completed' || run.conclusion !== 'success' ||
+      !workflowMatches || run.status !== 'completed' || run.conclusion !== 'success' ||
       String(job.run_id) !== attempt.runId || job.head_sha !== candidate.sha ||
       job.status !== 'completed' || job.conclusion !== 'success' ||
       summary.evidenceVersion !== 1 || summary.gate !== 'migration' || summary.runId !== attempt.runId ||
