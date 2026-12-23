@@ -14,6 +14,7 @@ const describeMigration = isStagingE2e() ? test.describe : test.describe.skip
 describeMigration('MIG E2E — consultation Malice (desktop orga, staging)', () => {
   test.beforeEach(async ({ page }) => {
     await prepareE2ePage(page)
+    await page.route('**/v1/advent/entry', route => route.fulfill({ status: 404 }))
   })
 
   test('MIG-E2E-004 — stats saison + audit sans erreur', async ({ page, request }) => {
