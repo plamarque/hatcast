@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { reviewMigrationActions } from './a0-migration-actions.mjs'
 import { reviewMigration } from './a0-migration.mjs'
 import { attachRun, attemptFiles } from './a0-attach.mjs'
 import { reviewRecord, validateRecord } from './a0-manifest.mjs'
@@ -462,9 +463,18 @@ export async function preflight(manifest, source) {
   for (const check of manifest.verification.checks) {
     if (check.requirement === 'blocking' && !reports.some(row => row.checkId === check.id)) {
       if (check.id === 'migration') {
-        const proof = await source.migrationProof?.().catch(() => null)
-        reports.push({ gate: check.id, checkId: check.id,
-          ...reviewMigration(check, manifest.candidate, stagingReport, proof) })
+        const attempts = manifest.evidence.attempts.filter(row => row.checkId === check.id)
+        const e1Fixture = reports.find(row => row.gate === 'e1')?.attempts?.at(-1)?.fixture
+        if (attempts.length === 1) {
+          reports.push({ gate: check.id, checkId: check.id,
+            ...await reviewMigrationActions(check, manifest.candidate, stagingReport, attempts[0], source, e1Fixture) })
+        } else if (attempts.length > 1) {
+          reports.push({ gate: check.id, checkId: check.id, verdict: 'blocked', reasons: ['migration-retry-history-requires-review'] })
+        } else {
+          const proof = await source.migrationProof?.().catch(() => null)
+          reports.push({ gate: check.id, checkId: check.id,
+            ...reviewMigration(check, manifest.candidate, stagingReport, proof) })
+        }
       } else {
         reports.push({ gate: check.id, checkId: check.id, verdict: 'blocked', reasons: ['separate-proof-required'] })
       }
@@ -504,6 +514,7 @@ function liveSource(repo, tmp) {
   const api = (...args) => JSON.parse(cliCommand('gh', ['api', '--hostname', 'github.com', '--method', 'GET', ...args]))
   return {
     kind: 'live', repo,
+    candidateFile: async (sha, path) => execFileSync('git', ['show', sha + ':' + path], { timeout: 60000, maxBuffer: 8 * 1024 * 1024 }),
     async run(id, attempt) {
       const path = `${runPath(id)}/attempts/${attempt}`
       const run = api(path)
@@ -603,6 +614,7 @@ export function prepareRecord(context, profiles) {
 async function main() {
   const { values } = parseArgs({ options: {
     'propose-profiles': { type: 'string' }, prepare: { type: 'string' }, profiles: { type: 'string' },
+    'propose-migration-run': { type: 'string' },
     'attach-run': { type: 'string' }, attempt: { type: 'string' },
     'migration-proof': { type: 'string' },
     manifest: { type: 'string' }, repo: { type: 'string' }, 'evidence-dir': { type: 'string' },
@@ -624,6 +636,7 @@ async function main() {
   try {
     const source = replay ? {
       kind: 'replay', repo: values.repo,
+      candidateFile: async (sha, path) => readFileSync(join(replay, 'candidate-files', sha, path)),
       run: async (id, attempt) => json(join(replay, `run-${id}-attempt-${attempt}.json`)),
       artifact: async (_id, name, entries) => artifactFiles(join(replay, name), { ...entries, url: 'artifact-url.json' }),
       actions: async jobId => executedActions(readFileSync(join(replay, `job-${jobId}.log`), 'utf8')),
@@ -640,6 +653,15 @@ async function main() {
     if (values['propose-profiles']) {
       const profiles = await proposeProfiles(source, values['propose-profiles'], Number(values.attempt))
       console.log(JSON.stringify(profiles, null, 2))
+      return
+    }
+    if (values['propose-migration-run']) {
+      const proposed = await attachRun(manifest, source, values['propose-migration-run'], Number(values.attempt))
+      const report = await preflight(proposed, source)
+      const migration = report.checks.find(check => check.checkId === 'migration')
+      if (!migration) throw new Error('Migration check missing')
+      console.log(JSON.stringify({ migration,
+        proposedInputsDigest: migration.inputs ? inputsDigest(migration.inputs) : null }, null, 2))
       return
     }
     if (values['attach-run']) {

@@ -172,7 +172,7 @@ export default defineConfig({
         ...devices['Pixel 5'],
         storageState: 'e2e/.auth/member.json',
       },
-      dependencies: ['setup-member'],
+      dependencies: ['setup-member', 'setup-admin'],
     },
     {
       name: 'migration-desktop-orga',
