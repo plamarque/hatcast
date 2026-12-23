@@ -5,7 +5,7 @@ baseline_commit: 54341314b4a2c609a209fd9ed3b35d2baf960059
 
 # Story A0 — Manifeste de release V2 et préflight des preuves
 
-Status: done
+Status: review
 
 ## Story
 
@@ -61,3 +61,7 @@ Patrice a validé la répartition des dix cas ignorés, la comparaison de la sai
 - [Run staging du 21 décembre](https://github.com/plamarque/hatcast/actions/runs/50701081726) relu via GitHub. Les trois cas ignorés sur staging ont réussi en T1. Les trois rappels isolés, la version de Gradle et la référence complète de la saison manquent sur cet ancien candidat. Les quatre cas de migration sont réservés au workflow de migration.
 - Tests locaux du manifeste, des écritures concurrentes, du préflight, des données et de Cloud Run. Les trois rappels et trois connexions ont réussi en isolation avec simulation des envois. PostgreSQL 16 a détecté une modification liée à un événement et ignoré une modification hors saison.
 - La preuve de bout en bout avec les nouveaux collecteurs est prévue au [prochain RC](../../docs/v2/technical/DEPLOYMENT_WORKFLOW.md#contrôle-a0-à-la-prochaine-release-staging). L’activation d’un blocage et le cycle unique A1 demandent une décision distincte.
+
+### Suivi après la release 2.12.1
+
+La release réelle a confirmé les preuves automatisées et les accords. Le diagnostic prend maintenant en compte la dérogation C5 et accepte l'examen d'une campagne distincte, en conservant son statut attribué par l'opérateur. L'authentification indépendante de la campagne de migration et de sa correspondance aux contrôles requis demeure ouverte. Le constat historique ne vaut pas exécution Actions.
