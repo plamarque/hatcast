@@ -86,7 +86,7 @@ Codex
 
 - 23 décembre : sur demande de Patrice, le dialogue public porte le titre « Informations pour le site public » (BUG-263). La recette vidéo mobile à 390 px montre l’action Modifier depuis la fiche, l’éditeur pleine page, la modification de l’heure, du lieu et de la description, l’enregistrement et la vérification à la réouverture, puis le dialogue de publication identifié explicitement. Les 88 tests ciblés Angular du formulaire et de la page et les 4 tests Playwright sont passés ; le scénario spectacle vérifie aussi le titre public et le nouvel horaire après sauvegarde.
 
-- 23 décembre : Patrice a validé les recettes vidéo finales et demandé la clôture locale. Les références BUG-262 et BUG-263 ont été attribuées après vérification des nouveaux numéros sur v2.
+- 23 décembre : Patrice a validé les recettes vidéo finales et demandé la clôture locale. Les références BUG-262 et BUG-263 ont été attribuées après vérification des nouveaux numéros sur v2. Reprise sans conflit de v2 au commit `4da54d4f`, y compris le correctif RC2 BUG-261. Vérification finale sur le code combiné : 54 tests API ciblés réussis (37 EventController et 17 TroupeCreation) et 7 tests Playwright réussis (projets 23.19, 23.22 et 23.24, préparation comprise).
 
 ### File List
 

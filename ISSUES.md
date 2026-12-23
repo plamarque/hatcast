@@ -10,6 +10,21 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-263 — Date, heure et titre du formulaire de publication publique
+
+- **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Low. **Affected area:** V2, publication d’un spectacle sur le site.
+- **Observed behavior:** La fin de la vidéo de création mobile 23.24 montre le dialogue « Modifier le spectacle » destiné au site, avec date de début et heure sur deux lignes. Patrice signale que ce titre prête à confusion avec l’éditeur pleine page.
+- **Expected behavior:** Réutiliser la ligne combinée du formulaire interne (cf. BUG-235), en conservant l’heure obligatoire pour la publication. Identifier explicitement le formulaire public dans son titre.
+- **Cause:** Le dialogue de publication utilisait encore une branche de template avec un sélecteur d’heure distinct.
+- **Fix:** Partager le cadre Material, le calendrier et la saisie native de l’heure entre les deux parcours ; les validations publiques demeurent applicables. Renommer le dialogue « Informations pour le site public ». Vérification H2 filmée à 390 px, date et heure alignées dans les deux parcours. Régression Playwright à 320, 390 et 1280 px pour la publication.
+
+### BUG-262 — Zone Équipe tronquée lors d’une sélection manuelle
+
+- **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Medium. **Affected area:** V2, onglet Équipe du détail événement.
+- **Observed behavior:** La vidéo mobile 23.24 montre la liste des places partiellement visible pendant l’activation et les affectations successives, avec une grande zone vide sous les lignes tronquées. Les affectations existent bien : une réouverture de la fiche affiche 12 personnes.
+- **Expected behavior:** Le panneau suit la hauteur du contenu, et les places peuvent toutes être atteintes par défilement même pendant les mises à jour successives.
+- **Fix:** Supprimer l’animation de hauteur de Material sur les onglets du détail événement ; le contenu prend sa hauteur naturelle. Recette avec 12 places, retrait et réaffectation, retour depuis Dispos à 390 px : la grille entière est contenue dans le panneau, sans débordement horizontal. Régression Playwright avec activation et 12 affectations successives, hauteur contrôlée après chaque opération et après validation.
+
 ### BUG-261 — Éditeur pleine page inaccessible pour une nouvelle troupe
 
 - **Status:** Corrigé et recette D2 réussie sur `v2.12.1-rc.2`. **Severity:** High (parcours P0 D2). **Affected area:** V2, éditeur d'événement pleine page.
@@ -56,21 +71,6 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Observed behavior:** Le 22 décembre, les trois variantes échouaient avec Invalid URL dans le second contexte navigateur quand seule la valeur par défaut Playwright était disponible.
 - **Expected behavior:** Le membre peut répondre avant la vérification des destinataires.
 - **Notes/context:** Le second contexte lit directement PLAYWRIGHT_BASE_URL. Le job A0 fournit explicitement https://localhost:4200. Avec les transports désactivés seuls, les trois cas recevaient zéro livraison. Le simulateur du profil E2E est donc activé pour cette commande. Les trois connexions et les trois scénarios ont réussi sans relance.
-
-### BUG-263 — Date, heure et titre du formulaire de publication publique
-
-- **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Low. **Affected area:** V2, publication d’un spectacle sur le site.
-- **Observed behavior:** La fin de la vidéo de création mobile 23.24 montre le dialogue « Modifier le spectacle » destiné au site, avec date de début et heure sur deux lignes. Patrice signale que ce titre prête à confusion avec l’éditeur pleine page.
-- **Expected behavior:** Réutiliser la ligne combinée du formulaire interne (cf. BUG-235), en conservant l’heure obligatoire pour la publication. Identifier explicitement le formulaire public dans son titre.
-- **Cause:** Le dialogue de publication utilisait encore une branche de template avec un sélecteur d’heure distinct.
-- **Fix:** Partager le cadre Material, le calendrier et la saisie native de l’heure entre les deux parcours ; les validations publiques demeurent applicables. Renommer le dialogue « Informations pour le site public ». Vérification H2 filmée à 390 px, date et heure alignées dans les deux parcours. Régression Playwright à 320, 390 et 1280 px pour la publication.
-
-### BUG-262 — Zone Équipe tronquée lors d’une sélection manuelle
-
-- **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Medium. **Affected area:** V2, onglet Équipe du détail événement.
-- **Observed behavior:** La vidéo mobile 23.24 montre la liste des places partiellement visible pendant l’activation et les affectations successives, avec une grande zone vide sous les lignes tronquées. Les affectations existent bien : une réouverture de la fiche affiche 12 personnes.
-- **Expected behavior:** Le panneau suit la hauteur du contenu, et les places peuvent toutes être atteintes par défilement même pendant les mises à jour successives.
-- **Fix:** Supprimer l’animation de hauteur de Material sur les onglets du détail événement ; le contenu prend sa hauteur naturelle. Recette avec 12 places, retrait et réaffectation, retour depuis Dispos à 390 px : la grille entière est contenue dans le panneau, sans débordement horizontal. Régression Playwright avec activation et 12 affectations successives, hauteur contrôlée après chaque opération et après validation.
 
 ### BUG-255 — Espacement déséquilibré des cartes de Mon agenda
 
