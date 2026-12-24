@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-271 — Tests du menu de groupe obsolètes après l’ajout de Sondages
+
+- **Status:** Correction des tests en cours de validation sur le candidat 2.12.2. **Severity:** Medium. **Affected area:** 3.25-E2E-10 et E1-MEM-040 à 042.
+- **Observed behavior:** Le premier candidat local échoue sur quatre contrôles. Le nom de l’icône du calendrier est inclus dans le texte brut de la saison invitée. Le lien Sondages décale les entrées Agenda et Statistiques pour les membres du groupe.
+- **Expected behavior:** Vérifier le texte visible et le nom accessible de la saison invitée, les trois destinations existantes et la présence du lien Sondages selon le réglage de l’association.
+- **Notes/context:** Le premier candidat a été arrêté avant publication en préproduction. Les identifiants des quatre scénarios et les contrôles de navigation sont conservés.
+
 ### BUG-270 — A0 attendait encore l’ancien test de création d’un stage
 
 - **Status:** Référence remplacée localement avec l’accord de Patrice. **Severity:** Medium. **Affected area:** `scripts/v2/a0-approved-coverage.json` et scénario 23.19.
