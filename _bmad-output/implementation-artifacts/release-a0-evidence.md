@@ -68,4 +68,10 @@ La release réelle a confirmé les preuves automatisées et les accords. Le diag
 
 ### Preuve de migration Actions
 
-Le workflow historique a été adapté pour attribuer ses quatre contrôles au candidat et exporter leurs résultats filtrés avec les observations staging. Le préflight vérifie l'identité de la tentative, les fichiers et versions résolues, le périmètre et la continuité. La validation GitHub réelle reste à réaliser sur un candidat contenant le changement. Le RC2 2.12.1 conserve la preuve séparée d'origine.
+Le workflow historique a été adapté pour attribuer ses quatre contrôles au candidat et exporter leurs résultats filtrés avec les observations staging. Le préflight vérifie l'identité de la tentative, les fichiers et versions résolues, le périmètre et la continuité. Le RC2 2.12.1 conserve la preuve séparée d'origine.
+
+### Essai réel du 24 décembre 2026
+
+Un candidat expérimental fondé sur le RC2 et contenant les collecteurs A0 a été déployé en préproduction, sans créer de release ni déployer en production. La [première campagne de migration](https://github.com/plamarque/hatcast/actions/runs/51537548846) a révélé des tests historiques à aligner ; elle reste consignée comme échec. La [campagne corrigée](https://github.com/plamarque/hatcast/actions/runs/51564045956) réussit ses quatre parcours et le contrôle structurel sans relance. Le préflight authentifie la campagne, son candidat, ses entrées et la continuité de la révision de préproduction.
+
+Le [déploiement 51559091171](https://github.com/plamarque/hatcast/actions/runs/51559091171) a produit des preuves T1 et migration recevables ; E1 a été correctement bloqué parce qu'un parcours agenda a nécessité une relance automatique (BUG-265). La saison observée après les tests correspondait à son état lors du préflight. Cet essai n'enregistre ni recette humaine ni décision de production pour le candidat expérimental. La dérogation historique du RC2 reste liée à la release réelle, sans être reportée sur l'essai.
