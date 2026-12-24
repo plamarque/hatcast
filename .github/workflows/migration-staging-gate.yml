@@ -1,5 +1,6 @@
 # Migration staging gate — après replay Malice complet (Neon staging).
-# Non bloquant pour deploy : lancer manuellement après migrate-from-v1.sh / migrate:v2:run.
+# Non bloquant pour deploy : lancer après migrate-from-v1.sh / migrate:v2:run.
+# Les échecs restent attribués à la tentative GitHub dans le rapport A0.
 # Design: _bmad-output/test-artifacts/test-design-e1-cutover-preprod-gate.md §6 (UI golden)
 name: Migration staging gate (Malice)
 
