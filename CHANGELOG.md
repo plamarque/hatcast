@@ -2,6 +2,17 @@
 
 ## [2.12.2] - 2026-12-24
 
+### 🐛 Bug Fixes
+- fix(test): Check group menu with polls
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- chore(release): Retain local RC history
+
+---
+
+## [2.12.2] - 2026-12-24
+
 ### ✨ New Features
 - feat(release): Integrate single staging cycle
 - feat(release): Stage one final candidate
