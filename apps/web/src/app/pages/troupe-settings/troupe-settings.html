@@ -37,6 +37,9 @@
               <mat-icon matListItemIcon>casino</mat-icon><span matListItemTitle>Compositions et tirage</span><span matListItemLine>Règles et formules</span>
             </button>
           }
+          <div class="settings-module">
+            <mat-slide-toggle #pollsToggle [checked]="pollsEnabled()" [disabled]="moduleSaving()" (change)="changePolls(pollsToggle, $event.checked)" labelPosition="before">Sondages</mat-slide-toggle>
+          </div>
         </mat-nav-list>
       </nav>
       <section class="settings-detail" aria-label="Réglages">
@@ -78,5 +81,10 @@
 <ng-template #moduleConfirmation>
   <h2 mat-dialog-title>Désactiver Spectacles ?</h2>
   <mat-dialog-content>La création de spectacles et leurs réglages spécialisés seront masqués. Les spectacles existants, leurs liens publics et les engagements resteront accessibles. Le module pourra être réactivé.</mat-dialog-content>
+  <mat-dialog-actions align="end"><button mat-button [mat-dialog-close]="false">Annuler</button><button mat-flat-button [mat-dialog-close]="true">Désactiver</button></mat-dialog-actions>
+</ng-template>
+<ng-template #pollsConfirmation>
+  <h2 mat-dialog-title>Désactiver les sondages ?</h2>
+  <mat-dialog-content>Les sondages, leurs résultats et leurs échéances seront masqués pour les membres. Les réponses et les dates restent conservées. Tu pourras réactiver le module à tout moment.</mat-dialog-content>
   <mat-dialog-actions align="end"><button mat-button [mat-dialog-close]="false">Annuler</button><button mat-flat-button [mat-dialog-close]="true">Désactiver</button></mat-dialog-actions>
 </ng-template>

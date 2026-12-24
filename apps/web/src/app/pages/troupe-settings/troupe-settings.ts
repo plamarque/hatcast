@@ -13,6 +13,7 @@ import { Subscription } from 'rxjs'
 import { distinctUntilChanged, map } from 'rxjs/operators'
 
 import { AuthApiService } from '../../core/auth/auth-api.service'
+import { MemberInboxBadgeService } from '../../core/inbox/member-inbox-badge.service'
 import { rememberCurrentUrlForPostLogin } from '../../core/navigation/auth-redirect.helper'
 import {
   troupeHubPath,
@@ -64,6 +65,8 @@ export class TroupeSettings implements OnDestroy, OnInit {
   private readonly snack = inject(MatSnackBar)
   private readonly api = inject(TroupeApiService)
   private readonly dialog = inject(MatDialog)
+  private readonly inbox = inject(MemberInboxBadgeService)
+  private readonly pollsConfirmation = viewChild.required<TemplateRef<boolean>>('pollsConfirmation')
   private readonly moduleConfirmation = viewChild.required<TemplateRef<boolean>>('moduleConfirmation')
   private routeSubscription = Subscription.EMPTY
   private loadRequestId = 0
@@ -78,6 +81,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly platformAdmin = signal(false)
   protected readonly activeTab = signal(HOME_TAB)
   protected readonly spectaclesEnabled = signal(true)
+  protected readonly pollsEnabled = signal(true)
   protected readonly moduleSaving = signal(false)
   protected readonly isAssociation = signal(false)
   protected readonly currentSection = computed(() => !this.spectaclesEnabled() && SHOW_SECTIONS.includes(this.activeTab()) ? HOME_TAB : this.activeTab())
@@ -176,6 +180,30 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.snack.open(result.data.enabled ? 'Spectacles activé' : 'Spectacles désactivé', 'OK', { duration: 3000 })
   }
 
+  protected async changePolls(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    toggle.checked = this.pollsEnabled()
+    if (this.moduleSaving() || enabled === this.pollsEnabled() || !this.canManageTroupe()) return
+    const id = this.troupeId()
+    if (!id) return
+    if (!enabled) {
+      const confirmed = await new Promise<boolean>(resolve => this.dialog.open(this.pollsConfirmation(), { width: '28rem' })
+        .afterClosed().subscribe(value => resolve(value === true)))
+      if (!confirmed || id !== this.troupeId()) return
+    }
+    this.moduleSaving.set(true)
+    const result = await this.api.updatePollsModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier le module Sondages.', 'OK', { duration: 5000 })
+      return
+    }
+    this.pollsEnabled.set(result.data.enabled)
+    this.troupeContext.updatePollsState(id, result.data.enabled)
+    void this.inbox.refresh({ force: true, preserveBadgeOnError: true })
+    this.snack.open(result.data.enabled ? 'Sondages activé' : 'Sondages désactivé', 'OK', { duration: 3000 })
+  }
+
   private async loadPage(troupeSlug: string): Promise<void> {
     const requestId = ++this.loadRequestId
     this.loading.set(true)
@@ -218,6 +246,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.troupeLogoUrl.set(troupe.logoUrl ?? null)
     this.isTroupeAdmin.set(isTroupeAdmin)
     this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
+    this.pollsEnabled.set(troupe.pollsEnabled !== false)
     this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')
     this.loading.set(false)
 

@@ -134,6 +134,9 @@ while preserving existing theatre use, data and access.
     Results remain visible after closure. Only the voter can change their own response. A deadline closes voting automatically in Paris time.
     Find polls in the association, pending response tasks on Accueil and dated poll cards
     in its upcoming timeline and Mon agenda, including after answering. A poll creates no team.
+    Administrators can enable or disable the independent Polls module, enabled by default
+    in all groups. Suspension hides all standalone polls and blocks their reads and writes,
+    retaining votes and dates; on reactivation the original deadline still determines closure.
 
 ## Constraints
 

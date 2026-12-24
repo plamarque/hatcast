@@ -60,6 +60,8 @@ class TroupeEntity(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     @Column(name = "spectacles_enabled", nullable = false, updatable = false)
     val spectaclesEnabled: Boolean = creationProfile == GroupCreationProfile.SHOW_TROUPE,
+    @Column(name = "polls_enabled", nullable = false, updatable = false)
+    val pollsEnabled: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_CATEGORY_LABEL = "Spectacles ordinaires"

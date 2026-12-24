@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, Router } from '@angular/router'
 import { BehaviorSubject } from 'rxjs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { MemberInboxBadgeService } from '../../core/inbox/member-inbox-badge.service'
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { DrawFormulaApiService } from '../../core/draw/draw-formula-api.service'
 import { DrawPolicyApiService } from '../../core/draw/draw-policy-api.service'
@@ -60,6 +61,7 @@ describe('TroupeSettings', () => {
         },
         { provide: Router, useValue: router },
         { provide: MatSnackBar, useValue: snack },
+        { provide: MemberInboxBadgeService, useValue: { refresh: vi.fn() } },
         {
           provide: AuthApiService,
           useValue: {
@@ -76,6 +78,7 @@ describe('TroupeSettings', () => {
             load: vi.fn().mockResolvedValue(true),
             resolveTroupeBySlug: vi.fn().mockResolvedValue(troupe),
             selectTroupe: vi.fn(),
+            updatePollsState: vi.fn(),
           },
         },
         {
@@ -91,6 +94,7 @@ describe('TroupeSettings', () => {
         {
           provide: TroupeApiService,
           useValue: {
+            updatePollsModule: vi.fn().mockImplementation((_id, enabled) => Promise.resolve({ ok: true, status: 200, data: { enabled } })),
             drawSettings: vi.fn().mockImplementation((_id, draft) => Promise.resolve({
               ok: true, status: 200, data: draft ?? {
                 enabledByDefault,
@@ -111,6 +115,7 @@ describe('TroupeSettings', () => {
           load: vi.fn().mockResolvedValue(true),
           resolveTroupeBySlug: vi.fn().mockResolvedValue(troupe),
           selectTroupe: vi.fn(),
+          updatePollsState: vi.fn(),
         },
       })
       .overrideProvider(AuthApiService, {
@@ -143,6 +148,27 @@ describe('TroupeSettings', () => {
     })
     expect(fixture.nativeElement.textContent).toContain('Paramètres troupe')
     expect(fixture.nativeElement.textContent).toContain('Catégories')
+  })
+
+  it('confirms disabling standalone polls independently of Spectacles', async () => {
+    const { fixture } = await setup()
+    fixture.detectChanges()
+    const root = fixture.nativeElement as HTMLElement
+    const toggles = root.querySelectorAll<HTMLButtonElement>('.settings-module [role="switch"]')
+    expect(toggles.length).toBe(2)
+    expect(toggles[1].getAttribute('aria-checked')).toBe('true')
+    toggles[1].click()
+    fixture.detectChanges()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Désactiver les sondages ?'))
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>('mat-dialog-actions button')]
+      .find(button => button.textContent?.trim() === 'Désactiver')!
+    confirm.click()
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(toggles[1].getAttribute('aria-checked')).toBe('false')
+    })
+    expect(TestBed.inject(TroupeApiService).updatePollsModule).toHaveBeenCalledWith('t1', false)
+    expect(toggles[0].getAttribute('aria-checked')).toBe('true')
   })
 
   it('redirects non-admin to troupe hub with snackbar', async () => {

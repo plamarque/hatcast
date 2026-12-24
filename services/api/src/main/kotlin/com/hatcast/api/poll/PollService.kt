@@ -5,6 +5,7 @@ import com.hatcast.api.auth.PlatformAdminService
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.avatar.AvatarService
 import com.hatcast.api.user.MemberGender
+import com.hatcast.api.troupe.PollsModuleService
 import com.hatcast.api.troupe.TroupeBaselineRole
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
@@ -31,6 +32,7 @@ class PollService(
     private val jdbc: JdbcTemplate,
     private val platformAdmin: PlatformAdminService,
     private val clock: PollClock,
+    private val module: PollsModuleService,
 ) {
     private data class Membership(val userId: UUID, val admin: Boolean)
 
@@ -72,13 +74,13 @@ class PollService(
     @Transactional(readOnly = true)
     fun targets(principal: SessionUserPrincipal): List<PollTarget> =
         if (platformAdmin.isPlatformAdmin(principal)) {
-            jdbc.query("SELECT id, name, slug FROM troupes ORDER BY name, id", targetMapper)
+            jdbc.query("SELECT id, name, slug FROM troupes WHERE polls_enabled = TRUE ORDER BY name, id", targetMapper)
         } else {
             jdbc.query(
                 """
                 SELECT t.id, t.name, t.slug FROM troupes t
                 JOIN troupe_memberships m ON m.troupe_id = t.id
-                WHERE m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role = 'TROUPE_ADMIN'
+                WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role = 'TROUPE_ADMIN'
                 ORDER BY t.name, t.id
                 """.trimIndent(),
                 targetMapper,
@@ -91,7 +93,7 @@ class PollService(
         """
         SELECT t.id, t.name, t.slug FROM troupes t
         JOIN troupe_memberships m ON m.troupe_id = t.id
-        WHERE m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
+        WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
         ORDER BY t.name, t.id
         """.trimIndent(),
         targetMapper,
@@ -103,8 +105,9 @@ class PollService(
         """
         SELECT EXISTS (
             SELECT 1 FROM polls p
+            JOIN troupes t ON t.id = p.troupe_id
             JOIN troupe_memberships m ON m.troupe_id = p.troupe_id
-            WHERE m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
+            WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
               AND p.deadline IS NOT NULL
         )
         """.trimIndent(),
@@ -116,7 +119,7 @@ class PollService(
     fun list(troupeId: UUID, principal: SessionUserPrincipal): PollList {
         val member = membership(troupeId, principal)
         val admin = requireAccess(member, principal)
-        requireTarget(troupeId)
+        module.requireEnabled(troupeId)
         val now = clock.now()
         val polls = jdbc.query(
             """
@@ -134,9 +137,10 @@ class PollService(
 
     @Transactional
     fun create(troupeId: UUID, principal: SessionUserPrincipal, body: CreatePollRequest): PollDetail {
+        requireAdmin(membership(troupeId, principal), principal)
+        module.requireEnabled(troupeId, lock = true)
         val member = membership(troupeId, principal, lock = true)
         requireAdmin(member, principal)
-        requireTarget(troupeId)
         val question = body.question.orEmpty().trim()
         val choices = body.choices.orEmpty().map { it.orEmpty().trim() }
         val multiple = body.multiple ?: badRequest("Indique si une ou plusieurs réponses sont autorisées.")
@@ -162,12 +166,14 @@ class PollService(
     fun get(troupeId: UUID, pollId: UUID, principal: SessionUserPrincipal): PollDetail {
         val member = membership(troupeId, principal)
         val admin = requireAccess(member, principal)
+        module.requireEnabled(troupeId)
         return detail(load(troupeId, pollId, member), member, admin, clock.now())
     }
 
     @Transactional
     fun update(troupeId: UUID, pollId: UUID, principal: SessionUserPrincipal, body: UpdatePollRequest): PollDetail {
         requireAdmin(membership(troupeId, principal), principal)
+        module.requireEnabled(troupeId, lock = true)
         lockPoll(troupeId, pollId)
         val member = membership(troupeId, principal, lock = true)
         requireAdmin(member, principal)
@@ -218,6 +224,7 @@ class PollService(
     @Transactional
     fun reopen(troupeId: UUID, pollId: UUID, principal: SessionUserPrincipal, body: ReopenPollRequest): PollDetail {
         requireAdmin(membership(troupeId, principal), principal)
+        module.requireEnabled(troupeId, lock = true)
         lockPoll(troupeId, pollId)
         val member = membership(troupeId, principal, lock = true)
         requireAdmin(member, principal)
@@ -240,6 +247,7 @@ class PollService(
         body: PollResponseRequest,
     ): PollDetail {
         membership(troupeId, principal) ?: forbidden()
+        module.requireEnabled(troupeId, lock = true)
         lockPoll(troupeId, pollId)
         val member = membership(troupeId, principal, lock = true) ?: forbidden()
         val poll = load(troupeId, pollId, member)
@@ -294,6 +302,7 @@ class PollService(
     @Transactional
     fun close(troupeId: UUID, pollId: UUID, principal: SessionUserPrincipal, revision: Long? = null): PollDetail {
         requireAdmin(membership(troupeId, principal), principal)
+        module.requireEnabled(troupeId, lock = true)
         lockPoll(troupeId, pollId)
         val member = membership(troupeId, principal, lock = true)
         requireAdmin(member, principal)
@@ -314,7 +323,7 @@ class PollService(
             SELECT p.*, t.name, t.slug, FALSE AS answered
             FROM polls p JOIN troupes t ON t.id = p.troupe_id
             JOIN troupe_memberships m ON m.troupe_id = t.id
-            WHERE m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
+            WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
               AND p.closed_at IS NULL AND (p.deadline IS NULL OR p.deadline > ?)
               AND NOT EXISTS (SELECT 1 FROM poll_responses r WHERE r.poll_id = p.id AND r.respondent_user_id = m.user_id)
             ORDER BY CASE WHEN p.deadline IS NULL THEN 1 ELSE 0 END, p.deadline, p.created_at, p.id
@@ -338,7 +347,7 @@ class PollService(
                 EXISTS (SELECT 1 FROM poll_responses r WHERE r.poll_id = p.id AND r.respondent_user_id = m.user_id) AS answered
             FROM polls p JOIN troupes t ON t.id = p.troupe_id
             JOIN troupe_memberships m ON m.troupe_id = t.id
-            WHERE m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
+            WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
               AND p.deadline >= ?
             """.trimIndent(),
         )
@@ -376,10 +385,6 @@ class PollService(
     private fun requireAdmin(member: Membership?, principal: SessionUserPrincipal) {
         if (!requireAccess(member, principal)) forbidden()
     }
-
-    private fun requireTarget(troupeId: UUID): PollTarget =
-        jdbc.query("SELECT id, name, slug FROM troupes WHERE id = ?", targetMapper, troupeId).singleOrNull()
-            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Association introuvable.")
 
     private fun lockPoll(troupeId: UUID, pollId: UUID) {
         if (jdbc.queryForList(

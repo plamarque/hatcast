@@ -58,6 +58,7 @@ class TroupeController(
     private val publicTroupeService: PublicTroupeService,
     private val roleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
     private val spectaclesModuleService: SpectaclesModuleService,
+    private val pollsModuleService: PollsModuleService,
 ) {
     /** Troupe(s) où l'utilisateur courant a une adhésion active. */
     @GetMapping
@@ -103,6 +104,13 @@ class TroupeController(
         @RequestBody body: SpectaclesModuleRequest,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): SpectaclesModuleResponse = spectaclesModuleService.update(troupeId, body, principal)
+
+    @PutMapping("/{troupeId}/polls-module")
+    fun updatePollsModule(
+        @PathVariable troupeId: UUID,
+        @RequestBody body: PollsModuleRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): PollsModuleResponse = pollsModuleService.update(troupeId, body, principal)
 
     /** Logo bytes for active troupe members (includes troupes hidden from public directory). */
     @GetMapping("/{troupeId}/logo")

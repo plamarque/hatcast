@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-268 — Sondages reste visible dans le menu du groupe après désactivation
+
+- **Status:** Corrigé en 23.27, validé par Patrice. **Severity:** Medium. **Affected area:** V2, menu du groupe sur téléphone et ordinateur.
+- **Observed behavior:** Patrice peut ouvrir Sondages après désactivation et reçoit un refus d’accès.
+- **Expected behavior:** Le menu masque Sondages pour ce groupe jusqu’à réactivation.
+- **Notes:** Le menu partagé vérifie désormais le réglage de l’association en plus des droits du compte. Bascule vérifiée à 390 et 1280 px.
+
 ### BUG-267 — Réconciliation documentaire de la branche staging après l'essai A0
 
 - **Status:** À résoudre avant la prochaine mise à jour de `staging-v2`. **Severity:** Low. **Affected area:** V2, préparation de release.
@@ -374,7 +381,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, agenda de saison et bannière d’installation PWA.
 - **Observed behavior:** Lors d’une visite sur Chromium en largeur 390 px, la bannière d’installation intercepte les clics sur le menu « Administration de la saison » tant qu’elle reste affichée.
 - **Expected behavior:** Le menu doit rester accessible sans superposition de contrôles, y compris si la bannière est présente.
-- **Notes:** Constat en recette locale de la story 23.5. Fermer la bannière permet de poursuivre. Pas de modification de la bannière dans cette story.
+- **Notes:** Constat en recette locale de la story 23.5. Fermer la bannière permet de poursuivre. Pas de modification de la bannière dans cette story. Observé aussi lors de la recette locale 23.27 (390 × 844 px) : la bannière intercepte le clic sur Retour dans la fiche d’un sondage désactivé.
 
 ### BUG-220 — Mock de comptage des événements à venir invalide
 

@@ -92,6 +92,68 @@ class PollIntegrationTest {
         array.any { it["id"].asText() == poll["id"].asText() }
 
     @Test
+    fun `disabled module suspends all autonomous poll access and preserves votes and deadlines`() {
+        val admin = session("module-admin")
+        val member = session("module-member")
+        val group = group(admin)
+        val other = group(admin)
+        join(group, member)
+        join(other, member)
+        val open = create(group, admin)
+        val dated = create(group, admin, dated = true)
+        val closed = create(group, admin)
+        val unaffected = create(other, admin, dated = true)
+        vote(group, open, member, open["choices"][0])
+        vote(group, dated, member, dated["choices"][1])
+        vote(group, closed, member, closed["choices"][2])
+        val collection = "/v1/troupes/$group/polls"
+        val moduleUrl = "/v1/troupes/$group/polls-module"
+        val openUrl = "$collection/${open["id"].asText()}"
+        val closedUrl = "$collection/${closed["id"].asText()}"
+        request(post("$closedUrl/close"), admin, body = "{}")
+        val before = detail(group, open, member)
+        val beforeDated = detail(group, dated, member)
+        val beforeClosed = detail(group, closed, member)
+        assertTrue(request(get("/v1/troupes"), member).first { it["id"].asText() == group.toString() }["pollsEnabled"].asBoolean())
+        request(put(moduleUrl), member, 403, """{"enabled":false}""")
+        request(put(moduleUrl), admin, 400, "{}")
+        assertFalse(request(put(moduleUrl), admin, body = """{"enabled":false}""")["enabled"].asBoolean())
+        val groupState = request(get("/v1/troupes"), member).first { it["id"].asText() == group.toString() }
+        assertFalse(groupState["pollsEnabled"].asBoolean())
+        assertFalse(groupState["spectaclesEnabled"].asBoolean())
+        assertTrue(request(get("/v1/polls/targets"), admin).none { it["id"].asText() == group.toString() })
+        request(get(collection), member, 403)
+        request(post(collection), admin, 403, """{"question":"Refus","choices":["A","B"],"multiple":false}""")
+        detail(group, open, member, 403)
+        detail(group, closed, admin, 403)
+        vote(group, open, member, open["choices"][1], expected = 403)
+        request(put(openUrl), admin, 403, "{}")
+        request(post("$openUrl/close"), admin, 403, "{}")
+        request(post("$closedUrl/reopen"), admin, 403, "{}")
+        val inbox = request(get("/v1/me/inbox"), admin)["pollActions"]
+        assertTrue(inbox.none { it["troupeId"].asText() == group.toString() })
+        assertTrue(containsPoll(inbox, unaffected))
+        val agendaUrl = "/v1/me/agenda?scope=range&fromDate=2032-03-03&toDate=2032-03-03"
+        val agenda = request(get(agendaUrl), member)
+        assertTrue(agenda["pollGroups"].none { it["id"].asText() == group.toString() })
+        assertFalse(containsPoll(agenda["pollDeadlines"], dated))
+        assertTrue(containsPoll(agenda["pollDeadlines"], unaffected))
+        whenever(clock.now()).thenReturn(Instant.parse("2032-03-03T09:00:00Z"))
+        assertTrue(request(put(moduleUrl), admin, body = """{"enabled":true}""")["enabled"].asBoolean())
+        assertEquals(before, detail(group, open, member))
+        assertEquals(beforeClosed, detail(group, closed, member))
+        val elapsed = detail(group, dated, member)
+        assertTrue(elapsed["closed"].asBoolean())
+        assertFalse(elapsed["canAnswer"].asBoolean())
+        for (field in listOf("choices", "results", "myChoiceIds", "deadline", "revision")) {
+            assertEquals(beforeDated[field], elapsed[field])
+        }
+        assertTrue(containsPoll(request(get("/v1/me/inbox"), admin)["pollActions"], open))
+        assertFalse(containsPoll(request(get("/v1/me/inbox"), admin)["pollActions"], dated))
+        assertTrue(containsPoll(request(get(agendaUrl), member)["pollDeadlines"], dated))
+    }
+
+    @Test
     fun `a contact relinked to another account never inherits a vote`() {
         val admin = session("relink-admin")
         val original = session("relink-original")

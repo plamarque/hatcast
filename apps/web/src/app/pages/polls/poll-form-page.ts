@@ -15,7 +15,8 @@ import { firstValueFrom, Subscription } from 'rxjs'
 
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { MemberInboxBadgeService } from '../../core/inbox/member-inbox-badge.service'
-import { PollApiService, type PollDetail, type PollGroup } from '../../core/polls/poll-api.service'
+import { POLLS_DISABLED_MESSAGE, PollApiError, PollApiService, type PollDetail, type PollGroup } from '../../core/polls/poll-api.service'
+import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import { ContextBreadcrumb } from '../../shared/context-breadcrumb/context-breadcrumb'
 import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
 import { pollReturnParams, pollReturnPath, pollReturnQuery } from './poll-page.utils'
@@ -36,6 +37,7 @@ export class PollFormPage implements OnInit, OnDestroy {
   private readonly router = inject(Router)
   private readonly api = inject(PollApiService)
   private readonly auth = inject(AuthApiService)
+  private readonly context = inject(TroupeContextService)
   private readonly inbox = inject(MemberInboxBadgeService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
@@ -113,7 +115,12 @@ export class PollFormPage implements OnInit, OnDestroy {
       this.targets.set(targets)
       const scoped = slug ? targets.find(group => group.slug === slug) : undefined
       if (slug && !scoped) {
-        this.loadError.set(this.mode() === 'create' ? 'Tu ne peux pas créer de sondage dans cette association.' : 'Tu ne peux pas gérer les sondages de cette association.')
+        await this.context.load(undefined, { force: true })
+        const association = await this.context.resolveTroupeBySlug(slug)
+        if (generation !== this.generation) return
+        this.loadError.set(association?.slug === slug && association.pollsEnabled === false
+          ? POLLS_DISABLED_MESSAGE
+          : this.mode() === 'create' ? 'Tu ne peux pas créer de sondage dans cette association.' : 'Tu ne peux pas gérer les sondages de cette association.')
       } else if (targets.length === 0) {
         this.loadError.set('Tu ne peux créer de sondage dans aucune association.')
       } else {
@@ -233,7 +240,13 @@ export class PollFormPage implements OnInit, OnDestroy {
       })
     } catch (error) {
       if (generation === this.generation) {
-        this.error.set(error instanceof Error ? error.message : 'Impossible d’enregistrer le sondage. Réessaie.')
+        if (error instanceof PollApiError && error.message === POLLS_DISABLED_MESSAGE) {
+          this.loadError.set(error.message)
+          this.managedPoll.set(null)
+          void this.inbox.refresh({ force: true, preserveBadgeOnError: true })
+        } else {
+          this.error.set(error instanceof Error ? error.message : 'Impossible d’enregistrer le sondage. Réessaie.')
+        }
       }
     } finally {
       if (generation === this.generation) this.submitting.set(false)
@@ -243,6 +256,12 @@ export class PollFormPage implements OnInit, OnDestroy {
   protected goBack(): void {
     const origin = this.route.snapshot.queryParamMap
     const current = this.managedPoll()
+    const slug = this.scopedSlug() ?? this.group()?.slug
+    if (slug && this.loadError() === POLLS_DISABLED_MESSAGE) {
+      this.leaving = true
+      void this.router.navigate(['/troupes', slug], { replaceUrl: true })
+      return
+    }
     if (current) {
       void this.router.navigate(['/troupes', current.troupeSlug, 'sondages', current.id], {
         queryParams: pollReturnQuery(origin), replaceUrl: true,
