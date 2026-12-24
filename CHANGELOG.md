@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.12.2] - 2026-12-24
+
+### ✨ New Features
+- feat(release): Integrate single staging cycle
+- feat(release): Stage one final candidate
+- feat(release): Automate A0 observation
+- feat(story): Merge polls module 23.27
+- feat(polls): Add per-group module switch
+- feat(story): Merge standalone polls
+- feat(polls): Add standalone association polls
+- feat(event): Simplify event and show creation
+
+### 🐛 Bug Fixes
+- fix(release): Preserve migration failures
+- fix(test): Stabilize migration smoke checks
+- fix(release): Enable migration observation
+- fix(release): Preserve migration failures
+- fix(test): Stabilize migration smoke checks
+- fix(release): Enable migration observation
+- fix(release): Record separate A0 evidence
+- fix(release): Record separate A0 evidence
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- docs(release): Add 2.12.2 release notes
+- docs(release): Resolve staging history issue
+- chore(release): Reconcile staging history
+- docs(release): Note staging reconciliation
+- docs(release): Record A0 proof verdict
+- docs(release): Record staging A0 trial
+- docs(release): Explain migration observation
+- docs(release): Record migration gate issue
+- ci(release): Verify migration evidence
+- Merge branch 'fix/a0-migration-github' into v2
+- ci(release): Verify migration evidence
+- docs(story): Record closure checks
+- chore(story): Merge current local v2
+- docs: Record RC2 smoke results
+- chore(v2): sync release v2.12.1-rc.2 artifacts to v2
+
+---
+
 ## [2.12.1] - 2026-12-22
 
 ### 🐛 Bug Fixes
