@@ -134,9 +134,9 @@ Principes éditoriaux : [Argil — product updates](https://www.argil.io/playboo
 
 **Pas de GitHub Release sur les tags RC** — uniquement sur `vX.Y.Z` lors de `deploy_prod.sh`. Prérequis : `gh` installé et authentifié (`gh auth login`).
 
-## Contrôle A0 à la prochaine release staging
+## Contrôle A0 des releases staging
 
-Après le premier run RC contenant la finalisation A0, suivre la [procédure d'observation](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#reprise-du-22-décembre-2026). Vérifier sur ce même candidat les trois artefacts, les rappels simulés, les empreintes des outils et de la saison, la continuité Cloud Run et le rattachement de la recette. Relever les durées, les relances et toute preuve manquante. Rapporter le verdict à Patrice avant d'envisager A1. Les autorisations et contrôles OPS-11 restent applicables.
+Après le push du RC, le script déclenche automatiquement une observation séparée qui attend le run staging, exécute les contrôles de migration puis publie un résumé et un rapport Actions. La [procédure A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#observation-automatique-dun-candidat-rc) précise la portée et les limites de ce rapport. L'opérateur rattache les observations de recette et les décisions réelles ; aucun accord humain ne découle d'un résultat automatique. Les autorisations et contrôles OPS-11 restent applicables.
 
 ## Release staging RC (V2)
 

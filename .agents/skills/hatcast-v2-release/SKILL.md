@@ -75,6 +75,14 @@ For Gate B:
 4. Wait for the relevant staging deploy and the E1 preprod gate. A T2 warning
    that Malice is absent is not proof of the member/organizer path; report the
    reduced coverage and require an explicit disposition before promotion.
+5. The RC script starts an A0 observation workflow automatically. Find its
+   `a0-automatic-*` artifact for the exact RC commit and read its verdict and
+   reasons. Report missing, blocked, failed, retried or mismatched evidence;
+   do not turn a green workflow into a clean A0 report. The observation checks
+   the completed staging run and the migration job, and re-reads staging and
+   season state. Its migration job is in the still-running observer workflow,
+   so its report is explicitly provisional until that workflow completes.
+   If dispatch or artifact collection failed, state that A0 evidence is missing.
 
 Do not create a GitHub Release for an RC. No production action occurs in this
 mode.
@@ -96,6 +104,12 @@ evidence link or event, result, and any mutation/cleanup. Distinguish:
 
 Present Gate C only when all P0 paths pass or have an explicit waiver. Gate C
 approves the staging smoke; it is not production authorization.
+
+Record the actual smoke observations and the user's decisions using the A0
+manifest procedure. The automatic report covers the automated evidence only;
+never infer a human acceptance or production approval from that report. Handle
+the evidence bookkeeping for Patrice, and surface only missing information or
+an actual decision requiring his judgment.
 
 ## 4. Promote — separate production gate
 

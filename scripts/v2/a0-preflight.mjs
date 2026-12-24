@@ -509,7 +509,7 @@ function cliCommand(program, args) {
     timeout: 60000, maxBuffer: 8 * 1024 * 1024 })
 }
 
-function liveSource(repo, tmp) {
+export function liveSource(repo, tmp) {
   const runPath = id => `repos/${repo}/actions/runs/${id}`
   const api = (...args) => JSON.parse(cliCommand('gh', ['api', '--hostname', 'github.com', '--method', 'GET', ...args]))
   return {

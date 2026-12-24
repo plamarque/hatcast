@@ -322,8 +322,15 @@ else
   execute_cmd "git add ${RELEASE_GIT_ADD}" "Indexation fichiers version"
   execute_cmd "git commit -m \"${COMMIT_MSG}\"" "Commit sur staging"
   execute_cmd "git tag -a \"${RELEASE_TAG_NAME}\" -m \"Staging RC ${RELEASE_TAG_NAME} (${BUILD_DATE}, ${GIT_HASH})\"" "Tag ${RELEASE_TAG_NAME}"
+  A0_CANDIDATE_SHA="$(git rev-parse HEAD)"
   execute_cmd "git push origin ${HATCAST_V2_BRANCH_STAGING}" "Push staging"
   execute_cmd "git push origin \"${RELEASE_TAG_NAME}\"" "Push tag RC"
+  # A0 is observational. A failed dispatch is visible and never fabricates proof.
+  if bash "${SCRIPT_DIR}/a0-dispatch-observation.sh" "${A0_CANDIDATE_SHA}" "${HATCAST_V2_BRANCH_STAGING}"; then
+    echo "🔎 Vérification automatique A0 lancée pour ${RELEASE_TAG_NAME}."
+  else
+    echo "⚠️ Vérification automatique A0 non lancée : preuves à examiner avant promotion." >&2
+  fi
 fi
 
 ACTIONS_URL="$(hatcast_v2_github_actions_url)"

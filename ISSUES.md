@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-269 — Tentative de migration ultérieure acceptée sans revoir l'historique
+
+- **Status:** Correctif local en cours de validation. **Severity:** Medium. **Affected area:** V2, observation des preuves de migration A0.
+- **Observed behavior:** Le vérificateur de migration pouvait accepter la deuxième tentative GitHub d'un même run lorsque celle-ci était aussi la dernière, sans examiner la première.
+- **Expected behavior:** Une relance conserve un verdict nécessitant réexamen ; elle n'est pas assimilée à un passage réussi dès la première tentative.
+- **Fix:** Les tentatives ultérieures sont bloquées pour réexamen, même si elles ont réussi.
+
 ### BUG-268 — Sondages reste visible dans le menu du groupe après désactivation
 
 - **Status:** Corrigé en 23.27, validé par Patrice. **Severity:** Medium. **Affected area:** V2, menu du groupe sur téléphone et ordinateur.
