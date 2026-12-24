@@ -5,8 +5,7 @@ import { MIGRATION_MALICE_GOLDEN } from '../fixtures/migration-malice.constants'
 
 import { assertMobileViewport } from '../helpers/e1-layout'
 import { saisonEventPath, saisonWorkspacePath } from '../helpers/e1-routes'
-import type { E1CutoverFixture } from '../helpers/e2e-api'
-import { expectActiviteJournalReady, openEventTab, prepareE2ePage } from '../helpers/e1.ui'
+import { expectActiviteJournalReady, prepareE2ePage } from '../helpers/e1.ui'
 import { isStagingE2e } from '../helpers/e1-staging'
 import {
   discoverMigrationMaliceContext,
@@ -15,6 +14,7 @@ import {
 import {
   expectMemberMigrationStats,
   expectSeasonAgendaLoaded,
+  gotoMigrationRoute,
 } from '../helpers/migration-malice.ui'
 
 const describeMigration = isStagingE2e() ? test.describe : test.describe.skip
@@ -30,14 +30,15 @@ describeMigration('MIG E2E — consultation Malice (mobile, staging)', () => {
     const fx = await discoverMigrationMaliceContext(request, memberSlug)
     await assertMobileViewport(page)
 
-    await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=agenda`)
+    await gotoMigrationRoute(page, `${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=agenda`)
     await expectSeasonAgendaLoaded(page)
 
-    await page.goto(
+    await gotoMigrationRoute(
+      page,
       saisonEventPath(fx.troupeSlug, fx.seasonSlug, fx.deplacementEventSlug),
     )
     await expect(page.locator('app-event-detail')).toBeVisible({ timeout: 45_000 })
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(fx.deplacementEventTitle, {
+    await expect(page.locator('app-event-detail').getByRole('heading', { level: 1 })).toContainText(fx.deplacementEventTitle, {
       timeout: 15_000,
     })
   })
@@ -47,16 +48,12 @@ describeMigration('MIG E2E — consultation Malice (mobile, staging)', () => {
     const fx = await discoverMigrationMaliceContext(request, memberSlug)
     await assertMobileViewport(page)
 
-    await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=history`)
+    await gotoMigrationRoute(page, `${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=history`)
     await expect(page.locator('.season-agenda')).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('.agenda-card').first()).toBeVisible({ timeout: 30_000 })
 
-    await openEventTab(
-      page,
-      { troupeSlug: fx.troupeSlug, seasonSlug: fx.seasonSlug } as E1CutoverFixture,
-      fx.archivedEventSlug,
-      'activite',
-    )
+    await gotoMigrationRoute(page, saisonEventPath(fx.troupeSlug, fx.seasonSlug, fx.archivedEventSlug, { tab: 'activite' }))
+    await expect(page.locator('app-event-activite-tab')).toBeVisible({ timeout: 30_000 })
     await expectActiviteJournalReady(page)
     const entries = page.locator('.audit-journal-list__entry')
     const empty = page.locator('.audit-journal-list__message')
@@ -81,7 +78,7 @@ describeMigration('MIG E2E — consultation Malice (mobile, staging)', () => {
     }
     await assertMobileViewport(page)
     const query = new URLSearchParams({ troupeId: fx.troupeId, seasonId: fx.seasonId })
-    await page.goto(`/membre/${encodeURIComponent(goldenSlug)}?${query}`)
+    await gotoMigrationRoute(page, `/membre/${encodeURIComponent(goldenSlug)}?${query}`)
     await expect(page.locator('h1.member-glance-page__title')).toBeVisible({ timeout: 45_000 })
     await expectMemberMigrationStats(page)
     const response = await page.request.get(`/v1/members/${encodeURIComponent(goldenSlug)}/season-glance?${query}`)

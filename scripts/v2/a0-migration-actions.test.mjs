@@ -16,6 +16,7 @@ function fixture() {
   const paths = [workflow, '.github/workflows/deploy-v2-cloud-run.yml', 'package-lock.json', 'apps/web/playwright.config.ts',
     'apps/web/e2e/migration/migration-consultation.mobile.spec.ts',
     'apps/web/e2e/migration/migration-consultation.desktop.spec.ts',
+  'apps/web/e2e/helpers/migration-malice.ui.ts',
     'scripts/v2/e1-staging-migration-assert.mjs', 'scripts/v2/fixtures/malice-migration-golden.json',
   'scripts/v2/a0-migration-collector.mjs', 'scripts/v2/collect-cloud-run-evidence.mjs']
   const actions = Object.fromEntries(['actions/checkout@v4', 'actions/setup-node@v4', 'actions/upload-artifact@v4',
