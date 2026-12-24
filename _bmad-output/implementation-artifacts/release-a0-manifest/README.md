@@ -30,6 +30,10 @@ Après avoir poussé un RC, `release-staging.sh` demande l'opération `a0-finali
 
 Le contrôle compare les tests à la fois au [socle approuvé du RC2 2.12.1](../../../scripts/v2/a0-approved-coverage.json) et à une découverte indépendante des tests présents dans le candidat. Une modification du socle, un test découvert mais absent, une relance, une fixture modifiée ou une source indisponible bloque le rapport. Les exceptions entre environnements restent celles explicitement déclarées dans `a0-selection.mjs`. La campagne de migration est exécutée une fois par candidat RC tant que sa nécessité ne peut être déterminée automatiquement à partir de la production effectivement servie.
 
+Patrice a approuvé le remplacement de la référence du test 23.19 après la refonte 23.24. Le test vérifie la création et la modification d’un événement avec choix et la persistance de la capacité. Les scénarios ajoutés, dont les sondages 23.25 et 23.27, sont exigés par la découverte du candidat.
+
+Après la fin du workflow, `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE` relit l’artefact exact et vérifie les identités GitHub de l’observation et du déploiement. Utiliser le tag local du RC, son SHA complet et les identifiants de l’observation. Cette lecture ne renseigne aucune décision humaine.
+
 Le rapport est provisoire pendant l'exécution du workflow d'observation : le job de migration est terminé, mais son workflow parent n'est pas encore terminé. Après sa fin, vérifier également la conclusion du workflow et, avant promotion, relire l'identité du RC et le staging courant. Le rapport automatisé ne constitue ni une fiche complète de release ni une recette humaine, une dérogation ou une autorisation de production. L'opérateur de release enregistre les observations humaines et les décisions réelles suivant la procédure ci-dessous. A0 reste en observation : ce mécanisme ne modifie pas les gates de promotion existantes.
 
 ```sh

@@ -8,7 +8,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/git-branches.sh
 source "${SCRIPT_DIR}/lib/git-branches.sh"
 # shellcheck source=lib/version-txt.sh
-source "${SCRIPT_DIR}/lib/version-txt.sh"
+source "$SCRIPT_DIR/lib/version-txt.sh"
+source "$SCRIPT_DIR/lib/release-publication.sh"
 # shellcheck source=../lib/version-changelog.sh
 source "${SCRIPT_DIR}/../lib/version-changelog.sh"
 
@@ -18,8 +19,8 @@ DRY_RUN=false
 VERSION_BUMP=""
 EXPLICIT_VERSION=""
 bump_flag_count=0
-stashed_before_switch=false
-DRY_STAGING=""
+RESUME=""
+STAGING_REF="refs/heads/$HATCAST_V2_BRANCH_STAGING"
 
 ROOT_PACKAGE="package.json"
 WEB_PACKAGE="apps/web/package.json"
@@ -31,7 +32,7 @@ usage() {
   cat << EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Release staging HatCast V2 (depuis la branche staging configurée).
+Release staging HatCast V2 depuis v2. Merge, version et notes avant les tests locaux et la publication.
 Bump version produit (racine + apps/web), CHANGELOG, tag annoté vX.Y.Z-rc.N, push staging-v2 + tag.
 Le déploiement staging est assuré par GitHub Actions sur push de staging-v2 (pas sur le tag seul — OPS-5).
 
@@ -43,10 +44,11 @@ Avec --patch|--minor|--major : bump la semver de base et repart à rc.1.
 Première RC cutover (arbre encore en X.Y.Z-SNAPSHOT, aucun tag RC) :
   ./scripts/v2/release-staging.sh --version=2.0.0
 
-Peut être lancé depuis ${HATCAST_V2_BRANCH_DEV} ou ${HATCAST_V2_BRANCH_STAGING} — le script gère les checkouts.
+Lancer depuis $HATCAST_V2_BRANCH_DEV propre et synchronisée avec origin.
 
 Options:
-  --dry-run, -n       Simulation (sandbox .dry-run-sandbox-v2, branche dry-run-staging-v2-*)
+  --dry-run, -n       Simulation en dépôt temporaire isolé
+  --resume=TAG        Reprendre le RC préparé sans recalculer la version
   --patch             Bump patch + rc.1
   --minor             Bump minor + rc.1
   --major             Bump major + rc.1
@@ -65,6 +67,7 @@ EOF
 for arg in "$@"; do
   case "${arg}" in
     --dry-run|-n) DRY_RUN=true ;;
+    --resume=*) RESUME="${arg#*=}" ;;
     --major) VERSION_BUMP="major"; bump_flag_count=$((bump_flag_count + 1)) ;;
     --minor) VERSION_BUMP="minor"; bump_flag_count=$((bump_flag_count + 1)) ;;
     --patch) VERSION_BUMP="patch"; bump_flag_count=$((bump_flag_count + 1)) ;;
@@ -92,54 +95,10 @@ if [[ -n "${EXPLICIT_VERSION}" && -n "${VERSION_BUMP}" ]]; then
   exit 1
 fi
 
-execute_cmd() {
-  local cmd="$1"
-  local description="$2"
-  if [[ "${DRY_RUN}" == true ]]; then
-    echo "📝 EXECUTING: ${description}"
-    echo "   └─ ${cmd}"
-    eval "${cmd}"
-  else
-    echo "📝 ${description}"
-    eval "${cmd}"
-  fi
-}
-
-print_cmd_only() {
-  local cmd="$1"
-  echo "📝 WOULD RUN: ${cmd}"
-}
-
-create_dry_run_sandbox() {
-  local timestamp dry_sandbox
-  timestamp="$(date +%Y%m%d-%H%M%S)"
-  DRY_STAGING="dry-run-staging-v2-${timestamp}"
-  dry_sandbox=".dry-run-sandbox-v2"
-
-  echo "🏗️  Sandbox dry-run V2…"
-  rm -rf "${dry_sandbox}"
-  mkdir -p "${dry_sandbox}"
-  find . -maxdepth 1 -not -name '.dry-run-sandbox-v2' -not -name '.' -exec cp -r {} "${dry_sandbox}/" \; 2>/dev/null || true
-  cd "${dry_sandbox}"
-  git fetch --tags origin 2>/dev/null || true
-  git branch "${DRY_STAGING}" "${HATCAST_V2_BRANCH_STAGING}" 2>/dev/null || git branch "${DRY_STAGING}" "origin/${HATCAST_V2_BRANCH_STAGING}"
-  git checkout "${DRY_STAGING}"
-  hatcast_changelog_sync_repo_root_from_git
-  echo "✅ Sandbox : ${DRY_STAGING}"
-}
-
-cleanup_dry_run_sandbox() {
-  if [[ -z "${DRY_STAGING}" ]]; then
-    return 0
-  fi
-  echo "🧹 Nettoyage sandbox dry-run…"
-  git checkout "${HATCAST_V2_BRANCH_STAGING}" 2>/dev/null || true
-  if [[ "${stashed_before_switch}" == true ]]; then
-    git stash pop 2>/dev/null || true
-  fi
-  git branch -D "${DRY_STAGING}" 2>/dev/null || true
-  echo "📁 Répertoire sandbox conservé : .dry-run-sandbox-v2"
-}
+if [[ -n "$RESUME" && ( "$DRY_RUN" == true || -n "$EXPLICIT_VERSION$VERSION_BUMP" || "$NO_USER_CHANGELOG" == true ) ]]; then
+  echo "Utiliser --resume seul avec le tag du candidat préparé." >&2
+  exit 1
+fi
 
 read_product_version_hint() {
   local from_file from_web
@@ -208,37 +167,49 @@ bump_both_package_json() {
   assert_package_versions_match
 }
 
-assert_tag_available() {
-  local tag_name="$1"
-  if git rev-parse --verify "refs/tags/${tag_name}" >/dev/null 2>&1; then
-    echo "❌ Le tag ${tag_name} existe déjà localement." >&2
-    exit 1
-  fi
-  if git ls-remote --tags origin "refs/tags/${tag_name}" 2>/dev/null | grep -q .; then
-    echo "❌ Le tag ${tag_name} existe déjà sur origin." >&2
-    exit 1
-  fi
-}
-
-# --- Début ---
-
-if [[ "${DRY_RUN}" == true ]]; then
-  echo "🔍 DRY RUN — release staging V2 (RC tag)"
-  create_dry_run_sandbox
-  trap cleanup_dry_run_sandbox EXIT
-  CURRENT_STAGING="${DRY_STAGING}"
+hatcast_v2_assert_branch "$HATCAST_V2_BRANCH_DEV"
+if [[ "$DRY_RUN" == true ]]; then
+  # The clone owns its refs even if the source is itself a linked worktree.
+  sandbox="$(mktemp -d "${TMPDIR:-/tmp}/hatcast-rc.XXXXXXXX")"
+  trap 'rm -rf "$sandbox"' EXIT
+  source_root="$HATCAST_V2_PROJECT_ROOT"
+  git clone --quiet --shared --no-checkout "$source_root" "$sandbox"
+  cd "$sandbox"
+  git fetch --quiet origin "refs/remotes/origin/$HATCAST_V2_BRANCH_STAGING:refs/remotes/origin/$HATCAST_V2_BRANCH_STAGING"
+  hatcast_changelog_sync_repo_root_from_git
 else
-  echo "🚀 Release staging V2 (RC tag)"
-  hatcast_v2_remember_current_branch
   hatcast_v2_assert_clean
   hatcast_v2_fetch
-  hatcast_v2_prepare_staging_worktree
-  trap hatcast_v2_restore_remembered_branch EXIT
-  CURRENT_STAGING="${HATCAST_V2_BRANCH_STAGING}"
+  hatcast_v2_remember_current_branch
+  trap 'if [[ -z "$(git status --porcelain)" ]]; then hatcast_v2_restore_remembered_branch; fi' EXIT
 fi
 
-git checkout "${CURRENT_STAGING}" 2>/dev/null || true
+if [[ -n "$RESUME" ]]; then
+  [[ "$RESUME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]] || exit 1
+  RELEASE_TAG_NAME="$RESUME"
+  RC_REF="refs/tags/$RESUME"
+  read -r NEW_VERSION RC_NUM <<< "$(hatcast_parse_rc_tag "$RESUME")"
+  STAGING_BASE="$(git for-each-ref --format='%(contents:trailers:key=Staging-base,valueonly)' "$RC_REF")"
+  [[ "$STAGING_BASE" =~ ^[a-f0-9]{40}$ ]] || { echo "Base de reprise A1 absente." >&2; exit 1; }
+  git checkout --detach "$RC_REF^{commit}"
+  [[ "$(hatcast_read_package_version "$ROOT_PACKAGE")" == "$NEW_VERSION" ]]
+  assert_package_versions_match
+  publish_release_candidate
+  exit 0
+fi
 
+INTEGRATION="$(git rev-parse --verify "refs/heads/$HATCAST_V2_BRANCH_DEV^{commit}")"
+STAGING_BASE="$(git rev-parse --verify "refs/remotes/origin/$HATCAST_V2_BRANCH_STAGING^{commit}")"
+if [[ "$DRY_RUN" == false && "$INTEGRATION" != "$(git rev-parse "refs/remotes/origin/$HATCAST_V2_BRANCH_DEV")" ]]; then
+  echo "v2 locale et distante divergent. Vérifier le cumul avant la release." >&2
+  exit 1
+fi
+if ! git merge-base --is-ancestor "$STAGING_BASE" "$INTEGRATION"; then
+  echo "Réconcilier la préproduction avec v2 avant de préparer la release." >&2
+  exit 1
+fi
+git checkout --detach "$STAGING_BASE"
+git merge --no-ff "$INTEGRATION" -m "chore(v2): Merge integration for release"
 FILE_HINT="$(read_product_version_hint)"
 FILE_HINT_BASE="$(hatcast_strip_prerelease_suffix "${FILE_HINT}")"
 
@@ -265,7 +236,22 @@ else
   [[ "${reply}" =~ ^[Yy]$ ]] || exit 1
 fi
 
-assert_tag_available "${RELEASE_TAG_NAME}"
+RC_REF="refs/tags/$RELEASE_TAG_NAME"
+if git show-ref --verify --quiet "$RC_REF" || git show-ref --verify --quiet "refs/tags/v$NEW_VERSION"; then
+  echo "Tag déjà présent. Vérifier le candidat ou reprendre avec --resume=$RELEASE_TAG_NAME." >&2
+  exit 1
+fi
+if [[ "$DRY_RUN" == false ]]; then
+  release_remote_state
+  [[ "$REMOTE_STAGING" == "$STAGING_BASE" && -z "$REMOTE_RC" ]] || exit 1
+else
+  cutover="$(hatcast_cutover_entry_path "$NEW_VERSION")"
+  relative_cutover="${cutover#"$sandbox"/}"
+  if [[ -f "$source_root/$relative_cutover" ]]; then
+    mkdir -p "$(dirname "$cutover")"
+    cp "$source_root/$relative_cutover" "$cutover"
+  fi
+fi
 
 align_v2_package_versions
 CURRENT_PKG="$(hatcast_read_package_version "${ROOT_PACKAGE}")"
@@ -293,58 +279,29 @@ if [[ -f CHANGELOG.md ]]; then
   echo ""
 fi
 
-COMMIT_MSG="chore(v2): release staging ${RELEASE_TAG_NAME}"
+COMMIT_MSG="chore(v2): Release staging ${RELEASE_TAG_NAME}"
 
-RELEASE_GIT_ADD="${ROOT_PACKAGE} ${WEB_PACKAGE} ${VERSION_TXT} CHANGELOG.md"
+release_files=("$ROOT_PACKAGE" "$WEB_PACKAGE" "$VERSION_TXT" CHANGELOG.md)
 if [[ -f CHANGELOG_FR.md ]]; then
-  RELEASE_GIT_ADD+=" CHANGELOG_FR.md"
+  release_files+=(CHANGELOG_FR.md)
 fi
-if [[ "${NO_USER_CHANGELOG}" != true ]]; then
-  RELEASE_GIT_ADD+=" ${CHANGELOG_JSON}"
-  CUTOVER_FILE="$(hatcast_cutover_entry_path "${NEW_VERSION}")"
-  if [[ -f "${CUTOVER_FILE}" ]]; then
-    CUTOVER_REL="${CUTOVER_FILE#${_HATCAST_REPO_ROOT}/}"
-    RELEASE_GIT_ADD+=" ${CUTOVER_REL}"
-  fi
+if [[ "$NO_USER_CHANGELOG" != true ]]; then
+  CUTOVER_FILE="$(hatcast_cutover_entry_path "$NEW_VERSION")"
+  jq -e --arg version "$NEW_VERSION" '
+    .version == $version and
+    ([.changes, .changes_en] | all(type == "array" and length > 0 and all(type == "string" and length > 0)))
+  ' "$CUTOVER_FILE" >/dev/null || { echo "Notes FR/EN invalides pour $NEW_VERSION." >&2; exit 1; }
+  release_files+=("$CHANGELOG_JSON" "${CUTOVER_FILE#"$HATCAST_V2_PROJECT_ROOT"/}")
 fi
-
-if [[ "${DRY_RUN}" == true ]]; then
-  if [[ "${NO_USER_CHANGELOG}" != true ]]; then
-    echo "📝 changelog.json : mise à jour prévue → ${CHANGELOG_JSON} (version ${NEW_VERSION})"
-    jq empty "${CHANGELOG_JSON}" 2>/dev/null && echo "   └─ JSON valide (jq empty)" || echo "   └─ (fichier absent ou invalide avant écriture sandbox)"
-  fi
-  print_cmd_only "git add ${RELEASE_GIT_ADD}"
-  print_cmd_only "git commit -m \"${COMMIT_MSG}\""
-  print_cmd_only "git tag -a \"${RELEASE_TAG_NAME}\" -m \"Staging RC ${RELEASE_TAG_NAME} (${BUILD_DATE}, ${GIT_HASH})\""
-  print_cmd_only "git push origin ${HATCAST_V2_BRANCH_STAGING}"
-  print_cmd_only "git push origin \"${RELEASE_TAG_NAME}\""
-else
-  execute_cmd "git add ${RELEASE_GIT_ADD}" "Indexation fichiers version"
-  execute_cmd "git commit -m \"${COMMIT_MSG}\"" "Commit sur staging"
-  execute_cmd "git tag -a \"${RELEASE_TAG_NAME}\" -m \"Staging RC ${RELEASE_TAG_NAME} (${BUILD_DATE}, ${GIT_HASH})\"" "Tag ${RELEASE_TAG_NAME}"
-  A0_CANDIDATE_SHA="$(git rev-parse HEAD)"
-  execute_cmd "git push origin ${HATCAST_V2_BRANCH_STAGING}" "Push staging"
-  execute_cmd "git push origin \"${RELEASE_TAG_NAME}\"" "Push tag RC"
-  # A0 is observational. A failed dispatch is visible and never fabricates proof.
-  if bash "${SCRIPT_DIR}/a0-dispatch-observation.sh" "${A0_CANDIDATE_SHA}" "${HATCAST_V2_BRANCH_STAGING}"; then
-    echo "🔎 Vérification automatique A0 lancée pour ${RELEASE_TAG_NAME}."
-  else
-    echo "⚠️ Vérification automatique A0 non lancée : preuves à examiner avant promotion." >&2
-  fi
+if [[ "$DRY_RUN" == true ]]; then
+  echo "Simulation : $RELEASE_TAG_NAME, tests locaux puis une publication staging + RC, observation A0 et sync v2."
+  exit 0
 fi
 
-ACTIONS_URL="$(hatcast_v2_github_actions_url)"
-
-if [[ "${DRY_RUN}" == true ]]; then
-  hatcast_v2_sync_release_artifacts_to_dev "true" "${RELEASE_TAG_NAME}"
-  echo ""
-  echo "✅ DRY RUN terminé — tag prévu : ${RELEASE_TAG_NAME} (produit ${NEW_VERSION})"
-  echo "📊 En réel : push ${HATCAST_V2_BRANCH_STAGING} → CI staging (1 run) ; tag ${RELEASE_TAG_NAME} = audit / promote prod"
-else
-  echo ""
-  echo "✅ Release staging initiée — ${RELEASE_TAG_NAME} (produit ${NEW_VERSION})"
-  echo "🌐 CI : ${ACTIONS_URL}"
-  echo "☁️  Service Cloud Run : hatcast-v2-staging (push branche ${HATCAST_V2_BRANCH_STAGING})"
-  echo "ℹ️  Le tag RC ne déclenche pas la CI (évite un run rouge) ; requis pour promote-tag-to-prod."
-  hatcast_v2_sync_release_artifacts_to_dev "false" "${RELEASE_TAG_NAME}"
-fi
+git add -- "${release_files[@]}"
+git commit -m "$COMMIT_MSG"
+git tag -a "$RELEASE_TAG_NAME" -m "Staging RC $RELEASE_TAG_NAME ($BUILD_DATE, $GIT_HASH)" \
+  -m "Staging-base: $STAGING_BASE"
+echo "Candidat final : $(git rev-parse HEAD) ($RELEASE_TAG_NAME). Reprise : --resume=$RELEASE_TAG_NAME"
+publish_release_candidate
+echo "Suivi : $(hatcast_v2_github_actions_url)"

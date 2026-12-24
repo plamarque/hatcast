@@ -149,77 +149,28 @@ hatcast_v2_restore_remembered_branch() {
   git checkout "${HATCAST_V2_ORIGINAL_BRANCH}" 2>/dev/null || true
 }
 
-# Checkout staging-v2 (pull) from v2 or staging-v2 — no manual branch switch needed.
-hatcast_v2_prepare_staging_worktree() {
-  local current
-  current="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-
-  if [[ "${current}" == "${HATCAST_V2_BRANCH_STAGING}" ]]; then
-    git pull origin "${HATCAST_V2_BRANCH_STAGING}"
-    return 0
-  fi
-
-  if [[ "${current}" == "${HATCAST_V2_BRANCH_DEV}" ]]; then
-    echo "ℹ️  Bascule sur ${HATCAST_V2_BRANCH_STAGING} pour la release…"
-    git checkout "${HATCAST_V2_BRANCH_STAGING}"
-    git pull origin "${HATCAST_V2_BRANCH_STAGING}"
-    return 0
-  fi
-
-  echo "❌ Branche courante : ${current} — attendu ${HATCAST_V2_BRANCH_DEV} ou ${HATCAST_V2_BRANCH_STAGING}." >&2
-  exit 1
-}
-
-# Leave the worktree on dev with origin pulled — resume coding without manual git steps.
-hatcast_v2_checkout_dev_updated() {
-  echo ""
-  echo "↩️  Prêt pour le dev sur ${HATCAST_V2_BRANCH_DEV} (version.txt, changelog.json à jour)…"
-  git checkout "${HATCAST_V2_BRANCH_DEV}"
-  git pull origin "${HATCAST_V2_BRANCH_DEV}"
-  HATCAST_V2_ORIGINAL_BRANCH="${HATCAST_V2_BRANCH_DEV}"
-}
-
-# After release-staging.sh: merge staging-v2 → dev so version.txt, changelog.json and
-# package.json bumps are available on the dev branch (local ng serve, next promote cycle).
+# Sync only the published candidate, even if staging or v2 has advanced.
 hatcast_v2_sync_release_artifacts_to_dev() {
-  local dry_run="$1"
-  local release_tag_name="$2"
-  local dev_ref staging_ref merge_msg
-
-  dev_ref="$(hatcast_v2_origin_ref "${HATCAST_V2_BRANCH_DEV}")"
-  staging_ref="$(hatcast_v2_origin_ref "${HATCAST_V2_BRANCH_STAGING}")"
-  merge_msg="chore(v2): sync release ${release_tag_name} artifacts to ${HATCAST_V2_BRANCH_DEV}"
-
-  if [[ "${dry_run}" == true ]]; then
-    echo ""
-    echo "🔄 Sync ${HATCAST_V2_BRANCH_STAGING} → ${HATCAST_V2_BRANCH_DEV} (version.txt, changelog.json) :"
-    echo "   git checkout ${HATCAST_V2_BRANCH_DEV}"
-    echo "   git pull origin ${HATCAST_V2_BRANCH_DEV}"
-    echo "   git merge --no-ff ${staging_ref} -m \"${merge_msg}\""
-    echo "   git push origin ${HATCAST_V2_BRANCH_DEV}"
-    echo "   git checkout ${HATCAST_V2_BRANCH_DEV}"
-    echo "   git pull origin ${HATCAST_V2_BRANCH_DEV}"
+  local candidate="$1" release_tag_name="$2"
+  local dev_ref="refs/remotes/origin/$HATCAST_V2_BRANCH_DEV"
+  git checkout "$HATCAST_V2_BRANCH_DEV"
+  git fetch origin "$HATCAST_V2_BRANCH_DEV"
+  git merge --ff-only "$dev_ref"
+  if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "$dev_ref")" ]]; then
+    # A previous sync may have created its merge before the push failed.
+    # Only retry that exact merge, never publish unrelated local commits.
+    if [[ "$(git show -s --format=%P HEAD)" == "$(git rev-parse "$dev_ref") $candidate" &&
+          "$(git show -s --format=%s HEAD)" == "chore(v2): Sync $release_tag_name to $HATCAST_V2_BRANCH_DEV" ]]; then
+      git push origin "HEAD:refs/heads/$HATCAST_V2_BRANCH_DEV"
+      return
+    fi
+    echo "v2 locale en avance : vérifier les commits avant la synchronisation." >&2
+    return 1
+  fi
+  if git merge-base --is-ancestor "$candidate" HEAD; then
+    echo "v2 contient déjà $release_tag_name."
     return 0
   fi
-
-  if ! git rev-parse --verify "${staging_ref}" >/dev/null 2>&1; then
-    echo "⚠️  ${staging_ref} introuvable — sync dev ignorée." >&2
-    return 0
-  fi
-
-  echo ""
-  echo "🔄 Synchronisation version/changelog vers ${HATCAST_V2_BRANCH_DEV}…"
-  git checkout "${HATCAST_V2_BRANCH_DEV}"
-  git pull origin "${HATCAST_V2_BRANCH_DEV}"
-
-  if git merge-base --is-ancestor "${staging_ref}" HEAD; then
-    echo "ℹ️  ${HATCAST_V2_BRANCH_DEV} contient déjà ${staging_ref} — rien à synchroniser."
-    hatcast_v2_checkout_dev_updated
-    return 0
-  fi
-
-  git merge --no-ff "${staging_ref}" -m "${merge_msg}"
-  git push origin "${HATCAST_V2_BRANCH_DEV}"
-  echo "✅ ${HATCAST_V2_BRANCH_DEV} synchronisé (version.txt, changelog.json, package.json)"
-  hatcast_v2_checkout_dev_updated
+  git merge --no-ff "$candidate" -m "chore(v2): Sync $release_tag_name to $HATCAST_V2_BRANCH_DEV"
+  git push origin "HEAD:refs/heads/$HATCAST_V2_BRANCH_DEV"
 }

@@ -19,7 +19,7 @@ Release staging V2 : bump semver, changelog, tag vX.Y.Z-rc.N, push staging.
 Sans option bump : incrémente uniquement le numéro RC (ex. rc.3 → rc.4).
 Avec --patch|--minor|--major : bump la version produit et repart à rc.1.
 
-Prérequis : smoke E2E staging vert après ./scripts/deploy_staging.sh
+Depuis v2 synchronisée : le script prépare le candidat final puis lance les tests locaux avant publication.
 
 Notes « Nouveautés » : cutover requis dans
   scripts/v2/changelog-entries/vX.Y.Z-cutover.json
@@ -28,6 +28,7 @@ Notes « Nouveautés » : cutover requis dans
 Options :
   --patch, --minor, --major   Bump semver produit
   --dry-run, -n               Simulation
+  --resume=TAG                Reprendre le candidat déjà préparé
   --no-user-changelog         Ne pas modifier apps/web/public/changelog.json
   --help, -h                  Aide
 

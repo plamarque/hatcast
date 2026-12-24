@@ -20,8 +20,8 @@ Exécute d’abord les E2E locaux (./scripts/run_e2e.sh) — parité gate CI e2e
 
 Workflow développeur :
   git push origin v2          # dev cloud
-  ./scripts/deploy_staging.sh # E2E locaux + staging + E2E CI
-  ./scripts/release_version.sh [--patch|--minor|--major]  # après smoke vert
+  ./scripts/deploy_staging.sh # déploiement de test hors release
+Pour une release, utiliser directement ./scripts/release_version.sh depuis v2.
 
 Options (transmises au script interne) :
   --dry-run, -n   Simulation
