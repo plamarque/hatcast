@@ -11,7 +11,7 @@ import { firstValueFrom, Subscription } from 'rxjs'
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { MemberInboxBadgeService } from '../../core/inbox/member-inbox-badge.service'
 import { rememberLastVisitedTroupeSlug } from '../../core/navigation/last-visited-troupe-storage'
-import { PollApiError, PollApiService, type PollDetail, type PollVoter } from '../../core/polls/poll-api.service'
+import { POLLS_DISABLED_MESSAGE, PollApiError, PollApiService, type PollDetail, type PollVoter } from '../../core/polls/poll-api.service'
 import type { TroupeListItem } from '../../core/troupes/troupe-api.service'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import { AvailabilityPollRow } from '../../shared/availability/availability-poll-row'
@@ -132,9 +132,10 @@ export class PollDetailPage implements OnInit, OnDestroy {
       const group = await this.context.resolveTroupeBySlug(params.get('slug') ?? '')
       const id = params.get('pollId')
       if (!group || !id) throw new Error('Sondage introuvable ou accès refusé.')
-      const poll = await this.api.get(group.id, id)
       if (generation !== this.generation) return
       this.group.set(group)
+      const poll = await this.api.get(group.id, id)
+      if (generation !== this.generation) return
       this.applyPoll(poll)
       this.context.selectTroupe(group.id)
       rememberLastVisitedTroupeSlug(group.slug)
@@ -160,6 +161,10 @@ export class PollDetailPage implements OnInit, OnDestroy {
 
   protected goBack(): void {
     const query = this.route.snapshot.queryParamMap
+    if (this.loadError() === POLLS_DISABLED_MESSAGE) {
+      void this.router.navigate(['/troupes', this.route.snapshot.paramMap.get('slug')], { replaceUrl: true })
+      return
+    }
     void this.router.navigate(pollReturnPath(query, this.group()?.slug ?? this.route.snapshot.paramMap.get('slug')), {
       queryParams: pollReturnParams(query), replaceUrl: true,
     })
@@ -184,6 +189,7 @@ export class PollDetailPage implements OnInit, OnDestroy {
       if (generation !== this.generation) return
       // Restore the last acknowledged response, as in the availability poll.
       this.selected.set(poll.myChoiceIds)
+      if (this.handleAccessLoss(error)) return
       if (error instanceof PollApiError && error.status === 409) {
         await this.reloadClosedPoll(poll, generation)
       } else {
@@ -223,6 +229,7 @@ export class PollDetailPage implements OnInit, OnDestroy {
       void this.inbox.refresh({ force: true, preserveBadgeOnError: true })
     } catch (error) {
       if (generation !== this.generation) return
+      if (this.handleAccessLoss(error)) return
       if (error instanceof PollApiError && error.status === 409) {
         await this.reloadClosedPoll(poll, generation)
       } else {
@@ -231,6 +238,17 @@ export class PollDetailPage implements OnInit, OnDestroy {
     } finally {
       if (generation === this.generation) this.submitting.set(false)
     }
+  }
+
+  private handleAccessLoss(error: unknown): boolean {
+    if (!(error instanceof PollApiError) || ![401, 403, 404].includes(error.status)) return false
+    this.clearDeadlineTimer()
+    this.poll.set(null)
+    this.selected.set([])
+    this.expandedChoice.set(null)
+    this.loadError.set(error.message)
+    void this.inbox.refresh({ force: true, preserveBadgeOnError: true })
+    return true
   }
 
   private applyPoll(poll: PollDetail): void {
@@ -271,8 +289,8 @@ export class PollDetailPage implements OnInit, OnDestroy {
           // Wait for the next check without replacing the current response.
           this.scheduleDeadline(updated, true)
         }
-      } catch {
-        if (generation === this.generation) this.scheduleDeadline(poll, true)
+      } catch (error) {
+        if (generation === this.generation && !this.handleAccessLoss(error)) this.scheduleDeadline(poll, true)
       }
     }, delay)
   }
@@ -284,8 +302,8 @@ export class PollDetailPage implements OnInit, OnDestroy {
       this.applyPoll(updated)
       this.error.set(updated.closed ? 'Le sondage est clôturé. Aucune nouvelle réponse ne peut être enregistrée.'
         : 'Le sondage a changé. Vérifie son état avant de réessayer.')
-    } catch {
-      if (generation === this.generation) this.error.set('Le sondage a changé. Recharge la fiche pour vérifier son état.')
+    } catch (error) {
+      if (generation === this.generation && !this.handleAccessLoss(error)) this.error.set('Le sondage a changé. Recharge la fiche pour vérifier son état.')
     }
     if (generation === this.generation) void this.inbox.refresh({ force: true, preserveBadgeOnError: true })
   }

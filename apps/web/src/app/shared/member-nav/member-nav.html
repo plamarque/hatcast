@@ -178,7 +178,8 @@
     <span>{{ troupeMenu.troupeLabel() }}</span>
   </a>
   @if (troupeMenu.troupe(); as troupe) {
-    @if (troupeMenu.troupeReady() && troupe.slug && (troupe.membership.baselineRole !== 'EXTERNE' || pollPlatformAdmin())) {
+    @if (troupeMenu.troupeReady() && troupe.slug && troupe.pollsEnabled !== false &&
+      (troupe.membership.baselineRole !== 'EXTERNE' || pollPlatformAdmin())) {
       <a mat-menu-item [routerLink]="['/troupes', troupe.slug, 'sondages']"
         routerLinkActive="member-nav__menu-item--active" ariaCurrentWhenActive="page">
         <mat-icon aria-hidden="true">poll</mat-icon>

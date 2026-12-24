@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { MemberInboxBadgeService } from '../../core/inbox/member-inbox-badge.service'
 import { ContextSwitcherDataService } from '../../core/navigation/context-switcher-data.service'
-import { PollApiError, PollApiService, type PollDetail, type PollGroup, type PollSummary } from '../../core/polls/poll-api.service'
+import { POLLS_DISABLED_MESSAGE, PollApiError, PollApiService, type PollDetail, type PollGroup, type PollSummary } from '../../core/polls/poll-api.service'
 import type { TroupeListItem } from '../../core/troupes/troupe-api.service'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import { PollDetailPage } from './poll-detail-page'
@@ -92,6 +92,18 @@ function pageText(fixture: ComponentFixture<unknown>): string {
 afterEach(() => {
   TestBed.resetTestingModule()
   globalThis.localStorage?.clear()
+})
+
+describe('disabled module access', () => {
+  it('removes previously loaded detail and results when a vote is refused', async () => {
+    const { fixture, api } = await setup(PollDetailPage)
+    api.respond.mockRejectedValueOnce(new PollApiError(403, POLLS_DISABLED_MESSAGE))
+    const state = fixture.componentInstance as unknown as { saveResponse: (draft: string[]) => Promise<void> }
+    await state.saveResponse(['buffet'])
+    fixture.detectChanges()
+    expect(pageText(fixture)).toContain(POLLS_DISABLED_MESSAGE)
+    expect(pageText(fixture)).not.toContain('Buffet partagé')
+  })
 })
 
 describe('PollFormPage', () => {

@@ -378,6 +378,16 @@ describe('MemberNav', () => {
     expect(links.slice(2).map(link => link.getAttribute('aria-disabled'))).toEqual(['true', 'true'])
   })
 
+  it.each(['.member-nav__bottom', '.member-nav__rail'])('hides disabled polls in %s even for a platform administrator', async (surface) => {
+    menu.troupe.set({ ...menu.troupe(), pollsEnabled: false })
+    vi.mocked(TestBed.inject(AuthApiService).ensureHatcastSession).mockResolvedValue({
+      ok: true, status: 200, data: { user: { id: 'u1', slug: 'patrice', email: 'patrice@example.com', displayName: 'Patrice' }, platformAdmin: true },
+    })
+    await renderAt('/accueil')
+    const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
+    expect(links.map(link => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+  })
+
   it('omits standalone polls for an external guest', async () => {
     menu.troupe.set({ ...menu.troupe(), membership: { ...membership, baselineRole: 'EXTERNE' } })
     await renderAt('/accueil')

@@ -54,6 +54,7 @@ export interface TroupeListItem {
   upcomingEventCount: number
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
+  pollsEnabled?: boolean
 }
 
 /** Public directory card (FR32) — no membership or join policy. */
@@ -71,6 +72,7 @@ export interface PublicTroupeDirectoryItem {
 export interface TroupeAdminSummary {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
+  pollsEnabled?: boolean
   id: string
   name: string
   slug: string
@@ -458,6 +460,19 @@ export class TroupeApiService {
   async updateSpectaclesModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
     try {
       const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/spectacles-module`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: JSON.stringify({ enabled }),
+      })
+      if (!res.ok) return { ok: false, status: res.status }
+      this.invalidateCache()
+      return { ok: true, status: res.status, data: await res.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
+  async updatePollsModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/polls-module`, {
         method: 'PUT', credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
         body: JSON.stringify({ enabled }),

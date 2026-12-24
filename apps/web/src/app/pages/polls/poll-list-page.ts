@@ -65,9 +65,10 @@ export class PollListPage implements OnInit, OnDestroy {
       await this.context.load()
       const group = await this.context.resolveTroupeBySlug(this.route.snapshot.paramMap.get('slug') ?? '')
       if (!group) throw new Error('Association introuvable ou accès refusé.')
-      const collection = await this.api.list(group.id)
       if (generation !== this.generation) return
       this.group.set(group)
+      const collection = await this.api.list(group.id)
+      if (generation !== this.generation) return
       this.polls.set(collection.polls)
       this.canCreate.set(collection.canCreate)
       this.context.selectTroupe(group.id)

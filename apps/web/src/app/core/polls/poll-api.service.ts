@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core'
 import type { MemberGender } from '../account/member-gender'
 import { csrfHeaders } from '../http/hatcast-csrf'
 
+export const POLLS_DISABLED_MESSAGE = 'Le module Sondages est désactivé pour cette association.'
+
 export interface PollGroup {
   id: string
   name: string
@@ -136,7 +138,8 @@ export class PollApiService {
     }
     if (!response.ok) {
       const problem = await response.json().catch(() => null)
-      const message = (response.status === 400 || response.status === 409)
+      const message = (response.status === 400 || response.status === 409 ||
+        (response.status === 403 && problem?.message === POLLS_DISABLED_MESSAGE))
         ? problem?.detail || problem?.message
         : null
       throw new PollApiError(response.status, typeof message === 'string' && message.trim()

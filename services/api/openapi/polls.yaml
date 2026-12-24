@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: HatCast API — Sondages autonomes
   version: 0.1.0
-  description: Consultations de membres au niveau association, indépendantes des saisons et événements.
+  description: Consultations de membres au niveau association, indépendantes des saisons et événements. Le module Sondages doit être actif dans l’association pour toute consultation ou mutation. Les cibles et projections excluent les associations dont le module est désactivé.
 servers:
   - url: https://{apiHost}/v1
     variables:

@@ -38,6 +38,7 @@ function troupeListItemFromScopedSummary(
     joinPolicy: summary.joinPolicy,
     ...(summary.creationProfile ? { creationProfile: summary.creationProfile } : {}),
     ...(summary.spectaclesEnabled !== undefined ? { spectaclesEnabled: summary.spectaclesEnabled } : {}),
+    ...(summary.pollsEnabled !== undefined ? { pollsEnabled: summary.pollsEnabled } : {}),
     activeMemberCount: 0,
     upcomingEventCount: 0,
     membership: {

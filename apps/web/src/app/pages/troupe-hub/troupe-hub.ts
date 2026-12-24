@@ -346,7 +346,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.sessionUser.set(session.data.user)
     void this.loadViewerGender()
 
-    const loaded = await this.troupeContext.load()
+    const loaded = await this.troupeContext.load(undefined, { force: true })
     if (!loaded) {
       this.notFound.set(true)
       return
