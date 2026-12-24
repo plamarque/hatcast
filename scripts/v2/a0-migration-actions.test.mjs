@@ -105,3 +105,14 @@ test('attributes a reusable migration workflow to its exact caller and revision'
   metadata.run.referenced_workflows[0].sha = 'c'.repeat(40)
   assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'blocked')
 })
+
+test('reports an attributed failing GitHub migration as failed', async () => {
+  const { check, candidate, staging, attempt, source, metadata } = fixture()
+  attempt.result = 'failed'
+  metadata.run.conclusion = 'failure'
+  metadata.jobs[0].conclusion = 'failure'
+  const result = await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })
+  assert.equal(result.verdict, 'failed')
+  metadata.jobs[0].head_sha = 'c'.repeat(40)
+  assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'blocked')
+})

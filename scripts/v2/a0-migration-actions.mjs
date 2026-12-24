@@ -20,7 +20,8 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
   if (!attempt) return block('migration-attempt-missing')
   if (!/^[1-9][0-9]*$/.test(attempt.runId) || !Number.isSafeInteger(attempt.attempt) || attempt.attempt < 1 ||
       attempt.candidateSha !== candidate.sha || attempt.checkId !== check.id || attempt.workflow !== workflow ||
-      attempt.execution !== 'completed' || attempt.result !== 'pass' || attempt.skippedAssertionIds?.length ||
+      attempt.execution !== 'completed' || !['pass', 'failed'].includes(attempt.result) ||
+      (attempt.result === 'pass' && attempt.skippedAssertionIds?.length) ||
       attempt.inputsDigest !== check.inputsDigest) return block('migration-manifest-attempt-invalid')
   const name = `a0-migration-${attempt.runId}-attempt-${attempt.attempt}`
   const [metadata, files] = await Promise.all([
@@ -36,12 +37,17 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
   const ref = `${source.repo}/${caller}@`
   const workflowMatches = caller === workflow || (caller === callerWorkflow &&
     run.referenced_workflows?.some(row => row.path?.split('@')[0] === `${source.repo}/${workflow}` && row.sha === candidate.sha))
-  if (!metadata || !summary || !results || !before || !after || matches.length !== 1 ||
-      String(run.id) !== attempt.runId || run.run_attempt !== attempt.attempt ||
-      metadata.latestAttempt !== attempt.attempt || run.head_sha !== candidate.sha ||
-      !workflowMatches || run.status !== 'completed' || run.conclusion !== 'success' ||
-      String(job.run_id) !== attempt.runId || job.head_sha !== candidate.sha ||
-      job.status !== 'completed' || job.conclusion !== 'success' ||
+  if (!metadata || matches.length !== 1 || String(run.id) !== attempt.runId ||
+      run.run_attempt !== attempt.attempt || metadata.latestAttempt !== attempt.attempt ||
+      run.head_sha !== candidate.sha || !workflowMatches || run.status !== 'completed' ||
+      String(job.run_id) !== attempt.runId || job.head_sha !== candidate.sha || job.status !== 'completed') {
+    return block('migration-actions-identity-unverified')
+  }
+  if (attempt.result === 'failed' && job.conclusion === 'failure') {
+    return { verdict: 'failed', reasons: ['migration-actions-failed'], runId: attempt.runId,
+      attempt: attempt.attempt, artifact: files?.url ?? null, source: 'github-actions' }
+  }
+  if (!summary || !results || !before || !after || run.conclusion !== 'success' || job.conclusion !== 'success' ||
       summary.evidenceVersion !== 1 || summary.gate !== 'migration' || summary.runId !== attempt.runId ||
       summary.attempt !== attempt.attempt || summary.candidateSha !== candidate.sha ||
       summary.workflowSha !== candidate.sha || !summary.workflowRef?.startsWith(ref) ||
