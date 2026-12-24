@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-270 — A0 attendait encore l’ancien test de création d’un stage
+
+- **Status:** Référence remplacée localement avec l’accord de Patrice. **Severity:** Medium. **Affected area:** `scripts/v2/a0-approved-coverage.json` et scénario 23.19.
+- **Observed behavior:** La découverte Playwright sur `4567980e` ne retrouve plus l’identifiant du scénario 23.19, remplacé lors de la refonte 23.24. A0 aurait signalé une couverture incomplète.
+- **Expected behavior:** Vérifier le scénario actuel de création et modification d’un événement avec choix et sa persistance, ainsi que tout nouveau test découvert sur le candidat.
+- **Notes/context:** Référence `dea0f3410e751d330b91-4e381e9b69e9b98cbe95` remplacée par `dea0f3410e751d330b91-269980d230b270e66292`. Toutes les références Playwright approuvées sont présentes après correction. Vérification réelle prévue avec A1.
+
 ### BUG-269 — Tentative de migration ultérieure acceptée sans revoir l'historique
 
 - **Status:** Correctif local en cours de validation. **Severity:** Medium. **Affected area:** V2, observation des preuves de migration A0.
@@ -1778,6 +1785,20 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Expected behavior**: Treat these as distinct, bounded proofs; a green E1 result must not be described as complete persisted C2/C3 validation. Any future fast path must bind required evidence to its exact candidate and record omitted/waived coverage.
 - **Notes/context**: Detailed T2 runs inspected did execute Playwright (34 passed, 2 skipped). The human smoke contract already requires persisted outcomes. External GitHub environment/branch protection was not inspected. No gate bypass, data corruption or deployed regression is inferred from this limitation.
 - **Evidence**: [Release chain audit](docs/v2/technical/RELEASE_CHAIN_AUDIT_2026-10-23.md); [E1 run](https://github.com/plamarque/hatcast/actions/runs/39897194431).
+
+### LIMIT-013 — Le premier RC peut ancrer le changelog technique sur un RC non livré
+
+- **Status:** Open — écart documenté et reproduit sur dépôt fictif le 22 décembre 2026. **Severity:** Low. **Affected area:** `scripts/lib/version-changelog.sh` (`hatcast_staging_changelog_range`), `scripts/v2/release-context.sh`, OPS-6.
+- **Observed behavior:** Pour `rc.1` d'une version patch, le helper préfère le dernier RC du patch précédent au dernier tag prod antérieur. Si le RC précédent contient des commits jamais déployés en production, cette ancre peut écarter ces commits du changelog technique et du contexte de préparation de release.
+- **Expected behavior:** Le runbook OPS-6 décrit pour `rc.1` une ancre au dernier tag prod strictement antérieur. Le contrat de livraison évalue le cumul depuis la production réellement servie. L'ancre opérationnelle est à arbitrer.
+- **Notes/context:** Le test [de préparation A1](_bmad-output/implementation-artifacts/release-a1-preparation/git-rehearsal.test.mjs) démontre l'écart de plages avec un ancien RC fictif plus avancé que le tag prod. Aucun changelog de production particulier n'a été établi incomplet dans cette investigation.
+
+### LIMIT-014 — Le dry-run RC peut partager les références Git du worktree source
+
+- **Status:** Corrigé localement avec A1. Le test de simulation depuis un worktree confirme que ses références restent intactes. **Severity:** Medium. **Affected area:** `scripts/v2/release-staging.sh` (`create_dry_run_sandbox`).
+- **Observed behavior:** La simulation copie les entrées de la racine, dont `.git`, puis manipule Git dans la copie. Si le dépôt source est un worktree lié, `.git` est un fichier qui désigne le gitdir du worktree source ; une copie de ce fichier peut manipuler les mêmes références Git.
+- **Expected behavior:** La simulation conserve l'arbre et les références Git du dépôt de release intacts.
+- **Notes/context:** Le test de préparation A1 copie le gitfile d'un worktree fictif et confirme qu'une branche créée depuis la copie apparaît dans le dépôt fictif source. Aucune exécution de la simulation opérationnelle n'a été effectuée dans le worktree réel. La simulation A1 utilise un clone temporaire doté de références indépendantes.
 
 ### BUG-047 — Google sign-in reports an unapproved V2 staging origin
 - **Status**: Open — Google sign-in failure reported on 2.7.1-rc.1; OAuth configuration investigation in progress.

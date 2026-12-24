@@ -15,21 +15,21 @@ hatcast_v2_detect_project_root
 DRY_RUN=false
 REDEPLOY=false
 FORWARD_ARGS=()
+RC_TAG=""
+EXPECTED_SHA=""
 
 usage() {
   cat << EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Promouvoir le **dernier tag RC distant** (vX.Y.Z-rc.N) vers production (tag vX.Y.Z).
-Aucun --version ni --rc-tag requis.
+Promouvoir le RC accepté avec --rc-tag=vX.Y.Z-rc.N --sha=SHA_COMPLET.
 
 Exécute d’abord les E2E locaux (./scripts/run_e2e.sh) — parité gate CI e2e-smoke.
 
 Workflow développeur :
-  ./scripts/deploy_staging.sh
   ./scripts/release_version.sh [--patch|--minor|--major]
   # recette staging…
-  ./scripts/deploy_prod.sh
+  ./scripts/deploy_prod.sh --rc-tag=vX.Y.Z-rc.N --sha=SHA_COMPLET
 
 Options :
   --redeploy      Re-déclencher le deploy Cloud Run prod pour le tag prod courant (sans nouveau tag)
@@ -52,8 +52,10 @@ for arg in "$@"; do
       usage
       exit 0
       ;;
-    --version=*|--rc-tag=*)
-      echo "❌ ${arg%%=*} n’est plus nécessaire — le script détecte le dernier RC distant." >&2
+    --rc-tag=*) RC_TAG="${arg#*=}" ;;
+    --sha=*) EXPECTED_SHA="${arg#*=}" ;;
+    --version=*)
+      echo "❌ Utiliser --rc-tag et --sha pour identifier le candidat accepté." >&2
       exit 1
       ;;
     --force|--no-github-release|--skip-e2e)
@@ -71,6 +73,10 @@ if [[ "${REDEPLOY}" == true && "${DRY_RUN}" == true ]]; then
   echo "🧪 DRY RUN — redeploy prod"
 fi
 
+if [[ "$REDEPLOY" == true && -n "$RC_TAG$EXPECTED_SHA" ]]; then
+  echo "Le redéploiement et la promotion d’un RC sont deux opérations distinctes." >&2
+  exit 1
+fi
 hatcast_v2_fetch
 
 if [[ "${REDEPLOY}" == true ]]; then
@@ -103,19 +109,16 @@ if [[ "${REDEPLOY}" == true ]]; then
   exit 0
 fi
 
-RC_TAG="$(hatcast_latest_remote_rc_tag || true)"
-if [[ -z "${RC_TAG}" ]]; then
-  echo "❌ Aucun tag RC vX.Y.Z-rc.N sur origin." >&2
-  echo "   Lancez d’abord : ./scripts/release_version.sh" >&2
+if [[ ! "$RC_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ || ! "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+  echo "Indiquer le RC accepté et son SHA complet avec --rc-tag et --sha." >&2
   exit 1
 fi
-
 read -r BASE_VERSION _rc_num <<< "$(hatcast_parse_rc_tag "${RC_TAG}")"
 PROD_TAG="v${BASE_VERSION}"
 
 RC_COMMIT="$(hatcast_remote_tag_commit "${RC_TAG}")"
-if [[ -z "${RC_COMMIT}" ]]; then
-  echo "❌ Impossible de résoudre le commit du tag RC ${RC_TAG} sur origin." >&2
+if [[ "$RC_COMMIT" != "$EXPECTED_SHA" ]]; then
+  echo "❌ Le SHA attendu ne correspond pas au tag RC ${RC_TAG} sur origin." >&2
   exit 1
 fi
 
@@ -123,12 +126,12 @@ PROD_COMMIT="$(hatcast_remote_tag_commit "${PROD_TAG}")"
 if [[ -n "${PROD_COMMIT}" && "${PROD_COMMIT}" != "${RC_COMMIT}" ]]; then
   NEXT_VERSION="$(hatcast_bump_semver "${BASE_VERSION}" "patch" "")"
   echo "❌ Prod figée sur ${PROD_TAG} (commit ${PROD_COMMIT:0:12})." >&2
-  echo "   Dernier RC staging : ${RC_TAG} (${RC_COMMIT:0:12})." >&2
+  echo "   RC demandé : ${RC_TAG} (${RC_COMMIT:0:12})." >&2
   echo "" >&2
   echo "   Le tag prod ${PROD_TAG} est déjà pris sur un autre commit : impossible de promouvoir ce RC sous la même semver." >&2
   echo "   Pour avancer avec une nouvelle version produit :" >&2
   echo "     ./scripts/release_version.sh --patch   # → v${NEXT_VERSION}-rc.1" >&2
-  echo "     # recette staging, puis ./scripts/deploy_prod.sh" >&2
+  echo "     # recette staging, puis ./scripts/deploy_prod.sh --rc-tag=… --sha=…" >&2
   echo "" >&2
   echo "   → Pour redéployer la prod actuelle sans nouveau tag :" >&2
   echo "     ./scripts/deploy_prod.sh --redeploy" >&2
@@ -143,10 +146,10 @@ echo ""
 if ((${#FORWARD_ARGS[@]} > 0)); then
   exec "${SCRIPT_DIR}/v2/promote-tag-to-prod.sh" \
     --version="${BASE_VERSION}" \
-    --rc-tag="${RC_TAG}" \
+    --rc-tag="$RC_TAG" --sha="$EXPECTED_SHA" \
     "${FORWARD_ARGS[@]}"
 else
   exec "${SCRIPT_DIR}/v2/promote-tag-to-prod.sh" \
     --version="${BASE_VERSION}" \
-    --rc-tag="${RC_TAG}"
+    --rc-tag="$RC_TAG" --sha="$EXPECTED_SHA"
 fi

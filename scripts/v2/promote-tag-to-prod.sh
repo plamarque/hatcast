@@ -15,6 +15,7 @@ hatcast_v2_detect_project_root
 DRY_RUN=false
 EXPLICIT_VERSION=""
 EXPLICIT_RC_TAG=""
+EXPECTED_SHA=""
 FORCE=false
 NO_GITHUB_RELEASE=false
 SKIP_E2E=false
@@ -29,12 +30,12 @@ Production deploy is handled by CI on tag push.
 
 Exécute d’abord les E2E locaux (parité CI e2e-smoke) via ./scripts/run_e2e.sh.
 
-Façade développeur : ./scripts/deploy_prod.sh (auto-detect dernier RC)
+Façade développeur : ./scripts/deploy_prod.sh (RC et SHA explicites)
 
 Options:
   --version=X.Y.Z   Required semver target (example: 2.0.0)
-  --rc-tag=vX.Y.Z-rc.N
-                    Optional explicit RC source tag (default: latest RC for --version)
+  --rc-tag=vX.Y.Z-rc.N  Approved RC tag
+  --sha=SHA         Full commit of that RC
   --dry-run, -n     Simulation only (no tag creation/push; preview GitHub Release notes)
   --no-github-release
                     Skip GitHub Release creation (tag push only)
@@ -49,6 +50,7 @@ EOF
 for arg in "$@"; do
   case "${arg}" in
     --version=*) EXPLICIT_VERSION="${arg#*=}" ;;
+    --sha=*) EXPECTED_SHA="${arg#*=}" ;;
     --rc-tag=*) EXPLICIT_RC_TAG="${arg#*=}" ;;
     --dry-run|-n) DRY_RUN=true ;;
     --no-github-release) NO_GITHUB_RELEASE=true ;;
@@ -105,14 +107,9 @@ hatcast_v2_fetch
 BASE_VERSION="${EXPLICIT_VERSION}"
 PROD_TAG="v${BASE_VERSION}"
 
-if [[ -n "${EXPLICIT_RC_TAG}" ]]; then
-  RC_TAG="${EXPLICIT_RC_TAG}"
-else
-  RC_TAG="$(hatcast_latest_rc_tag "${BASE_VERSION}" || true)"
-fi
-
-if [[ -z "${RC_TAG}" ]]; then
-  echo "❌ Aucun tag RC trouvé pour ${BASE_VERSION} (attendu: v${BASE_VERSION}-rc.N)." >&2
+RC_TAG="$EXPLICIT_RC_TAG"
+if [[ -z "$RC_TAG" || ! "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+  echo "Indiquer le RC accepté et son SHA complet." >&2
   exit 1
 fi
 
@@ -127,7 +124,11 @@ if ! git rev-parse --verify "${RC_TAG}^{commit}" >/dev/null 2>&1; then
   exit 1
 fi
 
-RC_COMMIT="$(git rev-list -n 1 "${RC_TAG}")"
+RC_COMMIT="$(git rev-parse --verify "refs/tags/$RC_TAG^{commit}")"
+if [[ "$RC_COMMIT" != "$EXPECTED_SHA" ]]; then
+  echo "Le RC local ne correspond pas au SHA accepté." >&2
+  exit 1
+fi
 if ! git cat-file -e "${RC_COMMIT}:.github/workflows/advent-regression.yml" 2>/dev/null ||
    ! git show "${RC_COMMIT}:.github/workflows/deploy-v2-cloud-run.yml" 2>/dev/null | rg "needs.advent-regression.result == 'success'" >/dev/null; then
   echo "❌ Le candidat ${RC_TAG} ne contient pas la porte de régression Avent ; promotion refusée." >&2
@@ -135,31 +136,17 @@ if ! git cat-file -e "${RC_COMMIT}:.github/workflows/advent-regression.yml" 2>/d
 fi
 TAG_MESSAGE="Release V2 ${BASE_VERSION} promoted from ${RC_TAG}"
 
-REMOTE_RC_COMMIT="$(git ls-remote --tags origin "refs/tags/${RC_TAG}^{}" | awk '{print $1}' | sed -n '1p')"
-if [[ -z "${REMOTE_RC_COMMIT}" ]]; then
-  REMOTE_RC_COMMIT="$(git ls-remote --tags origin "refs/tags/${RC_TAG}" | awk '{print $1}' | sed -n '1p')"
-fi
-if [[ -z "${REMOTE_RC_COMMIT}" ]]; then
-  echo "❌ Le tag RC ${RC_TAG} n'existe pas sur origin." >&2
-  echo "   Refus de promouvoir un tag uniquement local." >&2
-  exit 1
-fi
-if [[ "${REMOTE_RC_COMMIT}" != "${RC_COMMIT}" ]]; then
-  echo "❌ Le tag RC local ${RC_TAG} diverge d'origin (${REMOTE_RC_COMMIT})." >&2
-  echo "   Veuillez synchroniser les tags avant promotion." >&2
-  exit 1
-fi
-
-STAGING_REMOTE_REF="$(hatcast_v2_origin_ref "${HATCAST_V2_BRANCH_STAGING}")"
-if ! git rev-parse --verify "${STAGING_REMOTE_REF}^{commit}" >/dev/null 2>&1; then
-  echo "❌ Référence distante de staging introuvable : ${STAGING_REMOTE_REF}" >&2
-  exit 1
-fi
-if ! git merge-base --is-ancestor "${RC_COMMIT}" "${STAGING_REMOTE_REF}"; then
-  echo "❌ Le commit RC ${RC_COMMIT} n'appartient pas à la lignée ${STAGING_REMOTE_REF}." >&2
-  echo "   Promotion refusée: RC non validé dans la lignée staging." >&2
-  exit 1
-fi
+verify_approved_candidate() {
+  local refs
+  refs="$(git ls-remote origin "refs/heads/$HATCAST_V2_BRANCH_STAGING" "refs/tags/$RC_TAG" "refs/tags/$RC_TAG^{}")"
+  if [[ "$(awk -v ref="refs/heads/$HATCAST_V2_BRANCH_STAGING" '$2 == ref { print $1 }' <<< "$refs")" != "$RC_COMMIT" ||
+        "$(awk -v ref="refs/tags/$RC_TAG^{}" '$2 == ref { print $1 }' <<< "$refs")" != "$RC_COMMIT" ||
+        "$(awk -v ref="refs/tags/$RC_TAG" '$2 == ref { print $1 }' <<< "$refs")" != "$(git rev-parse "refs/tags/$RC_TAG")" ]]; then
+    echo "La préproduction ou le tag distant ne correspond plus au candidat accepté." >&2
+    return 1
+  fi
+}
+verify_approved_candidate
 
 remote_prod_exists=false
 if git ls-remote --tags origin "refs/tags/${PROD_TAG}" | rg -q .; then
@@ -208,7 +195,7 @@ if [[ "${DRY_RUN}" == true ]]; then
   if [[ "${SKIP_E2E}" == true ]]; then
     echo "🧪 DRY RUN: (E2E locaux ignorés)"
   else
-    echo "🧪 DRY RUN: ./scripts/run_e2e.sh"
+    echo "🧪 DRY RUN: ./scripts/run_e2e.sh sur $RC_COMMIT"
   fi
   if [[ "${local_prod_exists}" == false && "${remote_prod_exists}" == false ]]; then
     echo "🧪 DRY RUN: git tag -a \"${PROD_TAG}\" \"${RC_COMMIT}\" -m \"${TAG_MESSAGE}\""
@@ -221,7 +208,13 @@ if [[ "${DRY_RUN}" == true ]]; then
   exit 0
 fi
 
+hatcast_v2_remember_current_branch
+trap 'if [[ -z "$(git status --porcelain)" ]]; then hatcast_v2_restore_remembered_branch; fi' EXIT
+git checkout --detach "$RC_COMMIT"
 run_pre_push_e2e
+hatcast_v2_assert_clean
+[[ "$(git rev-parse HEAD)" == "$RC_COMMIT" ]]
+verify_approved_candidate
 
 if [[ "${local_prod_exists}" == false && "${remote_prod_exists}" == false ]]; then
   git tag -a "${PROD_TAG}" "${RC_COMMIT}" -m "${TAG_MESSAGE}"
@@ -240,6 +233,7 @@ if [[ "${remote_prod_exists}" == false ]]; then
     fi
     echo "ℹ️  Tag distant ${PROD_TAG} déjà présent et conforme; pas de push nécessaire."
   else
+    verify_approved_candidate
     git push origin "${PROD_TAG}"
   fi
 else

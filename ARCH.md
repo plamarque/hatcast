@@ -4,6 +4,8 @@
 
 Describes the system architecture **as-is** and principles for evolving safely. For "why" decisions, see `docs/adr/`.
 
+**V2 release preparation (A1)** — The release script merges the reviewed integration, prepares version and notes, and tests the final commit locally before publishing the staging branch and annotated RC together. The production command requires the accepted RC and full commit SHA. See the [release procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md).
+
 **V2 release evidence (A0)** — The staging workflow records filtered CI results, Cloud Run occupancy, isolated reminder checks and season fingerprints. After a RC push, a separate asynchronous Actions workflow observes the completed staging run, exercises migration checks and publishes a provisional automated report tied to the candidate. It compares test coverage with an approved baseline and independent candidate discovery. The [controller and observation procedure](_bmad-output/implementation-artifacts/release-a0-manifest/README.md) compare exact run attempts and keep candidate records on a dedicated Git ref with conditional updates. Human decisions and promotion remain governed by the existing release procedures.
 
 **V2 PWA lifecycle analytics (Story 11.5):** bounded installation/update and release-note events use `ProductAnalyticsService`, with immutable release identity embedded in the Angular bundle. The independent production CI observability job captures the release reference and provisions its own PostHog dashboard; named follow-up reads existing People properties. Contract, credential names, state/measurement limits and verification: [PWA_LIFECYCLE_POSTHOG.md](docs/v2/technical/PWA_LIFECYCLE_POSTHOG.md). Adoption remains the separate Story 11.6 contract.
