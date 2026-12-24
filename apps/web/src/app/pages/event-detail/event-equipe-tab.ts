@@ -493,8 +493,9 @@ export class EventEquipeTab {
   protected readonly workshopRoles = computed(() => {
     const event = this.event()
     if (!this.workshopSelection()) return []
-    return rolesWithSlots(normalizeRoleSlots(event.roleSlots)).map((roleKey) => {
-      const roleLabel = this.roleLabel(roleKey)
+    const keys: RoleKey[] = event.simpleTeamCapacity != null ? ['role_simple_team'] : rolesWithSlots(normalizeRoleSlots(event.roleSlots))
+    return keys.map((roleKey) => {
+      const roleLabel = event.simpleTeamCapacity != null ? 'Places' : this.roleLabel(roleKey)
       const roleEmoji = this.roleEmoji(roleKey)
       const assigned = (this.composition()?.slots ?? [])
         .filter((slot) => slot.roleKey === roleKey && slot.participantId)
@@ -502,7 +503,7 @@ export class EventEquipeTab {
       const indices = new Set(assigned.map((slot) => slot.slotIndex))
       let slotIndex = 0
       while (indices.has(slotIndex)) slotIndex++
-      const capacity = event.roleCapacities?.[roleKey]
+      const capacity = event.simpleTeamCapacity ?? event.roleCapacities?.[roleKey]
       const base = { roleKey, roleLabel, roleEmoji, outsideModel: false }
       const rows: SlotRow[] = assigned.map((slot) => ({ ...base, slotIndex: slot.slotIndex, slot }))
       if (capacity != null && this.canManageComposition()) {

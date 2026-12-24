@@ -174,19 +174,32 @@
     routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
     ariaCurrentWhenActive="page"
     [disabled]="!troupeMenu.troupeReady()" [attr.aria-label]="troupeMenu.troupeLabel()">
-    {{ troupeMenu.troupeLabel() }}
+    <mat-icon aria-hidden="true">groups</mat-icon>
+    <span>{{ troupeMenu.troupeLabel() }}</span>
   </a>
+  @if (troupeMenu.troupe(); as troupe) {
+    @if (troupeMenu.troupeReady() && troupe.slug && troupe.pollsEnabled !== false &&
+      (troupe.membership.baselineRole !== 'EXTERNE' || pollPlatformAdmin())) {
+      <a mat-menu-item [routerLink]="['/troupes', troupe.slug, 'sondages']"
+        routerLinkActive="member-nav__menu-item--active" ariaCurrentWhenActive="page">
+        <mat-icon aria-hidden="true">poll</mat-icon>
+        <span>Sondages</span>
+      </a>
+    }
+  }
   <a mat-menu-item [routerLink]="troupeMenu.seasonReady() ? troupeMenu.seasonLink() : null"
     [queryParams]="{ view: 'agenda' }" [disabled]="!troupeMenu.seasonReady()"
     routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
     ariaCurrentWhenActive="page"
     [attr.aria-label]="troupeMenu.seasonLabel()">
-    {{ troupeMenu.seasonLabel() }}
+    <mat-icon aria-hidden="true">calendar_month</mat-icon>
+    <span>{{ troupeMenu.seasonLabel() }}</span>
   </a>
   <a mat-menu-item [routerLink]="troupeMenu.statisticsReady() ? troupeMenu.seasonLink() : null"
     [queryParams]="{ view: 'stats' }" [disabled]="!troupeMenu.statisticsReady()"
     routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
     ariaCurrentWhenActive="page">
-    Statistiques
+    <mat-icon aria-hidden="true">bar_chart</mat-icon>
+    <span>Statistiques</span>
   </a>
 </mat-menu>

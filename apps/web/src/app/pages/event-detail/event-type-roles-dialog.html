@@ -1,6 +1,7 @@
-<h2 mat-dialog-title>Type et besoins</h2>
+<h2 mat-dialog-title>{{ data.creation ? 'Rôles et effectifs' : 'Type et besoins' }}</h2>
 <mat-dialog-content>
   <div class="type-roles-dialog">
+  @if (!data.creation) {
   <p class="type-roles-dialog__help">{{ helpText }}</p>
   <mat-form-field appearance="outline" class="type-roles-dialog__full">
       <mat-label>Type</mat-label>
@@ -15,6 +16,7 @@
       }
     </mat-select>
   </mat-form-field>
+  }
 
   @for (key of editableRoles; track key) {
     <mat-form-field appearance="outline" class="type-roles-dialog__full">

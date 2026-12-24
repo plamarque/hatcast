@@ -437,6 +437,23 @@ class UserAgendaIntegrationTest {
   }
 
   @Test
+  fun `poll memberships expose the single legacy event scope in an additive catalog`() {
+    val member = signIn("agenda-poll-filter-catalog", "agenda-poll-filter-catalog@example.com", "Agenda Poll Filter")
+    val otherTroupe = TestAuthSupport.isolatedTroupe(troupeRepository)
+    val season = createDirectSeason(troupe = otherTroupe, title = "Guest season")
+    linkDirectSeasonParticipant(season, member)
+
+    mockMvc
+      .perform(get("/v1/me/agenda").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.filterBarVisible").value(false))
+      .andExpect(jsonPath("$.participationFilters").doesNotExist())
+      .andExpect(jsonPath("$.pollGroups[0].id").value(fixtureTroupeId.toString()))
+      .andExpect(jsonPath("$.pollEventFilters.troupes[0].id").value(otherTroupe.id.toString()))
+      .andExpect(jsonPath("$.pollEventFilters.seasons[0].id").value(season.id.toString()))
+  }
+
+  @Test
   fun `participationFilters unchanged when troupeId filters content`() {
     val member = signIn("agenda-filter-catalog", "agenda-filter-catalog@example.com", "Agenda Filter Catalog")
     val otherTroupe =

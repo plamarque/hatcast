@@ -197,7 +197,9 @@ PWA préservent les nouveaux champs déjà enregistrés.
 - **Binds:** CAP-12, association, Accueil et agenda.
 - **Prevents:** fausse date d’événement, pollution des rôles et cumul de votes après modification.
 - **Rule:** La consultation appartient à une association et possède question, options locales, cardinalité, échéance éventuelle et clôture. L’API vérifie les droits et remplace la réponse courante du membre de façon atomique tant que la consultation est ouverte. Une clôture ou échéance atteinte interdit les écritures tardives. Les résultats utilisent les réponses courantes.
+- **Décision de droits et de confidentialité (23 décembre 2026).** Autorité de création, modification et clôture au niveau administration du groupe ; réponse pour soi par adhésion membre active, hors EXTERNE. Après validation en recette, résultats nominatifs par option accessibles aux membres autorisés dès la publication, avec noms et avatars. Les audits ne diffusent pas les choix ni une liste nominative de votants. Le modèle autonome et les contrats de lecture additifs préservent les anciennes PWA et l’audit d’événement.
 - La rubrique Sondages, l’action sur l’Accueil et l’échéance éventuelle dans l’agenda pointent vers la même consultation autorisée. Aucune saison ni date fictive, aucune affectation, statistique de spectacle ou candidature. Les disponibilités historiques `survey` et les souhaits des ateliers conservent leurs contrats.
+- Le module Sondages est indépendant de Spectacles et actif par défaut, y compris pour les nouveaux groupes. L’état persistant au niveau du groupe contrôle les lectures, écritures et projections. Les écritures et la bascule sont sérialisées au niveau du groupe. La suspension conserve les données et le temps réel de l’échéance ; les droits existants sont restaurés à la réactivation selon l’état courant.
 
 ## Conventions de cohérence
 

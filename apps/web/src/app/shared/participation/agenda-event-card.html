@@ -24,7 +24,7 @@
           </div>
           @if (isEventDraft(item()) && item().teamStatusBadge?.key !== 'draft') {
             <div class="agenda-card__badges"><span>Brouillon</span></div>
-          } @else if (item().participationMode !== 'INFORMATION' && item().participationMode !== 'AVAILABILITY' && item().teamStatusBadge; as badge) {
+          } @else if (item().participationMode !== 'INFORMATION' && (item().participationMode !== 'AVAILABILITY' || item().simpleTeamCapacity != null) && item().teamStatusBadge; as badge) {
             <div class="agenda-card__badges"><app-composition-status-badge [badge]="badge" /></div>
           } @else if (isEventDraft(item())) {
             <div class="agenda-card__badges"><span>Brouillon</span></div>

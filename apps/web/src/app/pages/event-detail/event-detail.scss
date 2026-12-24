@@ -65,6 +65,8 @@
   @include pill-tabs.group();
 
   ::ng-deep .mat-mdc-tab-body-content {
+    // The active tab grows with its contents, including asynchronously loaded slots.
+    height: auto;
     overflow: visible;
     padding-top: 1.5rem;
   }

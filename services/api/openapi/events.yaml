@@ -688,13 +688,21 @@ paths:
   /seasons/{seasonId}/events/{eventId}/actions/start-selection:
     post:
       tags: [Événements]
-      summary: Démarrer la sélection manuelle d’un stage ou entraînement avec souhaits
-      description: Activation idempotente conservant les souhaits et les capacités. La première affectation explicite peut également activer la sélection.
+      summary: Démarrer la sélection manuelle d’un événement
+      description: Activation idempotente conservant les réponses. Pour un sondage à souhaits, la première affectation explicite peut également activer la sélection. Pour une disponibilité simple publiée, le nombre global de places est obligatoire.
       security:
         - cookieAuth: []
       parameters:
         - {name: seasonId, in: path, required: true, schema: {type: string, format: uuid}}
         - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                capacity: {type: integer, minimum: 1, maximum: 100, nullable: true}
       responses:
         '200':
           description: Sélection active
@@ -702,6 +710,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Event'
+        '400':
+          description: Nombre global de places invalide ou incompatible avec les choix.
         '401':
           description: Non authentifié
         '403':
@@ -709,7 +719,7 @@ paths:
         '404':
           description: Événement inconnu
         '409':
-          description: Événement archivé ou sans sondage par rôle
+          description: Événement archivé, collecte incompatible ou équipe déjà activée avec une autre capacité.
 
   /seasons/{seasonId}/events/{eventId}/actions/open-availability:
     post:
@@ -968,7 +978,13 @@ components:
         manualSelection:
           type: boolean
           default: false
-          description: Manual selection has explicitly been enabled for this role poll.
+          description: Manual selection has been enabled for a role poll or simple availability event.
+        simpleTeamCapacity:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 100
+          description: Global selection capacity for an ordinary event with simple availability.
         roleCapacities:
           type: object
           nullable: true
@@ -1121,6 +1137,8 @@ components:
               label: {type: string, minLength: 1, maxLength: 128}
               capacity: {type: integer, nullable: true, minimum: 1, maximum: 100}
               reusable: {type: boolean, default: false}
+              addToType: {type: boolean, default: false, description: Explicit administrator request to add the same choice to the selected type.}
+              typeCapacity: {type: integer, minimum: 1, maximum: 100, nullable: true, description: Independent capacity within the selected type.}
         roleSlots:
           type: object
           additionalProperties:
@@ -1200,6 +1218,8 @@ components:
               label: {type: string, minLength: 1, maxLength: 128}
               capacity: {type: integer, nullable: true, minimum: 1, maximum: 100}
               reusable: {type: boolean, default: false}
+              addToType: {type: boolean, default: false, description: Explicit administrator request to add the same choice to the selected type.}
+              typeCapacity: {type: integer, minimum: 1, maximum: 100, nullable: true, description: Independent capacity within the selected type.}
         roleSlots:
           type: object
           additionalProperties:

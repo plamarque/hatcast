@@ -47,6 +47,7 @@ export class MemberNav {
   private readonly inboxBadge = inject(MemberInboxBadgeService)
   private identityVersion: number | undefined
   private readonly failedLogo = signal<string | null>(null)
+  protected readonly pollPlatformAdmin = signal(false)
 
   private readonly currentPath = toSignal(
     this.router.events.pipe(
@@ -72,6 +73,10 @@ export class MemberNav {
         if (this.identityVersion !== identity) {
           this.identityVersion = identity
           this.troupeMenu.reset()
+          this.pollPlatformAdmin.set(false)
+          void this.auth.ensureHatcastSession().then(session => {
+            if (this.identityVersion === identity) this.pollPlatformAdmin.set(session.ok && session.data?.platformAdmin === true)
+          }).catch(() => undefined)
         }
         void this.troupeMenu.refresh()
       })

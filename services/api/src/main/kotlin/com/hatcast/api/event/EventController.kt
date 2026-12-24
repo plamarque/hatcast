@@ -114,7 +114,8 @@ class EventController(
         @PathVariable seasonId: UUID,
         @PathVariable eventId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): EventResponseDto = eventService.startSelection(seasonId, eventId, principal)
+        @RequestBody(required = false) body: com.hatcast.api.event.dto.StartSelectionRequest?,
+    ): EventResponseDto = eventService.startSelection(seasonId, eventId, principal, body?.capacity)
 
     @PostMapping("/{eventId}/actions/archive")
     fun archive(

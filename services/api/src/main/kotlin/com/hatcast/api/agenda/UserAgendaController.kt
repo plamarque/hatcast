@@ -2,6 +2,7 @@ package com.hatcast.api.agenda
 
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.agenda.dto.UserAgendaResponse
+import com.hatcast.api.poll.PollService
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
@@ -16,6 +17,7 @@ import java.time.LocalDate
 @RequestMapping("/v1/me/agenda")
 class UserAgendaController(
   private val userAgendaService: UserAgendaService,
+  private val polls: PollService,
 ) {
   @GetMapping
   fun list(
@@ -38,7 +40,8 @@ class UserAgendaController(
             "scope doit être upcoming ou range",
           )
       }
-    return userAgendaService.list(
+    val groups = if (page == 0) polls.memberGroups(principal) else emptyList()
+    val agenda = userAgendaService.list(
       principal = principal,
       page = page,
       size = size,
@@ -47,6 +50,16 @@ class UserAgendaController(
       seasonId = seasonId,
       fromDate = fromDate,
       toDate = toDate,
+      pollGroupIds = groups.map { it.id }.toSet(),
+      hasDatedPolls = groups.isNotEmpty() && polls.hasDatedPolls(principal),
+    )
+    if (page != 0) return agenda
+    val from = fromDate?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
+      ?: AgendaTimeBoundary.startOfTodayInclusive()
+    val until = toDate?.plusDays(1)?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
+    return agenda.copy(
+      pollGroups = groups,
+      pollDeadlines = if (seasonId == null && groups.isNotEmpty()) polls.deadlines(principal, troupeId, from, until) else emptyList(),
     )
   }
 }

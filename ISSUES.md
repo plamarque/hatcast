@@ -10,14 +10,88 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-271 — Tests du menu de groupe obsolètes après l’ajout de Sondages
+
+- **Status:** Correction des tests en cours de validation sur le candidat 2.12.2. **Severity:** Medium. **Affected area:** 3.25-E2E-10 et E1-MEM-040 à 042.
+- **Observed behavior:** Le premier candidat local échoue sur quatre contrôles. Le nom de l’icône du calendrier est inclus dans le texte brut de la saison invitée. Le lien Sondages décale les entrées Agenda et Statistiques pour les membres du groupe.
+- **Expected behavior:** Vérifier le texte visible et le nom accessible de la saison invitée, les trois destinations existantes et la présence du lien Sondages selon le réglage de l’association.
+- **Notes/context:** Le premier candidat a été arrêté avant publication en préproduction. Les identifiants des quatre scénarios et les contrôles de navigation sont conservés.
+
+### BUG-270 — A0 attendait encore l’ancien test de création d’un stage
+
+- **Status:** Référence remplacée localement avec l’accord de Patrice. **Severity:** Medium. **Affected area:** `scripts/v2/a0-approved-coverage.json` et scénario 23.19.
+- **Observed behavior:** La découverte Playwright sur `4567980e` ne retrouve plus l’identifiant du scénario 23.19, remplacé lors de la refonte 23.24. A0 aurait signalé une couverture incomplète.
+- **Expected behavior:** Vérifier le scénario actuel de création et modification d’un événement avec choix et sa persistance, ainsi que tout nouveau test découvert sur le candidat.
+- **Notes/context:** Référence `dea0f3410e751d330b91-4e381e9b69e9b98cbe95` remplacée par `dea0f3410e751d330b91-269980d230b270e66292`. Toutes les références Playwright approuvées sont présentes après correction. Vérification réelle prévue avec A1.
+
+### BUG-269 — Tentative de migration ultérieure acceptée sans revoir l'historique
+
+- **Status:** Correctif local en cours de validation. **Severity:** Medium. **Affected area:** V2, observation des preuves de migration A0.
+- **Observed behavior:** Le vérificateur de migration pouvait accepter la deuxième tentative GitHub d'un même run lorsque celle-ci était aussi la dernière, sans examiner la première.
+- **Expected behavior:** Une relance conserve un verdict nécessitant réexamen ; elle n'est pas assimilée à un passage réussi dès la première tentative.
+- **Fix:** Les tentatives ultérieures sont bloquées pour réexamen, même si elles ont réussi.
+
+### BUG-268 — Sondages reste visible dans le menu du groupe après désactivation
+
+- **Status:** Corrigé en 23.27, validé par Patrice. **Severity:** Medium. **Affected area:** V2, menu du groupe sur téléphone et ordinateur.
+- **Observed behavior:** Patrice peut ouvrir Sondages après désactivation et reçoit un refus d’accès.
+- **Expected behavior:** Le menu masque Sondages pour ce groupe jusqu’à réactivation.
+- **Notes:** Le menu partagé vérifie désormais le réglage de l’association en plus des droits du compte. Bascule vérifiée à 390 et 1280 px.
+
+### BUG-267 — Réconciliation documentaire de la branche staging après l'essai A0
+
+- **Status:** Historique réconcilié localement ; à publier avec la prochaine release. **Severity:** Low. **Affected area:** V2, préparation de release.
+- **Observed behavior:** La simulation de fusion de `v2` dans le candidat staging expérimental `5947b616` relève trois conflits de documentation : la story A0, son guide opérateur et le guide de déploiement. Le contrôle a été effectué sans modifier les branches.
+- **Expected behavior:** Réconcilier ces documents en conservant la preuve réelle, la procédure actuelle et les changements ultérieurs de `v2` avant la prochaine promotion staging.
+- **Diagnosis:** Le candidat expérimental a été isolé sur le RC2 pour limiter le contenu déployé ; les historiques et la documentation ont ensuite évolué séparément. Aucun conflit de code n'a été détecté dans cette simulation.
+- **Fix:** Les commits de l'essai sont déjà intégrés dans `v2`. Une fusion locale de leur historique conserve exactement le contenu de `v2` ; la préproduction devient un ancêtre du candidat préparé.
+
+### BUG-266 — Contrôle de santé staging temporairement sans réponse
+
+- **Status:** À surveiller. **Severity:** Low. **Affected area:** V2, disponibilité de préproduction et campagne de migration.
+- **Observed behavior:** Le 24 décembre, pendant la [campagne 51580055081](https://github.com/plamarque/hatcast/actions/runs/51580055081), `/actuator/health` ne répondait pas en dix secondes alors que `version.txt` répondait et que Cloud Run déclarait la révision prête. Le contrôle a ensuite répondu 200 et la campagne a repris.
+- **Expected behavior:** Le contrôle de santé répond dans un délai court et les tests ne restent pas bloqués sans diagnostic.
+- **Diagnosis:** Cause non établie ; une nouvelle occurrence est nécessaire pour identifier la source de l'attente.
+
+### BUG-265 — Test agenda E1 intermittent en préproduction
+
+- **Status:** À surveiller. **Severity:** Low. **Affected area:** V2, recette automatisée E1.
+- **Observed behavior:** Le [run de préproduction 51559091171](https://github.com/plamarque/hatcast/actions/runs/51559091171) a dépassé le délai de 60 secondes pendant la navigation vers l'historique de saison dans E1-MEM-001, puis réussi à la relance automatique. GitHub indique le job réussi ; A0 bloque correctement cette preuve avec `report-not-clean:playwright`.
+- **Expected behavior:** Le parcours réussit dès sa première exécution ; une éventuelle intermittence reste visible dans la preuve.
+- **Diagnosis:** Délai dépassé à `page.goto` ; la cause précise de la lenteur reste à déterminer.
+
+### BUG-264 — Lancement direct indisponible pour le contrôle de migration
+
+- **Status:** Correctif validé sur staging le 24 décembre 2026 ; intégration locale en cours. **Severity:** Medium. **Affected area:** V2, workflow de migration et preuve A0.
+- **Observed behavior:** Le 24 décembre, GitHub répond 404 au lancement de `migration-staging-gate.yml` car le workflow n'est pas enregistré sur la branche principale du dépôt.
+- **Expected behavior:** Lancer la campagne de migration sur la référence staging souhaitée et attribuer ses résultats au candidat testé.
+- **Fix:** Le workflow de déploiement V2 enregistré propose une opération dédiée `a0-migration` qui appelle le workflow de migration sur `staging-v2`. Les autres opérations et les gates restent distinctes. Le diagnostic A0 vérifie le workflow appelé et sa révision.
+- **Vérification:** [Campagne Actions 51564045956](https://github.com/plamarque/hatcast/actions/runs/51564045956) : contrôle structurel et quatre parcours réussis sans relance, identité du candidat et continuité staging vérifiées par A0.
+
+### BUG-263 — Date, heure et titre du formulaire de publication publique
+
+- **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Low. **Affected area:** V2, publication d’un spectacle sur le site.
+- **Observed behavior:** La fin de la vidéo de création mobile 23.24 montre le dialogue « Modifier le spectacle » destiné au site, avec date de début et heure sur deux lignes. Patrice signale que ce titre prête à confusion avec l’éditeur pleine page.
+- **Expected behavior:** Réutiliser la ligne combinée du formulaire interne (cf. BUG-235), en conservant l’heure obligatoire pour la publication. Identifier explicitement le formulaire public dans son titre.
+- **Cause:** Le dialogue de publication utilisait encore une branche de template avec un sélecteur d’heure distinct.
+- **Fix:** Partager le cadre Material, le calendrier et la saisie native de l’heure entre les deux parcours ; les validations publiques demeurent applicables. Renommer le dialogue « Informations pour le site public ». Vérification H2 filmée à 390 px, date et heure alignées dans les deux parcours. Régression Playwright à 320, 390 et 1280 px pour la publication.
+
+### BUG-262 — Zone Équipe tronquée lors d’une sélection manuelle
+
+- **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Medium. **Affected area:** V2, onglet Équipe du détail événement.
+- **Observed behavior:** La vidéo mobile 23.24 montre la liste des places partiellement visible pendant l’activation et les affectations successives, avec une grande zone vide sous les lignes tronquées. Les affectations existent bien : une réouverture de la fiche affiche 12 personnes.
+- **Expected behavior:** Le panneau suit la hauteur du contenu, et les places peuvent toutes être atteintes par défilement même pendant les mises à jour successives.
+- **Fix:** Supprimer l’animation de hauteur de Material sur les onglets du détail événement ; le contenu prend sa hauteur naturelle. Recette avec 12 places, retrait et réaffectation, retour depuis Dispos à 390 px : la grille entière est contenue dans le panneau, sans débordement horizontal. Régression Playwright avec activation et 12 affectations successives, hauteur contrôlée après chaque opération et après validation.
+
 ### BUG-261 — Éditeur pleine page inaccessible pour une nouvelle troupe
 
-- **Status:** Reproduit sur `v2.12.1-rc.1`, corrigé et vérifié localement. **Severity:** High (parcours P0 D2). **Affected area:** V2, éditeur d'événement pleine page.
+- **Status:** Corrigé et recette D2 réussie sur `v2.12.1-rc.2`. **Severity:** High (parcours P0 D2). **Affected area:** V2, éditeur d'événement pleine page.
 - **Observed behavior:** La création depuis Mon agenda réussit, mais l'ouverture de l'éditeur de l'événement renvoie HTTP 403 et affiche « Impossible de charger cet événement ou accès non autorisé ».
 - **Expected behavior:** L'organisateur peut charger et modifier l'événement créé, y compris dans une troupe dont les catégories n'ont jamais été consultées.
 - **Cause:** Les deux points d'entrée de `EventPageService` ouvrent une transaction en lecture seule alors que le chargement peut synchroniser les participants et initialiser la catégorie Déplacements. PostgreSQL refuse l'INSERT dans `troupe_categories` (révision `hatcast-v2-staging-00191-gc2`, 22 décembre 2026 à 14:00 UTC).
 - **Fix:** Utiliser une transaction autorisant les écritures de synchronisation et d'initialisation déjà effectuées par les services appelés. Appliquer le même contrat au chargement agrégé de la saison et des catégories invitées qui effectuent cette même initialisation.
-- **Verification:** 71 tests API ciblés H2 réussis ; 3 tests de régression réussis sur PostgreSQL 17.12 local vierge (éditeur par slug, par identifiant et espace saison). Initialisation persistée une seule fois et modification de l'événement relue après sauvegarde. Recette staging du prochain RC à réaliser.
+- **Verification:** 71 tests API ciblés H2 réussis ; 3 tests de régression réussis sur PostgreSQL 17.12 local vierge (éditeur par slug, par identifiant et espace saison). Initialisation persistée une seule fois et modification de l'événement relue après sauvegarde.
+- **Recette RC2:** `5ff4746f`, Cloud Run `hatcast-v2-staging-00193-x2g`. Création depuis Mon agenda sur troupe fictive neuve, ouverture de l'éditeur, modification, sauvegarde HTTP valide puis relecture de la description depuis une nouvelle session (API et « Voir plus »). T1/E1 verts sur le même candidat.
 
 ### BUG-260 — Relance intermittente du test de préservation Accueil par l'Avent
 
@@ -28,10 +102,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-259 — Recette T3 historique désalignée du parcours actuel et du compte E2E
 
-- **Status:** Diagnostiqué sur `v2.12.1-rc.1`. **Severity:** Low. **Affected area:** V2, vérification migration T3.
+- **Status:** Tests historiques alignés et validés sur staging le 24 décembre 2026 ; intégration locale en cours. **Severity:** Low. **Affected area:** V2, vérification migration T3.
 - **Observed behavior:** Le contrôle SQL structurel passe. Les quatre tests historiques Playwright rencontrent le Quiz de l'Avent ouvert automatiquement. Après fermeture du quiz, les consultations agenda, déplacement, historique, activité, statistiques saison et audit sont possibles. Le golden personnel `20 / 12 / 3` ne correspond plus au compte E2E configuré : sur la saison 2025-2026 explicitement sélectionnée, `1 / 0 / 0` est affiché.
 - **Expected behavior:** Vérifier les routes et filtres actuels, sur une identité de recette dont le jeu de données golden est défini et reproductible.
 - **Diagnosis:** La lecture agrégée V115 en production montre `0 / 0 / 0` pour l'identité E2E ; la seule disponibilité positive de staging a été saisie pendant le gate E1 du RC. Les contrôles de référence avant/après V116/V117 sont conservés dans le rapport A0. Ne pas modifier le golden métier sans recaler son identité et sa base.
+- **Recette RC2:** Les quatre parcours sont réussis sur le RC2 en sélectionnant les vues historiques actuelles et l'identité golden définie dans `scripts/v2/fixtures/malice-migration-golden.json`, consultée depuis les comptes de recette. Les KPI `20 / 12 / 3` concordent entre l'interface et l'API sur la saison historique. L'assertion SQL structurelle passe.
+- **Vérification automatisée:** Les quatre parcours alignés et le contrôle structurel passent sans relance dans la [campagne 51564045956](https://github.com/plamarque/hatcast/actions/runs/51564045956).
 
 ### BUG-258 — Fixture organisateur E1 absente après restauration staging
 
@@ -327,7 +403,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Status:** Ouvert. **Severity:** Low. **Affected area:** V2, agenda de saison et bannière d’installation PWA.
 - **Observed behavior:** Lors d’une visite sur Chromium en largeur 390 px, la bannière d’installation intercepte les clics sur le menu « Administration de la saison » tant qu’elle reste affichée.
 - **Expected behavior:** Le menu doit rester accessible sans superposition de contrôles, y compris si la bannière est présente.
-- **Notes:** Constat en recette locale de la story 23.5. Fermer la bannière permet de poursuivre. Pas de modification de la bannière dans cette story.
+- **Notes:** Constat en recette locale de la story 23.5. Fermer la bannière permet de poursuivre. Pas de modification de la bannière dans cette story. Observé aussi lors de la recette locale 23.27 (390 × 844 px) : la bannière intercepte le clic sur Retour dans la fiche d’un sondage désactivé.
 
 ### BUG-220 — Mock de comptage des événements à venir invalide
 
@@ -1716,6 +1792,20 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Expected behavior**: Treat these as distinct, bounded proofs; a green E1 result must not be described as complete persisted C2/C3 validation. Any future fast path must bind required evidence to its exact candidate and record omitted/waived coverage.
 - **Notes/context**: Detailed T2 runs inspected did execute Playwright (34 passed, 2 skipped). The human smoke contract already requires persisted outcomes. External GitHub environment/branch protection was not inspected. No gate bypass, data corruption or deployed regression is inferred from this limitation.
 - **Evidence**: [Release chain audit](docs/v2/technical/RELEASE_CHAIN_AUDIT_2026-10-23.md); [E1 run](https://github.com/plamarque/hatcast/actions/runs/39897194431).
+
+### LIMIT-013 — Le premier RC peut ancrer le changelog technique sur un RC non livré
+
+- **Status:** Open — écart documenté et reproduit sur dépôt fictif le 22 décembre 2026. **Severity:** Low. **Affected area:** `scripts/lib/version-changelog.sh` (`hatcast_staging_changelog_range`), `scripts/v2/release-context.sh`, OPS-6.
+- **Observed behavior:** Pour `rc.1` d'une version patch, le helper préfère le dernier RC du patch précédent au dernier tag prod antérieur. Si le RC précédent contient des commits jamais déployés en production, cette ancre peut écarter ces commits du changelog technique et du contexte de préparation de release.
+- **Expected behavior:** Le runbook OPS-6 décrit pour `rc.1` une ancre au dernier tag prod strictement antérieur. Le contrat de livraison évalue le cumul depuis la production réellement servie. L'ancre opérationnelle est à arbitrer.
+- **Notes/context:** Le test [de préparation A1](_bmad-output/implementation-artifacts/release-a1-preparation/git-rehearsal.test.mjs) démontre l'écart de plages avec un ancien RC fictif plus avancé que le tag prod. Aucun changelog de production particulier n'a été établi incomplet dans cette investigation.
+
+### LIMIT-014 — Le dry-run RC peut partager les références Git du worktree source
+
+- **Status:** Corrigé localement avec A1. Le test de simulation depuis un worktree confirme que ses références restent intactes. **Severity:** Medium. **Affected area:** `scripts/v2/release-staging.sh` (`create_dry_run_sandbox`).
+- **Observed behavior:** La simulation copie les entrées de la racine, dont `.git`, puis manipule Git dans la copie. Si le dépôt source est un worktree lié, `.git` est un fichier qui désigne le gitdir du worktree source ; une copie de ce fichier peut manipuler les mêmes références Git.
+- **Expected behavior:** La simulation conserve l'arbre et les références Git du dépôt de release intacts.
+- **Notes/context:** Le test de préparation A1 copie le gitfile d'un worktree fictif et confirme qu'une branche créée depuis la copie apparaît dans le dépôt fictif source. Aucune exécution de la simulation opérationnelle n'a été effectuée dans le worktree réel. La simulation A1 utilise un clone temporaire doté de références indépendantes.
 
 ### BUG-047 — Google sign-in reports an unapproved V2 staging origin
 - **Status**: Open — Google sign-in failure reported on 2.7.1-rc.1; OAuth configuration investigation in progress.

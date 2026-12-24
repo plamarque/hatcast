@@ -328,3 +328,19 @@
 
 .poll-row__vote-line button { min-width: 3rem; min-height: 3rem; flex-shrink: 0; }
 .poll-row__volunteer-help { grid-column: 1 / -1; margin: 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface); }
+
+// Standalone survey choices use the same rows, without composition-specific candidate controls.
+.poll-row--aggregate {
+  .poll-row__label { white-space: normal; overflow-wrap: anywhere; }
+  .poll-row__vote-line { min-height: 3rem; }
+  .poll-row__gauge-trigger--static, .poll-row__stats-trigger--static {
+    cursor: default;
+    &:hover { background: transparent; }
+  }
+  .poll-row__radio { min-width: 0; width: 100%; }
+  .poll-row__radio ::ng-deep .mdc-label { min-width: 0; }
+}
+.poll-row--label { --poll-gauge-indent: 0; }
+@media (max-width: 480px) {
+  .poll-row--hidden-results .poll-row__main { display: flex; }
+}

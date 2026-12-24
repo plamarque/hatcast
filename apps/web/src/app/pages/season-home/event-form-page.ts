@@ -99,7 +99,16 @@ export class EventFormPage implements OnInit, OnDestroy {
           return
         }
         this.permissions = result.data
-        data = { mode: 'create', seasonId: season.id, troupeId: troupe.id, troupeSlug: troupe.slug, ...(troupe.spectaclesEnabled === false ? { spectaclesEnabled: false } : {}) }
+        const requestedKind = this.route.snapshot.queryParamMap.get('kind')
+        if (requestedKind === 'SHOW' && troupe.spectaclesEnabled === false) {
+          this.error.set('Le module Spectacles est désactivé dans ce groupe.')
+          return
+        }
+        data = { mode: 'create', seasonId: season.id, troupeId: troupe.id, troupeSlug: troupe.slug,
+          creationKind: requestedKind === 'EVENT' || troupe.spectaclesEnabled === false ? 'EVENT' : 'SHOW',
+          canManageTroupe: this.platformAdmin || result.data.isTroupeAdmin,
+          canManageEventTypes: this.platformAdmin || result.data.isTroupeAdmin,
+          ...(troupe.spectaclesEnabled === false ? { spectaclesEnabled: false } : {}) }
       } else {
         const result = await this.events.getEventPage(season.id, eventRef, { tab: 'infos', bySlug: !UUID_IN_PATH_REGEX.test(eventRef) })
         if (request !== this.request) return
@@ -124,7 +133,7 @@ export class EventFormPage implements OnInit, OnDestroy {
           mode: 'edit', seasonId: season.id, troupeId: troupe.id, troupeSlug: troupe.slug, event,
           canManagePublication: composition, canManageComposition: composition,
           canManageEvents: canEditSeasonEvents(permissions, options), canManageBooking: booking,
-          canManageTroupe: manageTroupe, canManageEventOrganizers: manageOrganizers, organizers,
+          canManageTroupe: manageTroupe, canManageEventTypes: this.platformAdmin || permissions.isTroupeAdmin, canManageEventOrganizers: manageOrganizers, organizers,
         }
       }
       const host: EventFormPageHost = {

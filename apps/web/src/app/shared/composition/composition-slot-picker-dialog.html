@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>Choisir pour {{ data.roleLabel }}</h2>
+<h2 mat-dialog-title>{{ data.roleKey === 'role_simple_team' ? 'Choisir une personne' : 'Choisir pour ' + data.roleLabel }}</h2>
 <mat-dialog-content class="composition-slot-picker">
   @if (loading()) {
     <div class="composition-slot-picker__loading" role="status">
@@ -7,7 +7,7 @@
   } @else if (error()) {
     <p class="composition-slot-picker__error" role="alert">{{ error() }}</p>
   } @else if (candidates().length === 0) {
-    <p class="composition-slot-picker__empty">Aucun candidat disponible pour ce rôle.</p>
+    <p class="composition-slot-picker__empty">{{ data.roleKey === 'role_simple_team' ? 'Aucune personne disponible.' : 'Aucun candidat disponible pour ce rôle.' }}</p>
   } @else {
     <ul class="composition-slot-picker__list" role="listbox" aria-label="Candidats">
       @for (candidate of candidates(); track candidate.participantId) {

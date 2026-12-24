@@ -45,7 +45,9 @@ or assignments remain open. Never silently discard answers or assignments.
 
 ### Sondages autonomes — décision du 22 décembre 2026
 
-CAP-12 couvre les consultations autonomes. Rubrique de l’association, réponses attendues sur l’Accueil et échéances dans l’agenda. Les choix restent locaux. Conserver les anciens sondages datés. L’association à un événement, la visibilité nominative des résultats et les droits détaillés de publication restent à préciser.
+CAP-12 couvre les consultations autonomes. Rubrique de l’association, réponses attendues sur l’Accueil et échéances dans l’agenda. Les choix restent locaux. Conserver les anciens sondages datés. Le 23 décembre 2026, Patrice valide la publication et la clôture par les administrateurs de l’association et la réponse des membres actifs. La règle initiale réservait les résultats agrégés aux administrateurs avant clôture, puis aux membres, avec réponses individuelles privées. En recette, Patrice décide que tous les membres autorisés voient les résultats et les noms des votants dès l’ouverture, comme dans Dispos. Seul l’auteur peut modifier sa réponse. La décision initiale prévoyait une question et des choix fixes après publication, sans proxy ni réouverture. Patrice valide ensuite en recette la modification et la réouverture par les administrateurs. Les choix conservés gardent leurs identités et votes ; la suppression d’un choix ayant reçu des votes est interdite. La réouverture conserve les réponses et rétablit les droits en cours avec une échéance facultative. Le vote proxy et l’association à un événement restent hors périmètre.
+
+**Suivi demandé par Patrice le 23 décembre 2026 :** rendre le module des sondages autonomes activable et désactivable par les administrateurs, par association. À arbitrer : valeur par défaut, accès aux résultats historiques, état des consultations ouvertes, échéances et accès directs pendant la désactivation puis à la réactivation.
 
 ### Ordinary event kind (decision of 22 December 2026)
 

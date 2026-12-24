@@ -97,6 +97,24 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
       dependencies: ['setup-admin'],
     },
+    {
+      name: 'chromium-23-24',
+      testMatch: /story-23-24-simplified-event-creation\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup-admin'],
+    },
+    {
+      name: 'chromium-23-25',
+      testMatch: /story-23-25-standalone-polls\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup-admin', 'setup-member'],
+    },
+    {
+      name: 'chromium-23-27',
+      testMatch: /story-23-27-polls-module\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup-admin', 'setup-member'],
+    },
     { name: 'chromium-advent-answer', testMatch: /advent-(answer|member)\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     {
       name: 'chromium-accueil-feedback',

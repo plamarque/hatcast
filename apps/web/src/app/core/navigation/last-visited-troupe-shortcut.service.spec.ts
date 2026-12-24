@@ -39,6 +39,8 @@ describe('LastVisitedTroupeShortcutService', () => {
 
     expect(service.isTroupeTabActive('/troupes/malice')).toBe(true)
     expect(service.isTroupeTabActive('/troupes/malice/admin/membres')).toBe(true)
+    expect(service.isTroupeTabActive('/troupes/malice/sondages')).toBe(true)
+    expect(service.isTroupeTabActive('/troupes/malice/sondages/5682a091-f78e-4cc7-9e45-ad9a65932a26')).toBe(true)
     expect(service.isTroupeTabActive('/troupes')).toBe(false)
     expect(service.isTroupeTabActive('/accueil')).toBe(false)
   })

@@ -14,9 +14,7 @@
     <button mat-button type="button" (click)="retryLoad()">Réessayer</button>
   </div>
 } @else if (summary(); as s) {
-  @if ((event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') || (event().rolePoll)) {
-    <p role="status">{{ simpleCounts().available }} Dispo · {{ simpleCounts().unavailable }} Pas dispo · {{ simpleCounts().unknown }} Non renseigné</p>
-  }
+  <app-response-counts [counts]="responseCounts()" label="Résumé des disponibilités" />
   <div class="event-dispos__toolbar">
     @if (canSwitchSubject()) {
       <app-availability-subject-selector

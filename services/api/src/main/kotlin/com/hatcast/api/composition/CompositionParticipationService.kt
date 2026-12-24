@@ -84,7 +84,7 @@ class CompositionParticipationService(
             )
         }
 
-        val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
+        val normalizedSlots = WorkshopSelection.slotCounts(event)
         val requiredCount = normalizedSlots[roleKey]
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
         if (requiredCount <= 0 || slotIndex < 0 || (!event.manualSelection && slotIndex >= requiredCount)) {
@@ -124,7 +124,7 @@ class CompositionParticipationService(
         if (assigneeId !in viewerIds && !canManageComposition) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
-        event.season.troupe.roleCatalog.requireRole(roleKey)
+        WorkshopSelection.requireRole(event, roleKey)
 
         val now = Instant.now()
         val beforeStatus = slotEntity.participationStatus

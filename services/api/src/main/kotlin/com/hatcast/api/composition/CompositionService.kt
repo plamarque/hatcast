@@ -93,7 +93,7 @@ class CompositionService(
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
-        if (event.participationMode == "AVAILABILITY") {
+        if (event.participationMode == "AVAILABILITY" && event.simpleTeamCapacity == null) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
@@ -153,7 +153,7 @@ class CompositionService(
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
-        if (event.participationMode == "AVAILABILITY") {
+        if (event.participationMode == "AVAILABILITY" && event.simpleTeamCapacity == null) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 
@@ -298,7 +298,7 @@ class CompositionService(
         if (!canManage) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé")
         }
-        if (event.participationMode == "AVAILABILITY") {
+        if (event.participationMode == "AVAILABILITY" && event.simpleTeamCapacity == null) {
             throw ResponseStatusException(HttpStatus.CONFLICT, "Cet événement ne prévoit pas de sélection.")
         }
 

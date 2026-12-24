@@ -560,6 +560,13 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.textContent).toContain('Saisons archivées (1)')
   })
 
+  it.each(['MEMBER', 'TROUPE_ADMIN'] as const)('shows Sondages without any season for %s', async role => {
+    const { fixture } = await setup(role, false, { seasons: [] })
+    const link = fixture.nativeElement.querySelector('.troupe-hub__polls a') as HTMLAnchorElement | null
+    expect(link?.textContent).toContain('Voir les sondages')
+    expect(link?.getAttribute('href')).toBe('/troupes/les-improbots/sondages')
+  })
+
   it('shows expanded participant strip with overflow CTA link', async () => {
     const manyRows = Array.from({ length: 14 }, (_, index) => ({
       participantId: `p${index}`,
@@ -884,6 +891,7 @@ describe('TroupeHub', () => {
   it('shows guest hint for externe viewers', async () => {
     const { fixture } = await setup('EXTERNE')
     expect(fixture.nativeElement.textContent).toContain('Saisons où tu es invité·e.')
+    expect(fixture.nativeElement.querySelector('.troupe-hub__polls')).toBeNull()
   })
 
   it('shows labeled admin trigger for TROUPE_ADMIN without section Nouvelle saison button', async () => {

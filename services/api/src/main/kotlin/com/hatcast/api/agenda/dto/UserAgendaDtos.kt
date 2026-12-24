@@ -3,6 +3,8 @@ package com.hatcast.api.agenda.dto
 import com.hatcast.api.agenda.UserAgendaRow
 import com.hatcast.api.composition.TeamStatusBadgeDto
 import com.hatcast.api.event.dto.ParticipantFocusSummaryDto
+import com.hatcast.api.poll.PollSummary
+import com.hatcast.api.poll.PollTarget
 import java.time.Instant
 import java.util.UUID
 
@@ -16,6 +18,7 @@ data class UserAgendaItemDto(
   val participationMode: String = "SELECTION",
   val eventNature: String = "SHOW",
   val rolePoll: Boolean = false,
+  val simpleTeamCapacity: Int? = null,
   val location: String?,
   val description: String? = null,
   val troupeId: UUID,
@@ -47,6 +50,7 @@ data class UserAgendaItemDto(
         participationMode = row.participationMode,
         eventNature = row.eventNature,
         rolePoll = row.rolePoll && row.participationMode == "SELECTION",
+        simpleTeamCapacity = row.simpleTeamCapacity,
         location = row.location,
         description = row.description,
         troupeId = row.troupeId,
@@ -91,4 +95,7 @@ data class UserAgendaResponse(
   val filterBarVisible: Boolean,
   val noParticipation: Boolean,
   val participationFilters: UserAgendaParticipationFiltersDto? = null,
+  val pollDeadlines: List<PollSummary> = emptyList(),
+  val pollGroups: List<PollTarget> = emptyList(),
+  val pollEventFilters: UserAgendaParticipationFiltersDto? = null,
 )

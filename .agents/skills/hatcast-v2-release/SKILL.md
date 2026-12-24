@@ -66,15 +66,41 @@ For Gate B:
 1. Write `scripts/v2/changelog-entries/vX.Y.Z-cutover.json` only after the
    notes are approved; commit it with the release artifacts using the project
    Conventional Commit rules.
-2. If the user authorized staging, run `./scripts/deploy_staging.sh` and verify
-   the CI deployment/E2E result on the promoted commit. Never use `--skip-e2e`
-   unless the user explicitly asks and the waiver is recorded in the handoff.
-3. If the user authorized the RC, run `./scripts/release_version.sh` with the
-   selected bump. Verify the pushed RC tag resolves to the expected staging
-   lineage and that the V2 branch sync completed.
+2. For a release, verify that local and remote v2 agree on the reviewed
+   cumulative changes and that staging-v2 is an ancestor. Run
+   `./scripts/release_version.sh` with the selected bump directly from v2.
+   It merges, prepares version and notes, runs local E2E on the final commit,
+   publishes staging and RC together, starts A0 and syncs v2. Record the exact
+   RC tag and full SHA. Use `./scripts/deploy_staging.sh` only for an explicitly
+   requested standalone staging deployment outside a release. Never use
+   `--skip-e2e` unless explicitly authorized and recorded.
+3. On interruption, inspect remote refs, existing runs and the served revision
+   before using `./scripts/release_version.sh --resume=TAG` on the same RC.
+   Confirm that the sync completed. If the refs already match, look for the
+   original A0 report. Only if the observer is confirmed absent, and the same
+   candidate is still on staging, use `bash scripts/v2/a0-dispatch-observation.sh SHA staging-v2`.
+   Diagnose a failed or ambiguous run before any retry.
 4. Wait for the relevant staging deploy and the E1 preprod gate. A T2 warning
    that Malice is absent is not proof of the member/organizer path; report the
    reduced coverage and require an explicit disposition before promotion.
+5. The RC script starts an A0 observation workflow automatically. Find its
+   `a0-automatic-*` artifact for the exact RC commit and read its verdict and
+   reasons. Report missing, blocked, failed, retried or mismatched evidence;
+   do not turn a green workflow into a clean A0 report. The observation checks
+   the completed staging run and the migration job, and re-reads staging and
+   season state. Its migration job is in the still-running observer workflow,
+   so its report is explicitly provisional until that workflow completes.
+   If dispatch or artifact collection failed, state that A0 evidence is missing.
+6. For the first joint A1/A0 trial (23.25 and all subsequent integrated
+   changes), count the staging push runs and deployments for the release.
+   Verify the final version and notes were already present during testing.
+   Find the observation run on staging-v2 with the same SHA and the A0 jobs.
+   Once complete, run `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA OBSERVER_RUN ATTEMPT`
+   with the recorded values. Check the original report, retries, skips,
+   migration and current served revision. Record the timings and run links.
+   Report every problem to Patrice before asking for production approval.
+   A missing or ambiguous report needs explicit review. Never infer approval
+   from the technical result. Use the same checks for later releases.
 
 Do not create a GitHub Release for an RC. No production action occurs in this
 mode.
@@ -97,15 +123,22 @@ evidence link or event, result, and any mutation/cleanup. Distinguish:
 Present Gate C only when all P0 paths pass or have an explicit waiver. Gate C
 approves the staging smoke; it is not production authorization.
 
+Record the actual smoke observations and the user's decisions using the A0
+manifest procedure. The automatic report covers the automated evidence only;
+never infer a human acceptance or production approval from that report. Handle
+the evidence bookkeeping for Patrice, and surface only missing information or
+an actual decision requiring his judgment.
+
 ## 4. Promote — separate production gate
 
 Before promotion, verify the exact remote RC tag and commit, that it is in the
 staging lineage, a recent matching staging deployment, CI/E1 result, and the
-recorded smoke disposition. Run `./scripts/deploy_prod.sh --dry-run` first if
+recorded smoke disposition. Recheck A0 for a later attempt, changed staging or
+missing evidence. Present any problem before production. Run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --dry-run` first if
 the user requests a preview or if the target is ambiguous.
 
 Gate D requires an explicit user instruction such as “OK prod” or “promote to
-production”. Only then run `./scripts/deploy_prod.sh` without `--dry-run`.
+production”. Only then run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` with that exact tag and full SHA.
 This creates/pushes the production tag and GitHub Release; report both as
 external effects. Then verify the production deploy/run and perform a minimal,
 read-only production reachability check. Do not create data, change settings,

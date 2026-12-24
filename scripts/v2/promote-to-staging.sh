@@ -120,7 +120,7 @@ if [[ "${DRY_RUN}" == true ]]; then
   echo "   git push origin ${HATCAST_V2_BRANCH_STAGING}"
   echo "   git checkout ${HATCAST_V2_BRANCH_DEV}"
   echo ""
-  echo "⏳ Après le push : attendre le smoke E2E vert avant ./scripts/release_version.sh"
+  echo "⏳ Déploiement ponctuel : attendre le smoke E2E vert."
   echo ""
   echo "✅ DRY RUN terminé."
   exit 0
@@ -138,7 +138,7 @@ echo ""
 echo "✅ Push effectué sur origin/${HATCAST_V2_BRANCH_STAGING}"
 echo "🌐 Suivre le déploiement : ${ACTIONS_URL}"
 echo "☁️  Service Cloud Run attendu : hatcast-v2-staging (environnement GitHub « staging »)"
-echo "⏳ Attendre le smoke E2E vert avant ./scripts/release_version.sh"
+echo "⏳ Déploiement ponctuel : attendre le smoke E2E vert."
 
 git checkout "${HATCAST_V2_BRANCH_DEV}"
 echo "↩️  Retour sur la branche ${HATCAST_V2_BRANCH_DEV}"

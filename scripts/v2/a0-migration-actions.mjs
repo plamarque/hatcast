@@ -23,6 +23,7 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
       attempt.execution !== 'completed' || !['pass', 'failed'].includes(attempt.result) ||
       (attempt.result === 'pass' && attempt.skippedAssertionIds?.length) ||
       attempt.inputsDigest !== check.inputsDigest) return block('migration-manifest-attempt-invalid')
+  if (attempt.attempt > 1) return block('migration-retry-history-requires-review')
   const name = `a0-migration-${attempt.runId}-attempt-${attempt.attempt}`
   const [metadata, files] = await Promise.all([
     source.run(attempt.runId, attempt.attempt).catch(() => null),
@@ -30,7 +31,8 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
       before: 'before.json', after: 'after.json' }).catch(() => null),
   ])
   const run = metadata?.run
-  const matches = (metadata?.jobs ?? []).filter(job => ['migration-staging-gate', 'a0-migration / migration-staging-gate'].includes(job.name))
+  const matches = (metadata?.jobs ?? []).filter(job => ['migration-staging-gate', 'a0-migration / migration-staging-gate',
+    'a0-migration-auto / migration-staging-gate'].includes(job.name))
   const job = matches[0]
   const { summary, results, before, after } = files ?? {}
   const caller = run?.path?.split('@')[0]
@@ -39,7 +41,8 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
     run.referenced_workflows?.some(row => row.path?.split('@')[0] === `${source.repo}/${workflow}` && row.sha === candidate.sha))
   if (!metadata || matches.length !== 1 || String(run.id) !== attempt.runId ||
       run.run_attempt !== attempt.attempt || metadata.latestAttempt !== attempt.attempt ||
-      run.head_sha !== candidate.sha || !workflowMatches || run.status !== 'completed' ||
+      run.head_sha !== candidate.sha || !workflowMatches ||
+      !(run.status === 'completed' || source.ownActiveRun?.(run) === true) ||
       String(job.run_id) !== attempt.runId || job.head_sha !== candidate.sha || job.status !== 'completed') {
     return block('migration-actions-identity-unverified')
   }
@@ -47,7 +50,8 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
     return { verdict: 'failed', reasons: ['migration-actions-failed'], runId: attempt.runId,
       attempt: attempt.attempt, artifact: files?.url ?? null, source: 'github-actions' }
   }
-  if (!summary || !results || !before || !after || run.conclusion !== 'success' || job.conclusion !== 'success' ||
+  if (!summary || !results || !before || !after ||
+      !(run.conclusion === 'success' || source.ownActiveRun?.(run) === true) || job.conclusion !== 'success' ||
       summary.evidenceVersion !== 1 || summary.gate !== 'migration' || summary.runId !== attempt.runId ||
       summary.attempt !== attempt.attempt || summary.candidateSha !== candidate.sha ||
       summary.workflowSha !== candidate.sha || !summary.workflowRef?.startsWith(ref) ||

@@ -142,6 +142,34 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/UserAgendaSeasonFilter'
+        pollDeadlines:
+          type: array
+          description: >
+            Échéances de sondages autonomes pour les adhésions actives, page zéro seulement.
+            Même fenêtre civile inclusive et filtre d'association que les événements. Vide lorsqu'une
+            saison est sélectionnée. Ne participe ni à content, ni à totalElements ou totalPages.
+          items:
+            $ref: './polls.yaml#/components/schemas/PollSummary'
+        pollGroups:
+          type: array
+          description: Associations des adhésions actives hors contacts externes, page zéro seulement.
+          items:
+            $ref: './polls.yaml#/components/schemas/PollTarget'
+        pollEventFilters:
+          type: object
+          nullable: true
+          description: >
+            Catalogue de l'unique scope événement historique lorsque les adhésions de sondage
+            rendent un filtre multi-association pertinent. Aucun changement de participationFilters.
+          properties:
+            troupes:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserAgendaTroupeFilter'
+            seasons:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserAgendaSeasonFilter'
 
     UserAgendaTroupeFilter:
       type: object
@@ -203,6 +231,12 @@ components:
         rolePoll:
           type: boolean
           description: Event collects autonomous wishes without composition.
+        simpleTeamCapacity:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 100
+          description: Global capacity when a simple team has been activated.
         eventNature:
           type: string
           description: Nature used to label the activity independently of its participation mode.

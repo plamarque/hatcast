@@ -125,9 +125,18 @@ while preserving existing theatre use, data and access.
 - **CAP-12 — Standalone polls**
   - **intent:** Consult members without scheduling an event.
   - **success:** Create a question with local single- or multiple-answer options
-    and optional deadline. Members can answer and revise while open. Organizers
-    can see results and close voting. Find polls in the association, pending
-    responses on Accueil and deadlines in the agenda. A poll creates no team.
+    and optional deadline. Group administrators publish independently of the season
+    and Spectacles module. Active members can answer, revise or clear their answer while open.
+    Selection changes are saved immediately. Clearing the answer restores the pending action.
+    All authorized members can see the results and the names of voters per choice from publication onward, as in availability. Administrators can edit the question, deadline and choices, and close voting.
+    Existing choice identities and votes persist; choices with votes cannot be removed.
+    Administrators can reopen a closed poll with an optional future deadline, preserving existing votes and restoring pending actions for unanswered members.
+    Results remain visible after closure. Only the voter can change their own response. A deadline closes voting automatically in Paris time.
+    Find polls in the association, pending response tasks on Accueil and dated poll cards
+    in its upcoming timeline and Mon agenda, including after answering. A poll creates no team.
+    Administrators can enable or disable the independent Polls module, enabled by default
+    in all groups. Suspension hides all standalone polls and blocks their reads and writes,
+    retaining votes and dates; on reactivation the original deadline still determines closure.
 
 ## Constraints
 

@@ -69,6 +69,7 @@ data class TroupeListItemDto(
     val upcomingEventCount: Long,
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
+    val pollsEnabled: Boolean = true,
 ) {
     companion object {
         fun from(
@@ -95,6 +96,7 @@ data class TroupeListItemDto(
                 upcomingEventCount = upcomingEventCount,
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
+                pollsEnabled = troupe.pollsEnabled,
             )
     }
 }
@@ -153,6 +155,7 @@ data class TroupeAdminSummaryDto(
     val isDemo: Boolean,
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
+    val pollsEnabled: Boolean = true,
 ) {
     companion object {
         fun from(troupe: TroupeEntity): TroupeAdminSummaryDto =
@@ -164,6 +167,7 @@ data class TroupeAdminSummaryDto(
                 isDemo = troupe.isDemo,
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
+                pollsEnabled = troupe.pollsEnabled,
             )
     }
 }

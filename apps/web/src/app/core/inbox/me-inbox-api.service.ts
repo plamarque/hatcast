@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core'
 import { InboxFeedbackService } from './inbox-feedback.service'
 
 import type { UserAgendaItem } from '../agenda/user-agenda-api.service'
+import type { PollSummary } from '../polls/poll-api.service'
 
 export type InboxActionType = 'availability_unknown' | 'composition_confirm_pending'
 
@@ -35,6 +36,8 @@ export interface InboxShortcuts {
 
 export interface MeInboxResponse {
   actions: InboxAction[]
+  pollActions?: PollSummary[]
+  hasPollMembership?: boolean
   nextEvent: UserAgendaItem | null
   shortcuts: InboxShortcuts
   noParticipation: boolean

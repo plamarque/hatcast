@@ -10,6 +10,7 @@ import { AuthApiService } from '../../core/auth/auth-api.service'
 import * as lastVisitedTroupeStorage from '../../core/navigation/last-visited-troupe-storage'
 import { EventApiService, type EventResponse } from '../../core/events/event-api.service'
 import { OrganizerApiService, type MySeasonPermissions } from '../../core/permissions/organizer-api.service'
+import { PollApiService } from '../../core/polls/poll-api.service'
 import { ParticipantApiService } from '../../core/participants/participant-api.service'
 import { SeasonApiService } from '../../core/seasons/season-api.service'
 import type { SeasonResponse } from '../../core/seasons/season-api.service'
@@ -99,6 +100,7 @@ describe('SeasonHome', () => {
   let dialog: { open: ReturnType<typeof vi.fn> }
   let snack: { open: ReturnType<typeof vi.fn> }
   let organizerApi: { mySeasonPermissions: ReturnType<typeof vi.fn> }
+  let pollApi: { listTargets: ReturnType<typeof vi.fn> }
   let participantApi: { listSeasonParticipantSelectors: ReturnType<typeof vi.fn> }
   let authApi: { ensureHatcastSession: ReturnType<typeof vi.fn> }
   let troupeApi: {
@@ -183,6 +185,7 @@ describe('SeasonHome', () => {
         },
       }),
     }
+    pollApi = { listTargets: vi.fn().mockResolvedValue([]) }
     participantApi = {
       listSeasonParticipantSelectors: vi.fn().mockResolvedValue({
         ok: true,
@@ -208,6 +211,7 @@ describe('SeasonHome', () => {
         { provide: EventApiService, useValue: eventsApi },
         { provide: TroupeApiService, useValue: troupeApi },
         { provide: OrganizerApiService, useValue: organizerApi },
+        { provide: PollApiService, useValue: pollApi },
         { provide: ParticipantApiService, useValue: participantApi },
         { provide: SeasonStatisticsApiService, useValue: statisticsApi },
       ],
@@ -387,7 +391,7 @@ describe('SeasonHome', () => {
       }>
     }
     const items = cmp.seasonAdminItems()
-    expect(items.map((i) => i.label)).toEqual(['Nouvel événement', 'Participants', 'Organisateur·ices', 'Exporter'])
+    expect(items.map((i) => i.label)).toEqual(['Nouveau spectacle', 'Nouvel événement', 'Participants', 'Organisateur·ices', 'Exporter'])
     expect(items.find((i) => i.label === 'Participants')?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
 
     const trigger = fixture.nativeElement.querySelector(
@@ -419,8 +423,23 @@ describe('SeasonHome', () => {
     })
     fixture.detectChanges()
 
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouvel événement', 'Exporter'])
+    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouveau spectacle', 'Nouvel événement', 'Exporter'])
     expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
+  })
+
+  it('propose Nouveau sondage indépendamment des droits événementiels de la saison', async () => {
+    pollApi.listTargets.mockResolvedValue([{ id: 'troupe-1', name: 'Association', slug: 'troupe-1' }])
+    fixture.detectChanges()
+    await vi.waitFor(() => {
+      expect(fixture.componentInstance['seasonAdminItems']().map(item => item.label)).toContain('Nouveau sondage')
+    })
+    const items = fixture.componentInstance['seasonAdminItems']()
+    expect(items.map(item => item.label)).not.toContain('Nouvel événement')
+    items.find(item => item.label === 'Nouveau sondage')?.action?.()
+    expect(router.navigate).toHaveBeenCalledWith(
+      ['/troupes', 'troupe-1', 'sondages', 'nouveau'],
+      { queryParams: { returnTo: 'season', returnSeasonSlug: 'season-a', returnView: 'agenda' } },
+    )
   })
 
   it('affiche le menu réglages avec Nouvel événement pour un admin événements sans droit participants', () => {
@@ -448,6 +467,7 @@ describe('SeasonHome', () => {
     expect(cmp.canManageSettings()).toBe(false)
     expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual([
       'Modifier',
+      'Nouveau spectacle',
       'Nouvel événement',
       'Exporter',
     ])
@@ -461,7 +481,7 @@ describe('SeasonHome', () => {
     cmp.season.set(season('season-1', 'troupe-1'))
     cmp.seasonPermissions.set({ ...defaultPermissions(), isSeasonOrganizer: true })
     cmp.openCreate()
-    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'evenement', 'nouveau'], { queryParams: { returnView: 'agenda' } })
+    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'evenement', 'nouveau'], { queryParams: { returnView: 'agenda', kind: 'EVENT' } })
     expect(dialog.open).not.toHaveBeenCalled()
   })
 
