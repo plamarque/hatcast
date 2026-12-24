@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-264 — Lancement direct indisponible pour le contrôle de migration
+
+- **Status:** Correctif local en cours de validation sur staging. **Severity:** Medium. **Affected area:** V2, workflow de migration et preuve A0.
+- **Observed behavior:** Le 24 décembre, GitHub répond 404 au lancement de `migration-staging-gate.yml` car le workflow n'est pas enregistré sur la branche principale du dépôt.
+- **Expected behavior:** Lancer la campagne de migration sur la référence staging souhaitée et attribuer ses résultats au candidat testé.
+- **Fix:** Le workflow de déploiement V2 enregistré propose une opération dédiée `a0-migration` qui appelle le workflow de migration sur `staging-v2`. Les autres opérations et les gates restent distinctes. Le diagnostic A0 vérifie le workflow appelé et sa révision.
+
 ### BUG-263 — Date, heure et titre du formulaire de publication publique
 
 - **Status:** Corrigé localement en 23.24, recettes vidéo validées par Patrice le 23 décembre 2026. **Severity:** Low. **Affected area:** V2, publication d’un spectacle sur le site.
@@ -44,7 +51,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-259 — Recette T3 historique désalignée du parcours actuel et du compte E2E
 
-- **Status:** Reprise réelle T3 réussie sur `v2.12.1-rc.2`, alignement des tests historiques à réaliser. **Severity:** Low. **Affected area:** V2, vérification migration T3.
+- **Status:** Reprise réelle T3 réussie sur `v2.12.1-rc.2`, alignement des tests historiques en cours de validation. **Severity:** Low. **Affected area:** V2, vérification migration T3.
 - **Observed behavior:** Le contrôle SQL structurel passe. Les quatre tests historiques Playwright rencontrent le Quiz de l'Avent ouvert automatiquement. Après fermeture du quiz, les consultations agenda, déplacement, historique, activité, statistiques saison et audit sont possibles. Le golden personnel `20 / 12 / 3` ne correspond plus au compte E2E configuré : sur la saison 2025-2026 explicitement sélectionnée, `1 / 0 / 0` est affiché.
 - **Expected behavior:** Vérifier les routes et filtres actuels, sur une identité de recette dont le jeu de données golden est défini et reproductible.
 - **Diagnosis:** La lecture agrégée V115 en production montre `0 / 0 / 0` pour l'identité E2E ; la seule disponibilité positive de staging a été saisie pendant le gate E1 du RC. Les contrôles de référence avant/après V116/V117 sont conservés dans le rapport A0. Ne pas modifier le golden métier sans recaler son identité et sa base.
