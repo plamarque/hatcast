@@ -60,6 +60,7 @@ export interface EventResponse {
   roleCapacities?: Record<string, number> | null
   rolePoll?: boolean
   manualSelection?: boolean
+  simpleTeamCapacity?: number | null
   roleCatalog?: import('./event-types').GroupRoleCatalog
   eventTypeCatalog?: import('./event-types').GroupEventTypeCatalog
   createdAt: string
@@ -95,6 +96,8 @@ export interface NewWishOption {
   label: string
   capacity?: number | null
   reusable?: boolean
+  addToType?: boolean
+  typeCapacity?: number | null
 }
 
 export interface CreateEventBody {
@@ -316,8 +319,8 @@ export class EventApiService {
     }
   }
 
-  async startSelection(seasonId: string, eventId: string) {
-    return this.eventAction(seasonId, eventId, 'start-selection')
+  async startSelection(seasonId: string, eventId: string, capacity?: number) {
+    return this.eventAction(seasonId, eventId, 'start-selection', capacity)
   }
 
   async archiveEvent(seasonId: string, eventId: string) {
@@ -328,6 +331,7 @@ export class EventApiService {
     seasonId: string,
     eventId: string,
     action: 'archive' | 'start-selection',
+    capacity?: number,
   ): Promise<{ ok: boolean; status: number; data?: EventResponse }> {
     try {
       const res = await fetch(
@@ -335,7 +339,8 @@ export class EventApiService {
         {
           method: 'POST',
           credentials: 'include',
-          headers: { ...csrfHeaders() },
+          headers: { ...csrfHeaders(), ...(capacity == null ? {} : { 'Content-Type': 'application/json' }) },
+          ...(capacity == null ? {} : { body: JSON.stringify({ capacity }) }),
         },
       )
       if (!res.ok) {

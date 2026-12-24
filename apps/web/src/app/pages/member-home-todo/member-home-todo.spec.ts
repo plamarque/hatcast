@@ -136,6 +136,88 @@ describe('MemberHomeTodo', () => {
     expect(inboxApi.getInbox).toHaveBeenCalledWith({ force: false })
   })
 
+  it('affiche une consultation sans échéance aux membres sans saison, puis la retire après réponse', async () => {
+    const pollActions = [{
+      id: 'poll-1', troupeId: 'troupe-1', troupeName: 'La Malice', troupeSlug: 'la-malice',
+      question: 'Quel menu ?', multiple: true, deadline: null, closed: false, answered: false,
+    }]
+    inboxApi.getInbox.mockResolvedValue({
+      ok: true, status: 200,
+      data: inboxResponse([], null, { noParticipation: true, hasPollMembership: true, pollActions }),
+    })
+    await settle(fixture)
+    const action = fixture.nativeElement.querySelector('[data-testid="todo-action-poll"]')
+    expect(action.textContent).toContain('Répondre au sondage')
+    expect(action.textContent).toContain('Quel menu ?')
+    expect(action.getAttribute('aria-label')).toContain('Sans échéance')
+    expect(action.textContent).not.toContain('La Malice')
+    expect(action.querySelector('img')).toBeNull()
+    expect(action.querySelector('.member-home-todo__check-box')).toBeTruthy()
+    expect(fixture.nativeElement.querySelector('[data-testid="todo-next-poll-card"]')).toBeNull()
+    expect(TestBed.inject(MemberInboxBadgeService).pendingActionCount()).toBe(1)
+    action.click()
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/troupes', 'la-malice', 'sondages', 'poll-1'], {
+      queryParams: { returnTo: 'accueil' },
+    })
+    inboxApi.getInbox.mockResolvedValue({
+      ok: true, status: 200,
+      data: inboxResponse([], null, { noParticipation: true, hasPollMembership: true, pollActions: [] }),
+    })
+    await fixture.componentInstance['loadInbox']()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('[data-testid="todo-action-poll"]')).toBeNull()
+    expect(TestBed.inject(MemberInboxBadgeService).pendingActionCount()).toBe(0)
+    expect(fixture.nativeElement.textContent).toContain('Tout est à jour')
+    expect(fixture.nativeElement.textContent).not.toContain('spectacle arrive')
+  })
+
+  it('priorise les actions événement et rafraîchit les sondages à leur échéance sans boucle de requêtes', async () => {
+    vi.useFakeTimers()
+    const poll = {
+      id: 'poll-due', troupeId: 'troupe-1', troupeName: 'La Malice', troupeSlug: 'la-malice',
+      question: 'Quel menu ?', multiple: false, deadline: new Date(Date.now() + 1_000).toISOString(),
+      closed: false, answered: false,
+    }
+    const later = { ...poll, id: 'poll-later', question: 'Autre question ?', deadline: new Date(Date.now() + 120_000).toISOString() }
+    const eventAction = availabilityAction('event-1', 'Spectacle à venir', isoInDays(2))
+    const open = inboxResponse([eventAction], null, { hasPollMembership: true, pollActions: [poll, later] })
+    const refreshed = inboxResponse([eventAction], null, { hasPollMembership: true, pollActions: [later] })
+    inboxApi.getInbox
+      .mockResolvedValueOnce({ ok: true, status: 200, data: open })
+      // The server may still consider the poll open at the client's first deadline check.
+      .mockResolvedValueOnce({ ok: true, status: 200, data: open })
+      .mockResolvedValue({ ok: true, status: 200, data: refreshed })
+
+    fixture.detectChanges()
+    await vi.advanceTimersByTimeAsync(0)
+    fixture.detectChanges()
+    await vi.advanceTimersByTimeAsync(0)
+    fixture.detectChanges()
+    const actions = () => [...fixture.nativeElement.querySelectorAll('[data-testid^="todo-action-"]')] as HTMLElement[]
+    expect(actions().map(card => card.dataset['testid'])).toEqual([
+      'todo-action-dispo', 'todo-action-poll', 'todo-action-poll',
+    ])
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    fixture.detectChanges()
+    expect(inboxApi.getInbox).toHaveBeenLastCalledWith({ force: true })
+    expect(inboxApi.getInbox).toHaveBeenCalledTimes(2)
+    expect(actions()).toHaveLength(3)
+
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(inboxApi.getInbox).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    fixture.detectChanges()
+    expect(inboxApi.getInbox).toHaveBeenCalledTimes(3)
+    expect(actions()).toHaveLength(2)
+    expect(fixture.nativeElement.textContent).not.toContain('Quel menu ?')
+    expect(TestBed.inject(MemberInboxBadgeService).pendingActionCount()).toBe(2)
+
+    fixture.destroy()
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(inboxApi.getInbox).toHaveBeenCalledTimes(3)
+  })
+
   it('affiche le titre sans accès rapides pendant le chargement inbox', async () => {
     let resolveInbox!: (value: unknown) => void
     const inboxDeferred = new Promise((resolve) => {
@@ -745,6 +827,51 @@ describe('MemberHomeTodo', () => {
     expect(link.getAttribute('href')).toBe('/agenda')
     cards[1].querySelector('.agenda-card__clickable').click()
     expect(navigateSpy).toHaveBeenCalledWith(['/saison', second.troupeSlug, second.seasonSlug, 'event', second.eventSlug])
+  })
+
+  it('shows a dated poll as both a pending task and a chronological card, retaining only the card after voting', async () => {
+    const event = agendaItem('later', 'Spectacle à venir', isoInDays(4), 'available')
+    const poll = {
+      id: 'dated', troupeId: 'troupe-1', troupeName: 'La Malice', troupeSlug: 'la-malice',
+      question: 'Quel créneau ?', multiple: false, deadline: isoInDays(2), closed: false, answered: false,
+    }
+    const undated = { ...poll, id: 'undated', question: 'Sans date ?', deadline: null }
+    inboxApi.getInbox.mockResolvedValue({
+      ok: true, status: 200, data: inboxResponse([], event, { hasPollMembership: true, pollActions: [poll, undated] }),
+    })
+    listAgenda.mockResolvedValue({ ok: true, status: 200, data: { content: [event], pollDeadlines: [poll] } })
+    await settle(fixture)
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="todo-action-poll"]')).toHaveLength(2)
+    const datedCards = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="todo-next-event-card"], [data-testid="todo-next-poll-card"]')) as HTMLElement[]
+    expect(datedCards.map(card => card.dataset['testid'])).toEqual(['todo-next-poll-card', 'todo-next-event-card'])
+    expect(datedCards[0].textContent).toContain('À répondre')
+    expect(datedCards[0].querySelector('img')?.getAttribute('src')).toBe('/img/sondage.jpg')
+    datedCards[0].click()
+    expect(navigateSpy).toHaveBeenLastCalledWith(['/troupes', 'la-malice', 'sondages', 'dated'], { queryParams: { returnTo: 'accueil' } })
+
+    inboxApi.getInbox.mockResolvedValue({
+      ok: true, status: 200, data: inboxResponse([], event, { hasPollMembership: true, pollActions: [undated] }),
+    })
+    listAgenda.mockResolvedValue({ ok: true, status: 200, data: { content: [event], pollDeadlines: [{ ...poll, answered: true }] } })
+    await fixture.componentInstance['loadInbox']()
+    await settle(fixture)
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="todo-action-poll"]')).toHaveLength(1)
+    expect(fixture.nativeElement.querySelector('[data-testid="todo-next-poll-card"]').textContent).toContain('Réponse enregistrée')
+  })
+
+  it('loads a dated poll even when an association has no season or next event', async () => {
+    const poll = {
+      id: 'only-poll', troupeId: 'troupe-1', troupeName: 'La Malice', troupeSlug: 'la-malice',
+      question: 'Quel créneau ?', multiple: false, deadline: isoInDays(2), closed: false, answered: true,
+    }
+    inboxApi.getInbox.mockResolvedValue({
+      ok: true, status: 200, data: inboxResponse([], null, { noParticipation: true, hasPollMembership: true, pollActions: [] }),
+    })
+    listAgenda.mockResolvedValue({ ok: true, status: 200, data: { content: [], pollDeadlines: [poll] } })
+    await settle(fixture)
+    expect(listAgenda).toHaveBeenCalledWith({ page: 0, size: 10, scope: 'upcoming' })
+    expect(fixture.nativeElement.querySelector('[data-testid="todo-next-poll-card"]').textContent).toContain('Réponse enregistrée')
+    expect(fixture.nativeElement.querySelector('[data-testid="todo-action-poll"]')).toBeNull()
   })
 
   it('keeps only the first five chronological shows from the batch of ten', async () => {

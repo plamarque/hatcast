@@ -1862,7 +1862,7 @@ describe('EventDetail', () => {
     await vi.waitFor(() => {
       fixture.detectChanges()
       expect(dispos()?.bootstrapSummary()).toEqual(updated)
-      expect(fixture.nativeElement.textContent).toContain('2 Dispo · 0 Pas dispo · 0 Non renseigné')
+      expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.event-dispos__count strong'), element => element.textContent)).toEqual(['2', '0', '0'])
     })
     expect(getEventPage.mock.calls.filter(([, , options]) => options?.tab === 'dispos')).toHaveLength(1)
   })

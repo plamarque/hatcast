@@ -1,0 +1,28 @@
+{
+  "command": "HATCAST_E2E_NO_BROWSER_INSTALL=1 PLAYWRIGHT_REUSE_SERVERS=0 scripts/run_e2e.sh -- --project=chromium-23-22 --project=chromium-23-24 --project=chromium-23-25",
+  "discovered": [
+    "project:chromium-23-19",
+    "project:chromium-23-22",
+    "project:chromium-23-23",
+    "project:chromium-23-24",
+    "project:chromium-23-25",
+    "spec:apps/web/e2e/e1/story-23-6a.desktop.spec.ts",
+    "spec:apps/web/e2e/story-23-19-event-form-page.spec.ts",
+    "spec:apps/web/e2e/story-23-22-agenda-event-creation.spec.ts",
+    "spec:apps/web/e2e/story-23-23-association-administration.spec.ts",
+    "spec:apps/web/e2e/story-23-24-simplified-event-creation.spec.ts",
+    "spec:apps/web/e2e/story-23-25-standalone-polls.spec.ts"
+  ],
+  "disposition": "run",
+  "outcome": "passed",
+  "rationale": "Recette valid\u00e9e : sondages autonomes nominatifs, gestion, agenda et r\u00e9gression cr\u00e9ation 23.22/23.24",
+  "report_reference": "apps/web/playwright-report/index.html",
+  "schema": "hatcast.story-e2e-evidence.v1",
+  "selection": [
+    "project:chromium-23-22",
+    "project:chromium-23-24",
+    "project:chromium-23-25"
+  ],
+  "story_key": "23-25-creer-des-sondages-autonomes",
+  "target": "23"
+}

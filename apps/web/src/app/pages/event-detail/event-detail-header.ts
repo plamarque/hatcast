@@ -21,6 +21,8 @@ export class EventDetailHeader {
   private readonly router = inject(Router)
 
   readonly showBack = input(false)
+  readonly backAction = input<(() => void) | null>(null)
+  readonly backDisabled = input(false)
   readonly canEdit = input(false)
   readonly edit = output<void>()
   readonly adminItems = input<ScopeAdminMenuItem[]>([])
@@ -28,6 +30,11 @@ export class EventDetailHeader {
   protected readonly showAdminMenu = computed(() => this.adminItems().length > 0)
 
   protected onBack(): void {
+    const action = this.backAction()
+    if (action) {
+      action()
+      return
+    }
     const state = this.location.getState() as { navigationId?: number } | null
     const hasAppHistory =
       typeof state?.navigationId === 'number' && state.navigationId > 1

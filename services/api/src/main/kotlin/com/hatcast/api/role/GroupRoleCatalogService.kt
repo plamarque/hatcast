@@ -5,6 +5,10 @@ import com.hatcast.api.audit.AuditEventRecorder
 import com.hatcast.api.audit.AuditRecordRequest
 import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.event.RoleKeys
+import com.hatcast.api.event.EventTypes
+import com.hatcast.api.event.GroupEventTypeCatalog
+import com.hatcast.api.event.GroupEventTypeCatalogConverter
+import com.hatcast.api.event.RoleSlotsJsonConverter
 import com.hatcast.api.event.dto.NewWishOptionRequest
 import com.hatcast.api.troupe.TroupeAccessService
 import com.hatcast.api.troupe.TroupeRepository
@@ -114,6 +118,7 @@ class GroupRoleCatalogService(
         reusableKeys: List<String>,
         renamedLabels: Map<String, String>,
         principal: SessionUserPrincipal,
+        selectedType: String? = null,
     ): Map<String, Int?> {
         if (wishes.isEmpty() && reusableKeys.isEmpty() && renamedLabels.isEmpty()) return emptyMap()
         if (wishes.size > 30 || wishes.any { it == null }) {
@@ -121,6 +126,20 @@ class GroupRoleCatalogService(
         }
         requireUnambiguousWishLabels(wishes.filterNotNull().map { it.label })
         var catalog = lockCatalogForEvent(troupe)
+        val typeWishes = wishes.filterNotNull().filter { it.addToType }
+        val typeDefinition = if (typeWishes.isNotEmpty()) {
+            access.requireCanManageTroupe(principal, troupe.id)
+            if (selectedType == null || selectedType == EventTypes.DEFAULT_LEGACY) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisis un type d’événement personnalisé.")
+            }
+            troupe.eventTypeCatalog.requireForNature(selectedType, "EVENT").also { definition ->
+                requireUnambiguousWishLabels(definition.roleSlots.filterValues { it > 0 }.keys.map { catalog.requireRole(it).label } + typeWishes.map { it.label })
+            }
+        } else null
+        if (wishes.filterNotNull().any { it.typeCapacity != null && (!it.addToType || it.typeCapacity !in 1..RoleKeys.MAX_COUNT) }) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Capacité du type invalide.")
+        }
+        val typeAdditions = linkedMapOf<String, Int?>()
         for ((key, label) in renamedLabels) {
             val previous = catalog.requireRole(key)
             if (previous.wishEventId != eventId || previous.archived) {
@@ -144,10 +163,29 @@ class GroupRoleCatalogService(
             }
             val position = (catalog.definitions.values.maxOfOrNull { it.position } ?: -1) + 1
             val request = GroupRoleLabelsRequest(wish.label.trim())
-            val definition = request.definition(position, roleEmoji = request.customEmoji()).copy(wishEventId = eventId.takeUnless { wish.reusable }, scope = GroupRoleScope.CHOICE)
+            val definition = request.definition(position, roleEmoji = request.customEmoji()).copy(wishEventId = eventId.takeUnless { wish.reusable || wish.addToType }, scope = GroupRoleScope.CHOICE)
             val key = "role_${position.toString().padStart(10, '0')}_${UUID.randomUUID().toString().replace("-", "")}"
             catalog = GroupRoleCatalog(save(troupe.id, principal, catalog, key, definition, AuditActionType.TROUPE_ROLE_CREATED))
             additions[key] = wish.capacity
+            if (wish.addToType) typeAdditions[key] = wish.typeCapacity
+        }
+        if (typeDefinition != null) {
+            val key = requireNotNull(selectedType)
+            val slots = typeDefinition.roleSlots + typeAdditions.mapValues { it.value ?: 1 }
+            val capacities = (typeDefinition.choiceCapacities ?: typeDefinition.roleSlots.filterValues { it > 0 }) +
+                typeAdditions.mapNotNull { (choice, capacity) -> capacity?.let { choice to it } }.toMap()
+            if (RoleSlotsJsonConverter().convertToDatabaseColumn(slots).length > 4096) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Trop de choix pour ce type.")
+            }
+            val updated = typeDefinition.copy(nature = "EVENT", roleSlots = slots, choiceCapacities = capacities)
+            val types = GroupEventTypeCatalog(troupe.eventTypeCatalog.definitions + (key to updated))
+            jdbc.update("UPDATE troupes SET event_type_catalog = ? WHERE id = ?", GroupEventTypeCatalogConverter().convertToDatabaseColumn(types), troupe.id)
+            audit.record(AuditRecordRequest(
+                actionType = AuditActionType.TROUPE_EVENT_TYPE_UPDATED,
+                actorUserId = principal.userId, troupeId = troupe.id,
+                before = mapOf("typeKey" to key, "definition" to typeDefinition),
+                after = mapOf("typeKey" to key, "definition" to updated),
+            ))
         }
         entityManager.refresh(troupe)
         return additions

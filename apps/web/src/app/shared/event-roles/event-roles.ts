@@ -91,6 +91,7 @@ export function getRoleLabel(
   plural = false,
   catalog?: import('../../core/events/event-types').GroupRoleCatalog,
 ): string {
+  if (roleKey === 'role_simple_team') return plural ? 'Participants' : 'Participant'
   const resolved = effectiveMemberGender(gender)
   const role = catalog?.[roleKey]
   if (role) {
@@ -109,6 +110,7 @@ export function roleLabelSingular(roleKey: RoleKey): string {
 export const DEFAULT_CUSTOM_ROLE_EMOJI = '🏷️'
 
 export function roleEmoji(roleKey: RoleKey, catalog?: import('../../core/events/event-types').GroupRoleCatalog): string {
+  if (roleKey === 'role_simple_team') return '👥'
   return ROLE_EMOJIS[roleKey] ?? (isCustomRoleKey(roleKey) ? catalog?.[roleKey]?.emoji || DEFAULT_CUSTOM_ROLE_EMOJI : '❓')
 }
 

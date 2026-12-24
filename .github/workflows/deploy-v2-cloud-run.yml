@@ -18,8 +18,9 @@ on:
           - deploy
           - posthog-check
           - a0-migration
+          - a0-finalize
       a0_runtime_digest:
-        description: Runtime image digest from the staging deployment for migration observation
+        description: Runtime digest for a0-migration, or candidate commit SHA for a0-finalize
         type: string
         required: false
   push:
@@ -43,11 +44,12 @@ on:
       - 'scripts/v2/notification-delivery-env.sh'
 
 concurrency:
-  group: deploy-v2-cloud-run-${{ github.ref }}
+  group: deploy-v2-cloud-run-${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-finalize' && format('a0-{0}', inputs.a0_runtime_digest) || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  actions: read
   id-token: write
 
 jobs:
@@ -504,3 +506,121 @@ jobs:
       a0_deployed_fingerprint: ${{ needs.deploy.outputs.deployed_fingerprint }}
       a0_deployment_attempt: ${{ needs.deploy.outputs.deployment_attempt }}
     secrets: inherit
+
+  # Workflow séparé : il attend le run de staging terminé sans retarder ni remplacer ses gates.
+  a0-await-staging:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-finalize' && github.ref == 'refs/heads/staging-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run_id: ${{ steps.find.outputs.run_id }}
+      attempt: ${{ steps.find.outputs.attempt }}
+      digest: ${{ steps.find.outputs.digest }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      A0_CANDIDATE_SHA: ${{ inputs.a0_runtime_digest }}
+    steps:
+      - name: Wait for the exact candidate staging run
+        id: find
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$A0_CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]] && [[ "$A0_CANDIDATE_SHA" == "$GITHUB_SHA" ]]
+          for n in {1..100}; do
+            data="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-v2-cloud-run.yml --branch staging-v2 --event push --commit "$A0_CANDIDATE_SHA" --limit 50 --json databaseId,status,conclusion,attempt,headSha || printf '[]')"
+            count="$(jq 'length' <<< "$data")"
+            if [[ "$count" -gt 1 ]]; then echo 'Ambiguous staging runs' >&2; exit 1; fi
+            if [[ "$count" == 1 ]] && [[ "$(jq -r '.[0].status' <<< "$data")" == completed ]]; then
+              [[ "$(jq -r '.[0].conclusion' <<< "$data")" == success ]] || { echo 'Staging run failed' >&2; exit 1; }
+              id="$(jq -r '.[0].databaseId' <<< "$data")"
+              attempt="$(jq -r '.[0].attempt' <<< "$data")"
+              gh run download "$id" --repo "$GITHUB_REPOSITORY" --name "a0-staging-deploy-${id}-attempt-${attempt}" --dir "$RUNNER_TEMP/a0-deploy"
+              digest="$(jq -er '.image.runtimeDigest | select(test("^sha256:[a-f0-9]{64}$"))' "$RUNNER_TEMP/a0-deploy/image.json")"
+              printf 'run_id=%s\nattempt=%s\ndigest=%s\n' "$id" "$attempt" "$digest" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo 'Staging run unavailable or still running' >&2
+          exit 1
+
+  # Run once per release candidate until the production migration scope is independently known.
+  a0-migration-auto:
+    needs: [a0-await-staging]
+    if: needs.a0-await-staging.result == 'success'
+    uses: ./.github/workflows/migration-staging-gate.yml
+    with:
+      a0_runtime_digest: ${{ needs.a0-await-staging.outputs.digest }}
+      strict_parity: false
+    secrets: inherit
+
+  a0-observe-auto:
+    needs: [a0-await-staging, a0-migration-auto]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-finalize' && github.ref == 'refs/heads/staging-v2'
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      A0_STAGING_URL: ${{ secrets.HATCAST_E2E_STAGING_BASE_URL }}
+      HATCAST_E2E_STAGING_TARGET: staging
+      HATCAST_E2E_TROUPE_SLUG: ${{ vars.HATCAST_E2E_TROUPE_SLUG }}
+      HATCAST_E2E_SEASON_SLUG: ${{ vars.HATCAST_E2E_SEASON_SLUG }}
+      HATCAST_DATASOURCE_URL: ${{ secrets.HATCAST_DATASOURCE_URL }}
+      HATCAST_DATASOURCE_USERNAME: ${{ secrets.HATCAST_DATASOURCE_USERNAME }}
+      HATCAST_DATASOURCE_PASSWORD: ${{ secrets.HATCAST_DATASOURCE_PASSWORD }}
+      A0_TARGET_RUN_ID: ${{ needs.a0-await-staging.outputs.run_id }}
+      A0_TARGET_RUN_ATTEMPT: ${{ needs.a0-await-staging.outputs.attempt }}
+      A0_CANDIDATE_SHA: ${{ inputs.a0_runtime_digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.a0_runtime_digest }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install monorepo dependencies
+        run: npm ci
+      - name: Authenticate Cloud Run evidence reader
+        id: a0_auth
+        if: vars.GCP_A0_READER_SERVICE_ACCOUNT != ''
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_A0_READER_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Observe A0 evidence automatically
+        id: observe
+        continue-on-error: true
+        env:
+          A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
+        run: node scripts/v2/a0-observe-automatic.mjs "${RUNNER_TEMP}/a0-automatic.json"
+      - name: Publish A0 observation summary
+        if: always()
+        run: |
+          if [[ ! -f "${RUNNER_TEMP}/a0-automatic.json" ]]; then
+            node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({kind:"automatic-staging-observation",provisional:true,candidateSha:process.env.A0_CANDIDATE_SHA,verdict:"blocked",reason:"observation-unavailable"})+"\n")' "${RUNNER_TEMP}/a0-automatic.json"
+          fi
+          node -e 'const r=require(process.argv[1]); const v=r.report?.verdict || r.verdict || "blocked"; console.log("## A0 — preuves automatiques\n\nRésultat provisoire : **"+v+"**. La recette humaine et la décision de production restent séparées. Voir le rapport joint.")' "${RUNNER_TEMP}/a0-automatic.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish A0 observation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-automatic-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a0-automatic.json
+          if-no-files-found: warn
+      - name: Signal missing or unsuccessful A0 evidence
+        if: always()
+        run: |
+          node -e 'const r=require(process.argv[1]); process.exit((r.report?.verdict || r.verdict) === "pass" ? 0 : 1)' "${RUNNER_TEMP}/a0-automatic.json"

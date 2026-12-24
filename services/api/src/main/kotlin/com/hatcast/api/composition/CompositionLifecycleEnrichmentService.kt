@@ -57,7 +57,7 @@ class CompositionLifecycleEnrichmentService(
         val canManageByEvent = resolveCanManageComposition(eventIds, season, principal)
         val draftVisibleForEvent =
             resolveDraftVisibility(eventIds, canManageByEvent, compositions)
-        return events.filter { (!it.rolePoll || (it.manualSelection && it.participationMode == "SELECTION")) && (it.participationMode !in setOf("INFORMATION", "AVAILABILITY") || !it.isPublished()) }.associate { event ->
+        return events.filter { (!it.rolePoll || (it.manualSelection && it.participationMode == "SELECTION")) && (it.participationMode !in setOf("INFORMATION", "AVAILABILITY") || it.simpleTeamCapacity != null || !it.isPublished()) }.associate { event ->
             val slots =
                 slotsByEvent[event.id].orEmpty()
                     .filter { it.isRequiredBy(event) }

@@ -10,7 +10,7 @@
           } @else if (event().eventNature !== 'TRAINING') {
             <span>Sondage avec souhaits</span>
           }
-        } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW') {
+        } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW' && !event().simpleTeamCapacity) {
           <span>{{ isDraft() ? 'Brouillon' : 'Disponibilité simple' }}</span>
         } @else {
         <button type="button" mat-button class="event-infos__status-trigger"
@@ -47,7 +47,7 @@
           <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
         }
       }
-      @if (canEdit() || canManageEventOrganizers() || canShare()) {
+      @if (canEdit() || canManageEventOrganizers() || canShare() || canStartSimpleTeam()) {
         <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
           [attr.aria-label]="activity() ? 'Actions de l’événement' : 'Actions du spectacle'">
           <mat-icon aria-hidden="true">more_vert</mat-icon>
@@ -63,6 +63,11 @@
             <button type="button" mat-menu-item (click)="edit.emit()">
               <mat-icon aria-hidden="true">edit</mat-icon>
               Modifier
+            </button>
+          }
+          @if (canStartSimpleTeam()) {
+            <button type="button" mat-menu-item (click)="startSimpleTeam()" [disabled]="saving()">
+              <mat-icon aria-hidden="true">groups</mat-icon>Constituer une équipe
             </button>
           }
           @if (canManageEventOrganizers()) {

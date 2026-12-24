@@ -21,7 +21,7 @@ const monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 
 
 export type AgendaEventCardItem = Pick<UserAgendaItem,
   'eventId' | 'seasonId' | 'seasonTitle' | 'title' | 'startsAt' | 'startTimeKnown' | 'endDate' |
-  'eventNature' | 'participationMode' | 'teamStatusBadge' | 'myAvailabilityStatus' |
+  'eventNature' | 'participationMode' | 'simpleTeamCapacity' | 'teamStatusBadge' | 'myAvailabilityStatus' |
   'participantFocus' | 'description' | 'location'
 > & { availabilityOpenedAt?: string | null }
 

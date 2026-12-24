@@ -35,6 +35,7 @@ interface UserAgendaRow {
   val participationMode: String
   val eventNature: String
   val rolePoll: Boolean
+  val simpleTeamCapacity: Int?
   val location: String?
   val description: String?
   val troupeId: UUID
@@ -126,6 +127,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.participationMode AS participationMode,
       e.eventNature AS eventNature,
       e.rolePoll AS rolePoll,
+      e.simpleTeamCapacity AS simpleTeamCapacity,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,
@@ -192,6 +194,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       e.participationMode AS participationMode,
       e.eventNature AS eventNature,
       e.rolePoll AS rolePoll,
+      e.simpleTeamCapacity AS simpleTeamCapacity,
       e.location AS location,
       e.description AS description,
       t.id AS troupeId,

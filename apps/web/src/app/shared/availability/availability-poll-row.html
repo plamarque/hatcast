@@ -1,27 +1,39 @@
 <div
   class="poll-row"
   [class.poll-row--disabled]="disabled()"
+  [class.poll-row--aggregate]="resultsMode() !== 'candidates'"
+  [class.poll-row--hidden-results]="resultsMode() === 'hidden'"
+  [class.poll-row--label]="choiceMode() === 'label'"
   [class.poll-row--expanded]="expanded()"
   [class.poll-row--unavailable]="rowKind() === 'unavailable'"
   [class.poll-row--available]="rowKind() === 'available'"
 >
   <div class="poll-row__main">
     <div class="poll-row__vote-line">
-      <mat-checkbox
-        class="poll-row__checkbox"
-        disableRipple
-        color="primary"
-        [checked]="checked()"
-        [disabled]="disabled() || saving() || mandatory()"
-        (change)="onCheckboxChange($event.checked)"
-      >
-        <span class="poll-row__label" [class.poll-row__label--muted]="disabled()">
-          @if (emoji()) {
-            <span class="poll-row__emoji" aria-hidden="true">{{ emoji() }}</span>
-          }
-          {{ label() }}@if (mandatory()) { (obligatoire) }
-        </span>
-      </mat-checkbox>
+      @if (choiceMode() === 'radio') {
+        <mat-radio-button class="poll-row__radio" [value]="roleKey()" [checked]="checked()"
+          [disabled]="disabled() || saving()" (change)="onCheckboxChange($event.source.checked)">
+          <span class="poll-row__label">{{ label() }}</span>
+        </mat-radio-button>
+      } @else if (choiceMode() === 'label') {
+        <span class="poll-row__label">{{ label() }}</span>
+      } @else {
+        <mat-checkbox
+          class="poll-row__checkbox"
+          disableRipple
+          color="primary"
+          [checked]="checked()"
+          [disabled]="disabled() || saving() || mandatory()"
+          (change)="onCheckboxChange($event.checked)"
+        >
+          <span class="poll-row__label" [class.poll-row__label--muted]="disabled()">
+            @if (emoji()) {
+              <span class="poll-row__emoji" aria-hidden="true">{{ emoji() }}</span>
+            }
+            {{ label() }}@if (mandatory()) { (obligatoire) }
+          </span>
+        </mat-checkbox>
+      }
       @if (mandatory()) {
         <button mat-icon-button type="button" aria-label="Pourquoi bénévole est obligatoire" [attr.aria-expanded]="helpOpen()" (click)="helpOpen.set(!helpOpen())">
           <mat-icon aria-hidden="true">help_outline</mat-icon>
@@ -32,50 +44,77 @@
     @if (mandatory() && helpOpen()) {
       <p class="poll-row__volunteer-help" role="status">Quand tu es disponible, tu es aussi disponible comme bénévole.</p>
     }
-    <div class="poll-row__gauge-row">
-      <button
-        type="button"
-        class="poll-row__gauge-trigger"
-        [disabled]="!hasCandidates() && !poolLoading()"
-        [attr.aria-expanded]="expanded()"
-        [attr.aria-label]="poolAriaLabel()"
-        (click)="onPoolClick($event)"
-      >
-        <mat-progress-bar
-          class="poll-row__gauge"
-          mode="determinate"
-          [value]="fillPercent()"
-        />
-      </button>
-
-      <button
-        type="button"
-        class="poll-row__stats-trigger"
-        [disabled]="!hasCandidates() && !poolLoading()"
-        [attr.aria-expanded]="expanded()"
-        [attr.aria-label]="poolAriaLabel()"
-        (click)="onPoolClick($event)"
-      >
-        <span class="poll-row__counter">{{ counterText() }}</span>
-        <span class="poll-row__avatars" aria-hidden="true">
-          @for (avatar of visibleAvatars(); track avatar.participantId) {
-            <app-user-avatar
-              class="poll-row__avatar"
-              [displayName]="avatar.displayName"
-              [avatarUrl]="avatar.avatarUrl ?? null"
-              [gender]="avatar.gender ?? null"
-              [size]="26"
-            />
-          }
+    @if (resultsMode() === 'aggregate') {
+      <div class="poll-row__gauge-row">
+        <span class="poll-row__gauge-trigger poll-row__gauge-trigger--static">
+          <mat-progress-bar class="poll-row__gauge" mode="determinate" [value]="fillPercent()" [attr.aria-label]="label()" />
         </span>
-        @if (saving()) {
-          <mat-spinner class="poll-row__spinner" diameter="18" />
-        }
-      </button>
-    </div>
+        <span class="poll-row__stats-trigger poll-row__stats-trigger--static">
+          <span class="poll-row__counter">{{ counterText() }}</span>
+        </span>
+      </div>
+    } @else if (resultsMode() === 'candidates' || resultsMode() === 'voters') {
+      <div class="poll-row__gauge-row">
+        <button
+          type="button"
+          class="poll-row__gauge-trigger"
+          [disabled]="!hasCandidates() && !poolLoading()"
+          [attr.aria-expanded]="expanded()"
+          [attr.aria-label]="poolAriaLabel()"
+          (click)="onPoolClick($event)"
+        >
+          <mat-progress-bar
+            class="poll-row__gauge"
+            mode="determinate"
+            [value]="fillPercent()"
+          />
+        </button>
+
+        <button
+          type="button"
+          class="poll-row__stats-trigger"
+          [disabled]="!hasCandidates() && !poolLoading()"
+          [attr.aria-expanded]="expanded()"
+          [attr.aria-label]="poolAriaLabel()"
+          (click)="onPoolClick($event)"
+        >
+          <span class="poll-row__counter">{{ counterText() }}</span>
+          <span class="poll-row__avatars" aria-hidden="true">
+            @for (avatar of visibleAvatars(); track avatar.id) {
+              <app-user-avatar
+                class="poll-row__avatar"
+                [displayName]="avatar.displayName"
+                [avatarUrl]="avatar.avatarUrl ?? null"
+                [gender]="avatar.gender ?? null"
+                [size]="26"
+              />
+            }
+          </span>
+          @if (saving()) {
+            <mat-spinner class="poll-row__spinner" diameter="18" />
+          }
+        </button>
+      </div>
+    }
   </div>
 
-  @if (expanded()) {
+  <ng-template #namedPeopleList>
+    <div class="poll-row__pool-neutral" role="list">
+      @for (person of namedPeople(); track person.id) {
+        <span class="poll-row__pool-chip" role="listitem" [title]="person.displayName">
+          <app-user-avatar class="poll-row__pool-chip-avatar" [displayName]="person.displayName"
+            [avatarUrl]="person.avatarUrl ?? null" [gender]="person.gender ?? null" [size]="20" />
+          <span class="poll-row__pool-chip-label">{{ person.displayName }}</span>
+        </span>
+      }
+    </div>
+  </ng-template>
+
+  @if (resultsMode() === 'voters' && expanded()) {
+    <div class="poll-row__pool" [attr.aria-label]="'Votants pour ' + label()">
+      <ng-container *ngTemplateOutlet="namedPeopleList" />
+    </div>
+  } @else if (resultsMode() === 'candidates' && expanded()) {
     <div class="poll-row__pool" [attr.aria-label]="'Candidats pour ' + label()">
       @if (poolLoading()) {
         <div class="poll-row__pool-loading" role="status">
@@ -111,20 +150,7 @@
       } @else if (!showRecorded() && avatars().some(hasPublishedAssignment)) {
         <app-availability-recorded-candidates [candidates]="avatars()" [showChances]="false" />
       } @else if (poolShowNeutral() || avatars().length > 0) {
-        <div class="poll-row__pool-neutral" role="list">
-          @for (avatar of avatars(); track avatar.participantId) {
-            <span class="poll-row__pool-chip" role="listitem" [title]="avatar.displayName">
-              <app-user-avatar
-                class="poll-row__pool-chip-avatar"
-                [displayName]="avatar.displayName"
-                [avatarUrl]="avatar.avatarUrl ?? null"
-                [gender]="avatar.gender ?? null"
-                [size]="20"
-              />
-              <span class="poll-row__pool-chip-label">{{ avatar.displayName }}</span>
-            </span>
-          }
-        </div>
+        <ng-container *ngTemplateOutlet="namedPeopleList" />
       }
     </div>
   }

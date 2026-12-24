@@ -12,6 +12,7 @@ import type { EventResponse } from '../../core/events/event-api.service'
 import { isEventDraft } from '../../core/events/event-draft'
 import { totalSlots } from '../../core/events/event-types'
 import type { ActorScope } from '../../core/analytics/organizer-analytics'
+import { ResponseCounts, type ResponseCount } from './response-counts'
 import { AvailabilityPoll, type AvailabilityPollSavedPayload } from './availability-poll'
 import { AvailabilitySubjectSelector } from './availability-subject-selector'
 import {
@@ -27,6 +28,7 @@ import {
     MatIconModule,
     MatProgressSpinnerModule,
     AvailabilityPoll,
+    ResponseCounts,
     AvailabilitySubjectSelector,
   ],
   templateUrl: './event-dispos-tab.html',
@@ -82,13 +84,19 @@ export class EventDisposTab implements OnDestroy {
   )
 
   protected readonly simpleCounts = computed(() => {
-    const participants = this.summary()?.participants ?? []
+    const participants = [...new Map((this.summary()?.participants ?? []).map(participant => [participant.userId ?? participant.participantId, participant])).values()]
     return {
       available: participants.filter(p => p.status === 'available').length,
       unavailable: participants.filter(p => p.status === 'unavailable').length,
       unknown: participants.filter(p => p.status === 'unknown').length,
     }
   })
+
+  protected readonly responseCounts = computed<ResponseCount[]>(() => [
+    { label: 'Dispo', count: this.simpleCounts().available, tone: 'available' },
+    { label: 'Pas dispo', count: this.simpleCounts().unavailable, tone: 'unavailable' },
+    { label: 'Sans réponse', count: this.simpleCounts().unknown, tone: 'neutral' },
+  ])
 
   protected readonly noRequiredRoles = computed(
     () => this.event().participationMode !== 'AVAILABILITY' && this.event().templateType !== 'survey' && totalSlots(this.event().roleSlots) === 0,

@@ -123,7 +123,7 @@ class EventPageService(
             }
 
         val composition =
-            if (event.participationMode == "INFORMATION" || (event.participationMode == "AVAILABILITY" && event.eventNature != "SHOW")) null else when (tab) {
+            if (event.participationMode == "INFORMATION" || (event.participationMode == "AVAILABILITY" && event.eventNature != "SHOW" && event.simpleTeamCapacity == null)) null else when (tab) {
                 EventPageTab.EQUIPE -> compositionService.getComposition(seasonId, eventId, principal)
                 else -> null
             }

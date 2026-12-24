@@ -11,7 +11,7 @@ cat >&2 <<'EOF'
 ⚠️  scripts/v2/release-production.sh is deprecated.
     Use scripts/v2/promote-tag-to-prod.sh instead (tag-first flow).
     Example:
-      ./scripts/v2/promote-tag-to-prod.sh --version=2.0.0
+      ./scripts/v2/promote-tag-to-prod.sh --version=2.0.0 --rc-tag=v2.0.0-rc.1 --sha=SHA_COMPLET
 EOF
 
 exec "${TARGET_SCRIPT}" "$@"

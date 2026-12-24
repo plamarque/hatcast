@@ -116,3 +116,28 @@ test('reports an attributed failing GitHub migration as failed', async () => {
   metadata.jobs[0].head_sha = 'c'.repeat(40)
   assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'blocked')
 })
+
+test('active observer accepts only its own completed migration job', async () => {
+  const { check, candidate, staging, attempt, source, data, metadata } = fixture()
+  const caller = '.github/workflows/deploy-v2-cloud-run.yml'
+  metadata.run.path = caller + '@refs/heads/staging-v2'
+  metadata.run.referenced_workflows = [{ path: `${repo}/${workflow}@refs/heads/staging-v2`, sha }]
+  metadata.run.status = 'in_progress'
+  metadata.run.conclusion = null
+  metadata.jobs[0].name = 'a0-migration-auto / migration-staging-gate'
+  data.summary.workflowRef = `${repo}/${caller}@refs/heads/staging-v2`
+  assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'blocked')
+  source.ownActiveRun = run => run.id === 123 && run.head_sha === sha && run.status === 'in_progress'
+  assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'pass')
+  metadata.jobs[0].status = 'in_progress'
+  assert.equal((await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })).verdict, 'blocked')
+})
+
+test('a later migration attempt requires review even when it passes', async () => {
+  const { check, candidate, staging, attempt, source, metadata } = fixture()
+  attempt.attempt = 2
+  metadata.latestAttempt = 2
+  const result = await reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })
+  assert.equal(result.verdict, 'blocked')
+  assert(result.reasons.includes('migration-retry-history-requires-review'))
+})

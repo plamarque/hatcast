@@ -13,9 +13,10 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
 
 import { isEventDraft } from '../../core/events/event-draft'
 import { openEventAnnounceDialog } from '../../shared/share-announce/share-announce-open'
+import { SimpleTeamCapacityDialog } from './simple-team-capacity-dialog'
 import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
 import { EventFormDialog, type EventFormDialogData } from '../season-home/event-form-dialog'
-import { filter, map, switchMap } from 'rxjs'
+import { filter, firstValueFrom, map, switchMap } from 'rxjs'
 import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
 import { canShareShow, EventShareDialog } from './event-share-dialog'
 import { openEventThumbnailDialog } from '../../shared/public-thumbnail/event-thumbnail-dialog'
@@ -121,6 +122,26 @@ export class EventInfosTab {
   readonly eventUpdated = output<EventResponse>()
 
   protected readonly isDraft = computed(() => isEventDraft(this.event()))
+  protected readonly canStartSimpleTeam = computed(() => this.canManageComposition() && !this.event().archived &&
+    !this.isDraft() && !!this.event().eventNature && this.event().eventNature !== 'SHOW' && this.event().participationMode === 'AVAILABILITY' &&
+    !this.event().manualSelection && !this.event().simpleTeamCapacity)
+
+  protected async startSimpleTeam(): Promise<void> {
+    const event = this.event()
+    if (!this.canStartSimpleTeam() || this.saving()) return
+    const capacity = await firstValueFrom(this.dialog.open(SimpleTeamCapacityDialog, { width: '26rem', maxWidth: 'calc(100vw - 2rem)' }).afterClosed())
+    if (capacity == null || this.event().id !== event.id || !this.canStartSimpleTeam()) return
+    this.saving.set(true)
+    try {
+      const result = await this.eventsApi.startSelection(this.seasonId(), event.id, capacity)
+      if (this.event().id !== event.id) return
+      if (result.ok && result.data) {
+        this.eventUpdated.emit(result.data)
+        this.snack.open('Équipe activée.', 'OK', { duration: 4000 })
+      } else this.snack.open('Impossible de constituer l’équipe. Réessaie.', 'OK', { duration: 6000 })
+    } finally { this.saving.set(false) }
+  }
+
   protected readonly canShare = computed(() =>
     !this.isDraft() && !!this.troupeName()?.trim() && !!this.troupeSlug() && canShareShow(this.event()),
   )

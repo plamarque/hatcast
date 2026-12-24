@@ -1,0 +1,8 @@
+@mixin rows {
+  border: 1px solid var(--hatcast-availability-border);
+  border-radius: 0.85rem;
+  padding-inline: 0.65rem;
+  background: var(--mat-sys-surface);
+  min-width: 0;
+  overflow: hidden;
+}

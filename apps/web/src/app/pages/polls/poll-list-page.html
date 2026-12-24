@@ -1,0 +1,82 @@
+<div class="poll-page">
+  <header class="poll-header poll-header--list">
+    <a mat-icon-button [routerLink]="group() ? ['/troupes', group()!.slug] : ['/troupes']" aria-label="Retour à l’association">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    </a>
+    <h1>Sondages</h1>
+    @if (canCreate() && group(); as association) {
+      <a class="poll-list-create" mat-icon-button aria-label="Nouveau sondage" matTooltip="Nouveau sondage" [routerLink]="['/troupes', association.slug, 'sondages', 'nouveau']">
+        <mat-icon aria-hidden="true">add</mat-icon>
+      </a>
+    }
+  </header>
+  @if (group(); as association) {
+    <div class="poll-context">
+      <app-context-breadcrumb layout="troupe" [association]="association.creationProfile === 'ASSOCIATION'"
+        [troupeId]="association.id" [troupeName]="association.name" [troupeSlug]="association.slug"
+        [troupeLogoUrl]="association.logoUrl ?? null" leafTitle="Sondages" [mobileOmitLeaf]="true" />
+      <span class="poll-mobile-context">{{ association.name }}</span>
+    </div>
+  }
+  @if (loading()) {
+    <div class="poll-loading" role="status"><mat-spinner diameter="32" />Chargement des sondages…</div>
+  } @else if (error()) {
+    <p class="poll-error" role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="load()">Réessayer</button>
+  } @else {
+    <section class="poll-section" aria-labelledby="open-poll-title">
+      <h2 id="open-poll-title">En cours</h2>
+      @if (openPolls().length) {
+        <div class="poll-list">
+          @for (poll of openPolls(); track poll.id) {
+            <a class="agenda-card agenda-card--row agenda-card--interactive poll-list-card"
+              [routerLink]="['/troupes', poll.troupeSlug, 'sondages', poll.id]">
+              <span class="agenda-card__body">
+                <span class="agenda-card__heading">
+                  <img class="agenda-card__thumbnail" src="/img/sondage.jpg" alt="" loading="lazy" />
+                  <span class="agenda-card__heading-copy">
+                    <span class="agenda-card__title">{{ poll.question }}</span>
+                    <span class="agenda-card__details">
+                      <span class="agenda-card__meta-loc"><mat-icon aria-hidden="true">{{ poll.deadline ? 'event' : 'event_busy' }}</mat-icon>{{ deadlineLabel(poll.deadline) }}</span>
+                      <span class="agenda-card__meta-loc"><mat-icon aria-hidden="true">{{ poll.answered ? 'check_circle' : 'pending_actions' }}</mat-icon>{{ poll.answered ? 'Réponse enregistrée' : hasMembership() ? 'À répondre' : 'Ouvert' }}</span>
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <mat-icon class="poll-link-chevron" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="poll-meta">Aucun sondage en cours.</p>
+      }
+    </section>
+    <section class="poll-section" aria-labelledby="closed-poll-title">
+      <h2 id="closed-poll-title">Clôturés</h2>
+      @if (closedPolls().length) {
+        <div class="poll-list">
+          @for (poll of closedPolls(); track poll.id) {
+            <a class="agenda-card agenda-card--row agenda-card--interactive poll-list-card"
+              [routerLink]="['/troupes', poll.troupeSlug, 'sondages', poll.id]">
+              <span class="agenda-card__body">
+                <span class="agenda-card__heading">
+                  <img class="agenda-card__thumbnail" src="/img/sondage.jpg" alt="" loading="lazy" />
+                  <span class="agenda-card__heading-copy">
+                    <span class="agenda-card__title">{{ poll.question }}</span>
+                    <span class="agenda-card__details">
+                      <span class="agenda-card__meta-loc"><mat-icon aria-hidden="true">{{ poll.deadline ? 'event' : 'event_busy' }}</mat-icon>{{ deadlineLabel(poll.deadline) }}</span>
+                      <span class="agenda-card__meta-loc"><mat-icon aria-hidden="true">check_circle</mat-icon>Clôturé · Consulter les résultats</span>
+                    </span>
+                  </span>
+                </span>
+              </span>
+              <mat-icon class="poll-link-chevron" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          }
+        </div>
+      } @else {
+        <p class="poll-meta">Aucun sondage clôturé.</p>
+      }
+    </section>
+  }
+</div>

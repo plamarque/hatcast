@@ -1,0 +1,430 @@
+openapi: 3.0.3
+info:
+  title: HatCast API — Sondages autonomes
+  version: 0.1.0
+  description: Consultations de membres au niveau association, indépendantes des saisons et événements. Le module Sondages doit être actif dans l’association pour toute consultation ou mutation. Les cibles et projections excluent les associations dont le module est désactivé.
+servers:
+  - url: https://{apiHost}/v1
+    variables:
+      apiHost:
+        default: localhost:8080
+security:
+  - cookieAuth: []
+paths:
+  /polls/targets:
+    get:
+      summary: Associations pour lesquelles la session peut créer un sondage
+      responses:
+        '200':
+          description: Administrations d'association autorisées pour cette session
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PollTarget'
+        '401':
+          description: Non authentifié
+  /troupes/{troupeId}/polls:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+    get:
+      summary: Lister les sondages de l'association
+      responses:
+        '200':
+          description: Consultations ouvertes et clôturées, droits de création
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollList'
+        '403':
+          description: Accès refusé
+        '404':
+          description: Association inconnue
+    post:
+      summary: Publier un sondage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePollRequest'
+      responses:
+        '201':
+          description: Sondage publié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollDetail'
+        '400':
+          description: Question, choix ou échéance invalides
+        '403':
+          description: Administration de l'association requise
+        '404':
+          description: Association inconnue
+  /troupes/{troupeId}/polls/{pollId}:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/PollId'
+    get:
+      summary: Lire le sondage et l'éventuelle réponse personnelle
+      responses:
+        '200':
+          description: Résultats et votants visibles par tous les membres autorisés dès l’ouverture
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollDetail'
+        '403':
+          description: Accès refusé
+        '404':
+          description: Sondage inconnu dans cette association
+    put:
+      summary: Modifier un sondage ouvert en conservant les identifiants des choix existants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePollRequest'
+      responses:
+        '200':
+          description: Sondage modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollDetail'
+        '400':
+          description: Saisie invalide
+        '403':
+          description: Administration de l'association requise
+        '404':
+          description: Sondage inconnu
+        '409':
+          description: Sondage clôturé ou modifié depuis la lecture, ou choix supprimé ayant des votes
+  /troupes/{troupeId}/polls/{pollId}/reopen:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/PollId'
+    post:
+      summary: Réouvrir un sondage clôturé en conservant ses votes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReopenPollRequest'
+      responses:
+        '200':
+          description: Sondage réouvert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollDetail'
+        '400':
+          description: Échéance invalide
+        '403':
+          description: Administration de l'association requise
+        '404':
+          description: Sondage inconnu
+        '409':
+          description: Sondage déjà ouvert ou version périmée
+  /troupes/{troupeId}/polls/{pollId}/response:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/PollId'
+    put:
+      summary: Remplacer ou effacer la réponse courante du membre
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choiceIds]
+              properties:
+                revision:
+                  type: integer
+                  format: int64
+                  description: Version lue du sondage, pour refuser une réponse devenue périmée.
+                choiceIds:
+                  type: array
+                  description: Liste vide pour effacer sa réponse. Sinon un seul choix en mode unique.
+                  minItems: 0
+                  maxItems: 30
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Réponse personnelle enregistrée et résultats nominatifs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollDetail'
+        '400':
+          description: Choix étrangers, répétés ou cardinalité invalide
+        '403':
+          description: Adhésion active à l'association requise
+        '404':
+          description: Sondage inconnu dans cette association
+        '409':
+          description: Sondage clôturé manuellement, arrivé à échéance ou version périmée
+  /troupes/{troupeId}/polls/{pollId}/close:
+    parameters:
+      - $ref: '#/components/parameters/TroupeId'
+      - $ref: '#/components/parameters/PollId'
+    post:
+      summary: Clôturer le sondage (idempotent)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                revision:
+                  type: integer
+                  format: int64
+                  description: Version lue du sondage.
+      responses:
+        '200':
+          description: Sondage clôturé et résultats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PollDetail'
+        '403':
+          description: Administration de l'association requise
+        '404':
+          description: Sondage inconnu dans cette association
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: HATCAST_SESSION
+  parameters:
+    TroupeId:
+      name: troupeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PollId:
+      name: pollId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    PollTarget:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+    PollSummary:
+      type: object
+      required: [id, troupeId, troupeName, troupeSlug, question, multiple, deadline, closed, answered]
+      properties:
+        id:
+          type: string
+          format: uuid
+        troupeId:
+          type: string
+          format: uuid
+        troupeName:
+          type: string
+        troupeSlug:
+          type: string
+        question:
+          type: string
+        multiple:
+          type: boolean
+        deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: Instant limite. La fermeture est effective dès cet instant.
+        closed:
+          type: boolean
+        answered:
+          type: boolean
+          description: Réponse personnelle déjà enregistrée
+    PollList:
+      type: object
+      required: [canCreate, polls]
+      properties:
+        canCreate:
+          type: boolean
+        polls:
+          type: array
+          items:
+            $ref: '#/components/schemas/PollSummary'
+    CreatePollRequest:
+      type: object
+      required: [question, choices, multiple]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+        choices:
+          type: array
+          minItems: 2
+          maxItems: 30
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+        multiple:
+          type: boolean
+        deadlineDate:
+          type: string
+          format: date
+          nullable: true
+          description: Date civile de l'échéance en Europe/Paris
+        deadlineTime:
+          type: string
+          nullable: true
+          description: Heure locale sans fuseau, HH:mm. Date et heure sont requises ensemble. Une heure ambiguë ou inexistante est refusée.
+    UpdatePollRequest:
+      type: object
+      required: [question, choices, revision]
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 500
+        choices:
+          type: array
+          minItems: 2
+          maxItems: 30
+          items:
+            type: object
+            required: [label]
+            properties:
+              id:
+                type: string
+                format: uuid
+                nullable: true
+                description: Identifiant du choix conservé, null pour un nouveau choix.
+              label:
+                type: string
+                minLength: 1
+                maxLength: 255
+        deadlineDate:
+          type: string
+          format: date
+          nullable: true
+        deadlineTime:
+          type: string
+          nullable: true
+        revision:
+          type: integer
+          format: int64
+    ReopenPollRequest:
+      type: object
+      required: [revision]
+      properties:
+        deadlineDate:
+          type: string
+          format: date
+          nullable: true
+        deadlineTime:
+          type: string
+          nullable: true
+        revision:
+          type: integer
+          format: int64
+    PollChoice:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+    PollVoter:
+      type: object
+      required: [userId, displayName, avatarUrl, gender]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          enum: [male, female, non_specified]
+    PollChoiceResult:
+      type: object
+      required: [id, count, voters]
+      properties:
+        id:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+        voters:
+          type: array
+          items:
+            $ref: '#/components/schemas/PollVoter'
+    PollResults:
+      type: object
+      nullable: true
+      required: [respondentCount, choices]
+      properties:
+        respondentCount:
+          type: integer
+          format: int64
+          minimum: 0
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PollChoiceResult'
+    PollDetail:
+      allOf:
+        - $ref: '#/components/schemas/PollSummary'
+        - type: object
+          required: [choices, myChoiceIds, canAnswer, canClose, canEdit, canReopen, revision, results]
+          properties:
+            choices:
+              type: array
+              items:
+                $ref: '#/components/schemas/PollChoice'
+            myChoiceIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+              description: Les choix personnels de la session, uniquement.
+            canAnswer:
+              type: boolean
+            canClose:
+              type: boolean
+            canEdit:
+              type: boolean
+            canReopen:
+              type: boolean
+            revision:
+              type: integer
+              format: int64
+            results:
+              $ref: '#/components/schemas/PollResults'

@@ -4,13 +4,12 @@ Guide opérationnel pour le flux **développement local → dev Cloud Run → st
 
 ## Quick start développeur (OPS-11)
 
-Quatre gestes — pas de manipulation manuelle de branches ni de tags :
+Trois commandes — pas de manipulation manuelle de branches ni de tags :
 
 ```bash
 git push origin v2                              # 1. dev cloud
-./scripts/deploy_staging.sh                     # 2. staging + gate E2E smoke
-./scripts/release_version.sh --patch            # 3. release (ou --minor / --major ; sans flag = RC+1)
-./scripts/deploy_prod.sh                        # 4. prod (après recette staging)
+./scripts/release_version.sh --patch            # 2. candidat final + préproduction (ou --minor / --major ; sans flag = RC+1)
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA  # 3. après recette et accord prod
 ```
 
 Options utiles : `--dry-run` / `-n` sur chaque script ; `./scripts/deploy_prod.sh --redeploy` pour relancer la CI prod sans nouveau tag.
@@ -39,9 +38,8 @@ flowchart LR
   end
   DevLocal --> V2
   V2 -->|git push| CRdev
-  V2 -->|deploy_staging.sh| STG
+  V2 -->|release_version.sh| STG
   STG -->|git push| CRstg
-  STG -->|release_version.sh| STG
   STG -->|tag RC| RC
   RC -->|deploy_prod.sh| REL
   RC -.->|tag RC audit| RC
@@ -52,7 +50,7 @@ flowchart LR
 |-------|-------------|--------|----------------|
 | Dev local | — | `./scripts/start-dev.sh` | Neon branche **`local`** (`.env`), pas de push requis |
 | Dev cloud | `v2` | `git push origin v2` | Env GitHub `development` → `hatcast-v2-dev` |
-| Staging | `staging-v2` | `./scripts/deploy_staging.sh` puis `./scripts/release_version.sh` | Env `staging` → `hatcast-v2-staging` ; **gate E2E smoke** avant deploy |
+| Staging | `staging-v2` | `./scripts/release_version.sh` | Env `staging` → `hatcast-v2-staging` ; **gate E2E smoke** avant deploy |
 | Production | Tag `vX.Y.Z` | `./scripts/deploy_prod.sh` | Env `production` → `hatcast-v2` |
 
 ## Configuration des branches
@@ -97,7 +95,9 @@ git push origin v2
 
 Prérequis : environnement `development` autorise la branche `v2` ; secrets Neon/OAuth dev configurés ([DEPLOY_V2_CLOUD_RUN.md](DEPLOY_V2_CLOUD_RUN.md)).
 
-## Promotion vers staging
+## Déploiement ponctuel hors release
+
+Pour une release, passer directement à la préparation du RC. Le déploiement ponctuel ci-dessous publie une version de test sans numéro de release.
 
 Script façade : [`scripts/deploy_staging.sh`](../../../scripts/deploy_staging.sh) — implémentation [`scripts/v2/promote-to-staging.sh`](../../../scripts/v2/promote-to-staging.sh)
 
@@ -126,21 +126,21 @@ Pour les releases depuis Cursor, utiliser la skill **[`.agents/skills/hatcast-v2
 
 1. **Preview** (défaut) : `./scripts/v2/release-context.sh [--patch|--minor|--major]` — collecte commits, **aucune écriture disque**
 2. **Gate A** : rédaction Argil bilingue dans le chat — `changes` (FR, PWA) + `changes_en` (EN, GitHub Release prod) ; retouches jusqu’à « OK pour les notes »
-3. **Gate B** (optionnel) : `./scripts/release_version.sh … --dry-run` après écriture du cutover — preview CHANGELOG technique (sandbox, arbre de travail intact)
-4. **Apply** : écriture `scripts/v2/changelog-entries/vX.Y.Z-cutover.json` (avec `changes_en`) puis `./scripts/release_version.sh` (sans `--dry-run`)
+3. **Simulation** (optionnelle) : `./scripts/release_version.sh … --dry-run` après écriture du cutover — preview CHANGELOG technique (sandbox, arbre de travail intact)
+4. **Apply** : après accord de lancement, intégrer les notes bilingues approuvées à `v2`, synchroniser `v2` et lancer `./scripts/release_version.sh`.
 5. **Prod** (après recette) : `./scripts/deploy_prod.sh` crée le tag `vX.Y.Z` **et** la GitHub Release (notes EN + section technique `CHANGELOG.md`)
 
 Principes éditoriaux : [Argil — product updates](https://www.argil.io/playbooks/product/writing-product-updates-and-releases). FR : `argil-editorial.md` ; EN : `argil-editorial-en.md`. Exemples : `v2/changelog-entries/v2.1.0-cutover.json`, `v2.2.0-cutover.json`.
 
 **Pas de GitHub Release sur les tags RC** — uniquement sur `vX.Y.Z` lors de `deploy_prod.sh`. Prérequis : `gh` installé et authentifié (`gh auth login`).
 
-## Contrôle A0 à la prochaine release staging
+## Contrôle A0 des releases staging
 
-Après le premier run RC contenant la finalisation A0, suivre la [procédure d'observation](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#reprise-du-22-décembre-2026). Vérifier sur ce même candidat les trois artefacts, les rappels simulés, les empreintes des outils et de la saison, la continuité Cloud Run et le rattachement de la recette. Relever les durées, les relances et toute preuve manquante. Rapporter le verdict à Patrice avant d'envisager A1. Les autorisations et contrôles OPS-11 restent applicables.
+Après le push du RC, le script déclenche automatiquement une observation séparée qui attend le run staging, exécute les contrôles de migration puis publie un résumé et un rapport Actions. La [procédure A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#observation-automatique-dun-candidat-rc) précise la portée et les limites de ce rapport. L'opérateur rattache les observations de recette et les décisions réelles ; aucun accord humain ne découle d'un résultat automatique. Les autorisations et contrôles OPS-11 restent applicables.
 
 ## Release staging RC (V2)
 
-Script façade : [`scripts/release_version.sh`](../../../scripts/release_version.sh) — implémentation [`scripts/v2/release-staging.sh`](../../../scripts/v2/release-staging.sh). Peut être lancé depuis `v2` (bascule automatique sur `staging-v2`).
+Script façade : [`scripts/release_version.sh`](../../../scripts/release_version.sh) — implémentation [`scripts/v2/release-staging.sh`](../../../scripts/v2/release-staging.sh). Lancer depuis `v2` propre et synchronisée avec le dépôt distant. Le script prépare le candidat sur un checkout détaché et revient sur `v2` après publication.
 
 ```bash
 # RC suivante (incrémente rc.N uniquement) :
@@ -166,25 +166,29 @@ Options avancées (script bas niveau uniquement) : `--version=X.Y.Z` (première 
 
 Étapes (réel) :
 
-1. Arbre propre sur `staging-v2`, `git fetch origin` + tags
+1. Vérifier `v2` et les tags distants. La pointe de `staging-v2` doit être incluse dans l’historique de `v2`. Fusionner localement le SHA d’intégration approuvé depuis cette pointe.
 2. Résolution semver produit + numéro RC (helpers dans `scripts/lib/version-changelog.sh`)
 3. Alignement `package.json` racine ↔ `apps/web/package.json` (racine legacy `0.x` → alignée sur web V2)
 4. Écrit `apps/web/public/version.txt` via [`scripts/v2/lib/version-txt.sh`](../../scripts/v2/lib/version-txt.sh) — contrat **4 lignes** (semver · canal staging · hash git · horodatage build) ; ligne 1 = semver produit **sans** `-rc.N` ; ligne 2 = `Staging RC build - DATE`
 5. Met à jour `CHANGELOG.md` (et `CHANGELOG_FR.md` si présent) depuis le tag RC précédent ou le dernier tag release
 6. Met à jour **`apps/web/public/changelog.json`** (notes « Nouveautés » PWA, Story 10.3) depuis **`scripts/v2/changelog-entries/vX.Y.Z-cutover.json`** (cutover **obligatoire** ; skill `hatcast-v2-release` recommandée). Flag **`--no-user-changelog`** pour ne pas toucher ce fichier (RC technique, cutover déjà en place).
-7. Commit `chore(v2): release staging vX.Y.Z-rc.N`, tag annoté `vX.Y.Z-rc.N`, push **branche + tag**
-8. **Sync dev** : merge `origin/staging-v2` → `v2` + push (version.txt, changelog.json, package.json) pour que le dev local et les prochains `deploy_staging.sh` restent alignés
+7. Créer le commit final et le tag annoté. Exécuter les E2E locaux sur ce commit, puis publier **branche et tag ensemble** avec une seule mise à jour de la préproduction. Recontrôler les deux références distantes et lancer A0.
+8. **Sync dev** : merge du SHA du RC → `v2` + push (version.txt, changelog.json, package.json) pour que le dev local conserve les métadonnées publiées
 
 Le **déploiement** Cloud Run staging est déclenché par le **push sur `staging-v2`** uniquement (un run CI). Le tag RC `vX.Y.Z-rc.N` est poussé pour l’audit et `promote-tag-to-prod` ; il **ne** déclenche **pas** le workflow (évite un échec « environment protection » sur l’env `staging`).
 
 ### Flux opérateur staging
 
 ```
-v2 → deploy_staging.sh → release_version.sh → tag vX.Y.Z-rc.N
-→ push staging-v2 → sync staging-v2 → v2
-→ CI deploy + smoke E2E → gate E1 préprod (T2) → recette
-→ deploy_prod.sh
+v2 → release_version.sh → version + notes + tag RC → E2E locaux
+→ publication staging-v2 + RC → sync du SHA dans v2
+→ CI + déploiement staging → E1 et observation A0 → recette
+→ accord prod → deploy_prod.sh --rc-tag=RC --sha=SHA
 ```
+
+**Reprise.** Après interruption, vérifier l’état distant, les exécutions et la version servie. Depuis `v2`, utiliser `./scripts/release_version.sh --resume=TAG` avec le tag local préparé. Si la publication est déjà complète, rechercher l’observation existante. Si seule la branche a été publiée, compléter uniquement le tag. Une nouvelle pointe de staging ou un tag divergent impose un diagnostic. Le mode simulation utilise un dépôt temporaire indépendant avec les références locales disponibles.
+
+**Premier essai commun A1/A0.** Pour la prochaine release (23.25 et suite), noter le tag, le SHA complet, les heures et les liens GitHub. Vérifier une seule publication de préproduction et un seul déploiement normal, avec version et notes finales. Attendre la fin de l’observation A0 puis lire son résultat avec `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE`. Vérifier les tentatives, les tests de migration, la révision servie et la recette. Signaler à Patrice toute anomalie ou preuve manquante avant de demander son accord de production. Conserver les décisions humaines dans la fiche de release.
 
 ### 2.6 Gate E1 préprod (T2 — avant promote prod)
 
@@ -198,7 +202,7 @@ v2 → deploy_staging.sh → release_version.sh → tag vX.Y.Z-rc.N
 
 Le job T2 est déclenché automatiquement par [`deploy-v2-cloud-run.yml`](../../../.github/workflows/deploy-v2-cloud-run.yml) à la fin d’un deploy **staging** réussi. Il est aussi lançable à la main (Actions → **E1 preprod gate (staging)** → **Run workflow**).
 
-Le job **T3** n’est **pas** couplé au deploy : lancer après `./scripts/migrate-from-v1.sh` (ou `migrate:v2:run`) quand la base Neon staging contient la migration Malice complète. Permet de reset/rejouer la migration sans bloquer les pushes `staging-v2`.
+Le contrôle de migration est lancé par A0 après le déploiement du RC. Pour un replay indépendant, le lancer après `./scripts/migrate-from-v1.sh` (ou `migrate:v2:run`) quand la base Neon staging contient la migration Malice complète. Permet de reset/rejouer la migration sans bloquer les pushes `staging-v2`.
 
 **Bootstrap membre staging :** au setup Playwright (`auth-member.setup.ts`), l’orga E2E réactive automatiquement le compte `HATCAST_E2E_MEMBER_EMAIL` s’il est `INACTIVE` / `REMOVED` (PATCH adhésion troupe → `ACTIVE`, puis `POST …/participants/{id}/reinclude` si besoin). Désactiver : `HATCAST_E2E_SKIP_MEMBER_REACTIVATE=1`.
 
@@ -273,7 +277,7 @@ Before enabling the gate, an operator must create the dedicated Identity Platfor
 
 **Objectif :** valider la parité consultation Malice (KPIs golden, historique, stats orga) **sans** bloquer les deploys pendant un reset Neon ou un replay en cours.
 
-1. GitHub → **Actions** → **Migration staging gate (Malice)** → **Run workflow**.
+1. GitHub → **Actions** → **Deploy V2 (Cloud Run)** → **Run workflow**, sélectionner `staging-v2` et l’opération `a0-migration`.
 2. Pour l'observation A0, sélectionner la référence du candidat et renseigner l'empreinte de son image staging dans **a0 runtime digest**. Sans cette empreinte, le contrôle de migration conserve son verdict habituel et la preuve A0 est indisponible.
 3. Option **strict parity** : active les asserts `HATCAST_E2E_EVENTS_EXPECTED` / `DEPLACEMENTS_EXPECTED` (variables env `staging`) en plus du Playwright golden.
 4. En cas d’échec, artifact `migration-staging-playwright-report`. Les observations A0 sont publiées séparément dans `a0-migration-<run>-attempt-<n>`.
@@ -291,28 +295,28 @@ Palier 1 (SQL/API, hors Playwright) : `npm run migrate:malice:post-smoke` — la
 
 ## Release production V2 (tag-first OPS-5)
 
-Script façade : [`scripts/deploy_prod.sh`](../../../scripts/deploy_prod.sh) — implémentation [`scripts/v2/promote-tag-to-prod.sh`](../../../scripts/v2/promote-tag-to-prod.sh). Détecte automatiquement le dernier RC distant.
+Script façade : [`scripts/deploy_prod.sh`](../../../scripts/deploy_prod.sh) — implémentation [`scripts/v2/promote-tag-to-prod.sh`](../../../scripts/v2/promote-tag-to-prod.sh). Préciser le tag RC accepté et son SHA complet. Le script vérifie les références distantes et exécute les E2E locaux sur ce commit.
 
 ```bash
 # Simulation (inclut preview des notes GitHub Release)
-./scripts/deploy_prod.sh --dry-run
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --dry-run
 
-# Réel (dernier vX.Y.Z-rc.N → vX.Y.Z + GitHub Release)
-./scripts/deploy_prod.sh
+# Réel (RC accepté → vX.Y.Z + GitHub Release)
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA
 
 # Tag prod sans GitHub Release (gh indisponible)
-./scripts/deploy_prod.sh --no-github-release
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --no-github-release
 
 # Re-déployer la prod sans nouveau tag
 ./scripts/deploy_prod.sh --redeploy
 ```
 
-Si prod est déjà taguée sur un commit plus ancien que le dernier RC (ex. prod rc.3, staging rc.4), le script refuse et suggère `./scripts/release_version.sh --patch`.
+Si prod est déjà taguée sur un commit plus ancien que le RC demandé (ex. prod rc.3, staging rc.4), le script refuse et suggère `./scripts/release_version.sh --patch`.
 
 Étapes (réel) :
 
 1. Vérifie la version cible et récupère les tags distants (`git fetch --tags`).
-2. Résout le tag RC source (`vX.Y.Z-rc.N`) et son commit.
+2. Vérifie le tag RC et son SHA, puis compare la pointe de préproduction à ce commit avant et après les tests locaux.
 3. Vérifie qu’un éventuel tag prod `vX.Y.Z` déjà présent pointe le même commit (sinon fail-fast).
 4. Crée le tag annoté `vX.Y.Z` sur le commit RC source (si absent).
 5. Push du tag prod vers `origin`.
@@ -384,7 +388,7 @@ Conséquence OPS-5 : un déploiement **production** (tag `vX.Y.Z` sur le commit 
 
 À chaque `./scripts/start-dev.sh`, `patch_local_version_txt` écrit **`apps/web/public/version.local.txt`** (gitignored) avec canal **`local`** (`Local build - DATE`), hash git courant et horodatage — **`version.txt` versionné inchangé**. Le client tente `/version.local.txt` puis `/version.txt` (`cache: no-store`).
 
-**`changelog.json` (OPS-6)** : prérequis `jq` + **cutover** `scripts/v2/changelog-entries/vX.Y.Z-cutover.json`. Plage git CHANGELOG technique = tag RC précédent ou **dernier tag prod strictement antérieur** à la version cible pour `rc.1`. Référence éditoriale : [Argil — product updates](https://www.argil.io/playbooks/product/writing-product-updates-and-releases). `--no-user-changelog` : laisser le JSON existant. Smoke : `jq empty apps/web/public/changelog.json` et `check-pwa.sh` §5.
+**`changelog.json` (OPS-6)** : prérequis `jq` + **cutover** `scripts/v2/changelog-entries/vX.Y.Z-cutover.json`. Plage git CHANGELOG technique = RC précédent pour `rc.N`. Pour `rc.1`, le helper cherche d’abord le dernier RC du patch précédent, puis le dernier tag prod antérieur. Vérifier indépendamment le cumul depuis la production servie (LIMIT-013). Référence éditoriale : [Argil — product updates](https://www.argil.io/playbooks/product/writing-product-updates-and-releases). `--no-user-changelog` : laisser le JSON existant. Smoke : `jq empty apps/web/public/changelog.json` et `check-pwa.sh` §5.
 
 Les entrées `CHANGELOG.md` racine sont partagées avec le monorepo (V1 + V2) ; privilégier des messages de commit Conventional Commits explicites (`feat:`, `fix:`, …) et mentionner « V2 » dans le corps si utile pour le lecteur.
 
@@ -407,9 +411,7 @@ Ordre recommandé **sans impacter la prod V1** (`main` / Firebase) :
 
 ### 2. Staging
 
-- [ ] `./scripts/v2/promote-to-staging.sh --dry-run` — commits attendus listés
-- [ ] `./scripts/v2/promote-to-staging.sh` (réel)
-- [ ] Sur `staging-v2` : `./scripts/v2/release-staging.sh --dry-run` puis `./scripts/v2/release-staging.sh --version=2.0.0` (première RC cutover) ou `./scripts/v2/release-staging.sh` (RC suivante)
+- [ ] Sur `v2` : `./scripts/v2/release-staging.sh --dry-run` puis `./scripts/v2/release-staging.sh --version=2.0.0` (première RC cutover) ou `./scripts/v2/release-staging.sh` (RC suivante)
 - [ ] Job CI → environnement `staging`, service `hatcast-v2-staging`
 - [ ] **Gate E1 préprod (T2)** vert sur ce deploy ([`e1-preprod-gate.yml`](../../../.github/workflows/e1-preprod-gate.yml) ou `workflow_dispatch`)
 - [ ] **Gate migration (T3)** vert si replay Malice récent ([`migration-staging-gate.yml`](../../../.github/workflows/migration-staging-gate.yml))
@@ -417,13 +419,13 @@ Ordre recommandé **sans impacter la prod V1** (`main` / Firebase) :
 
 ### 3. Release (simulation)
 
-- [ ] Sur `staging-v2` : `./scripts/v2/promote-tag-to-prod.sh --dry-run --version=2.0.0`
-- [ ] Vérifier que la simulation cible bien le dernier tag `v2.0.0-rc.N`
+- [ ] Sur `v2` : `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --dry-run`
+- [ ] Vérifier que la simulation cible bien le tag et le SHA acceptés
 
 ### 4. Production (première fois)
 
 - [ ] Secrets Neon/OAuth/CORS **production** renseignés
-- [ ] `./scripts/v2/promote-tag-to-prod.sh --version=2.0.0` (réel)
+- [ ] `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` (réel après accord)
 - [ ] Tag `v*` présent ; deploy Cloud Run prod vert
 - [ ] Smoke test prod **sans** bascule DNS / utilisateurs tant que le cutover n’est pas décidé
 

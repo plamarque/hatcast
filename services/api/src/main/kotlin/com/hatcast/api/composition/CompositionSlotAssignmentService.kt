@@ -91,8 +91,8 @@ class CompositionSlotAssignmentService(
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireManageComposition(eventId, seasonId, principal)
         val composition = compositionRepository.findById(eventId).orElse(null)
-        val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
-        if (composition?.validatedAt != null && !EventDrawEligibility.isRolePoll(event)) {
+        val normalizedSlots = WorkshopSelection.slotCounts(event)
+        if (composition?.validatedAt != null && !EventDrawEligibility.isRolePoll(event) && event.simpleTeamCapacity == null) {
             if (slotIndex != null) {
                 if (!CompositionGapFillRules.isTargetSlotEmpty(eventId, roleKey, slotIndex, slotRepository)) {
                     throw ResponseStatusException(HttpStatus.CONFLICT, "Composition verrouillée")
@@ -109,7 +109,7 @@ class CompositionSlotAssignmentService(
         if (requiredCount <= 0) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
         }
-        event.season.troupe.roleCatalog.requireRole(roleKey)
+        WorkshopSelection.requireRole(event, roleKey)
 
         val eligible =
             CompositionParticipantPool.loadEligibleParticipants(
@@ -118,16 +118,16 @@ class CompositionSlotAssignmentService(
                 seasonParticipantRepository,
                 eventParticipantRepository,
                 eventParticipantExclusionRepository,
-                distinctUsers = EventDrawEligibility.isRolePoll(event),
+                distinctUsers = EventDrawEligibility.isRolePoll(event) || event.simpleTeamCapacity != null,
             )
         val availabilityIndex =
             availabilityRepository.findByEvent_Id(eventId).toAvailabilityIndex()
         val sameRoleExcluded = sameRoleAssignedParticipantIds(
-            eventId, roleKey, slotIndex, if (EventDrawEligibility.isRolePoll(event)) eligible else emptyList(),
+            eventId, roleKey, slotIndex, if (EventDrawEligibility.isRolePoll(event) || event.simpleTeamCapacity != null) eligible else emptyList(),
         )
         // A validated workshop has a dedicated restore action. Re-adding via the picker
         // would leave a decline and an active assignment for the same person and role.
-        val declined = if (EventDrawEligibility.isRolePoll(event) && composition?.validatedAt != null) {
+        val declined = if ((EventDrawEligibility.isRolePoll(event) || event.simpleTeamCapacity != null) && composition?.validatedAt != null) {
             declineRepository.findByEventIdOrderByDeclinedAtDesc(eventId)
                 .filter { it.roleKey == roleKey && it.id != restoringDeclineId }
                 .mapNotNull { it.seasonParticipantId ?: it.eventParticipantId }
@@ -248,13 +248,13 @@ class CompositionSlotAssignmentService(
         // Role polls use the existing roster. Synchronizing it here would change season statistics.
         if (!event.manualSelection) seasonParticipantService.ensureMembershipParticipants(event.season)
 
-        val normalizedSlots = RoleTemplates.normalize(event.roleSlots)
+        val normalizedSlots = WorkshopSelection.slotCounts(event)
         val requiredCount = normalizedSlots[roleKey]
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Rôle inconnu pour cet événement")
         if (requiredCount <= 0 || slotIndex < 0 || (!event.manualSelection && slotIndex >= requiredCount)) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Index de slot invalide")
         }
-        event.season.troupe.roleCatalog.requireRole(roleKey)
+        WorkshopSelection.requireRole(event, roleKey)
 
         val composition =
             compositionRepository.findByEventIdForUpdate(eventId).orElse(null)

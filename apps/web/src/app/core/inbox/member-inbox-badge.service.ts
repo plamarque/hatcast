@@ -38,7 +38,7 @@ export class MemberInboxBadgeService {
     if (scope !== this.feedback.scopeRevision) return { ok: false, status: 0 }
     if (res.ok && res.data) {
       this.feedback.observeInbox(res.data)
-      this.pendingActionCount.set(res.data.actions.length)
+      this.pendingActionCount.set(res.data.actions.length + (res.data.pollActions?.length ?? 0))
       return res
     }
     if (!options?.preserveBadgeOnError) {

@@ -5,7 +5,7 @@ import { assertNoHorizontalOverflow } from './helpers/e1-layout'
 import { saisonWorkspacePath } from './helpers/e1-routes'
 import { isStagingE2e } from './helpers/e1-staging'
 
-test('creates and edits a stage with wishes in the dedicated responsive editor', async ({ page }) => {
+test('creates and edits an ordinary event with wishes in the dedicated responsive editor', async ({ page }) => {
   test.skip(isStagingE2e(), 'Creates fictional data on isolated local E2E servers only')
   await prepareE2ePage(page)
   const season = saisonWorkspacePath(E1_SEED.troupeSlug, E1_SEED.seasonSlug)
@@ -14,10 +14,7 @@ test('creates and edits a stage with wishes in the dedicated responsive editor',
   await page.getByRole('menuitem', { name: 'Nouvel événement' }).click()
   await expect(page).toHaveURL(/\/evenement\/nouveau/)
   await expect(page.locator('app-member-nav')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Créer un spectacle' })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Activité', exact: true }).click()
-  await page.getByRole('option', { name: '🎓 Stage', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Créer un stage' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Créer un événement' })).toBeVisible()
   const title = `Stage recette 23.19 ${Date.now()}`
   await page.locator('input[formControlName=title]').fill(title)
   const date = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)

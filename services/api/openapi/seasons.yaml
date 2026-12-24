@@ -169,6 +169,38 @@ paths:
                   enabled: {type: boolean}
         '403': {description: Administration requise}
 
+  /troupes/{troupeId}/polls-module:
+    put:
+      tags: [Troupes]
+      summary: Activer ou désactiver le module Sondages
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: troupeId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+      responses:
+        '200':
+          description: État enregistré
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+        '403': {description: Administration requise}
+
   /troupes/{troupeId}:
     patch:
       tags: [Troupes]
@@ -1440,6 +1472,7 @@ components:
       properties:
         creationProfile: {type: string, enum: [ASSOCIATION, SHOW_TROUPE], description: Profil de création du groupe. Les appels antérieurs sans profil initialisent une troupe.}
         spectaclesEnabled: {type: boolean, default: true}
+        pollsEnabled: {type: boolean, default: true}
         id:
           type: string
           format: uuid
@@ -1486,6 +1519,7 @@ components:
       properties:
         creationProfile: {type: string, enum: [ASSOCIATION, SHOW_TROUPE], description: Profil de création du groupe. Les appels antérieurs sans profil initialisent une troupe.}
         spectaclesEnabled: {type: boolean, default: true}
+        pollsEnabled: {type: boolean, default: true}
         id:
           type: string
           format: uuid

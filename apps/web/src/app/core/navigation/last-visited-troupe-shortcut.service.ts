@@ -22,6 +22,6 @@ export class LastVisitedTroupeShortcutService {
     if (normalized === '/troupes') {
       return false
     }
-    return /^\/troupes\/[^/]+(?:\/admin(?:\/[^/]+)*)?$/.test(normalized)
+    return /^\/troupes\/[^/]+(?:\/admin(?:\/[^/]+)*|\/sondages(?:\/[^/]+)?)?$/.test(normalized)
   }
 }

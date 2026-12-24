@@ -71,6 +71,13 @@ describe('shouldShowMemberNav', () => {
     expect(shouldShowMemberNav('/saison/demo/saison/event/atelier')).toBe(true)
   })
 
+  it('shows nav on poll lists and details, and hides it in the editor', () => {
+    expect(shouldShowMemberNav('/troupes/demo/sondages')).toBe(true)
+    expect(shouldShowMemberNav('/troupes/demo/sondages/5682a091-f78e-4cc7-9e45-ad9a65932a26?returnTo=agenda')).toBe(true)
+    expect(shouldShowMemberNav('/troupes/demo/sondages/nouveau')).toBe(false)
+    expect(shouldShowMemberNav('/sondages/nouveau')).toBe(false)
+  })
+
   it('hides nav on auth routes', () => {
     expect(shouldShowMemberNav('/connexion')).toBe(false)
     expect(shouldShowMemberNav('/mot-de-passe-oublie')).toBe(false)

@@ -5,6 +5,7 @@
       mat-icon-button
       class="event-detail-header__back"
       aria-label="Retour"
+      [disabled]="backDisabled()"
       (click)="onBack()"
     >
       <mat-icon aria-hidden="true">arrow_back</mat-icon>

@@ -39,12 +39,14 @@ import { FilterPanelService } from '../../shared/filters/filter-panel.service'
 import { FilterTrigger } from '../../shared/filters/filter-trigger'
 import type { FilterDimensionKey } from '../../shared/filters/filter.types'
 import { AgendaEventCard } from '../../shared/participation/agenda-event-card'
+import { AgendaPollCard } from '../../shared/participation/agenda-poll-card'
 import { AgendaEventActionsService } from '../../shared/participation/agenda-event-actions.service'
 import { AgendaMonth } from './agenda-month'
 import { agendaDate, coversDay, dateLabel, eventEnd, eventStart, monthStart, shiftDay } from './agenda-calendar.utils'
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
-import { AgendaEventCreationService, type AgendaEventCreationTarget } from '../../core/agenda/agenda-event-creation.service'
+import { AgendaEventCreationService, type AgendaEventCreationTarget, type EventCreationKind } from '../../core/agenda/agenda-event-creation.service'
+import { PollApiService, type PollGroup, type PollSummary } from '../../core/polls/poll-api.service'
 
 const PAGE_SIZE = 50
 
@@ -68,6 +70,7 @@ const EMPTY_PARTICIPATION_FILTERS: UserAgendaParticipationFilters = {
     FilterCriteriaBar,
     FilterTrigger,
     AgendaEventCard,
+    AgendaPollCard,
     AgendaMonth,
   ],
   templateUrl: './user-agenda.html',
@@ -86,13 +89,28 @@ export class UserAgenda implements OnInit {
   private readonly filterPanel = inject(FilterPanelService)
   private readonly troupeContext = inject(TroupeContextService)
   private readonly eventCreation = inject(AgendaEventCreationService)
+  private readonly pollApi = inject(PollApiService)
   private readonly platformAdmin = signal(false)
   protected readonly creationBusy = signal(false)
+  private readonly eventCreationTargetsReady = signal(false)
+  private readonly pollCreationTargetsReady = signal(false)
   private readonly availableCreationTargets = signal<AgendaEventCreationTarget[]>([])
   protected readonly creationTargets = computed(() => {
     if (this.auth.sessionUser()?.id !== this.user()?.id) return []
     const selected = this.selectedSeasonId()
     return [...this.availableCreationTargets()].sort((a, b) => Number(b.seasonId === selected) - Number(a.seasonId === selected))
+  })
+  private readonly availablePollTargets = signal<PollGroup[]>([])
+  protected readonly pollTargets = computed(() =>
+    this.auth.sessionUser()?.id === this.user()?.id ? this.availablePollTargets() : [],
+  )
+  protected readonly showCreationButton = computed(() =>
+    this.eventCreationTargetsReady() && this.pollCreationTargetsReady() &&
+    (this.creationTargets().length > 0 || this.pollTargets().length > 0),
+  )
+  protected readonly useCreationMenu = computed(() => {
+    const targets = this.creationTargets()
+    return this.pollTargets().length > 0 || targets.length > 1 || targets[0]?.spectaclesEnabled !== false
   })
 
   private loadGeneration = 0
@@ -112,26 +130,36 @@ export class UserAgenda implements OnInit {
   private pendingScroll: number | null = null
 
   protected readonly timelineDays = computed(() => {
-    const groups = new Map<string, UserAgendaItem[]>()
+    const groups = new Map<string, { event?: UserAgendaItem; poll?: PollSummary; instant: string; key: string }[]>()
     const anchor = this.anchorDate()
     for (const item of this.items()) {
       // An ongoing event appears once, at the selected day when it covers that day.
       const key = coversDay(item, anchor) ? anchor : eventStart(item)
       const day = key < this.rangeStart() ? this.rangeStart() : key
       const group = groups.get(day) ?? []
-      group.push(item)
+      group.push({ event: item, instant: item.startsAt, key: 'event-' + item.eventId })
+      groups.set(day, group)
+    }
+    for (const poll of this.pollDeadlines()) {
+      if (!poll.deadline) continue
+      const day = agendaDate(new Date(poll.deadline))
+      const group = groups.get(day) ?? []
+      group.push({ poll, instant: poll.deadline, key: 'poll-' + poll.id })
       groups.set(day, group)
     }
     if (!groups.has(anchor)) groups.set(anchor, [])
     const days = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
-    return days.map(([date, events], index) => {
+    return days.map(([date, entries], index) => {
       const previousDate = days[index - 1]?.[0]
       const startsMonth = date.slice(0, 7) !== previousDate?.slice(0, 7)
       return {
         date,
-        events,
+        entries: entries.sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant)),
         monthLabel: startsMonth ? dateLabel(date, { month: 'long', year: 'numeric' }) : null,
         label: dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        weekday: dateLabel(date, { weekday: 'short' }),
+        dayNumber: dateLabel(date, { day: 'numeric' }),
+        month: dateLabel(date, { month: 'short' }),
       }
     })
   })
@@ -245,6 +273,7 @@ export class UserAgenda implements OnInit {
   protected readonly loadingAgenda = signal(false)
   protected readonly loadError = signal(false)
   protected readonly items = signal<UserAgendaItem[]>([])
+  protected readonly pollDeadlines = signal<PollSummary[]>([])
   protected readonly noParticipation = signal(false)
   protected readonly filterBarVisible = signal(false)
   protected readonly participationFilters = signal<UserAgendaParticipationFilters | null>(null)
@@ -283,7 +312,7 @@ export class UserAgenda implements OnInit {
 
   protected readonly filteredEmpty = computed(
     () =>
-      this.items().length === 0 &&
+      this.items().length === 0 && this.pollDeadlines().length === 0 &&
       !this.noParticipation() &&
       !this.loadingAgenda() &&
       !this.loadError() &&
@@ -313,6 +342,7 @@ export class UserAgenda implements OnInit {
     this.user.set(user)
     this.platformAdmin.set(session.data?.platformAdmin === true)
     void this.refreshCreationTargets(user.id)
+    void this.refreshPollTargets(user.id)
     this.restoreCalendar()
     this.loadingSession.set(false)
     await this.loadAgenda()
@@ -325,15 +355,34 @@ export class UserAgenda implements OnInit {
     const targets = await this.eventCreation.listTargets(this.platformAdmin()).catch(() => [])
     if (!this.destroyRef.destroyed && this.auth.sessionUser()?.id === userId) {
       this.availableCreationTargets.set(targets)
+      this.eventCreationTargetsReady.set(true)
+    }
+  }
+
+  private async refreshPollTargets(userId: string): Promise<void> {
+    const targets = await this.pollApi.listTargets().catch(() => [])
+    if (!this.destroyRef.destroyed && this.auth.sessionUser()?.id === userId) {
+      this.availablePollTargets.set(targets)
+      this.pollCreationTargetsReady.set(true)
     }
   }
 
   protected createFromAgenda(): void {
     const targets = this.creationTargets()
-    if (targets.length === 1) void this.openCreationTarget(targets[0])
+    if (!this.useCreationMenu() && targets.length === 1) void this.openCreationTarget(targets[0], 'EVENT')
   }
 
-  protected async openCreationTarget(target: AgendaEventCreationTarget): Promise<void> {
+  protected async openPollCreation(): Promise<void> {
+    if (this.pollTargets().length === 0) return
+    this.persistFilterSelection()
+    this.rememberCalendar()
+    const target = this.pollTargets().length === 1 ? this.pollTargets()[0] : null
+    await this.router.navigate(target
+      ? ['/troupes', target.slug, 'sondages', 'nouveau']
+      : ['/sondages', 'nouveau'], { queryParams: this.pollReturnQuery() })
+  }
+
+  protected async openCreationTarget(target: AgendaEventCreationTarget, kind: EventCreationKind = 'EVENT'): Promise<void> {
     const userId = this.user()?.id
     if (!userId || this.creationBusy() || !this.creationTargets().some(candidate => candidate.seasonId === target.seasonId)) return
     this.creationBusy.set(true)
@@ -351,6 +400,7 @@ export class UserAgenda implements OnInit {
       await this.router.navigate(saisonEventCreatePath(target.troupeSlug, target.seasonSlug), {
         queryParams: {
           returnTo: 'agenda',
+          kind,
           returnTroupeId: this.selectedTroupeId(),
           returnSeasonId: this.selectedSeasonId(),
         },
@@ -368,7 +418,10 @@ export class UserAgenda implements OnInit {
     this.loadError.set(false)
     const scroll = preserveOnFailure ? this.timeline()?.nativeElement.scrollTop : this.pendingScroll
     this.pendingScroll = null
-    if (!preserveOnFailure) this.items.set([])
+    if (!preserveOnFailure) {
+      this.items.set([])
+      this.pollDeadlines.set([])
+    }
     const params = {
       size: PAGE_SIZE,
       scope: 'range' as const,
@@ -396,12 +449,19 @@ export class UserAgenda implements OnInit {
 
     if (!failure && r.data) {
       this.items.set([...new Map(items.map(item => [item.eventId, item])).values()])
+      this.pollDeadlines.set(r.data.pollDeadlines ?? [])
       this.positionTimeline(scroll ?? undefined)
-      this.noParticipation.set(r.data.noParticipation ?? false)
-      this.filterBarVisible.set(r.data.filterBarVisible ?? false)
-      this.participationFilters.set(r.data.participationFilters ?? null)
+      const pollGroups = r.data.pollGroups ?? []
+      const baseCatalog = r.data.participationFilters ?? r.data.pollEventFilters ?? EMPTY_PARTICIPATION_FILTERS
+      const troupes = [...new Map([...baseCatalog.troupes, ...pollGroups].map(group => [group.id, group])).values()]
+      this.noParticipation.set((r.data.noParticipation ?? false) && pollGroups.length === 0 && this.pollDeadlines().length === 0)
+      this.filterBarVisible.set((r.data.filterBarVisible ?? false) || troupes.length > 1 ||
+        (r.data.pollEventFilters?.seasons.length ?? 0) > 0)
+      this.participationFilters.set(r.data.participationFilters || r.data.pollEventFilters || pollGroups.length > 0
+        ? { troupes, seasons: baseCatalog.seasons }
+        : null)
 
-      if (!r.data.filterBarVisible) {
+      if (!this.filterBarVisible()) {
         const hadFilters = this.hasActiveFilters()
         this.selectedTroupeId.set(null)
         this.selectedSeasonId.set(null)
@@ -426,6 +486,7 @@ export class UserAgenda implements OnInit {
     }
     this.loadError.set(true)
     this.items.set([])
+    this.pollDeadlines.set([])
   }
 
   protected async onTroupeFilterChange(troupeId: string | null): Promise<void> {
@@ -522,6 +583,24 @@ export class UserAgenda implements OnInit {
   protected openEvent(item: UserAgendaItem): void {
     this.rememberCalendar()
     void this.router.navigate(saisonEventPath(item.troupeSlug, item.seasonSlug, item.eventSlug))
+  }
+
+  protected openPoll(poll: PollSummary): void {
+    this.persistFilterSelection()
+    this.rememberCalendar()
+    void this.router.navigate(['/troupes', poll.troupeSlug, 'sondages', poll.id], {
+      queryParams: this.pollReturnQuery(),
+    })
+  }
+
+  private pollReturnQuery(): Record<string, string> {
+    const troupe = this.selectedTroupeId()
+    const season = this.selectedSeasonId()
+    return {
+      returnTo: 'agenda',
+      ...(troupe ? { returnTroupeId: troupe } : {}),
+      ...(season ? { returnSeasonId: season } : {}),
+    }
   }
 
   protected canEditAvailabilityForItem(item: UserAgendaItem): boolean {

@@ -1,0 +1,89 @@
+<div class="poll-page poll-detail-page">
+  <app-event-detail-header [showBack]="true" [backAction]="backAction" [backDisabled]="submitting()">
+    <div data-event-detail-title-row class="poll-detail-title-row">
+      <h1 class="poll-detail-title" [title]="poll()?.question ?? 'Sondage'">{{ poll()?.question ?? 'Sondage' }}</h1>
+    </div>
+  </app-event-detail-header>
+  @if (loading()) {
+    <div class="poll-loading" role="status"><mat-spinner diameter="32" />Chargement du sondage…</div>
+  } @else if (loadError()) {
+    <p class="poll-error" role="alert">{{ loadError() }}</p>
+    <button mat-button type="button" (click)="load()">Réessayer</button>
+  } @else if (displayedPoll(); as detail) {
+    <app-agenda-poll-card [poll]="detail" [featured]="true" [interactive]="false"
+      [canAnswer]="detail.canAnswer" [saving]="submitting()">
+      @if (detail.canEdit || detail.canClose || detail.canReopen) {
+        <span data-poll-card-actions>
+          <button type="button" mat-icon-button aria-label="Actions du sondage"
+            [matMenuTriggerFor]="pollMenu" [disabled]="submitting()">
+            <mat-icon aria-hidden="true">more_vert</mat-icon>
+          </button>
+          <mat-menu #pollMenu="matMenu">
+            @if (detail.canEdit) {
+              <button type="button" mat-menu-item (click)="openManagement('modifier')" [disabled]="submitting()">
+                <mat-icon aria-hidden="true">edit</mat-icon>Modifier le sondage
+              </button>
+            }
+            @if (detail.canClose) {
+              <button type="button" mat-menu-item (click)="confirmClose()" [disabled]="submitting()">
+                <mat-icon aria-hidden="true">lock</mat-icon>Clôturer le sondage
+              </button>
+            }
+            @if (detail.canReopen) {
+              <button type="button" mat-menu-item (click)="openManagement('reouvrir')" [disabled]="submitting()">
+                <mat-icon aria-hidden="true">lock_open</mat-icon>Réouvrir le sondage
+              </button>
+            }
+          </mat-menu>
+        </span>
+      }
+    </app-agenda-poll-card>
+    <section class="poll-vote" aria-labelledby="poll-choice-title">
+      @if (detail.results; as results) {
+        <div class="poll-result-summary">
+          <h2>Résultats</h2>
+          <span class="poll-meta"><strong>{{ results.respondentCount }}</strong> {{ results.respondentCount === 1 ? 'personne a répondu' : 'personnes ont répondu' }}</span>
+        </div>
+        <app-response-counts [counts]="responseCounts()" label="Nombre de réponses par choix" [ranked]="true" />
+      }
+      <h2 id="poll-choice-title">{{ detail.closed ? detail.answered ? 'Ta réponse' : 'Réponses' : !detail.canAnswer && !detail.answered ? 'Réponses' : detail.multiple ? 'Choisis une ou plusieurs réponses' : 'Choisis une réponse' }}</h2>
+      @if (!detail.multiple && (detail.canAnswer || detail.answered)) {
+        <mat-radio-group class="poll-shared-rows" aria-labelledby="poll-choice-title"
+          [value]="selected()[0]" [disabled]="!detail.canAnswer || submitting()" (change)="selectChoice($event.value)">
+          @for (choice of detail.choices; track choice.id) {
+            <app-availability-poll-row rowKind="role" choiceMode="radio"
+              [roleKey]="choice.id" [label]="choice.label"
+              [resultsMode]="resultsMode(detail, choice.id)"
+              [voters]="voters(detail, choice.id)" [hasCandidates]="voters(detail, choice.id).length > 0"
+              [expanded]="expandedChoice() === choice.id" (poolTrigger)="toggleVoters(choice.id)"
+              [checked]="selected().includes(choice.id)" [disabled]="!detail.canAnswer || submitting()"
+              [fillPercent]="percent(detail, choice.id)"
+              [counterText]="detail.results ? count(detail, choice.id) + ' · ' + percent(detail, choice.id) + ' %' : ''"
+            />
+          }
+        </mat-radio-group>
+      } @else {
+        <div class="poll-shared-rows" role="group" aria-labelledby="poll-choice-title">
+          @for (choice of detail.choices; track choice.id) {
+            <app-availability-poll-row rowKind="role"
+              [roleKey]="choice.id" [label]="choice.label"
+              [choiceMode]="!detail.canAnswer && !detail.answered ? 'label' : 'checkbox'"
+              [resultsMode]="resultsMode(detail, choice.id)"
+              [voters]="voters(detail, choice.id)" [hasCandidates]="voters(detail, choice.id).length > 0"
+              [expanded]="expandedChoice() === choice.id" (poolTrigger)="toggleVoters(choice.id)"
+              [checked]="selected().includes(choice.id)" [disabled]="!detail.canAnswer || submitting()"
+              [fillPercent]="percent(detail, choice.id)"
+              [counterText]="detail.results ? count(detail, choice.id) + ' · ' + percent(detail, choice.id) + ' %' : ''"
+              (checkedChange)="toggleChoice(choice.id, $event)"
+            />
+          }
+        </div>
+      }
+      @if (detail.canAnswer && selected().length > 0) {
+        <button mat-button class="poll-clear" type="button" [disabled]="submitting()" (click)="clearResponse()">Effacer ma réponse</button>
+      }
+      <p class="cdk-visually-hidden" role="status" aria-live="polite" data-testid="poll-save-status">{{ submitting() ? 'Enregistrement…' : feedback() }}</p>
+      @if (error()) { <p class="poll-error" role="alert">{{ error() }}</p> }
+    </section>
+  }
+</div>

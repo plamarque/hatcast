@@ -41,9 +41,12 @@ describe('MemberNav', () => {
     error: signal<string | null>(null), refresh: vi.fn().mockResolvedValue(undefined),
   }
   let router: Router
+  const membership: TroupeListItem['membership'] = {
+    id: 'm1', displayName: 'Patrice', status: 'ACTIVE', baselineRole: 'MEMBER', createdAt: '', updatedAt: '',
+  }
 
   beforeEach(async () => {
-    menu.troupe.set({ id: 'malice', name: 'La Malice', logoUrl: '/logo.png' })
+    menu.troupe.set({ id: 'malice', slug: 'malice', name: 'La Malice', logoUrl: '/logo.png', membership })
     menu.troupeReady.set(true)
     menu.error.set(null)
     menu.reset.mockClear()
@@ -80,6 +83,8 @@ describe('MemberNav', () => {
           { path: 'agenda', component: MemberNav },
           { path: 'compte', component: MemberNav },
           { path: 'membre/:userSlug', component: MemberNav },
+          { path: 'troupes/:slug/sondages/:pollId', component: MemberNav },
+          { path: 'troupes/:slug/sondages', component: MemberNav },
           { path: 'troupes/:slug', component: MemberNav },
           { path: 'saison/:troupeSlug/:seasonSlug', component: MemberNav },
           { path: 'troupes', component: MemberNav },
@@ -189,7 +194,7 @@ describe('MemberNav', () => {
       expect(trigger.textContent).toContain('groups')
       expect(trigger.textContent).toContain('La Malice')
     }
-    menu.troupe.set({ id: 'new', name: 'Autre groupe', logoUrl: '/new.png' })
+    menu.troupe.set({ id: 'new', slug: 'new', name: 'Autre groupe', logoUrl: '/new.png', membership })
     menu.troupeLabel.set('Autre groupe')
     fixture.detectChanges()
     for (const trigger of triggers) {
@@ -274,15 +279,16 @@ describe('MemberNav', () => {
     return Array.from(document.querySelectorAll('a.mat-mdc-menu-item'))
   }
 
-  it.each(['.member-nav__bottom', '.member-nav__rail'])('opens exactly three coherent destinations from %s', async (surface) => {
+  it.each(['.member-nav__bottom', '.member-nav__rail'])('opens four coherent destinations from %s', async (surface) => {
     await renderAt('/accueil')
     expect(menu.refresh).toHaveBeenCalledOnce()
     menu.refresh.mockClear()
     const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
     expect(menu.refresh).toHaveBeenCalledOnce()
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+    expect(links.map((link) => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
+    expect(links.map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['groups', 'poll', 'calendar_month', 'bar_chart'])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/troupes/malice', '/saison/malice/2026-27?view=agenda', '/saison/malice/2026-27?view=stats',
+      '/troupes/malice', '/troupes/malice/sondages', '/saison/malice/2026-27?view=agenda', '/saison/malice/2026-27?view=stats',
     ])
     expect(router.url).toBe('/accueil')
   })
@@ -329,20 +335,23 @@ describe('MemberNav', () => {
 
   it.each([
     ['/troupes/malice', 0],
-    ['/saison/malice/2026-27?view=agenda', 1],
-    ['/saison/malice/2026-27?view=stats', 2],
+    ['/troupes/malice/sondages', 1],
+    ['/troupes/malice/sondages/123?returnTo=agenda', 1],
+    ['/saison/malice/2026-27?view=agenda', 2],
+    ['/saison/malice/2026-27?view=stats', 3],
     ['/saison/malice/2026-27?view=history', -1],
     ['/troupes/malice?extra=1', -1],
   ] as const)('marks only the exact menu destination active at %s', async (url, activeIndex) => {
     await renderAt(url)
     const links = await openMenu()
     expect(links.map((link) => link.classList.contains('member-nav__menu-item--active'))).toEqual(
-      [0, 1, 2].map((index) => index === activeIndex),
+      [0, 1, 2, 3].map((index) => index === activeIndex),
     )
     expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(
-      [0, 1, 2].map((index) => index === activeIndex ? 'page' : null),
+      [0, 1, 2, 3].map((index) => index === activeIndex ? 'page' : null),
     )
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+    expect(links.map((link) => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
+    expect(links.map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['groups', 'poll', 'calendar_month', 'bar_chart'])
   })
 
   it('keeps the list reachable with exactly three empty-state entries', async () => {
@@ -357,6 +366,43 @@ describe('MemberNav', () => {
     expect(links[0].getAttribute('href')).toBe('/troupes')
     expect(links.slice(1).map((link) => link.getAttribute('aria-disabled'))).toEqual(['true', 'true'])
     expect(links.slice(1).map((link) => link.getAttribute('href'))).toEqual([null, null])
+  })
+
+  it('keeps Sondages available for a member without an active season', async () => {
+    menu.seasonReady.set(false)
+    menu.statisticsReady.set(false)
+    await renderAt('/accueil')
+    const links = await openMenu()
+    expect(links[1].querySelector('span')?.textContent?.trim()).toBe('Sondages')
+    expect(links[1].getAttribute('href')).toBe('/troupes/malice/sondages')
+    expect(links.slice(2).map(link => link.getAttribute('aria-disabled'))).toEqual(['true', 'true'])
+  })
+
+  it.each(['.member-nav__bottom', '.member-nav__rail'])('hides disabled polls in %s even for a platform administrator', async (surface) => {
+    menu.troupe.set({ ...menu.troupe(), pollsEnabled: false })
+    vi.mocked(TestBed.inject(AuthApiService).ensureHatcastSession).mockResolvedValue({
+      ok: true, status: 200, data: { user: { id: 'u1', slug: 'patrice', email: 'patrice@example.com', displayName: 'Patrice' }, platformAdmin: true },
+    })
+    await renderAt('/accueil')
+    const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
+    expect(links.map(link => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+  })
+
+  it('omits standalone polls for an external guest', async () => {
+    menu.troupe.set({ ...menu.troupe(), membership: { ...membership, baselineRole: 'EXTERNE' } })
+    await renderAt('/accueil')
+    const links = await openMenu()
+    expect(links.map(link => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+  })
+
+  it('keeps Sondages available for a platform administrator with an external membership', async () => {
+    menu.troupe.set({ ...menu.troupe(), membership: { ...membership, baselineRole: 'EXTERNE' } })
+    vi.mocked(TestBed.inject(AuthApiService).ensureHatcastSession).mockResolvedValue({
+      ok: true, status: 200, data: { user: { id: 'u1', slug: 'patrice', email: 'patrice@example.com', displayName: 'Patrice' }, platformAdmin: true },
+    })
+    await renderAt('/accueil')
+    const links = await openMenu()
+    expect(links[1].getAttribute('href')).toBe('/troupes/malice/sondages')
   })
 
   it('does not mark the group trigger active on troupes list', async () => {
