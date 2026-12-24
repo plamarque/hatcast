@@ -1,0 +1,241 @@
+{
+  "experiment": true,
+  "releaseAuthorized": false,
+  "createdAt": "2026-12-24T12:00:58.377Z",
+  "profileReview": "Selections compared to previously approved RC2; candidate files, resolved actions, staging fixture and toolchain checked",
+  "deployRun": "51567494716",
+  "migrationRun": "51580055081",
+  "report": {
+    "mode": "observation",
+    "source": "live-experiment",
+    "candidateSha": "5947b6168196cec04cee0a6d7cdc316c1b4fa12a",
+    "verdict": "pass",
+    "releaseReadiness": "observed",
+    "checks": [
+      {
+        "gate": "t1",
+        "checkId": "t1",
+        "requirement": "blocking",
+        "waiverRecorded": false,
+        "recordedDisposition": "pass",
+        "verdict": "pass",
+        "reasons": [],
+        "attempts": [
+          {
+            "runId": "51567494716",
+            "attempt": 1,
+            "recordedResult": "pass",
+            "availability": "available",
+            "reasons": [],
+            "executedActions": {
+              "jobId": 159377785195,
+              "status": "matched",
+              "shas": {
+                "actions/checkout@v4": "11d5960a326750d5838078e36cf38b85af677262",
+                "actions/setup-java@v4": "cf277c60eb25467037889841efdb72551f06f6c3",
+                "actions/setup-node@v4": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+                "actions/upload-artifact@v4": "ea165f8d65b6e75b540449e92b4886f43607fa02"
+              },
+              "unresolved": []
+            },
+            "transfers": [
+              {
+                "id": "8e16a09977618f635fdc-dc6d90d287e57ab0ed93",
+                "project": "chromium-5-10-organizer",
+                "destination": "reminders"
+              },
+              {
+                "id": "8e16a09977618f635fdc-de291df6fb402bec8692",
+                "project": "chromium-5-10-desktop-organizer",
+                "destination": "reminders"
+              },
+              {
+                "id": "8e16a09977618f635fdc-fad760690d81d22b9174",
+                "project": "chromium-5-10-scoped-organizer",
+                "destination": "reminders"
+              },
+              {
+                "id": "735d86f05865f1c11856-7fbff1f6a9125d4e25d0",
+                "project": "migration-mobile-member",
+                "destination": "migration"
+              },
+              {
+                "id": "735d86f05865f1c11856-80c4497fb618f8f21fb3",
+                "project": "migration-mobile-member",
+                "destination": "migration"
+              },
+              {
+                "id": "735d86f05865f1c11856-69f0e410d162131884ba",
+                "project": "migration-mobile-member",
+                "destination": "migration"
+              },
+              {
+                "id": "fe126dc839b8db950ed8-084a2a7b71c8bdce8124",
+                "project": "migration-desktop-orga",
+                "destination": "migration"
+              }
+            ],
+            "missingCoverage": [],
+            "observedInputsDigest": "sha256:2a79b091a9fbe5dec2b065e484ac50328c50b737f9156030d9ea038a04c2e1e9",
+            "verdict": "pass"
+          }
+        ]
+      },
+      {
+        "gate": "e1",
+        "checkId": "e1",
+        "requirement": "blocking",
+        "waiverRecorded": false,
+        "recordedDisposition": "pass",
+        "verdict": "pass",
+        "reasons": [],
+        "attempts": [
+          {
+            "runId": "51567494716",
+            "attempt": 1,
+            "recordedResult": "pass",
+            "availability": "available",
+            "reasons": [],
+            "executedActions": {
+              "jobId": 159386217990,
+              "status": "matched",
+              "shas": {
+                "actions/checkout@v4": "11d5960a326750d5838078e36cf38b85af677262",
+                "actions/setup-node@v4": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+                "actions/upload-artifact@v4": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+                "google-github-actions/auth@v2": "c200f3691d83b41bf9bbd8638997a462592937ed"
+              },
+              "unresolved": []
+            },
+            "transfers": [
+              {
+                "id": "24764b1c9c1b8d12e3e2-a8ec5c44ed28eb21be3f",
+                "project": "e1-mobile-member",
+                "destination": "t1"
+              },
+              {
+                "id": "24764b1c9c1b8d12e3e2-4ce21e2297453a088a73",
+                "project": "e1-mobile-member",
+                "destination": "t1"
+              },
+              {
+                "id": "c995c729da00c88282e3-b3af110bea335d45589b",
+                "project": "e1-desktop-orga",
+                "destination": "t1"
+              }
+            ],
+            "missingCoverage": [],
+            "staging": {
+              "status": "matched",
+              "digest": "sha256:1ebadb44fd414015f816c1744ff4bf6f7963680ad5cd8dbc41c55d59c1700985",
+              "revision": "hatcast-v2-staging-00198-4cx",
+              "generationId": "cloud-run:d3bbdafc-cece-4cb4-bcde-23805db9995d:209",
+              "observedAt": "2026-12-24T12:01:42.360Z"
+            },
+            "fixture": {
+              "status": "matched",
+              "seasonVerified": true,
+              "beforeSeason": "sha256:e535974a3b3327f81e4dbd81ba1de8680e4bee8272ff5505861914a2bafe1a6c",
+              "afterSeason": "sha256:c940f712ec7b01325c6c346450498a860e8722058cffaea3e7a95a0f2d7f7843",
+              "generation": "sha256:870a0a0b607d080d8273ea8a87381bca34ba9cf405f70dacfd8a0c0284689638",
+              "observedAt": "2026-12-24T12:00:50.250Z"
+            },
+            "observedInputsDigest": "sha256:e4f74352496734485437d4c8d1161f64554d0e42280ba350779ffb46ee83018f",
+            "verdict": "pass"
+          }
+        ]
+      },
+      {
+        "gate": "migration",
+        "checkId": "migration",
+        "verdict": "pass",
+        "reasons": [],
+        "runId": "51580055081",
+        "attempt": 1,
+        "artifact": "https://github.com/plamarque/hatcast/actions/runs/51580055081/artifacts/17765118631",
+        "source": "github-actions",
+        "actions": {
+          "actions/checkout@v4": "11d5960a326750d5838078e36cf38b85af677262",
+          "actions/setup-node@v4": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "actions/upload-artifact@v4": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "google-github-actions/auth@v2": "c200f3691d83b41bf9bbd8638997a462592937ed"
+        },
+        "inputs": {
+          "profile": "hatcast-migration-inputs/v1",
+          "candidateSha": "5947b6168196cec04cee0a6d7cdc316c1b4fa12a",
+          "files": {
+            ".github/workflows/migration-staging-gate.yml": "sha256:c10da2600eafa78c189c01a51b8816215cb49d21eeabc832d513f205f9bf6560",
+            ".github/workflows/deploy-v2-cloud-run.yml": "sha256:00f19b6a6dc8825fe13cc73826bc100d11b6d8586a73b47d50669297b7edcdd6",
+            "package-lock.json": "sha256:2e6e78f523f9a8e2a49c6515b6e0ba3d1b61b1832269249137a1e926b6e2b577",
+            "apps/web/playwright.config.ts": "sha256:3c89f28eb56c9f70c379bcdcef292f86d48de10c105e77d5689fcae029b8731c",
+            "apps/web/e2e/migration/migration-consultation.mobile.spec.ts": "sha256:2ca1d1a2c2ada8a900138da7a4630f97aed57e57aafeb42118711b252e486c68",
+            "apps/web/e2e/migration/migration-consultation.desktop.spec.ts": "sha256:ecc942e199b01229766025e2ea459e2827bf2f3187c03b495e9373c2d7b44472",
+            "apps/web/e2e/helpers/migration-malice.ui.ts": "sha256:ad7e74941cbf9453de30b6ba96689856c94e02a4d25ebf4294bd4f213beb901d",
+            "scripts/v2/e1-staging-migration-assert.mjs": "sha256:b0bed00c3843c13381c16cf4a3df55da6964ce1cfee0e601e523a61ccda32bab",
+            "scripts/v2/fixtures/malice-migration-golden.json": "sha256:348a062dde2d1c1a5f3c5a880541ab6d4a03f47652a40bfb0a14d64c3a0b33b4",
+            "scripts/v2/a0-migration-collector.mjs": "sha256:c04ace8b9c0640c573ca7252ade3a05844751ef6c6ed7a6fd4f59ccd771cdd14",
+            "scripts/v2/collect-cloud-run-evidence.mjs": "sha256:383373534d2353154d571b9be779bdafd17d86fad3c44af94d71c45bf3267e02"
+          },
+          "actions": {
+            "actions/checkout@v4": "11d5960a326750d5838078e36cf38b85af677262",
+            "actions/setup-node@v4": "49933ea5288caeca8642d1e84afbd3f7d6820020",
+            "actions/upload-artifact@v4": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+            "google-github-actions/auth@v2": "c200f3691d83b41bf9bbd8638997a462592937ed"
+          },
+          "fixture": {
+            "troupe": "la-malice",
+            "season": "malice-2025-2026"
+          },
+          "selection": [
+            {
+              "suite": "migration",
+              "project": "migration-desktop-orga",
+              "assertionIds": [
+                "fe126dc839b8db950ed8-084a2a7b71c8bdce8124"
+              ]
+            },
+            {
+              "suite": "migration",
+              "project": "migration-mobile-member",
+              "assertionIds": [
+                "735d86f05865f1c11856-69f0e410d162131884ba",
+                "735d86f05865f1c11856-7fbff1f6a9125d4e25d0",
+                "735d86f05865f1c11856-80c4497fb618f8f21fb3"
+              ]
+            }
+          ],
+          "toolchain": {
+            "node": "v20.20.2",
+            "npm": "10.8.2",
+            "runnerOs": "Linux",
+            "runnerArch": "X64",
+            "imageVersion": "20261129.29.1",
+            "playwright": "1.60.0",
+            "chromium": [
+              {
+                "name": "chromium",
+                "revision": "1223",
+                "browserVersion": "148.0.7778.96"
+              },
+              {
+                "name": "chromium-headless-shell",
+                "revision": "1223",
+                "browserVersion": "148.0.7778.96"
+              }
+            ]
+          },
+          "strictParity": false
+        }
+      }
+    ],
+    "humanSmoke": {
+      "status": "not-evaluated",
+      "recorded": 0
+    },
+    "record": null,
+    "decisionsRecorded": {
+      "staging-acceptance": false,
+      "production-go": false
+    }
+  }
+}

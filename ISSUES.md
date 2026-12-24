@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-266 — Contrôle de santé staging temporairement sans réponse
+
+- **Status:** À surveiller. **Severity:** Low. **Affected area:** V2, disponibilité de préproduction et campagne de migration.
+- **Observed behavior:** Le 24 décembre, pendant la [campagne 51580055081](https://github.com/plamarque/hatcast/actions/runs/51580055081), `/actuator/health` ne répondait pas en dix secondes alors que `version.txt` répondait et que Cloud Run déclarait la révision prête. Le contrôle a ensuite répondu 200 et la campagne a repris.
+- **Expected behavior:** Le contrôle de santé répond dans un délai court et les tests ne restent pas bloqués sans diagnostic.
+- **Diagnosis:** Cause non établie ; une nouvelle occurrence est nécessaire pour identifier la source de l'attente.
+
 ### BUG-265 — Test agenda E1 intermittent en préproduction
 
 - **Status:** À surveiller. **Severity:** Low. **Affected area:** V2, recette automatisée E1.
