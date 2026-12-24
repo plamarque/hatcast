@@ -26,10 +26,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-267 — Réconciliation documentaire de la branche staging après l'essai A0
 
-- **Status:** À résoudre avant la prochaine mise à jour de `staging-v2`. **Severity:** Low. **Affected area:** V2, préparation de release.
+- **Status:** Historique réconcilié localement ; à publier avec la prochaine release. **Severity:** Low. **Affected area:** V2, préparation de release.
 - **Observed behavior:** La simulation de fusion de `v2` dans le candidat staging expérimental `5947b616` relève trois conflits de documentation : la story A0, son guide opérateur et le guide de déploiement. Le contrôle a été effectué sans modifier les branches.
 - **Expected behavior:** Réconcilier ces documents en conservant la preuve réelle, la procédure actuelle et les changements ultérieurs de `v2` avant la prochaine promotion staging.
 - **Diagnosis:** Le candidat expérimental a été isolé sur le RC2 pour limiter le contenu déployé ; les historiques et la documentation ont ensuite évolué séparément. Aucun conflit de code n'a été détecté dans cette simulation.
+- **Fix:** Les commits de l'essai sont déjà intégrés dans `v2`. Une fusion locale de leur historique conserve exactement le contenu de `v2` ; la préproduction devient un ancêtre du candidat préparé.
 
 ### BUG-266 — Contrôle de santé staging temporairement sans réponse
 
