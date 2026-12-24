@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 import { MIGRATION_MALICE_GOLDEN } from '../fixtures/migration-malice.constants'
-import { saisonAdminAuditPath } from '../helpers/e1-routes'
-import { expectAuditJournalReady, openSeasonStats, prepareE2ePage } from '../helpers/e1.ui'
+import { saisonAdminAuditPath, saisonWorkspacePath } from '../helpers/e1-routes'
+import { expectAuditJournalReady, prepareE2ePage } from '../helpers/e1.ui'
+import { gotoMigrationRoute } from '../helpers/migration-malice.ui'
 import { isStagingE2e } from '../helpers/e1-staging'
 import {
   discoverMigrationMaliceContext,
@@ -21,15 +22,17 @@ describeMigration('MIG E2E — consultation Malice (desktop orga, staging)', () 
     const memberSlug = requiredMigrationMemberSlug()
     const fx = await discoverMigrationMaliceContext(request, memberSlug)
 
-    const table = await openSeasonStats(page, fx)
+    await gotoMigrationRoute(page, `${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=stats`)
+    const table = page.getByRole('region', { name: 'Grille statistiques participation', exact: true }).getByRole('table')
     const rows = table.locator('tbody tr')
     await expect(rows.first()).toBeVisible({ timeout: 30_000 })
     const rowCount = await rows.count()
     expect(rowCount).toBeGreaterThanOrEqual(MIGRATION_MALICE_GOLDEN.minStatsTableRows)
 
-    await page.goto(saisonAdminAuditPath(fx.troupeSlug, fx.seasonSlug))
+    await gotoMigrationRoute(page, saisonAdminAuditPath(fx.troupeSlug, fx.seasonSlug))
+    await expect(page.locator('.admin-audit__spinner')).toHaveCount(0, { timeout: 45_000 })
     await expectAuditJournalReady(page)
-    await expect(page.locator('.admin-audit__filters')).toBeVisible()
+    await expect(page.locator('.admin-audit__filters')).toBeVisible({ timeout: 30_000 })
     const auditEntries = page.locator('.audit-journal-list__entry')
     const auditEmpty = page.locator('.audit-journal-list__message')
     await expect(auditEntries.first().or(auditEmpty)).toBeVisible({ timeout: 30_000 })

@@ -175,6 +175,7 @@ export default defineConfig({
       name: 'migration-mobile-member',
       testMatch: /migration\/.*\.mobile\.spec\.ts/,
       use: {
+        serviceWorkers: 'block',
         ...devices['Pixel 5'],
         storageState: 'e2e/.auth/member.json',
       },
@@ -184,6 +185,7 @@ export default defineConfig({
       name: 'migration-desktop-orga',
       testMatch: /migration\/.*\.desktop\.spec\.ts/,
       use: {
+        serviceWorkers: 'block',
         ...devices['Desktop Chrome'],
         storageState: 'e2e/.auth/admin.json',
       },

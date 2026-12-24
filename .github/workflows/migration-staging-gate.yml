@@ -127,7 +127,7 @@ jobs:
         env:
           CI: 'true'
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-migration/raw.json
-        run: npm run test:e2e:migration -- --reporter=github,json
+        run: npm run test:e2e:migration -- --reporter=github,json,html
 
       - name: Observe staging after migration checks
         id: a0_after

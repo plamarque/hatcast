@@ -35,3 +35,14 @@ export async function openSeasonHistoryView(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Historique' }).click()
   await expect(page.locator('.season-agenda')).toBeVisible({ timeout: 30_000 })
 }
+
+/** Keep migration checks on their requested route if the Advent welcome opens. */
+export async function gotoMigrationRoute(page: Page, path: string): Promise<void> {
+  await page.goto(path, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(1200)
+  const close = page.getByRole('button', { name: 'Fermer le quiz' })
+  if (await close.isVisible()) {
+    await close.click()
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+  }
+}
