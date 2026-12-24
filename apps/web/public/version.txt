@@ -1,4 +1,4 @@
 2.12.2
 Staging RC build - 2026-12-24
-Git: ae1cc846
-Build: 2026-12-24T17:12:47+0100
+Git: c4eed40f
+Build: 2026-12-24T17:21:41+0100
