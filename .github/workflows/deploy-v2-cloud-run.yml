@@ -19,8 +19,13 @@ on:
           - posthog-check
           - a0-migration
           - a0-finalize
+          - a0-review
       a0_runtime_digest:
-        description: Runtime digest for a0-migration, or candidate commit SHA for a0-finalize
+        description: Runtime digest for a0-migration, or candidate commit SHA for a0-finalize and a0-review
+        type: string
+        required: false
+      a0_migration_run_id:
+        description: Exact migration run ID for a0-review
         type: string
         required: false
   push:
@@ -44,7 +49,7 @@ on:
       - 'scripts/v2/notification-delivery-env.sh'
 
 concurrency:
-  group: deploy-v2-cloud-run-${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-finalize' && format('a0-{0}', inputs.a0_runtime_digest) || github.ref }}
+  group: deploy-v2-cloud-run-${{ github.event_name == 'workflow_dispatch' && startsWith(inputs.operation, 'a0-') && format('{0}-{1}', inputs.operation, inputs.a0_runtime_digest) || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -509,7 +514,7 @@ jobs:
 
   # Workflow séparé : il attend le run de staging terminé sans retarder ni remplacer ses gates.
   a0-await-staging:
-    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-finalize' && github.ref == 'refs/heads/staging-v2'
+    if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'a0-finalize' || inputs.operation == 'a0-review') && github.ref == 'refs/heads/staging-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -550,16 +555,18 @@ jobs:
   # Run once per release candidate until the production migration scope is independently known.
   a0-migration-auto:
     needs: [a0-await-staging]
-    if: needs.a0-await-staging.result == 'success'
+    if: inputs.operation == 'a0-finalize' && needs.a0-await-staging.result == 'success'
     uses: ./.github/workflows/migration-staging-gate.yml
     with:
       a0_runtime_digest: ${{ needs.a0-await-staging.outputs.digest }}
       strict_parity: false
     secrets: inherit
 
+  # The migration job log is only guaranteed available once its parent
+  # workflow has completed. The separate observer uses read-only permissions.
   a0-observe-auto:
-    needs: [a0-await-staging, a0-migration-auto]
-    if: always() && github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-finalize' && github.ref == 'refs/heads/staging-v2'
+    needs: [a0-await-staging]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.operation == 'a0-review' && github.ref == 'refs/heads/staging-v2'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 15
@@ -579,7 +586,25 @@ jobs:
       A0_TARGET_RUN_ID: ${{ needs.a0-await-staging.outputs.run_id }}
       A0_TARGET_RUN_ATTEMPT: ${{ needs.a0-await-staging.outputs.attempt }}
       A0_CANDIDATE_SHA: ${{ inputs.a0_runtime_digest }}
+      A0_MIGRATION_RUN_ID: ${{ inputs.a0_migration_run_id }}
     steps:
+      - name: Wait for the exact completed migration workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$A0_CANDIDATE_SHA" == "$GITHUB_SHA" && "$A0_MIGRATION_RUN_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$A0_MIGRATION_RUN_ID" != "$GITHUB_RUN_ID" ]]
+          for n in {1..30}; do
+            data="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$A0_MIGRATION_RUN_ID")"
+            jq -e --arg sha "$GITHUB_SHA" '.head_sha == $sha and .head_branch == "staging-v2" and .event == "workflow_dispatch" and .run_attempt == 1' <<< "$data" >/dev/null
+            if [[ "$(jq -r '.status' <<< "$data")" == completed ]]; then
+              [[ "$(jq -r '.conclusion' <<< "$data")" == success ]] || exit 1
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Migration workflow still running' >&2
+          exit 1
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.a0_runtime_digest }}
@@ -612,7 +637,7 @@ jobs:
           if [[ ! -f "${RUNNER_TEMP}/a0-automatic.json" ]]; then
             node -e 'require("fs").writeFileSync(process.argv[1],JSON.stringify({kind:"automatic-staging-observation",provisional:true,candidateSha:process.env.A0_CANDIDATE_SHA,verdict:"blocked",reason:"observation-unavailable"})+"\n")' "${RUNNER_TEMP}/a0-automatic.json"
           fi
-          node -e 'const r=require(process.argv[1]); const v=r.report?.verdict || r.verdict || "blocked"; console.log("## A0 — preuves automatiques\n\nRésultat provisoire : **"+v+"**. La recette humaine et la décision de production restent séparées. Voir le rapport joint.")' "${RUNNER_TEMP}/a0-automatic.json" >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const r=require(process.argv[1]); const v=r.report?.verdict || r.verdict || "blocked"; console.log("## A0 — preuves automatiques\n\nRésultat automatique : **"+v+"**. La recette humaine et la décision de production restent séparées. Voir le rapport joint.")' "${RUNNER_TEMP}/a0-automatic.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish A0 observation
         if: always()
         uses: actions/upload-artifact@v4

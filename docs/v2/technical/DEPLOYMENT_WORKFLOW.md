@@ -136,7 +136,7 @@ Principes éditoriaux : [Argil — product updates](https://www.argil.io/playboo
 
 ## Contrôle A0 des releases staging
 
-Après le push du RC, le script déclenche automatiquement une observation séparée qui attend le run staging, exécute les contrôles de migration puis publie un résumé et un rapport Actions. La [procédure A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#observation-automatique-dun-candidat-rc) précise la portée et les limites de ce rapport. L'opérateur rattache les observations de recette et les décisions réelles ; aucun accord humain ne découle d'un résultat automatique. Les autorisations et contrôles OPS-11 restent applicables.
+Après le push du RC, le script déclenche deux exécutions A0. La première attend le déploiement et contrôle la migration. La seconde attend la fin de cette migration précise pour lire les journaux et publier le rapport. Les deux utilisent le SHA du RC. La [procédure A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#observation-automatique-dun-candidat-rc) précise la portée et les limites de ce rapport. L'opérateur rattache les observations de recette et les décisions réelles ; aucun accord humain ne découle d'un résultat automatique. Les autorisations et contrôles OPS-11 restent applicables.
 
 ## Release staging RC (V2)
 

@@ -11,8 +11,8 @@ const read = path => JSON.parse(readFileSync(path, 'utf8'))
 const runId = env.A0_TARGET_RUN_ID
 const attemptNumber = Number(env.A0_TARGET_RUN_ATTEMPT)
 const candidate = env.A0_CANDIDATE_SHA
-const migrationRunId = env.GITHUB_RUN_ID
-const migrationAttempt = Number(env.GITHUB_RUN_ATTEMPT)
+const migrationRunId = env.A0_MIGRATION_RUN_ID
+const migrationAttempt = 1
 const repo = env.GITHUB_REPOSITORY
 const output = process.argv[2]
 if (!output || env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REF !== 'refs/heads/staging-v2' ||
@@ -24,10 +24,6 @@ if (!output || env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REF !== 'refs/heads/s
 }
 const tmp = mkdtempSync(join(tmpdir(), 'a0-automatic-'))
 const source = liveSource(repo, tmp)
-// Only the already completed migration job in this exact observer run may be read
-// while the containing workflow is active. The report remains provisional.
-source.ownActiveRun = run => String(run?.id) === migrationRunId && run.run_attempt === migrationAttempt &&
-  run.head_sha === candidate && run.status === 'in_progress' && run.path?.split('@')[0] === '.github/workflows/deploy-v2-cloud-run.yml'
 const baseline = read('scripts/v2/a0-approved-coverage.json')
 const workflow = '.github/workflows/deploy-v2-cloud-run.yml'
 const runUrl = `https://github.com/${repo}/actions/runs/${runId}/attempts/${attemptNumber}`
@@ -128,7 +124,12 @@ async function observe() {
     inputsDigest: 'sha256:' + '0'.repeat(64) }
   checks.push(migration)
   const { run: migrationRun, jobs: migrationRunJobs } = await source.run(migrationRunId, migrationAttempt)
-  if (!source.ownActiveRun(migrationRun)) throw new Error('Migration observer does not match the candidate')
+  if (String(migrationRun.id) !== migrationRunId || migrationRunId === env.GITHUB_RUN_ID ||
+      migrationRun.head_sha !== candidate || migrationRun.head_branch !== 'staging-v2' ||
+      migrationRun.event !== 'workflow_dispatch' || migrationRun.status !== 'completed' ||
+      migrationRun.conclusion !== 'success' || migrationRun.run_attempt !== migrationAttempt) {
+    throw new Error('Migration workflow is incomplete or does not match the candidate')
+  }
   const migrationJobs = migrationRunJobs.filter(job => job.name === 'a0-migration-auto / migration-staging-gate')
   if (migrationJobs.length === 1 && migrationJobs[0].status === 'completed') {
     const job = migrationJobs[0]
@@ -153,7 +154,7 @@ async function observe() {
     report = await preflight(manifest, source)
   }
   return { schemaVersion: 1, kind: 'automatic-staging-observation', provisional: true,
-    note: 'Current workflow has not completed; human acceptance and production approval are separate.',
+    note: 'The migration workflow is complete. Human acceptance and production approval are separate.',
     workflow, candidateSha: candidate, runId, attempt: attemptNumber, migrationRunId, migrationAttempt, manifest, report }
 }
 

@@ -31,18 +31,23 @@ export async function reviewAutomatic(source, sha, observerId, attempt) {
   }
   const report = data.report
   const summary = { candidateSha: sha, observerId, attempt, artifact: artifact.url,
-    stagingRunId: data.runId, stagingAttempt: data.attempt, verdict: report?.verdict ?? data.verdict,
+    stagingRunId: data.runId, stagingAttempt: data.attempt, migrationRunId: data.migrationRunId, verdict: report?.verdict ?? data.verdict,
     reason: data.reason, checks: report?.checks?.map(check => ({
       id: check.checkId, verdict: check.verdict, reasons: check.reasons,
       attempts: check.attempts?.map(row => ({ attempt: row.attempt, reasons: row.reasons })),
     })) }
   if (summary.verdict !== 'pass') return summary
-  if (observer.run.conclusion !== 'success' || attempt !== 1 || data.migrationRunId !== observerId ||
-      data.migrationAttempt !== attempt || data.workflow !== workflow || data.manifest?.candidate?.sha !== sha ||
+  if (observer.run.conclusion !== 'success' || attempt !== 1 || data.migrationRunId === observerId ||
+      data.migrationAttempt !== 1 || data.workflow !== workflow || data.manifest?.candidate?.sha !== sha ||
       report.candidateSha !== sha || report.humanSmoke?.status !== 'not-evaluated' ||
       data.manifest.decisions?.length !== 0 || data.manifest.evidence?.humanSmoke?.length !== 0 ||
       !['t1', 'e1', 'migration'].every(id => summary.checks?.filter(check => check.id === id && check.verdict === 'pass').length === 1)) {
     throw new Error('Rapport A0 incohérent, relancé ou observation non terminée avec succès')
+  }
+  const migration = await completedRun(source, sha, data.migrationRunId, data.migrationAttempt, 'workflow_dispatch')
+  if (migration.run.conclusion !== 'success' ||
+      !migration.jobs.some(job => job.name === 'a0-migration-auto / migration-staging-gate' && job.conclusion === 'success')) {
+    throw new Error('Migration absente ou en échec')
   }
   const staging = await completedRun(source, sha, data.runId, data.attempt, 'push')
   if (staging.run.conclusion !== 'success' || data.attempt !== 1) {
@@ -52,8 +57,8 @@ export async function reviewAutomatic(source, sha, observerId, attempt) {
   for (const id of ['t1', 'e1', 'migration']) {
     const matches = rows.filter(row => row.checkId === id)
     if (matches.length !== 1 || matches[0].candidateSha !== sha ||
-        matches[0].runId !== (id === 'migration' ? observerId : data.runId) ||
-        matches[0].attempt !== (id === 'migration' ? attempt : data.attempt)) {
+        matches[0].runId !== (id === 'migration' ? data.migrationRunId : data.runId) ||
+        matches[0].attempt !== (id === 'migration' ? data.migrationAttempt : data.attempt)) {
       throw new Error('Preuve attribuée à une autre exécution : ' + id)
     }
   }

@@ -77,20 +77,19 @@ For Gate B:
 3. On interruption, inspect remote refs, existing runs and the served revision
    before using `./scripts/release_version.sh --resume=TAG` on the same RC.
    Confirm that the sync completed. If the refs already match, look for the
-   original A0 report. Only if the observer is confirmed absent, and the same
+   original A0 report. Only if both A0 workflows are confirmed absent, and the same
    candidate is still on staging, use `bash scripts/v2/a0-dispatch-observation.sh SHA staging-v2`.
    Diagnose a failed or ambiguous run before any retry.
 4. Wait for the relevant staging deploy and the E1 preprod gate. A T2 warning
    that Malice is absent is not proof of the member/organizer path; report the
    reduced coverage and require an explicit disposition before promotion.
-5. The RC script starts an A0 observation workflow automatically. Find its
-   `a0-automatic-*` artifact for the exact RC commit and read its verdict and
-   reasons. Report missing, blocked, failed, retried or mismatched evidence;
-   do not turn a green workflow into a clean A0 report. The observation checks
-   the completed staging run and the migration job, and re-reads staging and
-   season state. Its migration job is in the still-running observer workflow,
-   so its report is explicitly provisional until that workflow completes.
-   If dispatch or artifact collection failed, state that A0 evidence is missing.
+5. The RC script starts two A0 workflows. Track the migration run and the
+   separate observer on the same SHA. The observer waits for completed migration
+   logs. Read the `a0-automatic-*` artifact from the exact observation run.
+   Report missing, blocked, failed, retried or mismatched evidence. If only
+   the migration was dispatched, verify its exact ID and candidate before
+   starting the missing observation with `gh workflow run deploy-v2-cloud-run.yml --ref staging-v2 -f operation=a0-review -f a0_runtime_digest=SHA -f a0_migration_run_id=RUN`.
+   Never start a second migration to recover a missing report.
 6. For the first joint A1/A0 trial (23.25 and all subsequent integrated
    changes), count the staging push runs and deployments for the release.
    Verify the final version and notes were already present during testing.
