@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-283 — Les tests des scripts de release échouent sur GitHub sans ripgrep
+
+- **Status:** Correctif local. **Severity:** High. **Affected area:** Préproduction V2, parcours ciblé.
+- **Observed behavior:** La 2.13.0-rc.1 s’arrête avant déploiement. Trois tests de promotion échouent avec `rg: command not found` sur le [runner GitHub](https://github.com/plamarque/hatcast/actions/runs/51854217305/job/160314041597).
+- **Expected behavior:** Vérifier la présence du contrôle Avent et l’existence du tag distant avec les outils disponibles sur le runner.
+- **Notes/context:** Remplacement de ripgrep par une recherche littérale avec grep et contrôle de la réponse Git. Vérification GitHub à refaire sur le prochain candidat.
+
 ### BUG-282 — Totaux de saison incohérents avec une sélection de plusieurs spectacles
 
 - **Status:** Corrigé localement. **Severity:** Medium. **Affected area:** Saison → Statistiques.
