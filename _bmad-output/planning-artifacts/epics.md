@@ -23,6 +23,13 @@ inputDocuments:
   - _bmad-output/design-thinking-2026-05-25.md
   - SPEC.md
   - DOMAIN.md
+  - _bmad-output/specs/spec-hatcast-nx-pilot/SPEC.md
+  - _bmad-output/specs/spec-hatcast-nx-pilot/measurement.md
+  - _bmad-output/planning-artifacts/architecture/architecture-hatcast-nx-2026-12-25/ARCHITECTURE-SPINE.md
+nxPilotStepsCompleted:
+  - step-01-validate-prerequisites
+  - step-02-design-epics
+  - step-03-create-stories
 ---
 
 # hatcast - Epic Breakdown
@@ -32,6 +39,25 @@ inputDocuments:
 This document provides the complete epic and story breakdown for **hatcast**, decomposing the requirements from the PRD, UX Design, and Architecture into implementable stories. Normative behaviour for the live product remains **SPEC.md** and **DOMAIN.md**; this file tracks **delivery** structure.
 
 ## Requirements Inventory
+
+### Pilote Nx local — exigences du 25 décembre 2026
+
+**Fonctions** ([spec du pilote](../specs/spec-hatcast-nx-pilot/SPEC.md))
+
+- NX-CAP-1 — Réutiliser entre deux worktrees le résultat et le rapport de chaque suite à entrées identiques, sans relancer les tests.
+- NX-CAP-2 — Relancer la suite concernée après modification isolée d’une source, d’un test, d’une configuration ou d’une dépendance. Comparer au verdict direct, y compris pour un échec provoqué après un succès en cache.
+- NX-CAP-3 — Mesurer les durées médianes par suite et scénario, le gain hebdomadaire net sur les usages réels et les règles à entretenir.
+
+**Contraintes**
+
+- NX-NFR-1 — Essai gratuit, local et réversible sur deux worktrees du même Mac. Conserver les commandes existantes. Limiter le pilote aux deux suites du [protocole](../specs/spec-hatcast-nx-pilot/measurement.md).
+- NX-NFR-2 — Poursuivre seulement si les trois capacités sont vérifiées, sans résultat périmé et avec au moins 60 minutes nettes gagnées par semaine représentative. Un bilan incomplet reste indéterminé.
+
+**Architecture** ([AD-1 à AD-4](architecture/architecture-hatcast-nx-2026-12-25/ARCHITECTURE-SPINE.md))
+
+- Deux tâches Nx 24 indépendantes. Vérifier le partage du cache local par défaut. Déclarer les entrées de chaque suite, y compris les trois workflows lus par la suite Node. Relancer en cas de doute.
+- Déclarer les rapports comme sorties distinctes et garder la trace de lancement hors cache. Regrouper les ajouts pour permettre leur retrait en une opération.
+- Hors périmètre : Nx Cloud, cache distant, modifications de GitHub Actions, API Kotlin, tests de bout en bout et builds de release. **UI : N/A.**
 
 ### Functional Requirements
 
@@ -240,6 +266,9 @@ _Actionable items from `ux-design-hatcast-v2.md` (UX continuity V1 → V2, Angul
 | FR62 | Epic 18 | Modèle join_policy troupe |
 | FR63 | Epic 18 | Super-admin change join_policy |
 | FR64 | Epic 18 | Seed prod Démo + saison pédagogique |
+| NX-CAP-1 | Epic 21 | Réutilisation des résultats entre worktrees |
+| NX-CAP-2 | Epic 21 | Nouvelle exécution après modification pertinente |
+| NX-CAP-3 | Epic 21 | Mesure du gain net et du coût d’entretien |
 
 **NFR (adressées au fil des epics / transverses) :** NFR-P1/P2 (perf, pagination) — surtout Epics 3, 5, 6, 10, **12** ; NFR-S1/S2/S3/S4/S5 — Epics 1, 2, 3, 9 ; NFR-R1/R2 — Epics 8, 10 + pipeline ; NFR-SC1 — architecture ; NFR-A1 — Epics 1–9, **12–14** (UI) ; NFR-I1 — Epic 1 ; NFR-Q1 — transverse CI/tests.
 
@@ -3391,6 +3420,7 @@ Manual BMad stories become verifiable in their isolated worktrees before a human
 | 21.4 | Human smoke handoff | 21.2, 21.3 |
 | 21.5 | Delivery gates and integration | 21.1–21.4 |
 | 21.6 | GitHub review decision controller | existing `story-branch.sh integrate` contract; independent of 21.4–21.5 completion |
+| 21.7 | Pilote Nx local | indépendant des stories 21.4 à 21.6 |
 
 #### Story 21.4 : Human smoke handoff
 
@@ -3450,6 +3480,22 @@ afin que **l’intégration vers `v2` soit traçable, contrôlée et sûre**.
 4. **Given** une décision courante et valide, **when** l’intégration est explicitement demandée, **then** le contrôleur délègue uniquement à `scripts/v2/story-branch.sh integrate`; cette commande conserve seule les responsabilités de push, vérification distante et suppression locale.
 5. **Given** un état ambigu, stale ou échoué, **when** une opération mutante est demandée, **then** elle est refusée avant toute approbation, label, commentaire, merge, push, déploiement, release ou suppression.
 6. **Couverture :** workflow développeur V2. **Priorité :** P1. **Depends :** contrat `story-branch.sh integrate`. **UI :** N/A.
+
+---
+
+#### Story 21.7 : Pilote Nx local
+
+En tant que **développeur HatCast**, je veux **réutiliser les résultats de tests encore valides quand je change de worktree**, afin de **réduire mon temps d’attente sans masquer une régression**.
+
+**Acceptance Criteria**
+
+1. **Given** deux worktrees sur le même Mac, **when** les deux tâches Nx 24 sont configurées, **then** elles partagent le cache local et conservent les commandes Angular et Node existantes.
+2. **Given** des entrées identiques, **when** le second worktree réutilise le résultat du premier, **then** le rapport concorde avec l’exécution directe et une trace hors cache prouve l’absence de relance.
+3. **Given** un succès en cache, **when** une source, un test, une configuration ou une dépendance pertinente change, **then** la suite concernée repart, y compris pour un workflow lu par Node. Un échec provoqué reste visible.
+4. **Given** les deux suites, **when** les trois scénarios sont mesurés trois fois chacun, **then** le bilan donne les médianes et le gain net sur une semaine représentative.
+5. **Given** un bilan complet, **when** la poursuite est évaluée, **then** elle exige les trois capacités vérifiées, zéro résultat périmé et 60 minutes nettes gagnées par semaine au minimum. Un bilan incomplet reste indéterminé.
+
+**Couverture :** NX-CAP-1 à 3, NX-NFR-1 et 2, AD-1 à 4. **UI : N/A.** [Story validée](21-7-pilote-nx-local.md).
 
 ---
 

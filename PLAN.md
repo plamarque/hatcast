@@ -87,6 +87,15 @@ tracker.
 
 **Décision du 25 décembre 2026.** Après la 2.12.2, Patrice autorise [l’évaluation du périmètre de chaque release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). Pour chaque candidat, obtenir son accord sur les tests avant préproduction, puis son accord de production après recette. Relever les horaires de disponibilité et de fin de la suite complète, les alertes et les interventions. A0 avertit en cas d’incertitude. La sélection suit les dépendances et les parcours couverts. Le parcours complet reste le repli en cas de dépendance inconnue ou d’effet global. A2 et A3 restent à décider.
 
+#### Proposition du 25 décembre 2026 — Réduire les répétitions de tests et évaluer Nx
+
+Deux étapes indépendantes des décisions A2 et A3. Conserver les validations de release et les accords prévus ci-dessus. Mesurer séparément le temps d'attente et les minutes cumulées des jobs.
+
+1. **GitHub Actions — éviter les lancements redondants.** Relever sur les deux dernières releases les déclencheurs, durées et résultats par commit, branche ou tag. Examiner l'échec sur `2309d46` avant de conclure à une répétition inutile. Vérifier les appels du déploiement et des contrôles en arrière-plan. Cibler les déclenchements autonomes Avent et bout en bout, notamment pour les notes de release seules (`f24740d`). Vérifier sur des changements de notes, de code web, d'API et de configuration que chaque contrôle requis se lance. En cas de doute, lancer la suite complète. **Bilan** après deux releases comparables, avec les minutes évitées et les contrôles effectivement exécutés.
+2. **Nx local — essai réversible sur deux worktrees.** Le [périmètre du pilote](_bmad-output/specs/spec-hatcast-nx-pilot/SPEC.md) est validé indépendamment du chantier GitHub Actions. Sur une branche d'essai, mesurer les deux suites retenues et vérifier la fiabilité des résultats. **Décision** après bilan des règles à entretenir, avec un seuil de 60 minutes nettes gagnées par semaine représentative et zéro résultat périmé.
+
+Envisager un cache distant seulement si le bilan montre encore des répétitions coûteuses sur GitHub Actions. Vérifier alors le tarif du cache seul et la protection des écritures avant tout essai. Garder les builds de release et les tests de bout en bout hors du pilote Nx.
+
 **Cadrage historique du 23 octobre, remplacé par la décision ci-dessus pour la sélection des tests.** Révision du contrat A
 autorisée par Patrice le 2026-10-23 après vérification de parité local/CI :
 CI complète de référence, E2E locaux à la demande. Constat détaillé :
