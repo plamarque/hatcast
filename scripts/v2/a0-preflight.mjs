@@ -509,6 +509,27 @@ function cliCommand(program, args) {
     timeout: 60000, maxBuffer: 8 * 1024 * 1024 })
 }
 
+// The job log endpoint may fail on a runner even when the completed run
+// archive is available. Both paths must describe the very same job.
+export function readJobActions(repo, jobId, command = cliCommand) {
+  if (!runPattern.test(jobId)) throw new Error('Invalid Actions job ID')
+  let log
+  try {
+    log = command('gh', ['api', '--hostname', 'github.com', '--method', 'GET',
+      `repos/${repo}/actions/jobs/${jobId}/logs`])
+  } catch {
+    try {
+      const archive = command('gh', ['run', 'view', '--repo', 'github.com/' + repo,
+        '--job', String(jobId), '--log'])
+      // gh prefixes each timestamped line with the job and step names.
+      log = archive.replace(/^[^\t\r\n]+\t[^\t\r\n]+\t(?=\d{4}-\d{2}-\d{2}T)/gm, '')
+    } catch {
+      throw new Error('Actions job log unavailable from both sources: ' + jobId)
+    }
+  }
+  return executedActions(log)
+}
+
 export function liveSource(repo, tmp) {
   const runPath = id => `repos/${repo}/actions/runs/${id}`
   const api = (...args) => JSON.parse(cliCommand('gh', ['api', '--hostname', 'github.com', '--method', 'GET', ...args]))
@@ -523,8 +544,7 @@ export function liveSource(repo, tmp) {
       return { run, latestAttempt, jobs: pages.flatMap(page => page.jobs) }
     },
     async actions(jobId) {
-      return executedActions(cliCommand('gh', ['api', '--hostname', 'github.com', '--method', 'GET',
-        `repos/${repo}/actions/jobs/${jobId}/logs`]))
+      return readJobActions(repo, jobId)
     },
     freshFixture: () => fixtureObservation('preflight'),
     async artifact(id, name, entries) {

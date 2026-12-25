@@ -223,3 +223,32 @@ test('resuming a failed dev sync publishes only its original merge without a sec
   assert.equal(f.log('observed').length, 1)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
 })
+
+test('a later RC replaces duplicate version sections and keeps the full history once', t => {
+  const f = fixture(t)
+  writeFileSync(join(f.local, 'CHANGELOG_FR.md'), '# Journal des modifications (FR)\n\n')
+  f.git('add', 'CHANGELOG_FR.md')
+  f.git('commit', '-m', 'docs: Prepare French log')
+  f.git('push', 'origin', 'v2')
+  f.release(['--patch'])
+  f.git('commit', '--allow-empty', '-m', 'fix: Correct vote')
+  f.git('commit', '--allow-empty', '-m', 'fix: Correct vote')
+  for (const file of ['CHANGELOG.md', 'CHANGELOG_FR.md']) {
+    const path = join(f.local, file)
+    const current = readFileSync(path, 'utf8')
+    writeFileSync(path, current + current.slice(current.indexOf('## ')) + '## [2.99.0] - 2026-01-01\n\nOlder notes\n')
+    f.git('add', file)
+  }
+  f.git('commit', '-m', 'test: Add duplicate sections')
+  f.git('push', 'origin', 'v2')
+  f.release([])
+  for (const file of ['CHANGELOG.md', 'CHANGELOG_FR.md']) {
+    const content = f.git('show', 'v2.99.1-rc.2:' + file)
+    assert.equal(content.split('## [2.99.1]').length, 2)
+    assert.match(content, /## \[2.99.0\] - 2026-01-01\n\nOlder notes/)
+  }
+  const log = f.git('show', 'v2.99.1-rc.2:CHANGELOG.md')
+  assert.match(log, /feat: Add polls/)
+  assert.equal(log.split('fix: Correct vote').length, 2)
+  assert.doesNotMatch(log, /chore\(v2\): Release staging/)
+})

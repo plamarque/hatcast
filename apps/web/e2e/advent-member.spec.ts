@@ -405,7 +405,11 @@ test('verified operator controls use the same Advent URL and member API', async 
   await page.getByRole('button', { name: 'Actions du mode test' }).click()
   await expect(close).toBeEnabled()
   await close.focus()
-  await expect.poll(async () => (await close.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+  // Material opens the whole menu at 80% scale. Measure the settled target.
+  await close.evaluate(async item => {
+    const panel = item.closest('.mat-mdc-menu-panel')!
+    await Promise.all(panel.getAnimations().map(animation => animation.finished))
+  })
   const closeBox = await close.boundingBox()
   expect(closeBox!.width).toBeGreaterThanOrEqual(44)
   expect(closeBox!.height).toBeGreaterThanOrEqual(44)
