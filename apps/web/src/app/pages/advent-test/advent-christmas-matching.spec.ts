@@ -47,7 +47,7 @@ describe('AdventChristmasMatching', () => {
     expect(text).toContain('Tes réponses sont enregistrées')
     expect(text).toContain('Un dernier mot de Foletto')
     expect(text).toContain('On te souhaite un joyeux Noël !')
-    expect(text).toContain('Reviens dès demain pour découvrir le palmarès du quiz de l’Avent !')
+    expect(text).toContain('Reviens demain pour le classement final. Le palmarès suivra !')
     expect(text).not.toContain('points')
   })
 

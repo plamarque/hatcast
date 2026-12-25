@@ -390,6 +390,8 @@ En développement isolé, un testeur vérifié peut ouvrir et répondre à un ca
 
 ### Égalités au classement final Avent
 
+Le palmarès est masqué par défaut. À partir du 26 décembre à minuit à Paris, seul le compte vérifié de Patrice autorisé à la prévisualisation peut publier ou retirer la cérémonie. La décision vaut pour la partie courante et contrôle aussi l’accès aux portraits du palmarès. La simulation isolée conserve son accès de test.
+
 Le classement final du 26 décembre s’appuie sur le total de points. Les membres à égalité partagent le dernier rang de leur groupe. La chronologie du classement membre suit les mêmes règles de révélation que le total.
 
 

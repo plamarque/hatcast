@@ -20,6 +20,9 @@
     <button #entryHeading mat-button type="button" class="advent__header-title" (click)="previewWelcome()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || pendingMutations() > 0 || result() !== null || sessionChanged() || transitionRequired() || unavailable()" aria-label="Revoir l’accueil du Quiz de l’Avent">@if ((clockDate() ?? '') >= '2026-12-25' && !calendarOpen() && !rankingOpen() && !welcome() && !result() && !quiz() && !preview() && !history()) { <img class="advent__christmas-header-logo" src="/advent/logo-la-malice.png" alt="La Malice"> } @else { Quiz de l’Avent }</button>
     <button mat-icon-button type="button" (click)="historicalResult() ? returnToCalendar() : openCalendar()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || (result() !== null && !historicalResult())" [attr.aria-current]="calendarOpen() ? 'page' : null" aria-label="Voir le calendrier" title="Calendrier"><mat-icon aria-hidden="true">calendar_month</mat-icon></button>
     <button mat-icon-button type="button" (click)="navigateRanking()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || (result() !== null && !historicalResult())" [attr.aria-current]="rankingOpen() && !raceOpen() ? 'page' : null" [attr.aria-label]="raceOpen() ? 'Retour au classement' : 'Classement'" title="Classement"><mat-icon aria-hidden="true">emoji_events</mat-icon></button>
+    @if (awardsVisible() && !result() && !loading() && !welcome()) {
+      <app-advent-awards-preview-trigger [read]="readFinalCeremony" [localSample]="true" [finalCeremony]="true" />
+    }
     <button mat-icon-button type="button" (click)="closeExperience()" [disabled]="closingExperience() || loading() || submitting() || pendingMutations() > 0 || closingDay() !== null" aria-label="Fermer le quiz" title="Fermer"><mat-icon aria-hidden="true">close</mat-icon></button>
   </header>
   @if (guestPlay() && !raceOpen()) {
@@ -153,6 +156,12 @@
         @if (past.result) { <ng-container [ngTemplateOutlet]="reminderControl" /> }
       </section>
     } @else if (calendarOpen()) {
+      @if (canPublishAwards() && afterChristmas() && !testMode()) {
+        <button mat-stroked-button class="advent__publication" type="button" (click)="changePublication()" [disabled]="publicationBusy()">
+          {{ awardsPublished() ? 'Retirer le palmarès' : 'Publier le palmarès' }}
+        </button>
+        @if (publicationError()) { <p role="alert">Impossible de confirmer la publication. Réessaie.</p> }
+      }
       <section id="advent-calendar-panel" aria-labelledby="calendar-title">
         <h1 #calendarHeading id="calendar-title" class="advent__visually-hidden" tabindex="-1">Calendrier de l’Avent</h1>
         @if (error()) { <p class="advent__feedback" role="alert">Impossible d’ouvrir ce cadeau. Réessaie.</p> }
@@ -471,11 +480,7 @@
             @if (!loading()) {
               <div class="advent__entry-actions advent__christmas-actions">
                 @if (ceremonyIntroduction()) {
-                  @if (productionPreview()) {
-                    <app-advent-awards-preview-trigger [read]="readAwardsPreview" label="Découvrir le palmarès" />
-                  } @else {
-                    <app-advent-awards-preview-trigger [read]="readFinalCeremony" [localSample]="true" [finalCeremony]="true" label="Découvrir le palmarès" />
-                  }
+                  <app-advent-awards-preview-trigger [read]="readAwardsPreview" label="Découvrir le palmarès" />
                 }
                 @if ((finalRankingAvailable() || !christmasPreviewOpen()) && !(ceremonyIntroduction())) { <button #rankingButton mat-flat-button type="button" (click)="openRanking()" [disabled]="submitting()">Voir le classement{{ finalRankingAvailable() ? ' final' : '' }} <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
                 @if (!(ceremonyIntroduction())) {

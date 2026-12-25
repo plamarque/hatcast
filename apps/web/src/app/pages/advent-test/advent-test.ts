@@ -436,6 +436,8 @@ export class AdventTest {
       this.quiz.set(null); this.preview.set(null); this.clearVisibilityListener(); this.stopWaiting()
       this.loading.set(false); this.submitting.set(false); this.closingDay.set(null)
       this.error.set(false); this.rankingError.set(false); this.christmasError.set(false); this.calendarActionMessage.set('')
+      this.awardsPublished.set(false)
+      this.canPublishAwards.set(false)
       this.generation = null; this.replayToken = null; this.sessionId = null; this.recordedLate = false
       this.selectedBonus.set(false); this.bonusOffer.set(false); this.bonusGift.set(null)
       this.recordedBonusAvailable = false; this.recordedBonusGift = null
@@ -631,8 +633,60 @@ export class AdventTest {
   readonly matching = signal<ChristmasMatchingView | null>(null)
   readonly christmasResultSeen = signal(false)
   readonly christmasPreviewFarewell = signal(false)
+  readonly awardsPublished = signal(false)
+  readonly canPublishAwards = signal(false)
+  readonly publicationBusy = signal(false)
+  readonly publicationError = signal(false)
+  readonly afterChristmas = computed(() => !this.productionPreview() && (this.clockDate() ?? '') >= '2026-12-26')
+  readonly awardsVisible = computed(() => this.afterChristmas() && !this.sessionChanged() &&
+    (this.awardsPublished() || (this.testMode() && !!this.simulatedDate())))
+
+  private readonly watchPublication = effect(onCleanup => {
+    if (!this.afterChristmas() || this.testMode() || this.sessionChanged() || this.publicationBusy()) return
+    const controller = new AbortController()
+    const refresh = async () => {
+      if (document.hidden) return
+      try {
+        const response = await fetch('/v1/advent/session', {
+          credentials: 'include', cache: 'no-store', signal: controller.signal,
+        })
+        if (!response.ok) throw new Error()
+        const state = await response.json()
+        if (!controller.signal.aborted && !this.publicationBusy()) {
+          this.awardsPublished.set(state.sessionId === this.sessionId && state.awardsPublished === true)
+        }
+      } catch {
+        if (!controller.signal.aborted) this.awardsPublished.set(false)
+      }
+    }
+    const timer = setInterval(refresh, 30000)
+    document.addEventListener('visibilitychange', refresh)
+    onCleanup(() => {
+      controller.abort()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    })
+  })
+
+  async changePublication(): Promise<void> {
+    if (this.publicationBusy() || !this.canPublishAwards() || this.testMode()) return
+    this.publicationBusy.set(true)
+    this.publicationError.set(false)
+    try {
+      const state = await this.requestJson<{ published: boolean }>('/v1/advent/final-awards/publication', {
+        method: 'PUT', credentials: 'include', cache: 'no-store',
+        headers: { ...this.sessionHeaders(), ...this.csrfHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published: !this.awardsPublished() }),
+      })
+      this.awardsPublished.set(state.published)
+    } catch {
+      this.publicationError.set(true)
+    } finally {
+      this.publicationBusy.set(false)
+    }
+  }
+
   readonly ceremonyIntroduction = computed(() =>
-    (!this.productionPreview() && (this.clockDate() ?? '') >= '2026-12-26') ||
     (this.productionPreview() && this.christmasPreviewOpen() && this.christmasResultSeen())
   )
   readonly matchingError = signal(false)
@@ -875,9 +929,11 @@ export class AdventTest {
     this.clearVisibilityListener()
     this.result.set(null); this.resultContent.set(null); this.quiz.set(null); this.preview.set(null)
     this.generation = null; this.replayToken = null; this.choice.set(null)
+    this.awardsPublished.set(false)
+    this.canPublishAwards.set(false)
     this.clockDate.set(null)
     try {
-      const session = await this.requestJson<{ testControls: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
+      const session = await this.requestJson<{ testControls: boolean; awardsPublished?: boolean; canPublishAwards?: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
       if (!session.sessionId) throw new Error('Invalid session')
       this.guestPlay.set(session.participationMode === 'guest')
       const params = this.router.parseUrl(this.router.url).queryParams
@@ -908,6 +964,8 @@ export class AdventTest {
       if (this.productionPreview()) { this.testMode.set(false); this.simulatedDate.set(null) }
       if (!session.testControls) { this.testMode.set(false); this.simulatedDate.set(null) }
       this.sessionId = session.sessionId
+      this.awardsPublished.set(session.awardsPublished === true)
+      this.canPublishAwards.set(session.canPublishAwards === true)
       if (session.transitionRequired) { this.transitionRequired.set(true); this.loading.set(false); return }
       const clock = await this.requestJson<{ date: string } | null>('/v1/advent-test/clock', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }, true)
       if (!clock) { this.showUnavailable(); return }
@@ -1078,6 +1136,11 @@ export class AdventTest {
       this.replayToken = null
       this.unavailable.set(false)
       if (this.requestedDay !== null) { this.loading.set(false); await this.openCalendar(); return }
+      if (!returnToCalendar && this.afterChristmas()) {
+        this.loading.set(false)
+        await this.openRanking()
+        return
+      }
       if (!returnToCalendar && date >= '2026-12-25') {
         await this.enterChristmas()
         return
@@ -2021,13 +2084,16 @@ export class AdventTest {
     const epoch = this.projectionEpoch
     const session = this.sessionId
     const current = () => !signal.aborted && this.contextCurrent(epoch, identity) &&
-      this.sessionId === session && !this.productionPreview() && this.ceremonyIntroduction() &&
-      !this.calendarOpen() && !this.rankingOpen() && !this.result()
+      this.sessionId === session && this.awardsVisible() && !this.result()
     if (!current()) throw new StaleRequestError()
     const response = await fetch('/v1/advent/final-awards', {
       credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders(),
     })
     if (!current()) throw new StaleRequestError()
+    if (response.status === 404) {
+      this.awardsPublished.set(false)
+      return null
+    }
     if (!response.ok) throw new Error('Ceremony unavailable')
     const result = await response.json() as FinalCeremonyResponse
     if (!current()) throw new StaleRequestError()

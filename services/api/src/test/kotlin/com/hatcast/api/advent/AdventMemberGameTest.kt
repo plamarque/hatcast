@@ -1292,7 +1292,15 @@ class AdventMemberGameTest {
             assertFalse(provisional.ranking.entries.any { 25 in it.pointsByDay })
             at("2026-12-25T23:00:00Z")
             assertEquals(8, game.christmasMatching(guest, session, null, false).result!!.correctCount)
+            assertEquals(404, assertThrows(ResponseStatusException::class.java) {
+                game.finalAwards(member, troupe, excluded, session, null, false)
+            }.statusCode.value())
+            game.publishAwards(session, true)
             val awards = game.finalAwards(member, troupe, excluded, session, null, false)
+            game.publishAwards(session, false)
+            assertEquals(404, assertThrows(ResponseStatusException::class.java) {
+                game.finalAwardPortrait(member, 1, session, null)
+            }.statusCode.value())
             val finalBoard = game.ranking(member, troupe, excluded).ranking!!
             assertEquals(finalBoard.entries.filter { it.rank <= 3 && it.score > 0 }.map { it.name },
                 awards.podium.map { it.name })

@@ -93,9 +93,13 @@ export class AdventAwardsPreview implements OnDestroy {
 
 @Component({
   selector: 'app-advent-awards-preview-trigger',
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, MatIconModule],
   template: `
-    @if (localSample() || label() === 'Découvrir le palmarès') {
+    @if (finalCeremony()) {
+      <button mat-icon-button type="button" aria-label="Découvrir le palmarès" title="Palmarès" (click)="open($event)">
+        <mat-icon aria-hidden="true">workspace_premium</mat-icon>
+      </button>
+    } @else if (localSample() || label() === 'Découvrir le palmarès') {
       <button mat-flat-button type="button" (click)="open($event)">{{ label() }}</button>
     } @else {
       <button mat-stroked-button type="button" (click)="open($event)">{{ label() }}</button>

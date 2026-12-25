@@ -534,10 +534,21 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     }
 
     @Transactional
+    fun awardsPublished(): Boolean =
+        jdbc.queryForObject("SELECT awards_published FROM advent_member_lock WHERE id = 1", Boolean::class.java) == true
+
+    @Transactional
+    fun publishAwards(expected: UUID, published: Boolean): Boolean {
+        if (date(now(expected)) < christmasMatchingReveal) throw ResponseStatusException(HttpStatus.CONFLICT)
+        jdbc.update("UPDATE advent_member_lock SET awards_published = ? WHERE id = 1", published)
+        return published
+    }
+
+    @Transactional
     fun finalAwards(user: UUID, troupe: UUID, excludedIds: Set<UUID>, expected: UUID,
                     simulated: LocalDate?, guest: Boolean): FinalAwardsResponse {
         val time = now(expected, simulated)
-        if (date(time) < christmasMatchingReveal) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (date(time) < christmasMatchingReveal || (simulated == null && !awardsPublished())) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val current = ranking(user, troupe, excludedIds, expected = expected, simulated = simulated, guest = guest)
         current.priorityResult?.let { return FinalAwardsResponse(priorityResult = it) }
         val board = current.ranking ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
@@ -577,7 +588,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun finalAwardPortrait(user: UUID, day: Int, expected: UUID, simulated: LocalDate?): String? {
         checkDay(day)
         val time = now(expected, simulated)
-        if (date(time) < christmasMatchingReveal || latestUnseenAt(user, time, false) != null)
+        if (date(time) < christmasMatchingReveal || (simulated == null && !awardsPublished()) || latestUnseenAt(user, time, false) != null)
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return memberQuiz(day)?.portraitRef
     }
@@ -712,7 +723,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun session(): UUID {
         val value = jdbc.query("SELECT test_session_id FROM advent_member_lock WHERE id = 1 FOR UPDATE") { rs, _ -> rs.getString(1) }.single()
         if (value != null) return UUID.fromString(value)
-        return UUID.randomUUID().also { jdbc.update("UPDATE advent_member_lock SET test_session_id = ? WHERE id = 1", it) }
+        return UUID.randomUUID().also { jdbc.update("UPDATE advent_member_lock SET test_session_id = ?, awards_published = FALSE WHERE id = 1", it) }
     }
 
     private fun requireSession(expected: UUID) {
@@ -723,7 +734,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun reset(expected: UUID) {
         requireSession(expected)
         listOf("advent_score_compensations", "advent_christmas_matching_submissions", "advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers", "advent_member_discovery_attempts", "advent_member_discoveries", "advent_member_dismissals", "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers", "advent_offline_content_conflicts").forEach { jdbc.update("DELETE FROM $it") }
-        jdbc.update("UPDATE advent_member_lock SET test_session_id = ? WHERE id = 1", UUID.randomUUID())
+        jdbc.update("UPDATE advent_member_lock SET test_session_id = ?, awards_published = FALSE WHERE id = 1", UUID.randomUUID())
     }
 
     @Transactional

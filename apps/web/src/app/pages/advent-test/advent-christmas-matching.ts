@@ -97,7 +97,7 @@ export class AdventChristmasMatching {
   readonly farewell = [
     'Bravo, et merci d’avoir joué avec moi pendant tout l’Avent ! J’espère que ça t’a plu et que tu repars avec plein de nouvelles histoires dans ta tête de Malicieux.',
     'Le Père Noël et moi, on va aller se reposer un peu. On te souhaite un joyeux Noël !',
-    'Ah, et une dernière chose… Reviens dès demain pour découvrir le palmarès du quiz de l’Avent !',
+    'Ah, et une dernière chose… Reviens demain pour le classement final. Le palmarès suivra !',
   ]
   readonly spokenLength = signal(0)
   readonly spokenParts = computed(() => {
