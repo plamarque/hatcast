@@ -149,21 +149,3 @@
 .advent__quiz form button { margin: .5rem; }
 
 .advent__quiz .advent__editor-action { height: auto; min-height: 3rem; white-space: normal; line-height: 1.3; }
-
-.advent__publication { min-height: 48px; margin-block-end: 1rem; }
-@media (max-width: 400px) {
-  .advent__header:has(button[title="Palmarès"]) .advent__header-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-.advent__film { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-block-end: 1rem; }
-.advent__film button { min-height: 48px; margin: 0; }
-.advent__film p { flex-basis: 100%; margin: 0; }
-
-.advent__film-entry { min-height: 48px; margin: .75rem auto; display: flex; }
-
-.advent--film .advent__shell { height: 100dvh; display: flex; flex-direction: column; }
-.advent--film .advent__content { display: none; }
-.advent--film app-advent-awards-film { flex: 1 1 0; min-height: 0; }
