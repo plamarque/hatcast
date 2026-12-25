@@ -78,7 +78,10 @@ function fixture(t, light = false) {
   write('scripts/v2/changelog-entries/v2.99.1-cutover.json', JSON.stringify({
     version: '2.99.1', changes: ['Nouveauté'], changes_en: ['New feature'],
   }))
-  if (light) write(calendar, '.month-title { padding-inline: 6px; }\n')
+  if (light) {
+    write(calendar, '.month-title { padding-inline: 6px; }\n')
+    write('.agents/skills/hatcast-v2-release/references/test-selection.md', '# Test selection\n')
+  }
   else write('polls.txt', '23.25')
   git('add', '.')
   git('commit', '-m', light ? 'fix: Adjust spacing' : 'feat: Add polls')

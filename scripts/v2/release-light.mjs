@@ -21,7 +21,7 @@ const tooling = new Set([
   'scripts/v2/a0-observation-workflow.test.mjs', 'scripts/v2/a0-review-automatic.mjs',
   'scripts/v2/a0-review-automatic.test.mjs', 'ARCH.md', 'PLAN.md',
   '_bmad-output/implementation-artifacts/release-a0-manifest/README.md',
-  'docs/v2/technical/DEPLOYMENT_WORKFLOW.md', '.agents/skills/hatcast-v2-release/SKILL.md',
+  'docs/v2/technical/DEPLOYMENT_WORKFLOW.md',
 ])
 
 export function verifyScope(base, candidate, version) {
@@ -33,6 +33,7 @@ export function verifyScope(base, candidate, version) {
   const releaseChecks = []
   for (const path of paths) {
     if (tooling.has(path) && /^(?:scripts\/|\.github\/)/.test(path)) releaseChecks.push(path)
+    if (/^\.agents\/skills\/hatcast-v2-release\/(?:references\/)?[\w-]+\.md$/.test(path)) continue
     if (metadata.has(path) || tooling.has(path) || /^(?:_bmad-output\/|docs\/|(?:SPEC|DOMAIN|ISSUES)\.md$)/.test(path)) continue
     if (['package.json', 'apps/web/package.json'].includes(path)) {
       const before = JSON.parse(git('show', base + ':' + path))
