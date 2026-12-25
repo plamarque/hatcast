@@ -570,6 +570,7 @@ jobs:
   e1-preprod-gate:
     needs: [classify-ref, deploy]
     if: |
+      !cancelled() &&
       needs.classify-ref.result == 'success' &&
       needs.deploy.result == 'success' &&
       needs.classify-ref.outputs.target_env == 'staging'

@@ -50,7 +50,12 @@ test('the background runs independently and deployment still requires the standa
   assert.match(deploy.deploy.if, /needs.advent-regression.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.e2e-smoke.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.selected-tests.result == 'success'/)
-  assert.match(deploy['e1-preprod-gate'].with.light, /outputs.light/)
+  const stagingGate = deploy['e1-preprod-gate']
+  assert.match(stagingGate.with.light, /outputs.light/)
+  // A skipped full-suite ancestor must not implicitly skip the targeted gate.
+  assert.match(stagingGate.if, /!cancelled\(\)/)
+  assert.match(stagingGate.if, /needs.deploy.result == 'success'/)
+  assert.match(stagingGate.if, /needs.classify-ref.outputs.target_env == 'staging'/)
   const targeted = read('e1-preprod-gate.yml')
   assert.equal(targeted.on.workflow_call.inputs.light.default, false)
   assert.match(targeted.jobs['e1-preprod-gate'].steps.find(step => step.id === 'playwright').run, /--grep "\$HATCAST_TARGETED_TESTS"/)
