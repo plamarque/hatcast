@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.13.0",
+    "date": "2026-12-25",
+    "changes": [
+      "✨ Statistiques de saison — sur mobile, consulte le détail des participations par rôle et par spectacle."
+    ]
+  },
+  {
     "version": "2.12.2",
     "date": "2026-12-25",
     "changes": [
