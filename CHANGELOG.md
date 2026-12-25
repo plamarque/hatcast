@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.13.0] - 2026-12-25
+
+### ✨ New Features
+- feat(release): Select tests from code dependencies
+- feat(stats): Integrate story 3.29
+- feat(stats): Simplify mobile season statistics
+- feat(release): Select tests from production delta
+- feat(release): Pilot targeted calendar checks
+
+### 🐛 Bug Fixes
+- fix(release): Exclude skill docs from app impact
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- docs(release): Add 2.13.0 release notes
+- docs(release): Review test scope in release skill
+- chore(v2): Sync v2.12.2-rc.9 to v2
+
+---
+
 ## [2.12.2] - 2026-12-25
 
 ### ✨ New Features
