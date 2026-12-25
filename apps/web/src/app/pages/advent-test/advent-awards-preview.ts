@@ -95,11 +95,7 @@ export class AdventAwardsPreview implements OnDestroy {
   selector: 'app-advent-awards-preview-trigger',
   imports: [MatButtonModule, MatIconModule],
   template: `
-    @if (finalCeremony()) {
-      <button mat-icon-button type="button" aria-label="Découvrir le palmarès" title="Palmarès" (click)="open($event)">
-        <mat-icon aria-hidden="true">workspace_premium</mat-icon>
-      </button>
-    } @else if (localSample() || label() === 'Découvrir le palmarès') {
+    @if (label() === 'Découvrir le palmarès') {
       <button mat-flat-button type="button" (click)="open($event)">{{ label() }}</button>
     } @else {
       <button mat-stroked-button type="button" (click)="open($event)">{{ label() }}</button>
@@ -109,15 +105,13 @@ export class AdventAwardsPreview implements OnDestroy {
 export class AdventAwardsPreviewTrigger implements OnDestroy {
   readonly read = input.required<ReadPreview>()
   readonly label = input('Voir le palmarès provisoire')
-  readonly localSample = input(false)
-  readonly finalCeremony = input(false)
   private readonly dialog = inject(MatDialog)
   private viewer?: MatDialogRef<AdventAwardsPreview>
 
   open(event: Event): void {
     if (this.viewer) return
     const viewer = this.dialog.open(AdventAwardsPreview, {
-      data: this.localSample() ? { read: this.read(), isFinal: this.finalCeremony() } : this.read(), ariaLabel: this.finalCeremony() ? 'Palmarès du Quiz de l’Avent' : 'Palmarès provisoire', autoFocus: 'first-tabbable', restoreFocus: event.currentTarget as HTMLElement,
+      data: this.read(), ariaLabel: 'Palmarès provisoire', autoFocus: 'first-tabbable', restoreFocus: event.currentTarget as HTMLElement,
       width: '100vw', maxWidth: '60rem', height: '100dvh', maxHeight: '100dvh',
     })
     this.viewer = viewer

@@ -1127,7 +1127,7 @@ test('direct day link opens the authorized calendar destination and survives rel
   expect(new URL(page.url()).search).toBe('?preview=1&jour=6&source=notification')
 })
 
-test('Final ceremony shows the ranking on mobile and desktop', async ({ page }) => {
+test('Final film opens from the ranking and calendar on mobile and desktop', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const entries = [
@@ -1136,52 +1136,47 @@ test('Final ceremony shows the ranking on mobile and desktop', async ({ page }) 
     { name: 'Fiction', score: 10, rank: 3, elfPortraitUrl: null },
     { name: 'Zoé', score: 10, rank: 3, elfPortraitUrl: null },
   ]
-  let podium = entries
+  const film = { id: 'film', size: 100, previewed: true }
   await page.route('**/v1/**', async route => {
     const path = new URL(route.request().url()).pathname
     if (path === '/v1/auth/me') return route.fulfill({ json: { user: { id: 'fiction', slug: 'fiction', displayName: 'Fiction', email: 'fiction@example.test' }, platformAdmin: false } })
     if (path === '/v1/troupes') return route.fulfill({ json: [] })
     if (path === '/v1/me/preferences') return route.fulfill({ json: { memberDisplayName: 'Fiction', preferredRoleKeys: [] } })
-    if (path === '/v1/advent/session') return route.fulfill({ json: { testControls: false, sessionId: 'fiction', awardsPublished: true } })
+    if (path === '/v1/advent/final-awards/film/film') return route.fulfill({ status: 200, contentType: 'video/mp4', body: Buffer.alloc(0) })
+    if (path === '/v1/advent/session') return route.fulfill({ json: { testControls: false, sessionId: 'fiction', awardsPublished: true, film } })
     if (path === '/v1/advent/clock') return route.fulfill({ json: { date: '2026-12-26' } })
     if (path === '/v1/advent/discovery') return route.fulfill({ json: { discovered: true } })
     if (path === '/v1/advent/results/latest-unseen') return route.fulfill({ json: { result: null } })
     if (path === '/v1/advent/christmas-matching') return route.fulfill({ json: { status: 'summary' } })
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { priorityResult: null, final: true, ranking: { score: 10, rank: 3, entries } } })
-    if (path === '/v1/advent/final-awards') return route.fulfill({ json: { priorityResult: null, awards: [], podium } })
     if (path === '/v1/advent/calendar') return route.fulfill({ json: { days: [{ day: 25, state: 'christmas' }] } })
     return route.fulfill({ json: {} })
   })
-  const openCeremony = async () => {
-    await page.goto('/avent')
-    await expect(page.locator('#ranking-title')).toBeVisible()
-    await page.locator('.advent__header').getByRole('button', { name: 'Voir le calendrier' }).click()
-    await page.locator('[data-day="25"]').click()
-    await expect(page.getByRole('heading', { name: 'Joyeux Noël !' })).toBeVisible()
-    await page.getByRole('button', { name: 'Découvrir le palmarès' }).click()
-    const frame = page.frameLocator('iframe[title="Palmarès du Quiz de l’Avent"]')
-    await frame.getByRole('button', { name: 'Monter à bord' }).click()
-    return frame
-  }
-  let frame = await openCeremony()
+  await page.goto('/avent')
+  await expect(page.locator('#ranking-title')).toBeVisible()
+  const icon = page.getByRole('button', { name: 'Découvrir le palmarès' })
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 700 })
-    await expect(frame.locator('.pod .step')).toHaveCount(3)
-    await expect(frame.locator('.pod')).toContainText('Alexandrine au très très long nom')
-    await expect(frame.locator('.pod')).toContainText('Fiction · Zoé')
-    await expect(frame.locator('.pod')).toContainText('30 pts')
+    await expect(icon).toHaveCSS('color', await page.getByRole('button', { name: 'Classement', exact: true }).evaluate(button => getComputedStyle(button).color))
+    const filmRequest = page.waitForRequest(request => request.url().endsWith('/v1/advent/final-awards/film/film'))
+    await icon.click()
+    await filmRequest
+    await expect(page.locator('app-advent-awards-film')).toBeVisible()
+    await expect(page.locator('.advent__header')).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.locator('.advent__header').getByRole('button', { name: 'Classement', exact: true }).click()
+    await expect(page.locator('app-advent-awards-film')).toHaveCount(0)
+    await expect(page.locator('#ranking-title')).toBeVisible()
   }
-  await page.getByRole('button', { name: 'Fermer la cinématique' }).click()
-  await expect(page.getByRole('button', { name: 'Découvrir le palmarès' })).toBeFocused()
-  for (const count of [0, 1, 2]) {
-    podium = entries.slice(0, count)
-    frame = await openCeremony()
-    await expect(frame.locator('.pod .step')).toHaveCount(count)
-    if (count === 0) await expect(frame.locator('.podium-caption')).toHaveText('Merci à tous les participants !')
-    await page.getByRole('button', { name: 'Fermer la cinématique' }).click()
-  }
+  await page.locator('.advent__header').getByRole('button', { name: 'Voir le calendrier' }).click()
+  await expect(page.locator('[data-day="25"]')).toBeVisible()
+  await expect(icon).toBeVisible()
+  await expect(page.getByText('Publier le palmarès')).toHaveCount(0)
+  await icon.click()
+  await page.locator('.advent__header').getByRole('button', { name: 'Voir le calendrier' }).click()
+  await expect(page.locator('app-advent-awards-film')).toHaveCount(0)
+  await expect(page.locator('[data-day="25"]')).toBeVisible()
 })
-
 
 test('Christmas preview keeps its fictional ranking and calendar works', async ({ page }) => {
   await page.route('**/v1/**', async route => {

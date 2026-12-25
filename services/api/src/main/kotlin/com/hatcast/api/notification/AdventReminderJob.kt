@@ -44,14 +44,53 @@ class AdventReminderJob(
         val payload = adventReminderPayload(day ?: return)
         recipients.forEach { (user, guest) ->
             try {
-                if (!guest || canDispatchGuestReminder(user, troupe)) sender.sendAdventPush(user, payload)
+                if (!guest || canDispatchReminder(user, troupe)) sender.sendAdventPush(user, payload)
             } catch (ex: Exception) {
                 log.warn("advent_reminder_failed userId={}", user, ex)
             }
         }
     }
 
-    private fun canDispatchGuestReminder(user: UUID, troupe: UUID): Boolean {
+    @Scheduled(cron = "0 */5 10,11 26 12 *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
+    fun inviteToAwards() {
+        val profiles = environment.activeProfiles.toSet()
+        if (profiles.any { it in setOf("test", "dev", "offline") }) return
+        if ("prod" !in profiles && !(profiles == setOf("cloud") && environment.getProperty("K_SERVICE") == "hatcast-v2")) return
+        val troupe = runCatching { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }.getOrNull() ?: return
+        val payload = NotificationPayload("Quiz de l’Avent", "Viens découvrir le palmarès du quiz de l’Avent !",
+            "/avent?source=palmares", kind = "advent")
+        reserveAwards(troupe, realClock.instant()).forEach { user ->
+            try {
+                if (canDispatchReminder(user, troupe) && awardsAvailable()) sender.sendAdventPush(user, payload)
+            } catch (ex: Exception) {
+                log.warn("advent_awards_invitation_failed userId={}", user, ex)
+            }
+        }
+    }
+
+    private fun awardsAvailable(): Boolean = jdbc.queryForObject(
+        "SELECT COUNT(*) FROM advent_member_lock WHERE id = 1 AND awards_published = TRUE AND film_id IS NOT NULL",
+        Int::class.java
+    ) == 1
+
+    internal fun reserveAwards(troupe: UUID, now: Instant): List<UUID> = transactions.execute {
+        val local = now.atZone(ZoneId.of("Europe/Paris"))
+        if (local.toLocalDate() != LocalDate.of(2026, 12, 26) || local.hour !in 10..11) return@execute emptyList()
+        jdbc.queryForObject("SELECT id FROM advent_member_lock WHERE id = 1 FOR UPDATE", Int::class.java)
+        if (!awardsAvailable()) return@execute emptyList()
+        val users = jdbc.query("""
+            SELECT DISTINCT p.user_id FROM advent_reminder_preferences p
+            JOIN troupe_memberships m ON m.user_id = p.user_id AND m.troupe_id = ?
+            WHERE p.enabled = TRUE AND m.status = 'ACTIVE'
+            AND EXISTS (SELECT 1 FROM advent_reminder_devices s WHERE s.user_id = p.user_id)
+            AND NOT EXISTS (SELECT 1 FROM advent_awards_invitations i WHERE i.user_id = p.user_id)
+        """.trimIndent(), { rs, _ -> rs.getObject(1, UUID::class.java) }, troupe)
+            .filter { memberships.adventParticipationRole(it, troupe) != null }
+        users.forEach { jdbc.update("INSERT INTO advent_awards_invitations VALUES (?, ?)", it, Timestamp.from(now)) }
+        users
+    } ?: emptyList()
+
+    private fun canDispatchReminder(user: UUID, troupe: UUID): Boolean {
         val enabled = jdbc.queryForList(
             "SELECT enabled FROM advent_reminder_preferences WHERE user_id = ?",
             Boolean::class.java, user,

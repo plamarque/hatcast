@@ -537,8 +537,64 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun awardsPublished(): Boolean =
         jdbc.queryForObject("SELECT awards_published FROM advent_member_lock WHERE id = 1", Boolean::class.java) == true
 
+    data class Film(val id: UUID, val size: Int, val previewed: Boolean)
+
+    fun film(): Film? = jdbc.query("SELECT film_id, film_size, film_previewed FROM advent_member_lock WHERE id = 1") { rs, _ ->
+        rs.getObject("film_id", UUID::class.java)?.let { Film(it, rs.getInt("film_size"), rs.getBoolean("film_previewed")) }
+    }.single()
+
     @Transactional
-    fun publishAwards(expected: UUID, published: Boolean): Boolean {
+    fun uploadFilm(expected: UUID, id: UUID, part: Int, size: Int, bytes: ByteArray): Film? {
+        now(expected)
+        if (awardsPublished()) throw ResponseStatusException(HttpStatus.CONFLICT)
+        val offset = part.toLong() * FILM_BLOCK
+        if (size !in 12..MAX_FILM || part < 0 || offset >= size || bytes.size != minOf(FILM_BLOCK, size - offset.toInt()))
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        if (part == 0) {
+            if (String(bytes, 4, 4, Charsets.US_ASCII) != "ftyp" || id == film()?.id)
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+            val previous = film()
+            if (previous == null) jdbc.update("DELETE FROM advent_awards_film")
+            else jdbc.update("DELETE FROM advent_awards_film WHERE film_id <> ?", previous.id)
+            jdbc.update("UPDATE advent_member_lock SET film_upload = ?, film_upload_size = ? WHERE id = 1", id, size)
+        }
+        val uploading = jdbc.queryForObject("SELECT film_upload FROM advent_member_lock WHERE id = 1", UUID::class.java)
+        val count = jdbc.queryForObject("SELECT COUNT(*) FROM advent_awards_film WHERE film_id = ?", Int::class.java, id)
+        val uploadSize = jdbc.queryForObject("SELECT film_upload_size FROM advent_member_lock WHERE id = 1", Int::class.java)
+        if (uploading != id || count != part || uploadSize != size) throw ResponseStatusException(HttpStatus.CONFLICT)
+        jdbc.update("INSERT INTO advent_awards_film VALUES (?, ?, ?)", id, part, bytes)
+        if (offset + bytes.size < size) return null
+        jdbc.update("UPDATE advent_member_lock SET film_id = ?, film_size = ?, film_upload = NULL, film_upload_size = NULL, film_previewed = FALSE WHERE id = 1", id, size)
+        jdbc.update("DELETE FROM advent_awards_film WHERE film_id <> ?", id)
+        return film()
+    }
+
+    @Transactional
+    fun previewedFilm(expected: UUID, id: UUID): Film {
+        now(expected)
+        if (film()?.id != id) throw ResponseStatusException(HttpStatus.CONFLICT)
+        jdbc.update("UPDATE advent_member_lock SET film_previewed = TRUE WHERE id = 1")
+        return film()!!
+    }
+
+    @Transactional
+    fun filmAccess(user: UUID, id: UUID, privatePreview: Boolean): Film {
+        val time = now()
+        val current = film() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (current.id != id || (!privatePreview && (!awardsPublished() || date(time) < christmasMatchingReveal ||
+            latestUnseenAt(user, time, false) != null))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return current
+    }
+
+    fun filmBlock(id: UUID, part: Int): ByteArray =
+        jdbc.query("SELECT content FROM advent_awards_film WHERE film_id = ? AND part_number = ?", { rs, _ -> rs.getBytes(1) }, id, part)
+            .singleOrNull() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+    @Transactional
+    fun publishAwards(expected: UUID, published: Boolean, id: UUID? = null): Boolean {
+        val current = film()
+        if (published && (current == null || current.id != id || !current.previewed))
+            throw ResponseStatusException(HttpStatus.CONFLICT)
         if (date(now(expected)) < christmasMatchingReveal) throw ResponseStatusException(HttpStatus.CONFLICT)
         jdbc.update("UPDATE advent_member_lock SET awards_published = ? WHERE id = 1", published)
         return published
@@ -734,7 +790,8 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun reset(expected: UUID) {
         requireSession(expected)
         listOf("advent_score_compensations", "advent_christmas_matching_submissions", "advent_bonus_attempts", "advent_bonus_generations", "advent_bonus_replays", "advent_bonus_answers", "advent_member_discovery_attempts", "advent_member_discoveries", "advent_member_dismissals", "advent_member_attempts", "advent_member_generations", "advent_member_replays", "advent_member_answers", "advent_offline_content_conflicts").forEach { jdbc.update("DELETE FROM $it") }
-        jdbc.update("UPDATE advent_member_lock SET test_session_id = ?, awards_published = FALSE WHERE id = 1", UUID.randomUUID())
+        jdbc.update("DELETE FROM advent_awards_film")
+        jdbc.update("UPDATE advent_member_lock SET test_session_id = ?, awards_published = FALSE, film_id = NULL, film_upload = NULL, film_upload_size = NULL, film_size = NULL, film_previewed = FALSE WHERE id = 1", UUID.randomUUID())
     }
 
     @Transactional
@@ -777,3 +834,6 @@ data class AdventVoteTotals(val total: Int, val counts: List<Int>)
 data class AdventHistory(val quiz: AdventQuiz, val result: AdventResult?, val falseChoice: Int?)
 
 data class AdventHistoryRead(val history: AdventHistory? = null, val priorityResult: AdventResult? = null)
+
+internal const val FILM_BLOCK = 4 * 1024 * 1024
+internal const val MAX_FILM = 256 * 1024 * 1024

@@ -1,6 +1,7 @@
 import { AdventChristmasMatching, type ChristmasMatchingView, type ChristmasMatchPair } from './advent-christmas-matching'
 import { AdventAwardsPreviewTrigger } from './advent-awards-preview'
 import { AdventResultPortrait, type AdventResultPortraitData } from './advent-result-portrait'
+import { AdventAwardsFilm, AwardsFilm } from './advent-awards-film'
 import { MatDialog } from '@angular/material/dialog'
 import { AdventElfPicker, type AdventElfImages, type AdventPortraitReward } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -36,16 +37,6 @@ interface AdventAnswerState {
   late?: boolean
   bonusAvailable?: boolean
   bonusGift?: BonusGift | null
-}
-
-interface FinalCeremonyWinner { name: string; portraitUrl: string | null; anecdote?: string | null }
-interface FinalCeremonyAward {
-  key: string; title: string; performance: string; explanation: string; winners: FinalCeremonyWinner[]
-}
-interface FinalCeremonyResponse {
-  awards: FinalCeremonyAward[]
-  podium: { name: string; rank: number; score: number; elfPortraitUrl: string | null }[]
-  priorityResult?: AdventResult | null
 }
 
 interface AdventResult { answerId: string; day: number; selectedChoice: number; falseChoice: number; correct: boolean; responsePoints: number; participationPoints: number; bonusPoints: number; totalPoints: number; seen: boolean; explanation?: string | null; late?: boolean; stories?: (string | null)[] | null; bonus?: boolean; bonusAvailable?: boolean; bonusUnseen?: boolean; bonusGift?: BonusGift | null }
@@ -84,7 +75,7 @@ interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: b
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
+  imports: [AdventAwardsFilm, AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
   templateUrl: './advent-test.html',
   styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
@@ -438,6 +429,9 @@ export class AdventTest {
       this.error.set(false); this.rankingError.set(false); this.christmasError.set(false); this.calendarActionMessage.set('')
       this.awardsPublished.set(false)
       this.canPublishAwards.set(false)
+      this.film.set(null)
+      this.filmUpload?.abort()
+      this.activeFilm.set(null)
       this.generation = null; this.replayToken = null; this.sessionId = null; this.recordedLate = false
       this.selectedBonus.set(false); this.bonusOffer.set(false); this.bonusGift.set(null)
       this.recordedBonusAvailable = false; this.recordedBonusGift = null
@@ -634,12 +628,92 @@ export class AdventTest {
   readonly christmasResultSeen = signal(false)
   readonly christmasPreviewFarewell = signal(false)
   readonly awardsPublished = signal(false)
+  readonly film = signal<AwardsFilm | null>(null)
+  readonly uploadProgress = signal<number | null>(null)
+  readonly activeFilm = signal<{ id: string; draft: boolean } | null>(null)
+  private filmUpload?: AbortController
+
+  private readonly watchFilm = effect(() => {
+    const viewer = this.activeFilm()
+    if (viewer && (viewer.id !== this.film()?.id || (!viewer.draft && !this.awardsVisible()))) {
+      this.activeFilm.set(null)
+    }
+  })
+
+  async uploadFilm(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file || this.publicationBusy() || !this.canPublishAwards() || this.awardsPublished()) return
+    this.publicationError.set(false)
+    if (!file.name.toLowerCase().endsWith('.mp4') || file.size < 12 || file.size > 256 * 1024 * 1024) {
+      this.publicationError.set(true)
+      return
+    }
+    const controller = new AbortController()
+    this.filmUpload = controller
+    this.publicationBusy.set(true)
+    this.uploadProgress.set(0)
+    const id = crypto.randomUUID()
+    const blockSize = 4 * 1024 * 1024
+    try {
+      for (let offset = 0; offset < file.size; offset += blockSize) {
+        const response = await fetch('/v1/advent/final-awards/film/' + id + '/' + offset / blockSize + '?size=' + file.size, {
+          method: 'PUT', credentials: 'include', cache: 'no-store', signal: controller.signal,
+          headers: { ...this.sessionHeaders(), ...this.csrfHeaders(), 'Content-Type': 'application/octet-stream' },
+          body: file.slice(offset, offset + blockSize),
+        })
+        if (!response.ok) throw new Error('Film upload failed')
+        const state = await response.json()
+        if (controller.signal.aborted) return
+        this.uploadProgress.set(Math.min(100, Math.round(100 * (offset + blockSize) / file.size)))
+        if (state.film?.id === id) this.film.set(state.film)
+      }
+      if (this.film()?.id !== id) throw new Error('Film incomplete')
+    } catch {
+      if (!controller.signal.aborted) this.publicationError.set(true)
+    } finally {
+      if (this.filmUpload === controller) {
+        this.filmUpload = undefined
+        this.publicationBusy.set(false)
+        this.uploadProgress.set(null)
+      }
+    }
+  }
+
+  openFilm(draft: boolean): void {
+    const film = this.film()
+    if (!film || this.activeFilm() || (draft ? !this.canPublishAwards() : !this.awardsVisible())) return
+    this.activeFilm.set({ id: film.id, draft })
+  }
+
+  closeFilm(played = false): void {
+    const viewer = this.activeFilm()
+    this.activeFilm.set(null)
+    const film = this.film()
+    if (played && viewer?.draft && film?.id === viewer.id && !film.previewed) void this.confirmPreview(film.id)
+  }
+
+  private async confirmPreview(id: string): Promise<void> {
+    this.publicationBusy.set(true)
+    this.publicationError.set(false)
+    try {
+      const film = await this.requestJson<AwardsFilm>('/v1/advent/final-awards/film/' + id + '/previewed', {
+        method: 'PUT', credentials: 'include', cache: 'no-store',
+        headers: { ...this.sessionHeaders(), ...this.csrfHeaders() },
+      })
+      if (this.film()?.id === id) this.film.set(film)
+    } catch {
+      this.publicationError.set(true)
+    } finally {
+      this.publicationBusy.set(false)
+    }
+  }
   readonly canPublishAwards = signal(false)
   readonly publicationBusy = signal(false)
   readonly publicationError = signal(false)
   readonly afterChristmas = computed(() => !this.productionPreview() && (this.clockDate() ?? '') >= '2026-12-26')
   readonly awardsVisible = computed(() => this.afterChristmas() && !this.sessionChanged() &&
-    (this.awardsPublished() || (this.testMode() && !!this.simulatedDate())))
+    this.awardsPublished() && !!this.film()?.id)
 
   private readonly watchPublication = effect(onCleanup => {
     if (!this.afterChristmas() || this.testMode() || this.sessionChanged() || this.publicationBusy()) return
@@ -653,6 +727,7 @@ export class AdventTest {
         if (!response.ok) throw new Error()
         const state = await response.json()
         if (!controller.signal.aborted && !this.publicationBusy()) {
+          this.film.set(state.sessionId === this.sessionId && state.film?.id ? state.film : null)
           this.awardsPublished.set(state.sessionId === this.sessionId && state.awardsPublished === true)
         }
       } catch {
@@ -676,7 +751,7 @@ export class AdventTest {
       const state = await this.requestJson<{ published: boolean }>('/v1/advent/final-awards/publication', {
         method: 'PUT', credentials: 'include', cache: 'no-store',
         headers: { ...this.sessionHeaders(), ...this.csrfHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ published: !this.awardsPublished() }),
+        body: JSON.stringify({ published: !this.awardsPublished(), filmId: this.film()?.id }),
       })
       this.awardsPublished.set(state.published)
     } catch {
@@ -901,7 +976,7 @@ export class AdventTest {
     })
     void this.start(); setTimeout(() => this.entryHeading?.nativeElement.focus())
   }
-  ngOnDestroy(): void { this.editorListEpoch++; clearTimeout(this.editorRefreshTimer); this.navigationSubscription?.unsubscribe(); this.projectionEpoch++; this.clearChristmasMatching(); this.clearVisibilityListener(); this.stopWaiting() }
+  ngOnDestroy(): void { this.filmUpload?.abort(); this.activeFilm.set(null); this.editorListEpoch++; clearTimeout(this.editorRefreshTimer); this.navigationSubscription?.unsubscribe(); this.projectionEpoch++; this.clearChristmasMatching(); this.clearVisibilityListener(); this.stopWaiting() }
   private clearVisibilityListener(): void {
     if (this.visibilityListener) document.removeEventListener('visibilitychange', this.visibilityListener)
     this.visibilityListener = null
@@ -931,9 +1006,12 @@ export class AdventTest {
     this.generation = null; this.replayToken = null; this.choice.set(null)
     this.awardsPublished.set(false)
     this.canPublishAwards.set(false)
+    this.film.set(null)
+    this.filmUpload?.abort()
+    this.activeFilm.set(null)
     this.clockDate.set(null)
     try {
-      const session = await this.requestJson<{ testControls: boolean; awardsPublished?: boolean; canPublishAwards?: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
+      const session = await this.requestJson<{ testControls: boolean; film?: AwardsFilm; awardsPublished?: boolean; canPublishAwards?: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
       if (!session.sessionId) throw new Error('Invalid session')
       this.guestPlay.set(session.participationMode === 'guest')
       const params = this.router.parseUrl(this.router.url).queryParams
@@ -964,6 +1042,7 @@ export class AdventTest {
       if (this.productionPreview()) { this.testMode.set(false); this.simulatedDate.set(null) }
       if (!session.testControls) { this.testMode.set(false); this.simulatedDate.set(null) }
       this.sessionId = session.sessionId
+      this.film.set(session.film?.id ? session.film : null)
       this.awardsPublished.set(session.awardsPublished === true)
       this.canPublishAwards.set(session.canPublishAwards === true)
       if (session.transitionRequired) { this.transitionRequired.set(true); this.loading.set(false); return }
@@ -1400,6 +1479,7 @@ export class AdventTest {
   }
 
   async openCalendar(): Promise<void> {
+    this.closeFilm()
     this.personalResetConfirm.set(null)
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
@@ -1610,6 +1690,7 @@ export class AdventTest {
   }
 
   async navigateRanking(): Promise<void> {
+    this.closeFilm()
     if (this.raceOpen()) {
       this.closeRace()
       return
@@ -1626,6 +1707,7 @@ export class AdventTest {
   }
 
   async openRanking(): Promise<void> {
+    this.closeFilm()
     this.personalResetConfirm.set(null)
     const epoch = this.projectionEpoch
     const identity = this.auth.sessionUser()?.id ?? null
@@ -2077,77 +2159,6 @@ export class AdventTest {
       if (!this.contextCurrent(epoch, identity)) throw new StaleRequestError()
       throw error
     } finally { clearTimeout(timer) }
-  }
-
-  readonly readFinalCeremony = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {
-    const identity = this.auth.sessionUser()?.id ?? null
-    const epoch = this.projectionEpoch
-    const session = this.sessionId
-    const current = () => !signal.aborted && this.contextCurrent(epoch, identity) &&
-      this.sessionId === session && this.awardsVisible() && !this.result()
-    if (!current()) throw new StaleRequestError()
-    const response = await fetch('/v1/advent/final-awards', {
-      credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders(),
-    })
-    if (!current()) throw new StaleRequestError()
-    if (response.status === 404) {
-      this.awardsPublished.set(false)
-      return null
-    }
-    if (!response.ok) throw new Error('Ceremony unavailable')
-    const result = await response.json() as FinalCeremonyResponse
-    if (!current()) throw new StaleRequestError()
-    if (result.priorityResult) {
-      await this.showResult(result.priorityResult)
-      return null
-    }
-    const templateResponse = await fetch('/advent/palmares-recette.html', { cache: 'no-store', signal })
-    if (!templateResponse.ok) throw new Error('Ceremony unavailable')
-    const template = await templateResponse.text()
-    const urls = new Set<string>()
-    for (const award of result.awards) for (const winner of award.winners) {
-      if (winner.portraitUrl) urls.add(winner.portraitUrl)
-    }
-    for (const entry of result.podium) if (entry.elfPortraitUrl) urls.add(entry.elfPortraitUrl)
-    urls.add('/advent/elf-encouragement-v1.webp')
-    const portraits = new Map<string, string>()
-    await Promise.all([...urls].map(async url => {
-      if (!/^\/v1\/advent\/(?:ranking\/portrait\/[a-f0-9-]{36}|final-awards\/portrait\/(?:[1-9]|1[0-9]|2[0-4]))$/.test(url) &&
-          url !== '/advent/elf-encouragement-v1.webp') return
-      try {
-        const image = await fetch(url, { credentials: 'include', cache: 'no-store', signal, headers: this.sessionHeaders() })
-        if (!image.ok) return
-        const blob = await image.blob()
-        if (blob.size > 5_000_000 || !blob.type.startsWith('image/')) return
-        const data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result))
-          reader.onerror = () => reject(new Error('Portrait unavailable'))
-          reader.readAsDataURL(blob)
-        })
-        portraits.set(url, data)
-      } catch {
-        if (signal.aborted) throw new StaleRequestError()
-      }
-    }))
-    if (!current()) throw new StaleRequestError()
-    const fallback = portraits.get('/advent/elf-encouragement-v1.webp') ?? ''
-    const data = {
-      awards: result.awards.map(award => ({
-        ...award, winners: award.winners.map(winner => ({
-          name: winner.name, anecdote: winner.anecdote ?? null,
-          portrait: portraits.get(winner.portraitUrl ?? '') ?? fallback,
-        })),
-      })),
-      podium: result.podium.map(entry => ({
-        name: entry.name, rank: entry.rank, score: entry.score,
-        portrait: portraits.get(entry.elfPortraitUrl ?? '') ?? fallback,
-      })),
-    }
-    const json = JSON.stringify(data).replace(/</g, '\\u003c')
-    const document = template.replace('<script>', '<script>window.__ADVENT_FINAL__=' + json + ';<\/script><script>')
-    if (document === template) throw new Error('Invalid ceremony')
-    return new TextEncoder().encode(document).buffer
   }
 
   readonly readAwardsPreview = async (signal: AbortSignal): Promise<ArrayBuffer | null> => {

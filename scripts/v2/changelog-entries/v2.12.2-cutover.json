@@ -6,11 +6,13 @@
   "changes": [
     "✨ Sondages — les administrateurs peuvent activer les sondages dans les paramètres de la troupe. Les membres peuvent répondre depuis l’Accueil et consulter les résultats.",
     "✨ Mon agenda — les organisateurs peuvent créer un spectacle, un événement ou un sondage depuis le bouton +.",
-    "✨ Équipe — les organisateurs peuvent fixer le nombre de places pour un événement et choisir les participants parmi les personnes disponibles."
+    "✨ Équipe — les organisateurs peuvent fixer le nombre de places pour un événement et choisir les participants parmi les personnes disponibles.",
+    "Découvre le palmarès du quiz de l’Avent dès le 26 décembre ! 🎉"
   ],
   "changes_en": [
     "✨ Polls — admins can enable polls in troupe settings. Members can respond from Home and view the results.",
     "✨ My schedule — organizers can use the + button to create a show, an event or a poll.",
-    "✨ Team — organizers can set the number of spots for an event and choose participants from those who are available."
+    "✨ Team — organizers can set the number of spots for an event and choose participants from those who are available.",
+    "Discover the Advent Quiz results starting December 26! 🎉"
   ]
 }

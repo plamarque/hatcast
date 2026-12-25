@@ -1295,9 +1295,17 @@ class AdventMemberGameTest {
             assertEquals(404, assertThrows(ResponseStatusException::class.java) {
                 game.finalAwards(member, troupe, excluded, session, null, false)
             }.statusCode.value())
-            game.publishAwards(session, true)
+            val filmId = UUID.randomUUID()
+            val bytes = "0000ftypisom".toByteArray()
+            game.uploadFilm(session, filmId, 0, bytes.size, bytes)
+            assertThrows(ResponseStatusException::class.java) { game.filmAccess(member, filmId, false) }
+            assertThrows(ResponseStatusException::class.java) { game.publishAwards(session, true, filmId) }
+            game.previewedFilm(session, filmId)
+            game.publishAwards(session, true, filmId)
+            assertEquals(filmId, game.filmAccess(member, filmId, false).id)
             val awards = game.finalAwards(member, troupe, excluded, session, null, false)
             game.publishAwards(session, false)
+            assertThrows(ResponseStatusException::class.java) { game.filmAccess(member, filmId, false) }
             assertEquals(404, assertThrows(ResponseStatusException::class.java) {
                 game.finalAwardPortrait(member, 1, session, null)
             }.statusCode.value())
