@@ -28,6 +28,8 @@ Notes « Nouveautés » : cutover requis dans
 Options :
   --patch, --minor, --major   Bump semver produit
   --dry-run, -n               Simulation
+  --prepare-light             Préparer un patch calendrier sans publier
+  --approve-tests=SHA         Avec --resume, après validation du périmètre
   --resume=TAG                Reprendre le candidat déjà préparé
   --no-user-changelog         Ne pas modifier apps/web/public/changelog.json
   --help, -h                  Aide

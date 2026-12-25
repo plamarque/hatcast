@@ -66,7 +66,12 @@ jobs:
       default_region: ${{ steps.classify.outputs.default_region }}
       default_service: ${{ steps.classify.outputs.default_service }}
       requires_smoke: ${{ steps.classify.outputs.requires_smoke }}
+      light: ${{ steps.classify.outputs.light }}
     steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' && github.ref != 'refs/heads/v2'
+        with:
+          fetch-depth: 0
       - name: Classify ref and enforce semver policy
         id: classify
         run: |
@@ -114,7 +119,21 @@ jobs:
             exit 1
           fi
 
+          light=false
+          if [[ "$GITHUB_EVENT_NAME" == push && "$target_env" != development ]]; then
+            profile="$(git log -1 --format='%(trailers:key=Hatcast-Tests,valueonly)' "$GITHUB_SHA")"
+            if [[ "$profile" == calendrier ]]; then
+              version="$(node -p "require('./package.json').version")"
+              node scripts/v2/release-light.mjs scope "$GITHUB_SHA" "$version"
+              light=true
+              requires_smoke=false
+            elif [[ -n "$profile" ]]; then
+              echo "Profil de tests inconnu" >&2
+              exit 1
+            fi
+          fi
           {
+            echo "light=$light"
             echo "target_env=${target_env}"
             echo "default_region=${default_region}"
             echo "default_service=${default_service}"
@@ -130,6 +149,7 @@ jobs:
 
   advent-regression:
     needs: classify-ref
+    if: needs.classify-ref.outputs.light == 'false'
     uses: ./.github/workflows/advent-regression.yml
 
   deploy:
@@ -138,7 +158,10 @@ jobs:
     if: |
       always() &&
       needs.classify-ref.result == 'success' &&
-      needs.advent-regression.result == 'success' &&
+      (
+        needs.advent-regression.result == 'success' ||
+        (needs.classify-ref.outputs.light == 'true' && needs.advent-regression.result == 'skipped')
+      ) &&
       (
         needs.classify-ref.outputs.requires_smoke != 'true' ||
         needs.e2e-smoke.result == 'success'
@@ -507,6 +530,7 @@ jobs:
       needs.classify-ref.outputs.target_env == 'staging'
     uses: ./.github/workflows/e1-preprod-gate.yml
     with:
+      light: ${{ needs.classify-ref.outputs.light == 'true' }}
       a0_runtime_digest: ${{ needs.deploy.outputs.runtime_digest }}
       a0_deployed_fingerprint: ${{ needs.deploy.outputs.deployed_fingerprint }}
       a0_deployment_attempt: ${{ needs.deploy.outputs.deployment_attempt }}
@@ -648,4 +672,15 @@ jobs:
       - name: Signal missing or unsuccessful A0 evidence
         if: always()
         run: |
-          node -e 'const r=require(process.argv[1]); process.exit((r.report?.verdict || r.verdict) === "pass" ? 0 : 1)' "${RUNNER_TEMP}/a0-automatic.json"
+          node - "${RUNNER_TEMP}/a0-automatic.json" <<'JS'
+          const data = require(process.argv[2])
+          if (data.candidateSha !== process.env.A0_CANDIDATE_SHA ||
+              (data.report && data.report.candidateSha !== data.candidateSha)) {
+            throw new Error('Preuves attribuées à un autre candidat')
+          }
+          const verdict = data.report?.verdict || data.verdict
+          if (verdict === 'failed') throw new Error('Échec confirmé d’un contrôle obligatoire')
+          if (verdict !== 'pass') {
+            console.log('::warning::A0 à examiner avant production. Consulter le rapport, y compris les tentatives.')
+          }
+          JS

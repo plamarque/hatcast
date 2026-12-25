@@ -1,0 +1,15 @@
+name: Régression complète du candidat calendrier
+on:
+  push:
+    branches: [staging-v2]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-smoke:
+    if: "contains(github.event.head_commit.message, 'Hatcast-Tests: calendrier')"
+    uses: ./.github/workflows/e2e-smoke.yml
+  advent-regression:
+    if: "contains(github.event.head_commit.message, 'Hatcast-Tests: calendrier')"
+    uses: ./.github/workflows/advent-regression.yml

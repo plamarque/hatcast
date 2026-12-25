@@ -61,7 +61,9 @@ is for the eventual GitHub Release and is not published on a RC.
 After Gate A, show the proposed cutover JSON and the technical changelog. Gate
 B is an explicit instruction to apply the release/staging action.
 
-For Gate B:
+For the calendar pilot, follow the [pilot procedure](../../../docs/v2/technical/DEPLOYMENT_WORKFLOW.md#pilote-calendrier) in place of the standard test sequence below. After explicit authorization to prepare, stop at `--patch --prepare-light`. Present the exact candidate, scope, test selection and remaining risk. Wait for explicit approval of that scope and staging before `--resume=RC --approve-tests=SHA`. Report the targeted result, human recipe and background run status. Only after explicit production approval add `--light-approved` to the promotion command. Monitor the independent run to completion. The full procedure remains the default.
+
+For standard Gate B:
 
 1. Write `scripts/v2/changelog-entries/vX.Y.Z-cutover.json` only after the
    notes are approved; commit it with the release artifacts using the project

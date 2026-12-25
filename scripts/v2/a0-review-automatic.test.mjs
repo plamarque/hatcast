@@ -52,6 +52,7 @@ test('reports the reason for a blocked observer even when the workflow failed', 
 test('rejects missing evidence, mixed candidates, stale attempts and human decisions', async () => {
   for (const change of [
     f => { f.source.artifact = async () => null },
+    f => { f.observation.report.verdict = 'blocked'; f.observation.report.candidateSha = 'b'.repeat(40) },
     f => { f.observation.manifest.evidence.attempts[0].candidateSha = 'b'.repeat(40) },
     f => { f.observation.migrationRunId = '11' },
     f => { f.runs['10'].latestAttempt = 2 },

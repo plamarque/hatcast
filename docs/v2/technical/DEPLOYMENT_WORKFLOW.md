@@ -18,6 +18,15 @@ Options utiles : `--dry-run` / `-n` sur chaque script ; `./scripts/deploy_prod.s
 
 Détail tags / branches / scripts bas niveau : sections suivantes et [`scripts/v2/`](../../../scripts/v2/).
 
+## Pilote calendrier
+
+Le parcours complet reste le défaut. Le pilote accepte uniquement une retouche de valeurs locales de style dans le calendrier de Mon agenda (espacement, taille de police, arrondi), avec les métadonnées de release et les fichiers du pilote explicitement examinés. Vérifier tout le cumul depuis la production, y compris les changements d’outillage. Un autre changement applicatif impose le parcours complet.
+
+1. Après accord sur les notes et autorisation de préparer le candidat, depuis v2 synchronisée, lancer `./scripts/release_version.sh --patch --prepare-light`. Cette commande s’arrête sur le candidat local. Présenter à Patrice le changement, les fichiers d’outillage, le SHA complet, les tests et le risque résiduel. Attendre son accord sur ce périmètre et sur le lancement en préproduction.
+2. Après accord, lancer `./scripts/release_version.sh --resume=RC --approve-tests=SHA`. Le script revalide le cumul et la version servie. GitHub compile, déploie puis vérifie la santé, la PWA, la connexion, la navigation de Mon agenda et le changement de mois sur mobile. Les observations avant et après doivent identifier la même révision. La suite CI complète et les tests Avent tournent séparément. La migration et les parcours de préproduction hors agenda restent réservés au parcours complet.
+3. Filmer la recette visuelle de la retouche. Exécuter `node scripts/v2/release-light.mjs review SHA X.Y.Z` pour relever les liens et les heures de fin du contrôle ciblé et de la suite indépendante. Présenter les relances, les éventuelles alertes et les tests encore en cours. Un défaut hors périmètre peut apparaître après production. Attendre la décision de Patrice.
+4. Seulement après accord explicite de production, utiliser `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --light-approved`. Un échec connu, une identité divergente ou une exécution absente imposent un examen. Vérifier la version servie et suivre la suite jusqu’à son terme. Signaler immédiatement tout échec tardif. Consigner le temps réellement gagné en tenant compte de la recette et de l’attente de décision.
+
 ## Schéma
 
 ```mermaid
@@ -136,7 +145,7 @@ Principes éditoriaux : [Argil — product updates](https://www.argil.io/playboo
 
 ## Contrôle A0 des releases staging
 
-Après le push du RC, le script déclenche deux exécutions A0. La première attend le déploiement et contrôle la migration. La seconde attend la fin de cette migration précise pour lire les journaux et publier le rapport. Les deux utilisent le SHA du RC. La [procédure A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#observation-automatique-dun-candidat-rc) précise la portée et les limites de ce rapport. L'opérateur rattache les observations de recette et les décisions réelles ; aucun accord humain ne découle d'un résultat automatique. Les autorisations et contrôles OPS-11 restent applicables.
+Sur le parcours complet, le script déclenche deux exécutions A0 après le push du RC. Le rapport conserve son verdict et les tentatives. Une preuve incomplète ou un test réussi après relance donne un avertissement à examiner. Un échec confirmé ou une attribution erronée reste une erreur. La première attend le déploiement et contrôle la migration. La seconde attend la fin de cette migration précise pour lire les journaux et publier le rapport. Les deux utilisent le SHA du RC. La [procédure A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#observation-automatique-dun-candidat-rc) précise la portée et les limites de ce rapport. L'opérateur rattache les observations de recette et les décisions réelles ; aucun accord humain ne découle d'un résultat automatique. Les autorisations et contrôles OPS-11 restent applicables.
 
 ## Release staging RC (V2)
 

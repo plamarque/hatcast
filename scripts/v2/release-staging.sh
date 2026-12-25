@@ -20,6 +20,8 @@ VERSION_BUMP=""
 EXPLICIT_VERSION=""
 bump_flag_count=0
 RESUME=""
+PREPARE_LIGHT=false
+APPROVED_TESTS=""
 STAGING_REF="refs/heads/$HATCAST_V2_BRANCH_STAGING"
 
 ROOT_PACKAGE="package.json"
@@ -48,6 +50,8 @@ Lancer depuis $HATCAST_V2_BRANCH_DEV propre et synchronisée avec origin.
 
 Options:
   --dry-run, -n       Simulation en dépôt temporaire isolé
+  --prepare-light     Avec --patch, arrêter avant publication pour validation
+  --approve-tests=SHA Avec --resume, confirmer les tests du candidat exact
   --resume=TAG        Reprendre le RC préparé sans recalculer la version
   --patch             Bump patch + rc.1
   --minor             Bump minor + rc.1
@@ -67,6 +71,8 @@ EOF
 for arg in "$@"; do
   case "${arg}" in
     --dry-run|-n) DRY_RUN=true ;;
+    --prepare-light) PREPARE_LIGHT=true ;;
+    --approve-tests=*) APPROVED_TESTS="${arg#*=}" ;;
     --resume=*) RESUME="${arg#*=}" ;;
     --major) VERSION_BUMP="major"; bump_flag_count=$((bump_flag_count + 1)) ;;
     --minor) VERSION_BUMP="minor"; bump_flag_count=$((bump_flag_count + 1)) ;;
@@ -97,6 +103,12 @@ fi
 
 if [[ -n "$RESUME" && ( "$DRY_RUN" == true || -n "$EXPLICIT_VERSION$VERSION_BUMP" || "$NO_USER_CHANGELOG" == true ) ]]; then
   echo "Utiliser --resume seul avec le tag du candidat préparé." >&2
+  exit 1
+fi
+
+if [[ "$PREPARE_LIGHT" == true && ( "$VERSION_BUMP" != patch || "$DRY_RUN" == true || -n "$RESUME$APPROVED_TESTS" || "$NO_USER_CHANGELOG" == true ) ]] ||
+   [[ -n "$APPROVED_TESTS" && -z "$RESUME" ]]; then
+  echo "Utiliser --patch --prepare-light puis --resume=TAG --approve-tests=SHA après accord." >&2
   exit 1
 fi
 
@@ -231,7 +243,9 @@ fi
 if [[ "${DRY_RUN}" == true ]]; then
   echo "🤔 Confirmation release ${RELEASE_TAG_NAME} : oui (dry-run)"
 else
-  read -r -p "🤔 Confirmer la release staging ${RELEASE_TAG_NAME} ? (y/N) " -n 1 reply
+  action="la release staging"
+  if [[ "$PREPARE_LIGHT" == true ]]; then action="la préparation locale de"; fi
+  read -r -p "🤔 Confirmer $action ${RELEASE_TAG_NAME} ? (y/N) " -n 1 reply
   echo ""
   [[ "${reply}" =~ ^[Yy]$ ]] || exit 1
 fi
@@ -299,9 +313,20 @@ if [[ "$DRY_RUN" == true ]]; then
 fi
 
 git add -- "${release_files[@]}"
-git commit -m "$COMMIT_MSG"
+if [[ "$PREPARE_LIGHT" == true ]]; then
+  git commit -m "$COMMIT_MSG" -m "Hatcast-Tests: calendrier"
+else
+  git commit -m "$COMMIT_MSG"
+fi
+if [[ "$PREPARE_LIGHT" == true ]]; then
+  node "$SCRIPT_DIR/release-light.mjs" scope "$(git rev-parse HEAD)" "$NEW_VERSION"
+fi
 git tag -a "$RELEASE_TAG_NAME" -m "Staging RC $RELEASE_TAG_NAME ($BUILD_DATE, $GIT_HASH)" \
   -m "Staging-base: $STAGING_BASE"
 echo "Candidat final : $(git rev-parse HEAD) ($RELEASE_TAG_NAME). Reprise : --resume=$RELEASE_TAG_NAME"
+if [[ "$PREPARE_LIGHT" == true ]]; then
+  echo "En attente de validation du périmètre. Après accord : --resume=$RELEASE_TAG_NAME --approve-tests=$(git rev-parse HEAD)"
+  exit 0
+fi
 publish_release_candidate
 echo "Suivi : $(hatcast_v2_github_actions_url)"

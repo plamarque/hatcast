@@ -5,7 +5,7 @@ import { parse } from 'yaml'
 
 const workflow = parse(readFileSync(new URL('../../.github/workflows/deploy-v2-cloud-run.yml', import.meta.url), 'utf8'))
 
-test('A0 runs separately from deployment and emits a failure signal', () => {
+test('A0 runs separately from deployment and warns on uncertainty and fails on a confirmed error', () => {
   const jobs = workflow.jobs
   assert.match(workflow.concurrency.group, /inputs.operation/)
   assert.match(jobs['a0-await-staging'].if, /a0-finalize/)
@@ -19,6 +19,9 @@ test('A0 runs separately from deployment and emits a failure signal', () => {
   assert.match(steps[0].run, /completed/)
   assert(steps.some(step => step.name === 'Publish A0 observation' && step.if === 'always()'))
   assert(steps.some(step => step.name === 'Signal missing or unsuccessful A0 evidence' && step.if === 'always()'))
+  assert.match(steps.at(-1).run, /::warning::/)
+  assert.match(steps.at(-1).run, /verdict === 'failed'/)
+  assert.match(steps.at(-1).run, /candidateSha !== process.env.A0_CANDIDATE_SHA/)
   assert.match(jobs['a0-await-staging'].steps[0].run, /status.*completed/)
   assert.match(jobs['a0-await-staging'].steps[0].run, /conclusion.*success/)
 })

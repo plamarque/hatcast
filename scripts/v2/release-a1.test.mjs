@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 const rc = 'v2.99.1-rc.1'
 const staging = 'refs/heads/staging-v2'
 
-function fixture(t) {
+function fixture(t, light = false) {
   const temp = mkdtempSync(join(tmpdir(), 'hatcast-release-test-'))
   t.after(() => rmSync(temp, { recursive: true, force: true }))
   const local = join(temp, 'local')
@@ -44,7 +44,7 @@ function fixture(t) {
     'scripts/deploy_prod.sh', 'scripts/v2/promote-tag-to-prod.sh',
     '.github/workflows/deploy-v2-cloud-run.yml', '.github/workflows/advent-regression.yml',
     'scripts/release_version.sh', 'scripts/lib/version-changelog.sh', 'scripts/v2/branches.env',
-    'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
+    'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
     'scripts/v2/lib/git-branches.sh', 'scripts/v2/lib/version-txt.sh', 'scripts/v2/lib/release-publication.sh',
   ]) {
     mkdirSync(dirname(join(local, file)), { recursive: true })
@@ -54,19 +54,23 @@ function fixture(t) {
   writeFileSync(join(temp, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_LOG/observed"\ntest ! -f "$TEST_LOG/no-gh" || exit 1\necho https://github.com/owner/repo/actions/runs/123\n', { mode: 0o755 })
   for (const file of ['package.json', 'apps/web/package.json']) write(file, '{"version": "2.99.0"}\n')
   write('apps/web/public/changelog.json', '[]\n')
-  write('apps/web/public/version.txt', '2.99.0\n')
+  write('apps/web/public/version.txt', '2.99.0\nStaging RC build\nGit: 1234567\n')
+  writeFileSync(join(temp, 'curl'), '#!/bin/sh\nprintf "2.99.0\\nProduction build - today\\nGit: 1234567\\n"\n', { mode: 0o755 })
+  const calendar = 'apps/web/src/app/pages/user-agenda/agenda-month.scss'
+  if (light) write(calendar, '.month-title { padding-inline: 4px; }\n')
   git('add', '.')
   git('commit', '-m', 'chore: Prepare fixture')
-  git('tag', 'v2.99.0')
+  git('tag', '-a', 'v2.99.0', '-m', 'Release')
   git('tag', 'v2.99.0-rc.1')
   git('branch', 'staging-v2')
   const base = git('rev-parse', 'HEAD')
   write('scripts/v2/changelog-entries/v2.99.1-cutover.json', JSON.stringify({
     version: '2.99.1', changes: ['Nouveauté'], changes_en: ['New feature'],
   }))
-  write('polls.txt', '23.25')
+  if (light) write(calendar, '.month-title { padding-inline: 6px; }\n')
+  else write('polls.txt', '23.25')
   git('add', '.')
-  git('commit', '-m', 'feat: Add polls')
+  git('commit', '-m', light ? 'fix: Adjust spacing' : 'feat: Add polls')
   git('push', 'origin', 'v2', 'staging-v2', '--tags')
   writeFileSync(join(remote, 'hooks/post-receive'), '#!/bin/sh\ncat >> "$TEST_LOG/updates"\n', { mode: 0o755 })
   const log = name => readFileSync(join(temp, name), 'utf8').trim().split('\n')
@@ -252,4 +256,31 @@ test('a later RC replaces duplicate version sections and keeps the full history 
   assert.match(log, /feat: Add polls/)
   assert.equal(log.split('fix: Correct vote').length, 2)
   assert.doesNotMatch(log, /chore\(v2\): Release staging/)
+})
+
+test('calendar preparation stops before publishing and requires the exact test approval', t => {
+  const f = fixture(t, true)
+  const result = f.release(['--patch', '--prepare-light'])
+  const sha = f.git('rev-parse', rc + '^{commit}')
+  assert.match(result, /En attente de validation/)
+  assert.equal(f.ref(staging), f.base)
+  assert.equal(f.git('branch', '--show-current'), 'v2')
+  const resume = ['--resume=' + rc]
+  f.release(resume, false)
+  f.release([...resume, '--approve-tests=' + f.base], false)
+  assert.equal(f.ref(staging), f.base)
+  f.release([...resume, '--approve-tests=' + sha])
+  assert.equal(f.ref(staging), sha)
+  assert.throws(() => f.log('tested'), /ENOENT/)
+  assert.throws(() => f.log('observed'), /ENOENT/)
+  const prod = ['scripts/deploy_prod.sh', '--rc-tag=' + rc, '--sha=' + sha, '--no-github-release']
+  assert.match(f.command(f.local, 'bash', prod, false), /Accord production explicite/)
+  assert.throws(() => f.ref('refs/tags/v2.99.1'))
+})
+
+test('a change beyond calendar styling cannot be approved for targeted tests', t => {
+  const f = fixture(t)
+  assert.match(f.release(['--patch', '--prepare-light'], false), /Parcours complet requis/)
+  assert.throws(() => f.git('rev-parse', '--verify', rc))
+  assert.equal(f.ref(staging), f.base)
 })

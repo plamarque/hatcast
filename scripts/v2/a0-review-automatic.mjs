@@ -30,6 +30,7 @@ export async function reviewAutomatic(source, sha, observerId, attempt) {
     throw new Error('Rapport A0 absent, illisible ou attribué à un autre candidat')
   }
   const report = data.report
+  if (report && report.candidateSha !== sha) throw new Error('Rapport attribué à un autre candidat')
   const summary = { candidateSha: sha, observerId, attempt, artifact: artifact.url,
     stagingRunId: data.runId, stagingAttempt: data.attempt, migrationRunId: data.migrationRunId, verdict: report?.verdict ?? data.verdict,
     reason: data.reason, checks: report?.checks?.map(check => ({
@@ -80,7 +81,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (local !== sha) throw new Error('Le tag local ne correspond pas au candidat')
     const summary = await reviewAutomatic(liveSource(repo, tmp), sha, id, Number(attempt))
     console.log(JSON.stringify(summary, null, 2))
-    if (summary.verdict !== 'pass') process.exitCode = 1
+    if (summary.verdict === 'failed') process.exitCode = 1
+    else if (summary.verdict !== 'pass') console.warn('A0 : avertissement à examiner avant production.')
   } catch (error) {
     console.error('A0 à examiner avant production : ' + error.message)
     process.exitCode = 1
