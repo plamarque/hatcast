@@ -3,6 +3,7 @@
 ## [2.12.2] - 2026-12-25
 
 ### ✨ New Features
+- feat(advent): Control awards publication
 - feat(release): Integrate single staging cycle
 - feat(release): Stage one final candidate
 - feat(release): Automate A0 observation
@@ -22,6 +23,7 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.12.2-rc.3 to v2
 - docs(release): Record staging trial findings
 - chore(v2): Sync v2.12.2-rc.2 to v2
 - chore(release): Retain local RC history
