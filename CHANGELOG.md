@@ -1,17 +1,6 @@
 # Changelog
 
-## [2.12.2] - 2026-12-24
-
-### 🐛 Bug Fixes
-- fix(test): Check group menu with polls
-
-### 📝 Other Changes
-- chore(v2): Merge integration for release
-- chore(release): Retain local RC history
-
----
-
-## [2.12.2] - 2026-12-24
+## [2.12.2] - 2026-12-25
 
 ### ✨ New Features
 - feat(release): Integrate single staging cycle
@@ -24,17 +13,18 @@
 - feat(event): Simplify event and show creation
 
 ### 🐛 Bug Fixes
+- fix(release): Recover logs and deduplicate notes
+- fix(test): Check group menu with polls
 - fix(release): Preserve migration failures
 - fix(test): Stabilize migration smoke checks
 - fix(release): Enable migration observation
-- fix(release): Preserve migration failures
-- fix(test): Stabilize migration smoke checks
-- fix(release): Enable migration observation
-- fix(release): Record separate A0 evidence
 - fix(release): Record separate A0 evidence
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- docs(release): Record staging trial findings
+- chore(v2): Sync v2.12.2-rc.2 to v2
+- chore(release): Retain local RC history
 - docs(release): Add 2.12.2 release notes
 - docs(release): Resolve staging history issue
 - chore(release): Reconcile staging history
@@ -45,7 +35,6 @@
 - docs(release): Record migration gate issue
 - ci(release): Verify migration evidence
 - Merge branch 'fix/a0-migration-github' into v2
-- ci(release): Verify migration evidence
 - docs(story): Record closure checks
 - chore(story): Merge current local v2
 - docs: Record RC2 smoke results
