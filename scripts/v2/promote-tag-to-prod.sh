@@ -133,7 +133,7 @@ if [[ "$RC_COMMIT" != "$EXPECTED_SHA" ]]; then
   exit 1
 fi
 if ! git cat-file -e "${RC_COMMIT}:.github/workflows/advent-regression.yml" 2>/dev/null ||
-   ! git show "${RC_COMMIT}:.github/workflows/deploy-v2-cloud-run.yml" 2>/dev/null | rg "needs.advent-regression.result == 'success'" >/dev/null; then
+   ! git show "${RC_COMMIT}:.github/workflows/deploy-v2-cloud-run.yml" 2>/dev/null | grep -F "needs.advent-regression.result == 'success'" >/dev/null; then
   echo "❌ Le candidat ${RC_TAG} ne contient pas la porte de régression Avent ; promotion refusée." >&2
   exit 1
 fi
@@ -163,7 +163,8 @@ elif [[ "$PROFILE" != full || "$LIGHT_APPROVED" == true ]]; then
 fi
 
 remote_prod_exists=false
-if git ls-remote --tags origin "refs/tags/${PROD_TAG}" | rg -q .; then
+remote_prod_ref="$(git ls-remote --tags origin "refs/tags/${PROD_TAG}")"
+if [[ -n "$remote_prod_ref" ]]; then
   remote_prod_exists=true
 fi
 

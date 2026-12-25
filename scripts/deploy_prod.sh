@@ -88,7 +88,7 @@ if [[ "${REDEPLOY}" == true ]]; then
   fi
 
   if ! git cat-file -e "${PROD_TAG}:.github/workflows/advent-regression.yml" 2>/dev/null ||
-     ! git show "${PROD_TAG}:.github/workflows/deploy-v2-cloud-run.yml" 2>/dev/null | rg "needs.advent-regression.result == 'success'" >/dev/null; then
+     ! git show "${PROD_TAG}:.github/workflows/deploy-v2-cloud-run.yml" 2>/dev/null | grep -F "needs.advent-regression.result == 'success'" >/dev/null; then
     echo "❌ ${PROD_TAG} ne contient pas la porte de régression Avent ; redéploiement refusé." >&2
     exit 1
   fi
