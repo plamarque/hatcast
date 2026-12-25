@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-287 — Relance du test de suspension des sondages
+
+- **Status:** À surveiller. **Severity:** Low. **Affected area:** Test des sondages en CI.
+- **Observed behavior:** Sur la 2.13.0-rc.2, le [test 23.27](https://github.com/plamarque/hatcast/actions/runs/51856056228/job/160319846570) de suspension puis de réactivation d’un sondage avec réponses existantes a réussi après relance.
+- **Expected behavior:** Réussite dès la première tentative.
+- **Notes/context:** Le résultat de la suite est positif. Cause de la première tentative non établie.
+
 ### BUG-286 — Délai dépassé lors de la navigation mobile vers les statistiques
 
 - **Status:** À surveiller. **Severity:** Low. **Affected area:** Test de préproduction E1-MEM-047.
