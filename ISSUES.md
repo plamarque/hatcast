@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-280 — Le contrôle A0 attend encore le scénario de la cérémonie HTML
+
+- **Status:** Référence corrigée et vérifiée sur les résultats de la RC7. **Severity:** High. **Affected area:** Vérification de la couverture T1 en préparation.
+- **Observed behavior:** La RC7 est déployée et les contrôles T1, E1 et migration ont réussi. Le rapport A0 bloque sur la couverture de T1. La comparaison des résultats avec la découverte Playwright de la RC7 ne montre aucun écart. La référence approuvée exige encore l’ancien identifiant `cef9dacffbb804679945-f54d6f076cf29364bc30`.
+- **Expected behavior:** La référence approuvée reflète les scénarios attendus pour le parcours vidéo.
+- **Notes/context:** Le test de la cérémonie HTML a été remplacé par le test vidéo depuis le classement et le calendrier. Le nouveau test `cef9dacffbb804679945-62864466058ec0d60b13` a réussi. Après validation du remplacement, les références T1 et E1 correspondent aux résultats de la RC7. [Rapport A0](https://github.com/plamarque/hatcast/actions/runs/51805512640/artifacts/17857761443).
+
 ### BUG-279 — Les styles de l’Avent bloquent la compilation de la RC6
 
 - **Status:** Corrigé localement. **Severity:** High. **Affected area:** Compilation web en préparation.
