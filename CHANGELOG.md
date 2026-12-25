@@ -10,10 +10,12 @@
 - feat(release): Pilot targeted calendar checks
 
 ### 🐛 Bug Fixes
+- fix(release): Use portable checks on CI runners
 - fix(release): Exclude skill docs from app impact
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.13.0-rc.1 to v2
 - docs(release): Add 2.13.0 release notes
 - docs(release): Review test scope in release skill
 - chore(v2): Sync v2.12.2-rc.9 to v2
