@@ -3,6 +3,7 @@
 ## [2.12.2] - 2026-12-25
 
 ### ✨ New Features
+- feat(advent): Stream the awards film privately
 - feat(advent): Control awards publication
 - feat(release): Integrate single staging cycle
 - feat(release): Stage one final candidate
@@ -23,6 +24,7 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.12.2-rc.5 to v2
 - test(advent): Apply awards migration in Postgres
 - chore(v2): Sync v2.12.2-rc.4 to v2
 - chore(v2): Sync v2.12.2-rc.3 to v2
