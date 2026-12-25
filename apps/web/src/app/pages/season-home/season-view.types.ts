@@ -7,6 +7,8 @@ export interface EventFilterOption {
   id: string
   title: string
   startsAt?: string
+  monthKey?: string
+  templateType?: string
   archived?: boolean
   past?: boolean
   /** Dispos non ouvertes (story 3.21). */

@@ -283,6 +283,8 @@ class SeasonStatisticsEventCellTest {
         val result = service.loadStatistics(seasonId, principal)
         val row = result.rows.first()
         val detail = row.eventCellDetails[eventId]!!
+        assertEquals(1, row.byEvent.getValue(eventId).getValue("totalJeu").selections)
+        assertTrue("totalDecorum" !in row.byEvent.getValue(eventId))
 
         assertEquals("pending", detail.status)
         assertEquals("Comédien·ne", detail.label)

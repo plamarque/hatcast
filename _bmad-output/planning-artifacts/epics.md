@@ -1009,6 +1009,14 @@ En tant que membre de La Malice, je veux partager une vignette avec les informat
 
 ---
 
+#### Story 3.29 : Consulter les statistiques de saison sur mobile
+
+En tant que membre, je veux comparer les participations et consulter la satisfaction des demandes par famille de rôles sur mobile.
+
+[Story et critères](../implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md)
+
+---
+
 ### Epic 4 — Découverte publique (annuaire et pages visiteur)
 
 #### Story 4.1 : Annuaire public des troupes

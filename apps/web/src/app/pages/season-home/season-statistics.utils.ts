@@ -127,3 +127,11 @@ export function monthLabel(monthKey: string): string {
   const date = new Date(y, m - 1, 1)
   return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 }
+
+export function satisfaction(counts: StatCounts) {
+  const rate = statPercent(counts.selections, counts.dispos, counts.declines)
+  if (rate === null) return { rate, label: 'Sans dispo', tone: 'neutral' }
+  if (rate < 30) return { rate, label: 'Faible', tone: 'low' }
+  if (rate < 60) return { rate, label: 'Moyen', tone: 'medium' }
+  return { rate, label: 'Bon', tone: 'good' }
+}

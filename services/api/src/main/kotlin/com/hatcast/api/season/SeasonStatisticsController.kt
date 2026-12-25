@@ -19,6 +19,7 @@ class SeasonStatisticsController(
     fun getStatistics(
         @PathVariable seasonId: UUID,
         @RequestParam(required = false) eventId: UUID?,
+        @RequestParam(required = false) eventIds: Set<UUID>?,
         @RequestParam(required = false) participantId: UUID?,
         @RequestParam(required = false) categories: List<String>?,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
@@ -27,6 +28,7 @@ class SeasonStatisticsController(
             seasonId = seasonId,
             principal = principal,
             eventId = eventId,
+            selectedEventIds = eventIds,
             participantId = participantId,
             categories = categories,
         )

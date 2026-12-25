@@ -38,6 +38,9 @@
       [statsCategoryFilter]="statsCategoryFilter()"
       (statsCategoryFilterChange)="onStatsCategoryFilterChange($event)"
       [(detailsExpanded)]="statsDetailsExpanded"
+      [(statsScope)]="statsScope"
+      [canExport]="canExportSeasonStatistics()"
+      (exportStats)="exportSeasonStatisticsCsv()"
     />
 
     @if (seasonView() === 'agenda') {
@@ -78,6 +81,7 @@
         [loading]="loadingStatistics()"
         [emptyReason]="statisticsEmptyReason()"
         [detailsExpanded]="statsDetailsExpanded()"
+        [scope]="statsScope()"
         [troupeId]="troupeId()"
         [seasonId]="se.id"
       />

@@ -150,6 +150,10 @@ Chronological **past** programme: *what happened, in what order*. No participati
 
 ---
 
+## Statistiques sur téléphone
+
+Jusqu’à 480 px, la [maquette mobile](ux-designs/3-29-satisfaction.html) remplace la grille détaillée. Le sélecteur de vue, le téléchargement autorisé et les filtres occupent une ligne. Une case indique les participations et sa couleur exprime la satisfaction. Le détail au toucher donne le niveau en texte et le taux. Les règles ci-dessous sur les colonnes dépliables concernent les écrans plus larges.
+
 ## Screen B — Statistiques (Story 3.6)
 
 ### Purpose
