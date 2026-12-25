@@ -99,6 +99,7 @@ class AdventMemberPostgresTest {
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V105__advent_score_compensations.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V122__advent_awards_publication.sql"))
             }
             val owner = UUID.randomUUID(); val other = UUID.randomUUID()
             jdbc.update("INSERT INTO advent_member_answers VALUES (?, 23, ?, 1, 1, ?, ?, ?, FALSE)", owner, UUID.randomUUID(), Timestamp.from(Instant.parse("2026-11-30T12:00:00Z")), Timestamp.from(Instant.parse("2026-12-23T23:00:00Z")), Timestamp.from(Instant.parse("2026-11-30T12:00:00Z")))
@@ -217,6 +218,7 @@ class AdventMemberPostgresTest {
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V98__advent_bonus_gift_awards.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V99__advent_christmas_matching.sql"))
                 ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V105__advent_score_compensations.sql"))
+                ScriptUtils.executeSqlScript(it, ClassPathResource("db/migration/V122__advent_awards_publication.sql"))
             }
             val member = UUID.randomUUID(); val troupe = UUID.randomUUID(); val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
             (excluded + member).forEach { jdbc.update("INSERT INTO users (id) VALUES (?)", it) }
