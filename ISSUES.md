@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-288 — Diagnostic de migration pendant la préparation du profil A0
+
+- **Status:** Correctif local. **Severity:** Low. **Affected area:** A0.
+- **Observed behavior:** La relecture du RC9 sur une révision staging différente signalait aussi une divergence d’empreinte de migration liée à la valeur provisoire du profil.
+- **Fix:** Le rapport signale le profil non validé et conserve le blocage de continuité. Les empreintes approuvées restent vérifiées.
+
+
 ### BUG-287 — Relance du test de suspension des sondages
 
 - **Status:** À surveiller. **Severity:** Low. **Affected area:** Test des sondages en CI.

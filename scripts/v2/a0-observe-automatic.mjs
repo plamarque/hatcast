@@ -186,6 +186,11 @@ async function observe() {
     evidence.attempts.at(-1).inputsDigest = migration.inputsDigest
     report = await preflight(manifest, source)
   }
+  // The initial digest is a placeholder for the profile proposal, not an observed mismatch.
+  if (migration.inputsDigest === 'sha256:' + '0'.repeat(64)) {
+    migrationReport.reasons = migrationReport.reasons.filter(reason => reason !== 'migration-input-digest-mismatch')
+    if (migrationReport.inputs) migrationReport.reasons.push('migration-profile-not-validated')
+  }
   return { schemaVersion: 1, kind: 'automatic-staging-observation', provisional: !replay, ...provenance,
     note: 'The migration workflow is complete. Human acceptance and production approval are separate.',
     workflow, candidateSha: candidate, runId, attempt: attemptNumber, migrationRunId, migrationAttempt, manifest, report }
