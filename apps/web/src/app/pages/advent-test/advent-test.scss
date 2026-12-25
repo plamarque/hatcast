@@ -149,3 +149,11 @@
 .advent__quiz form button { margin: .5rem; }
 
 .advent__quiz .advent__editor-action { height: auto; min-height: 3rem; white-space: normal; line-height: 1.3; }
+
+.advent__publication { min-height: 48px; margin-block-end: 1rem; }
+@media (max-width: 400px) {
+  .advent__header:has(app-advent-awards-preview-trigger) .advent__header-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

@@ -216,12 +216,26 @@ class AdventMemberController(
         game.dismiss(principal.userId, sessionFor(principal, request), simulated(principal, request), preview = preview(principal, request))
     }
 
+    private fun canPublishAwards(principal: SessionUserPrincipal, request: HttpServletRequest): Boolean =
+        canPreview(principal, request) && principal.email?.trim()?.lowercase() == "patrice.lamarque@gmail.com"
+
+    data class AwardsPublication(val published: Boolean)
+
+    @PutMapping("/final-awards/publication")
+    fun publishAwards(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest,
+                      @RequestBody body: AwardsPublication): AwardsPublication {
+        if (!canPublishAwards(principal, request) || preview(principal, request) || activeMode(principal, request) ||
+            simulated(principal, request) != null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return AwardsPublication(game.publishAwards(sessionFor(principal, request), body.published))
+    }
+
     @GetMapping("/session")
     fun session(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): Map<String, Any> {
         val access = authorize(principal)
         val capability = canControl(principal, request)
         simulated(principal, request)
         return mapOf("testControls" to capability, "productionPreview" to canPreview(principal, request), "quizEditing" to canEdit(principal, request), "sessionId" to game.session(),
+            "awardsPublished" to game.awardsPublished(), "canPublishAwards" to canPublishAwards(principal, request),
             "participationMode" to if (access.guest) "guest" else "member")
     }
 
