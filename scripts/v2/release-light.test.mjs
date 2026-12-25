@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
+import { runSelected } from './release-tests.mjs'
 import { assess } from './release-impact.mjs'
 import { checkEvidence, reviewRuns, verifySelection } from './release-light.mjs'
 
@@ -12,13 +13,14 @@ const staging = { ...run, path: '.github/workflows/deploy-v2-cloud-run.yml' }
 const background = { ...run, path: '.github/workflows/release-light-background.yml' }
 const jobs = [
   { name: 'deploy', conclusion: 'success' },
+  { name: 'selected-tests', conclusion: 'success' },
   { name: 'e1-preprod-gate / e1-preprod-gate', conclusion: 'success', completed_at: '2026-12-25T18:00:00Z' },
 ]
 
 test('only the exact deployed candidate with a successful targeted journey can proceed', () => {
   const running = { ...background, status: 'in_progress', conclusion: null }
   const result = reviewRuns(sha, [staging, running], jobs)
-  assert.equal(result.readyAt, jobs[1].completed_at)
+  assert.equal(result.readyAt, jobs[2].completed_at)
   assert.equal(result.completedAt, null)
   assert.throws(() => reviewRuns(sha, [staging, running], [jobs[0]]))
   assert.throws(() => reviewRuns(sha, [{ ...staging, head_sha: 'b'.repeat(40) }, running], jobs))
@@ -47,6 +49,7 @@ test('the background runs independently and deployment still requires the standa
   assert.match(deploy['classify-ref'].steps.at(-1).run, /light=false/)
   assert.match(deploy.deploy.if, /needs.advent-regression.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.e2e-smoke.result == 'success'/)
+  assert.match(deploy.deploy.if, /needs.selected-tests.result == 'success'/)
   assert.match(deploy['e1-preprod-gate'].with.light, /outputs.light/)
   const targeted = read('e1-preprod-gate.yml')
   assert.equal(targeted.on.workflow_call.inputs.light.default, false)
@@ -59,22 +62,39 @@ test('the proposed journeys depend on the complete production delta', () => {
   const stats = style('member-season-glance')
   const agenda = style('user-agenda')
   const hub = style('troupe-hub')
-  assert.deepEqual(assess([stats]).tests, ['E1-SAN-001', 'E1-MEM-020', 'E1-MEM-021'])
-  assert.deepEqual(assess([agenda]).tests, ['E1-SAN-001', 'E1-MEM-001'])
-  assert.equal(assess([hub]).risk, 'faible')
-  const mixed = assess([agenda, stats, hub])
-  assert.equal(mixed.risk, 'moyen')
-  for (const id of ['E1-MEM-001', 'E1-MEM-020', 'E1-MEM-043', 'E1-MEM-042']) assert(mixed.tests.includes(id))
+  const select = changes => assess(changes, () => [], () => true)
+  assert.deepEqual(select([stats]).tests, ['E1-SAN-001', 'E1-MEM-020', 'E1-MEM-021'])
+  assert.deepEqual(select([agenda]).tests, ['E1-SAN-001', 'E1-MEM-001'])
+  const mixed = select([agenda, stats, hub])
+  for (const id of ['E1-MEM-001', 'E1-MEM-020', 'E1-MEM-043']) assert(mixed.tests.includes(id))
   for (const path of ['apps/web/src/app/app.routes.ts', 'services/api/src/main/resources/db/migration/V125.sql',
     'apps/web/src/styles/shared.scss', 'package-lock.json']) {
-    assert.equal(assess([agenda, { path, diff: '' }]).profile, 'full')
+    assert.equal(select([agenda, { path, diff: '' }]).profile, 'full')
   }
-  assert.equal(assess([{ ...hub, diff: '+@use "theme";' }]).profile, 'full')
-  assert.equal(assess([]).profile, 'full')
-  const shared = { path: 'apps/web/src/app/shared/card.scss', diff: stats.diff,
-    consumers: [agenda.path, stats.path] }
-  assert.equal(assess([shared]).risk, 'moyen')
-  assert.equal(assess([{ ...shared, consumers: [...shared.consumers, 'apps/web/src/app/pages/login/login.html'] }]).profile, 'full')
+  assert.equal(select([{ ...hub, diff: '+@use "theme";' }]).profile, 'full')
+  assert.equal(select([]).profile, 'full')
+})
+
+test('follow callers, not the unrelated producers of the data read by the service', () => {
+  const service = 'apps/web/src/app/core/seasons/season-statistics-api.service.ts'
+  const hub = 'apps/web/src/app/pages/troupe-hub/troupe-hub.ts'
+  const spec = hub.replace('.ts', '.spec.ts')
+  const sources = new Map([[service, [hub]], [hub, [spec]]])
+  const plan = assess([{ path: service, diff: '' }], file => sources.get(file) ?? [], file => [service, hub, spec].includes(file))
+  assert.deepEqual(plan.tests, ['E1-SAN-001', 'E1-MEM-046', 'E1-MEM-047'])
+  assert.deepEqual(plan.webTests, [spec.slice('apps/web/'.length)])
+  sources.set(service, [hub, 'apps/web/src/app/pages/login/login.ts'])
+  assert.equal(assess([{ path: service, diff: '' }], file => sources.get(file) ?? [], file => [service, hub, spec].includes(file)).profile, 'full')
+})
+
+test('the runner executes the selected Angular files and Kotlin classes only', () => {
+  const calls = []
+  runSelected(['src/app/stats.spec.ts'], ['com.hatcast.api.StatsTest'], (command, args) => calls.push([command, args]))
+  assert.deepEqual(calls, [
+    ['npm', ['test', '--', '--watch=false', '--include=src/app/stats.spec.ts']],
+    ['./gradlew', ['test', '--no-daemon', '--tests', 'com.hatcast.api.StatsTest']],
+  ])
+  assert.throws(() => runSelected(['../../unrelated.spec.ts'], [], () => {}))
 })
 
 test('the targeted result must include every selected scenario exactly once', () => {

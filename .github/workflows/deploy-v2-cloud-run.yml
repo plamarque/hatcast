@@ -68,6 +68,9 @@ jobs:
       requires_smoke: ${{ steps.classify.outputs.requires_smoke }}
       light: ${{ steps.classify.outputs.light }}
       tests: ${{ steps.classify.outputs.tests }}
+      release-checks: ${{ steps.classify.outputs.release-checks }}
+      web-tests: ${{ steps.classify.outputs.web-tests }}
+      api-tests: ${{ steps.classify.outputs.api-tests }}
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref != 'refs/heads/v2'
@@ -143,6 +146,40 @@ jobs:
             echo "requires_smoke=${requires_smoke}"
           } >> "${GITHUB_OUTPUT}"
 
+  selected-tests:
+    needs: classify-ref
+    if: needs.classify-ref.outputs.light == 'true' && needs.classify-ref.outputs.target_env == 'staging'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HATCAST_RELEASE_CHECKS: ${{ needs.classify-ref.outputs.release-checks }}
+      HATCAST_WEB_TESTS: ${{ needs.classify-ref.outputs.web-tests }}
+      HATCAST_API_TESTS: ${{ needs.classify-ref.outputs.api-tests }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: env.HATCAST_WEB_TESTS != '' || env.HATCAST_RELEASE_CHECKS == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+        if: env.HATCAST_WEB_TESTS != '' || env.HATCAST_RELEASE_CHECKS == 'true'
+      - uses: actions/setup-java@v4
+        if: env.HATCAST_API_TESTS != ''
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Test release tooling changes
+        if: env.HATCAST_RELEASE_CHECKS == 'true'
+        run: |
+          node --test scripts/v2/release-light.test.mjs scripts/v2/release-a1.test.mjs \
+            scripts/v2/a0-*.test.mjs scripts/v2/advent-catalogue-deploy-config.test.mjs \
+            scripts/v2/staging-mail-health-config.test.mjs
+      - name: Run the selected application tests
+        run: node scripts/v2/release-tests.mjs
+
   e2e-smoke:
     needs: classify-ref
     if: |
@@ -156,11 +193,16 @@ jobs:
     uses: ./.github/workflows/advent-regression.yml
 
   deploy:
-    needs: [classify-ref, e2e-smoke, advent-regression]
+    needs: [classify-ref, selected-tests, e2e-smoke, advent-regression]
     # always(): prod tags skip e2e-smoke; without it, deploy is skipped when the dependency is skipped.
     if: |
       always() &&
       needs.classify-ref.result == 'success' &&
+      (
+        needs.classify-ref.outputs.light != 'true' ||
+        needs.classify-ref.outputs.target_env != 'staging' ||
+        needs.selected-tests.result == 'success'
+      ) &&
       (
         needs.advent-regression.result == 'success' ||
         (needs.classify-ref.outputs.light == 'true' && needs.advent-regression.result == 'skipped')

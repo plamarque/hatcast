@@ -4,7 +4,7 @@
 
 Describes the system architecture **as-is** and principles for evolving safely. For "why" decisions, see `docs/adr/`.
 
-**V2 release scope** — Each release compares the candidate with the deployed production version and its remote tag. The assessment checks affected pages and component consumers, combines the covered journeys and falls back to the full suite for unknown impact. Publication requires explicit scope approval for the final commit. For targeted releases, GitHub verifies the selected tests and staging identity while the full CI regression runs independently. See the [scope procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests).
+**V2 release scope** — Each release compares the candidate with the deployed production version and its remote tag. The assessment follows reverse dependencies in Angular and Kotlin, links HTTP consumers, selects affected unit tests and combines the mapped journeys. Unknown impact falls back to the full suite. Publication requires explicit scope approval for the final commit. For targeted releases, GitHub verifies the selected tests and staging identity while the full CI regression runs independently. See the [scope procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests).
 
 **V2 release preparation (A1)** — The release script merges the reviewed integration, prepares version and notes, and normally tests the final commit locally before publishing the staging branch and annotated RC together. The production command requires the accepted RC and full commit SHA. See the [release procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md).
 

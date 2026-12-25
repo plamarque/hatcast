@@ -85,7 +85,7 @@ tracker.
 
 ### Proposition — accélération des releases V2 (2026-10-23)
 
-**Décision du 25 décembre 2026.** Après la 2.12.2, Patrice autorise [l’évaluation du périmètre de chaque release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). Pour chaque candidat, obtenir son accord sur les tests avant préproduction, puis son accord de production après recette. Relever les horaires de disponibilité et de fin de la suite complète, les alertes et les interventions. A0 avertit en cas d’incertitude. Le parcours complet reste le repli en cas de risque élevé ou inconnu. A2 et A3 restent à décider.
+**Décision du 25 décembre 2026.** Après la 2.12.2, Patrice autorise [l’évaluation du périmètre de chaque release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). Pour chaque candidat, obtenir son accord sur les tests avant préproduction, puis son accord de production après recette. Relever les horaires de disponibilité et de fin de la suite complète, les alertes et les interventions. A0 avertit en cas d’incertitude. La sélection suit les dépendances et les parcours couverts. Le parcours complet reste le repli en cas de dépendance inconnue ou d’effet global. A2 et A3 restent à décider.
 
 **Cadrage historique du 23 octobre, remplacé par la décision ci-dessus pour la sélection des tests.** Révision du contrat A
 autorisée par Patrice le 2026-10-23 après vérification de parité local/CI :

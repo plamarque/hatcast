@@ -50,7 +50,7 @@ function fixture(t, light = false) {
     'scripts/deploy_prod.sh', 'scripts/v2/promote-tag-to-prod.sh',
     '.github/workflows/deploy-v2-cloud-run.yml', '.github/workflows/advent-regression.yml',
     'scripts/release_version.sh', 'scripts/lib/version-changelog.sh', 'scripts/v2/branches.env',
-    'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
+    'scripts/v2/release-graph.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
     'scripts/v2/lib/git-branches.sh', 'scripts/v2/lib/version-txt.sh', 'scripts/v2/lib/release-publication.sh',
   ]) {
     mkdirSync(dirname(join(local, file)), { recursive: true })
@@ -67,6 +67,7 @@ function fixture(t, light = false) {
     write(calendar, '.month-title { padding-inline: 4px; }\n')
     write(calendar.replace('.scss', '.ts'), "selector: 'app-agenda-month', styleUrl: './agenda-month.scss'\n")
     write('apps/web/src/app/pages/user-agenda/user-agenda.html', '<app-agenda-month />\n')
+    write('apps/web/src/app/pages/user-agenda/user-agenda.ts', "templateUrl: './user-agenda.html'\n")
   }
   git('add', '.')
   git('commit', '-m', 'chore: Prepare fixture')
@@ -273,7 +274,7 @@ test('calendar preparation stops before publishing and requires the exact test a
   const result = f.prepare(['--patch'])
   const sha = f.git('rev-parse', rc + '^{commit}')
   assert.match(result, /En attente de validation/)
-  assert.match(result, /Risque : faible/)
+  assert.match(result, /Mon agenda et calendrier/)
   assert.equal(f.ref(staging), f.base)
   assert.equal(f.git('branch', '--show-current'), 'v2')
   const resume = ['--resume=' + rc]
@@ -291,7 +292,7 @@ test('calendar preparation stops before publishing and requires the exact test a
 
 test('unknown changes require a full suite and the same approval before staging', t => {
   const f = fixture(t)
-  assert.match(f.prepare(['--patch']), /Risque : élevé ou incertain/)
+  assert.match(f.prepare(['--patch']), /Suite complète/)
   assert.match(f.prepare(['--resume=' + rc], false), /Validation des tests requise/)
   assert.equal(f.ref(staging), f.base)
 })

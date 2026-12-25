@@ -44,7 +44,7 @@ authorization.
 1. Run `./scripts/v2/release-context.sh [--patch|--minor|--major] [--json]`.
 2. In apply modes, halt on a dirty tree. In preview, report dirt without
    altering it.
-3. Read the commit range and matching story artifacts. If subjects are too
+3. Simulate the test selection with `node scripts/v2/release-light.mjs simulate SHA X.Y.Z` using the full local integration SHA and projected version. Review the dependency paths, uncovered changes and additional journeys, then read the commit range and matching story artifacts. If subjects are too
    technical, inspect the diff; do not invent customer-facing changes.
 4. Draft `changes` in French and `changes_en` in English, each with at most
    five customer-visible bullets. Read `argil-editorial.md`,

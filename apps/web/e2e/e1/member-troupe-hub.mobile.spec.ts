@@ -101,16 +101,15 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
   test('E1-MEM-046 — mini-chart saison sous les tuiles métriques', async ({ page, request }) => {
     const fx = await resolveE1Context(request)
     const statsEvents = await fetchSeasonStatisticsEvents(request, fx.seasonId)
-    test.skip(
-      countPastStatisticsEvents(statsEvents) < 3,
-      'Season has fewer than 3 past events — mini-chart hidden (MT15 threshold)',
-    )
-
     await assertMobileViewport(page)
     await gotoTroupeHub(page, fx.troupeSlug)
     await selectTroupeHubSeason(page, request, fx.seasonId)
     await expectTroupeHubDashboardSections(page)
     await expectTroupeHubMetricTiles(page)
+    if (countPastStatisticsEvents(statsEvents) < 3) {
+      await expect(page.locator('.troupe-hub__season-chart')).toHaveCount(0)
+      return
+    }
     await expectTroupeHubSeasonChartVisible(page)
     await expectTroupeHubSeasonChartStatusBlocks(page)
     await expectTroupeHubSeasonChartMobileGeometry(page, fx.troupeSlug, fx.seasonSlug)
@@ -124,6 +123,15 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
     await selectTroupeHubSeason(page, request, fx.seasonId)
     await expectTroupeHubDashboardSections(page)
     await openTroupeHubSeasonStatsFromChart(page, fx.troupeSlug, fx.seasonSlug)
+    const grid = page.locator('.mobile-table .grid')
+    if (await grid.isVisible()) {
+      const first = grid.locator('.line:not(.heading) button').first()
+      await first.click()
+      await expect(page.getByText('Demandes satisfaites', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Retour au tableau' }).click()
+      await expect(first).toBeVisible()
+      await assertNoHorizontalOverflow(page)
+    }
   })
 
   test('E1-MEM-048 — bloc mini-chart → détail spectacle', async ({ page, request }) => {

@@ -1,6 +1,7 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { dependencies } from './release-graph.mjs'
 import { assess } from './release-impact.mjs'
 
 const workflow = 'deploy-v2-cloud-run.yml'
@@ -16,29 +17,12 @@ const tooling = new Set([
   'scripts/release_version.sh', 'scripts/deploy_prod.sh',
   'scripts/v2/release-staging.sh', 'scripts/v2/lib/release-publication.sh',
   'scripts/v2/promote-tag-to-prod.sh', 'scripts/v2/release-light.mjs',
-  'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.test.mjs', 'scripts/v2/release-a1.test.mjs',
+  'scripts/v2/release-graph.mjs', 'scripts/v2/release-tests.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.test.mjs', 'scripts/v2/release-a1.test.mjs',
   'scripts/v2/a0-observation-workflow.test.mjs', 'scripts/v2/a0-review-automatic.mjs',
   'scripts/v2/a0-review-automatic.test.mjs', 'ARCH.md', 'PLAN.md',
   '_bmad-output/implementation-artifacts/release-a0-manifest/README.md',
   'docs/v2/technical/DEPLOYMENT_WORKFLOW.md', '.agents/skills/hatcast-v2-release/SKILL.md',
 ])
-
-// Read the component and its consumers from the candidate itself, including
-// components outside the page directory. Unmapped consumers require full tests.
-function consumers(candidate, path) {
-  if (!/^apps\/web\/src\/app\/.+\.(html|scss)$/.test(path)) return []
-  const component = path.replace(/\.(html|scss)$/, '.ts')
-  const sources = git('ls-tree', '-r', '--name-only', candidate, '--', component)
-  if (!sources) return []
-  const source = git('show', candidate + ':' + component)
-  const selector = /selector: ['"](app-[\w-]+)['"]/.exec(source)?.[1]
-  if (!selector || !source.includes('./' + path.split('/').at(-1))) return []
-  const result = spawnSync('git', ['grep', '-l', '-F', '<' + selector, candidate, '--', 'apps/web/src/app'],
-    { encoding: 'utf8' })
-  if (result.status === 1) return []
-  if (result.status !== 0) throw new Error('Dépendances impossibles à vérifier')
-  return result.stdout.trim().split('\n').map(line => line.slice(candidate.length + 1))
-}
 
 export function verifyScope(base, candidate, version) {
   execFileSync('git', ['merge-base', '--is-ancestor', base, candidate])
@@ -46,17 +30,22 @@ export function verifyScope(base, candidate, version) {
   const metadata = new Set(['CHANGELOG.md', 'CHANGELOG_FR.md', 'apps/web/public/changelog.json',
     'apps/web/public/version.txt', 'scripts/v2/changelog-entries/v' + version + '-cutover.json'])
   const changes = []
+  const releaseChecks = []
   for (const path of paths) {
-    if (metadata.has(path) || tooling.has(path)) continue
+    if (tooling.has(path) && /^(?:scripts\/|\.github\/)/.test(path)) releaseChecks.push(path)
+    if (metadata.has(path) || tooling.has(path) || /^(?:_bmad-output\/|docs\/|(?:SPEC|DOMAIN|ISSUES)\.md$)/.test(path)) continue
     if (['package.json', 'apps/web/package.json'].includes(path)) {
       const before = JSON.parse(git('show', base + ':' + path))
       const after = JSON.parse(git('show', candidate + ':' + path))
       if (after.version === version && JSON.stringify({ ...before, version }) === JSON.stringify(after)) continue
     }
     const diff = git('diff', '--no-ext-diff', '--unified=0', base, candidate, '--', path)
-    changes.push({ path, diff, consumers: consumers(candidate, path) })
+    changes.push({ path, diff })
   }
-  return { paths, ...assess(changes) }
+  const files = new Set(git('ls-tree', '-r', '--name-only', candidate).split('\n'))
+  const plan = assess(changes, dependencies(candidate), file => files.has(file))
+  if (releaseChecks.length) plan.reasons.push('Contrôles du mécanisme de release ← ' + releaseChecks.join(', '))
+  return { paths, releaseChecks, ...plan }
 }
 
 function verifyProduction() {
@@ -79,7 +68,7 @@ export function reviewRuns(candidate, runs, jobs) {
   const staging = runs.filter(run => match(run) && run.path === '.github/workflows/' + workflow)
   const full = runs.filter(run => match(run) && run.path === '.github/workflows/' + background)
   if (staging.length !== 1 || staging[0].conclusion !== 'success' || staging[0].status !== 'completed' ||
-      staging[0].run_attempt !== 1 || !['deploy', 'e1-preprod-gate / e1-preprod-gate'].every(name =>
+      staging[0].run_attempt !== 1 || !['selected-tests', 'deploy', 'e1-preprod-gate / e1-preprod-gate'].every(name =>
         jobs.some(job => job.name === name && job.conclusion === 'success'))) {
     throw new Error('Déploiement et recette ciblée du candidat à vérifier')
   }
@@ -141,13 +130,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('::warning::Le contrôle ciblé a réussi après une relance. Vérifier les tentatives.')
     }
   } else {
-    if (!['select', 'scope', 'review', 'ci'].includes(operation)) throw new Error('Opération inconnue')
+    if (!['simulate', 'select', 'scope', 'review', 'ci'].includes(operation)) throw new Error('Opération inconnue')
     if (!/^[a-f0-9]{40}$/.test(candidate) || !/^\d+\.\d+\.\d+$/.test(version)) {
       throw new Error('SHA complet et version requis')
     }
     const base = verifyProduction()
     const plan = verifyScope(base, candidate, version)
-    if (operation === 'select') {
+    if (operation === 'simulate') {
+      console.log(JSON.stringify({ base, candidate, ...plan }, null, 2))
+    } else if (operation === 'select') {
       console.log(plan.profile + ' ' + base)
     } else {
       const trailer = key => git('log', '-1', '--format=%(trailers:key=' + key + ',valueonly)', candidate)
@@ -156,11 +147,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       }
       console.log('Production : ' + base + '\nCandidat : ' + candidate)
       console.log('Fichiers à examiner :\n' + plan.paths.join('\n'))
-      console.log('Risque : ' + plan.risk + '\n' + plan.reasons.join('\n'))
+      console.log('Justification des tests :\n' + plan.reasons.join('\n'))
       console.log('Tests proposés : ' + plan.description)
       if (plan.tests.length) console.log('Scénarios : ' + plan.tests.join(', '))
       if (operation === 'ci' && plan.profile === 'targeted') {
+        appendFileSync(process.env.GITHUB_OUTPUT, 'release-checks=' + Boolean(plan.releaseChecks.length) + '\n')
         appendFileSync(process.env.GITHUB_OUTPUT, 'tests=' + plan.tests.join('|') + '\n')
+        appendFileSync(process.env.GITHUB_OUTPUT, 'web-tests=' + plan.webTests.join(',') + '\n')
+        appendFileSync(process.env.GITHUB_OUTPUT, 'api-tests=' + plan.apiTests.join(',') + '\n')
       }
       if (operation === 'review') review(candidate)
     }
