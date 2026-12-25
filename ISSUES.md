@@ -10,6 +10,27 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-286 — Délai dépassé lors de la navigation mobile vers les statistiques
+
+- **Status:** À surveiller. **Severity:** Low. **Affected area:** Test de préproduction E1-MEM-047.
+- **Observed behavior:** Sur la 2.13.0-rc.2, la première tentative de la recette locale sur la préproduction a dépassé 60 s pendant la sélection de saison. La seconde a réussi en 33 s.
+- **Expected behavior:** Accéder aux statistiques de la saison sélectionnée dès la première tentative.
+- **Notes/context:** Le délai de la première tentative a expiré avant d’ouvrir les statistiques. Cause non établie.
+
+### BUG-285 — Réponse vide pendant la prévisualisation de l’Avent
+
+- **Status:** À surveiller. **Severity:** Low. **Affected area:** GitHub, contrôle de prévisualisation de l’Avent.
+- **Observed behavior:** Sur la 2.13.0-rc.2, le [test navigateur](https://github.com/plamarque/hatcast/actions/runs/51856056358/attempts/1) a échoué à la lecture JSON dans `full-stack-preview.smoke.cjs`. La relance du seul job en échec a réussi sur le même commit.
+- **Expected behavior:** Réponse JSON exploitable dès le premier essai.
+- **Notes/context:** Les 27 tests navigateur précédents ont réussi. L’exécution sur le tag et celle de la suite indépendante ont réussi.
+
+### BUG-284 — Contrôle ciblé après déploiement ignoré sur GitHub
+
+- **Status:** Correctif local. **Severity:** High. **Affected area:** Préproduction, sélection ciblée.
+- **Observed behavior:** La [2.13.0-rc.2](https://github.com/plamarque/hatcast/actions/runs/51856056249) a été déployée, mais GitHub a ignoré `e1-preprod-gate`. Le script de vérification refuse donc la promotion. Les quatre scénarios ont été joués depuis le poste local sur la révision déployée.
+- **Expected behavior:** Exécuter le contrôle après un déploiement staging réussi, même quand les suites complètes sont volontairement différées.
+- **Notes/context:** La condition du job ne neutralisait pas l’effet des tâches parentes ignorées. Ajout de `!cancelled()` avec maintien des conditions de succès et de cible. À confirmer sur GitHub avec un nouveau candidat.
+
 ### BUG-283 — Les tests des scripts de release échouent sur GitHub sans ripgrep
 
 - **Status:** Correctif local. **Severity:** High. **Affected area:** Préproduction V2, parcours ciblé.
