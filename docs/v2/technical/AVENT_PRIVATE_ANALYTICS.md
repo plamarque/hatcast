@@ -6,6 +6,10 @@ La publication nécessite le profil de production autorisé et `hatcast.advent.p
 
 Chaque lot porte un identifiant et son nombre de lignes. Les vues recherchent le dernier lot complet et affichent la date et l’âge du calcul ; un envoi perdu ou incomplet peut laisser les données absentes ou anciennes. Le retour HTTP ne prouve pas leur disponibilité dans les requêtes. Les abonnés sont les membres actifs avec préférence activée et au moins un appareil ; cela ne prouve pas la réception d’un rappel. Les anciennes visites et les clics non marqués ne sont pas reconstruits.
 
+## Lectures du palmarès
+
+Dans PostHog, compter les événements `advent_awards_film_started` par personne sur la période choisie. HatCast utilise l’identité PostHog existante et transmet uniquement les propriétés habituelles de version. Le premier événement vidéo `playing` compte une lecture par ouverture du film publié. Les reprises, téléchargements, essais et prévisualisations privées sont exclus. Les lectures antérieures au déploiement ne sont pas reconstituées.
+
 ## Préparation de la reprise historique
 
 Après autorisation explicite de la cible, la session de l’opérateur configuré peut lire la projection agrégée `GET /v1/advent/operator-metrics`. Garder l’instantané privé et ne jamais placer de cookie ou jeton dans le dépôt. La commande suivante affiche seulement la cible, la date et les volumes :

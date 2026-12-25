@@ -23,7 +23,7 @@ export interface AwardsFilm {
         <p role="alert">Impossible de lire ce film. {{ draft() ? 'Vérifie le fichier MP4 et réessaie.' : 'Télécharge-le pour le regarder sur ton appareil.' }}</p>
       } @else {
         <video [src]="url" controls autoplay playsinline controlsList="nodownload"
-          aria-label="Film du palmarès" (playing)="played.set(true)" (ended)="closed.emit(true)"
+          aria-label="Film du palmarès" (playing)="onPlaying()" (ended)="closed.emit(true)"
           (error)="failed.set(true)"></video>
       }
       @if (!draft()) {
@@ -49,6 +49,14 @@ export class AdventAwardsFilm {
   readonly id = input.required<string>()
   readonly draft = input.required<boolean>()
   readonly closed = output<boolean>()
+  readonly started = output<void>()
+
+  onPlaying(): void {
+    if (this.played()) return
+    this.played.set(true)
+    if (!this.draft()) this.started.emit()
+  }
+
   get url(): string {
     return '/v1/advent/final-awards/film/' + encodeURIComponent(this.id()) + (this.draft() ? '?draft=true' : '')
   }

@@ -686,6 +686,12 @@ export class AdventTest {
     this.activeFilm.set({ id: film.id, draft })
   }
 
+  trackFilmStart(): void {
+    const viewer = this.activeFilm()
+    if (!viewer || viewer.draft || this.testMode() || !this.awardsVisible() || viewer.id !== this.film()?.id) return
+    this.analytics.captureAdventAwardsFilmStarted()
+  }
+
   closeFilm(played = false): void {
     const viewer = this.activeFilm()
     this.activeFilm.set(null)
