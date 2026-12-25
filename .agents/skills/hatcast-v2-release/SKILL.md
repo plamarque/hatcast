@@ -61,9 +61,7 @@ is for the eventual GitHub Release and is not published on a RC.
 After Gate A, show the proposed cutover JSON and the technical changelog. Gate
 B is an explicit instruction to apply the release/staging action.
 
-For the calendar pilot, follow the [pilot procedure](../../../docs/v2/technical/DEPLOYMENT_WORKFLOW.md#pilote-calendrier) in place of the standard test sequence below. After explicit authorization to prepare, stop at `--patch --prepare-light`. Present the exact candidate, scope, test selection and remaining risk. Wait for explicit approval of that scope and staging before `--resume=RC --approve-tests=SHA`. Report the targeted result, human recipe and background run status. Only after explicit production approval add `--light-approved` to the promotion command. Monitor the independent run to completion. The full procedure remains the default.
-
-For standard Gate B:
+For each release follow the [scope procedure](../../../docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). The local proposal and staging approval are separate.
 
 1. Write `scripts/v2/changelog-entries/vX.Y.Z-cutover.json` only after the
    notes are approved; commit it with the release artifacts using the project
@@ -71,13 +69,17 @@ For standard Gate B:
 2. For a release, verify that local and remote v2 agree on the reviewed
    cumulative changes and that staging-v2 is an ancestor. Run
    `./scripts/release_version.sh` with the selected bump directly from v2.
-   It merges, prepares version and notes, runs local E2E on the final commit,
-   publishes staging and RC together, starts A0 and syncs v2. Record the exact
-   RC tag and full SHA. Use `./scripts/deploy_staging.sh` only for an explicitly
+   It prepares the final candidate locally. Present the exact SHA, cumulative changes,
+   reasons, selected tests and deferred checks to Patrice. Wait for explicit approval
+   of this scope and staging, then use `--resume=RC --approve-tests=SHA`.
+   For a targeted release, record the targeted run, human recipe and background run
+   status. Use `node scripts/v2/release-light.mjs review SHA X.Y.Z` for the report.
+   Follow the independent run to completion. Use the standard A0 steps only for the
+   full plan. Use `./scripts/deploy_staging.sh` only for an explicitly
    requested standalone staging deployment outside a release. Never use
    `--skip-e2e` unless explicitly authorized and recorded.
 3. On interruption, inspect remote refs, existing runs and the served revision
-   before using `./scripts/release_version.sh --resume=TAG` on the same RC.
+   before using `./scripts/release_version.sh --resume=TAG --approve-tests=SHA` on the same RC.
    Confirm that the sync completed. If the refs already match, look for the
    original A0 report. Only if both A0 workflows are confirmed absent, and the same
    candidate is still on staging, use `bash scripts/v2/a0-dispatch-observation.sh SHA staging-v2`.
@@ -108,7 +110,7 @@ mode.
 
 ## 3. Smoke — execute and record the staging contract
 
-Run the contract against the staging URL only after its deployed revision is
+Run the approved scope against the staging URL only after its deployed revision is
 identified and the CI/E1 status is known. Use dedicated fixtures where an
 action mutates data. Verify the final persisted state by reload or an
 independent view; opening a modal is not a successful journey.
@@ -121,10 +123,10 @@ evidence link or event, result, and any mutation/cleanup. Distinguish:
 - **blocked** — fixture, access, or staging state prevented execution;
 - **waived** — an explicit user decision, with reason and residual risk.
 
-Present Gate C only when all P0 paths pass or have an explicit waiver. Gate C
+Present Gate C only when all required paths pass or have an explicit waiver. Gate C
 approves the staging smoke; it is not production authorization.
 
-Record the actual smoke observations and the user's decisions using the A0
+For full releases, record the actual smoke observations and the user's decisions using the A0
 manifest procedure. The automatic report covers the automated evidence only;
 never infer a human acceptance or production approval from that report. Handle
 the evidence bookkeeping for Patrice, and surface only missing information or
@@ -139,7 +141,7 @@ missing evidence. Present any problem before production. Run `./scripts/deploy_p
 the user requests a preview or if the target is ambiguous.
 
 Gate D requires an explicit user instruction such as “OK prod” or “promote to
-production”. Only then run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` with that exact tag and full SHA.
+production”. Only then run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` with that exact tag and full SHA. Add `--light-approved` for the targeted plan only.
 This creates/pushes the production tag and GitHub Release; report both as
 external effects. Then verify the production deploy/run and perform a minimal,
 read-only production reachability check. Do not create data, change settings,

@@ -14,12 +14,12 @@ usage() {
   cat << EOF
 Usage: $(basename "$0") [OPTIONS]
 
-Release staging V2 : bump semver, changelog, tag vX.Y.Z-rc.N, push staging.
+Release staging V2 : préparation locale, puis publication après validation.
 
 Sans option bump : incrémente uniquement le numéro RC (ex. rc.3 → rc.4).
 Avec --patch|--minor|--major : bump la version produit et repart à rc.1.
 
-Depuis v2 synchronisée : le script prépare le candidat final puis lance les tests locaux avant publication.
+Depuis v2 synchronisée : le script prépare le candidat et propose les tests. La publication exige une validation séparée.
 
 Notes « Nouveautés » : cutover requis dans
   scripts/v2/changelog-entries/vX.Y.Z-cutover.json
@@ -28,7 +28,6 @@ Notes « Nouveautés » : cutover requis dans
 Options :
   --patch, --minor, --major   Bump semver produit
   --dry-run, -n               Simulation
-  --prepare-light             Préparer un patch calendrier sans publier
   --approve-tests=SHA         Avec --resume, après validation du périmètre
   --resume=TAG                Reprendre le candidat déjà préparé
   --no-user-changelog         Ne pas modifier apps/web/public/changelog.json

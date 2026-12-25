@@ -18,7 +18,7 @@ test.describe('E1 — sanity (mobile)', () => {
     })
     await expectMemberShellTabsVisible(page)
     await assertNoHorizontalOverflow(page)
-    if (process.env.HATCAST_CALENDAR_PILOT === 'true') {
+    if (process.env.HATCAST_TARGETED_TESTS?.includes('E1-MEM-001')) {
       await page.locator('button[aria-controls=agenda-calendar]').click()
       const calendar = page.locator('app-agenda-month')
       await expect(calendar.locator('.calendar-grid')).toBeVisible()

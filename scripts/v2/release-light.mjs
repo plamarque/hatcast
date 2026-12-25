@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { assess } from './release-impact.mjs'
 
-const calendar = 'apps/web/src/app/pages/user-agenda/agenda-month.scss'
 const workflow = 'deploy-v2-cloud-run.yml'
 const background = 'release-light-background.yml'
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
@@ -16,40 +16,47 @@ const tooling = new Set([
   'scripts/release_version.sh', 'scripts/deploy_prod.sh',
   'scripts/v2/release-staging.sh', 'scripts/v2/lib/release-publication.sh',
   'scripts/v2/promote-tag-to-prod.sh', 'scripts/v2/release-light.mjs',
-  'scripts/v2/release-light.test.mjs', 'scripts/v2/release-a1.test.mjs',
+  'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.test.mjs', 'scripts/v2/release-a1.test.mjs',
   'scripts/v2/a0-observation-workflow.test.mjs', 'scripts/v2/a0-review-automatic.mjs',
   'scripts/v2/a0-review-automatic.test.mjs', 'ARCH.md', 'PLAN.md',
   '_bmad-output/implementation-artifacts/release-a0-manifest/README.md',
   'docs/v2/technical/DEPLOYMENT_WORKFLOW.md', '.agents/skills/hatcast-v2-release/SKILL.md',
 ])
 
+// Read the component and its consumers from the candidate itself, including
+// components outside the page directory. Unmapped consumers require full tests.
+function consumers(candidate, path) {
+  if (!/^apps\/web\/src\/app\/.+\.(html|scss)$/.test(path)) return []
+  const component = path.replace(/\.(html|scss)$/, '.ts')
+  const sources = git('ls-tree', '-r', '--name-only', candidate, '--', component)
+  if (!sources) return []
+  const source = git('show', candidate + ':' + component)
+  const selector = /selector: ['"](app-[\w-]+)['"]/.exec(source)?.[1]
+  if (!selector || !source.includes('./' + path.split('/').at(-1))) return []
+  const result = spawnSync('git', ['grep', '-l', '-F', '<' + selector, candidate, '--', 'apps/web/src/app'],
+    { encoding: 'utf8' })
+  if (result.status === 1) return []
+  if (result.status !== 0) throw new Error('Dépendances impossibles à vérifier')
+  return result.stdout.trim().split('\n').map(line => line.slice(candidate.length + 1))
+}
+
 export function verifyScope(base, candidate, version) {
   execFileSync('git', ['merge-base', '--is-ancestor', base, candidate])
   const paths = git('diff', '--no-renames', '--name-only', base, candidate).split('\n')
   const metadata = new Set(['CHANGELOG.md', 'CHANGELOG_FR.md', 'apps/web/public/changelog.json',
     'apps/web/public/version.txt', 'scripts/v2/changelog-entries/v' + version + '-cutover.json'])
+  const changes = []
   for (const path of paths) {
-    if (path === calendar || metadata.has(path) || tooling.has(path)) continue
+    if (metadata.has(path) || tooling.has(path)) continue
     if (['package.json', 'apps/web/package.json'].includes(path)) {
       const before = JSON.parse(git('show', base + ':' + path))
       const after = JSON.parse(git('show', candidate + ':' + path))
       if (after.version === version && JSON.stringify({ ...before, version }) === JSON.stringify(after)) continue
     }
-    throw new Error('Parcours complet requis pour ' + path)
+    const diff = git('diff', '--no-ext-diff', '--unified=0', base, candidate, '--', path)
+    changes.push({ path, diff, consumers: consumers(candidate, path) })
   }
-  if (!paths.includes(calendar)) throw new Error('Aucune retouche du calendrier à vérifier')
-  const diff = git('diff', '--no-ext-diff', '--unified=0', base, candidate, '--', calendar)
-  const changes = diff.split('\n').filter(line => /^[+-]/.test(line) && !/^(?:--- a|\+\+\+ b)\//.test(line))
-  const style = /^(?:padding-inline|gap|border-radius|font-size): (?:\d+(?:\.\d+)?|\.\d+)(?:px|rem);$/
-  const layout = line => line.slice(1).replace(/(?:padding-inline|gap|border-radius|font-size): [^;]+;/g,
-    value => style.test(value) ? value.split(':')[0] : value)
-  const removed = changes.filter(line => line.startsWith('-'))
-  const added = changes.filter(line => line.startsWith('+'))
-  if (!removed.length || removed.length !== added.length ||
-      removed.some((line, i) => layout(line) !== layout(added[i]))) {
-    throw new Error('Seules les valeurs de style locales du calendrier sont admises')
-  }
-  return { paths, diff }
+  return { paths, ...assess(changes) }
 }
 
 function verifyProduction() {
@@ -101,9 +108,26 @@ export function checkEvidence(before, after, sha, stats) {
   }
   if (stats.unexpected !== 0 || stats.skipped !== 0 || !Number.isInteger(stats.expected) ||
       !Number.isInteger(stats.flaky) || stats.expected + stats.flaky < 1) {
-    throw new Error('Test calendrier manquant ou en échec')
+    throw new Error('Test ciblé manquant ou en échec')
   }
   return stats.flaky > 0
+}
+
+export function verifySelection(suites, tests) {
+  const executed = []
+  function visit(suite) {
+    for (const spec of suite.specs ?? []) {
+      for (const test of spec.tests) {
+        if (['expected', 'flaky'].includes(test.status)) executed.push(spec.title)
+      }
+    }
+    for (const nested of suite.suites ?? []) visit(nested)
+  }
+  for (const suite of suites) visit(suite)
+  const matches = id => executed.filter(title => title.startsWith(id + ' ') || title.startsWith(id + '–'))
+  if (!tests.length || tests.some(id => matches(id).length !== 1)) {
+    throw new Error('Résultats absents ou ambigus pour les tests approuvés')
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -112,20 +136,33 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [before, after] = ['before', 'after'].map(phase =>
       JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/a0-ci-evidence/cloud-run-' + phase + '.json')))
     const report = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/a0-ci-raw/playwright.json'))
+    verifySelection(report.suites, process.env.HATCAST_TARGETED_TESTS.split('|'))
     if (checkEvidence(before, after, process.env.GITHUB_SHA, report.stats)) {
       console.log('::warning::Le contrôle ciblé a réussi après une relance. Vérifier les tentatives.')
     }
   } else {
-    if (!['scope', 'review'].includes(operation)) throw new Error('Opération inconnue')
+    if (!['select', 'scope', 'review', 'ci'].includes(operation)) throw new Error('Opération inconnue')
     if (!/^[a-f0-9]{40}$/.test(candidate) || !/^\d+\.\d+\.\d+$/.test(version)) {
       throw new Error('SHA complet et version requis')
     }
     const base = verifyProduction()
-    const { paths, diff } = verifyScope(base, candidate, version)
-    console.log('Production : ' + base + '\nCandidat : ' + candidate + '\n' + diff)
-    console.log('Autres fichiers à examiner :\n' + paths.filter(path => path !== calendar).join('\n'))
-    console.log('Tests proposés : compilation, santé, PWA, connexion membre, agenda mobile, calendrier et changement de mois.')
-    console.log('Suite complète en parallèle. Recette visuelle et accord production distincts.')
-    if (operation === 'review') review(candidate)
+    const plan = verifyScope(base, candidate, version)
+    if (operation === 'select') {
+      console.log(plan.profile + ' ' + base)
+    } else {
+      const trailer = key => git('log', '-1', '--format=%(trailers:key=' + key + ',valueonly)', candidate)
+      if (trailer('Hatcast-Base') !== base || trailer('Hatcast-Tests') !== plan.profile) {
+        throw new Error('Le périmètre a changé. Préparer un nouveau candidat.')
+      }
+      console.log('Production : ' + base + '\nCandidat : ' + candidate)
+      console.log('Fichiers à examiner :\n' + plan.paths.join('\n'))
+      console.log('Risque : ' + plan.risk + '\n' + plan.reasons.join('\n'))
+      console.log('Tests proposés : ' + plan.description)
+      if (plan.tests.length) console.log('Scénarios : ' + plan.tests.join(', '))
+      if (operation === 'ci' && plan.profile === 'targeted') {
+        appendFileSync(process.env.GITHUB_OUTPUT, 'tests=' + plan.tests.join('|') + '\n')
+      }
+      if (operation === 'review') review(candidate)
+    }
   }
 }

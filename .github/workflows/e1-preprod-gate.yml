@@ -8,6 +8,8 @@ name: E1 preprod gate (staging)
 on:
   workflow_call:
     inputs:
+      tests:
+        type: string
       light:
         type: boolean
         default: false
@@ -140,7 +142,7 @@ jobs:
         if: steps.malice_ready.outcome == 'success' && !inputs.light
         run: node scripts/v2/e1-staging-reminder-fixture.mjs
 
-      - name: Require the member fixture for the calendar pilot
+      - name: Require the member fixture for targeted tests
         if: inputs.light && steps.malice_ready.outcome != 'success'
         run: exit 1
 
@@ -163,12 +165,16 @@ jobs:
         working-directory: apps/web
         env:
           CI: 'true'
-          HATCAST_CALENDAR_PILOT: ${{ inputs.light }}
+          HATCAST_TARGETED_TESTS: ${{ inputs.tests }}
+          HATCAST_TARGETED: ${{ inputs.light }}
           PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-ci-raw/playwright.json
         run: |
-          if [[ "$HATCAST_CALENDAR_PILOT" == true ]]; then
-            npm run test:e2e -- --reporter=github,html,json --project=e1-mobile-member --grep E1-SAN-001
+          if [[ "$HATCAST_TARGETED" == true ]]; then
+            test -n "$HATCAST_TARGETED_TESTS"
+            projects=(--project=e1-mobile-member)
+            if [[ "$HATCAST_TARGETED_TESTS" == *E1-ORG-* ]]; then projects+=(--project=e1-desktop-orga); fi
+            npm run test:e2e -- --reporter=github,html,json "${projects[@]}" --grep "$HATCAST_TARGETED_TESTS"
           else
             npm run test:e2e -- --reporter=github,html,json \
               --project=e1-mobile-member --project=e1-mobile-orga \
@@ -189,6 +195,8 @@ jobs:
 
       - name: Verify the served candidate and record retries
         if: inputs.light
+        env:
+          HATCAST_TARGETED_TESTS: ${{ inputs.tests }}
         run: node scripts/v2/release-light.mjs evidence
 
       - name: Upload Playwright report on failure

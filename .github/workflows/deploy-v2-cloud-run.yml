@@ -67,6 +67,7 @@ jobs:
       default_service: ${{ steps.classify.outputs.default_service }}
       requires_smoke: ${{ steps.classify.outputs.requires_smoke }}
       light: ${{ steps.classify.outputs.light }}
+      tests: ${{ steps.classify.outputs.tests }}
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'push' && github.ref != 'refs/heads/v2'
@@ -122,11 +123,13 @@ jobs:
           light=false
           if [[ "$GITHUB_EVENT_NAME" == push && "$target_env" != development ]]; then
             profile="$(git log -1 --format='%(trailers:key=Hatcast-Tests,valueonly)' "$GITHUB_SHA")"
-            if [[ "$profile" == calendrier ]]; then
+            if [[ "$profile" == targeted || "$profile" == full ]]; then
               version="$(node -p "require('./package.json').version")"
-              node scripts/v2/release-light.mjs scope "$GITHUB_SHA" "$version"
-              light=true
-              requires_smoke=false
+              node scripts/v2/release-light.mjs ci "$GITHUB_SHA" "$version"
+              if [[ "$profile" == targeted ]]; then
+                light=true
+                requires_smoke=false
+              fi
             elif [[ -n "$profile" ]]; then
               echo "Profil de tests inconnu" >&2
               exit 1
@@ -531,6 +534,7 @@ jobs:
     uses: ./.github/workflows/e1-preprod-gate.yml
     with:
       light: ${{ needs.classify-ref.outputs.light == 'true' }}
+      tests: ${{ needs.classify-ref.outputs.tests }}
       a0_runtime_digest: ${{ needs.deploy.outputs.runtime_digest }}
       a0_deployed_fingerprint: ${{ needs.deploy.outputs.deployed_fingerprint }}
       a0_deployment_attempt: ${{ needs.deploy.outputs.deployment_attempt }}

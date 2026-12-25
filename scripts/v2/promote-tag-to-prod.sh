@@ -41,7 +41,7 @@ Options:
   --no-github-release
                     Skip GitHub Release creation (tag push only)
   --force           Allow replacing a mismatched local tag (never rewrites remote tags)
-  --light-approved  Après accord production sur le candidat calendrier
+  --light-approved  Après accord production sur le candidat ciblé
   --skip-e2e        Ne pas lancer les E2E locaux avant le push tag (déconseillé)
   --help, -h        Show this help
 
@@ -151,13 +151,13 @@ verify_approved_candidate() {
 }
 verify_approved_candidate
 PROFILE="$(git log -1 --format='%(trailers:key=Hatcast-Tests,valueonly)' "$RC_COMMIT")"
-if [[ "$PROFILE" == calendrier ]]; then
+if [[ "$PROFILE" == targeted ]]; then
   if [[ "$LIGHT_APPROVED" != true || "$SKIP_E2E" == true ]]; then
-    echo "Accord production explicite requis pour le candidat calendrier (--light-approved)." >&2
+    echo "Accord production explicite requis pour le candidat ciblé (--light-approved)." >&2
     exit 1
   fi
   node "$SCRIPT_DIR/release-light.mjs" review "$RC_COMMIT" "$BASE_VERSION"
-elif [[ -n "$PROFILE" || "$LIGHT_APPROVED" == true ]]; then
+elif [[ "$PROFILE" != full || "$LIGHT_APPROVED" == true ]]; then
   echo "Profil incompatible avec le candidat." >&2
   exit 1
 fi
@@ -206,7 +206,7 @@ echo "  - Commit source : ${RC_COMMIT}"
 echo "  - Tag prod      : ${PROD_TAG}"
 
 if [[ "${DRY_RUN}" == true ]]; then
-  if [[ "$PROFILE" == calendrier ]]; then
+  if [[ "$PROFILE" == targeted ]]; then
     echo "Simulation : contrôles ciblés vérifiés sur GitHub."
   elif [[ "${SKIP_E2E}" == true ]]; then
     echo "🧪 DRY RUN: (E2E locaux ignorés)"
@@ -227,7 +227,7 @@ fi
 hatcast_v2_remember_current_branch
 trap 'if [[ -z "$(git status --porcelain)" ]]; then hatcast_v2_restore_remembered_branch; fi' EXIT
 git checkout --detach "$RC_COMMIT"
-if [[ "$PROFILE" != calendrier ]]; then
+if [[ "$PROFILE" != targeted ]]; then
   run_pre_push_e2e
 fi
 hatcast_v2_assert_clean

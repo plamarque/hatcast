@@ -4,7 +4,7 @@
 
 Describes the system architecture **as-is** and principles for evolving safely. For "why" decisions, see `docs/adr/`.
 
-**V2 calendar pilot** — An opt-in patch profile checks the full diff against the production version and its remote tag. Publication requires explicit scope approval for the final commit. GitHub builds the candidate and checks availability, PWA, member access and calendar navigation on staging. The full CI regression runs in an independent workflow. Staging identity and automated test results are checked separately from human acceptance. See the [pilot procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#pilote-calendrier).
+**V2 release scope** — Each release compares the candidate with the deployed production version and its remote tag. The assessment checks affected pages and component consumers, combines the covered journeys and falls back to the full suite for unknown impact. Publication requires explicit scope approval for the final commit. For targeted releases, GitHub verifies the selected tests and staging identity while the full CI regression runs independently. See the [scope procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests).
 
 **V2 release preparation (A1)** — The release script merges the reviewed integration, prepares version and notes, and normally tests the final commit locally before publishing the staging branch and annotated RC together. The production command requires the accepted RC and full commit SHA. See the [release procedure](docs/v2/technical/DEPLOYMENT_WORKFLOW.md).
 

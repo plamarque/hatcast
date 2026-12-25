@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
-import { checkEvidence, reviewRuns } from './release-light.mjs'
+import { assess } from './release-impact.mjs'
+import { checkEvidence, reviewRuns, verifySelection } from './release-light.mjs'
 
 const sha = 'a'.repeat(40)
 const run = { head_sha: sha, head_branch: 'staging-v2', event: 'push', status: 'completed',
@@ -42,12 +43,43 @@ test('the background runs independently and deployment still requires the standa
   const regression = read('release-light-background.yml')
   assert.deepEqual(regression.on.push.branches, ['staging-v2'])
   assert.deepEqual(Object.keys(regression.jobs), ['e2e-smoke', 'advent-regression'])
-  for (const job of Object.values(regression.jobs)) assert.match(job.if, /Hatcast-Tests: calendrier/)
+  for (const job of Object.values(regression.jobs)) assert.match(job.if, /Hatcast-Tests: targeted/)
   assert.match(deploy['classify-ref'].steps.at(-1).run, /light=false/)
   assert.match(deploy.deploy.if, /needs.advent-regression.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.e2e-smoke.result == 'success'/)
   assert.match(deploy['e1-preprod-gate'].with.light, /outputs.light/)
   const targeted = read('e1-preprod-gate.yml')
   assert.equal(targeted.on.workflow_call.inputs.light.default, false)
-  assert.match(targeted.jobs['e1-preprod-gate'].steps.find(step => step.id === 'playwright').run, /--grep E1-SAN-001/)
+  assert.match(targeted.jobs['e1-preprod-gate'].steps.find(step => step.id === 'playwright').run, /--grep "\$HATCAST_TARGETED_TESTS"/)
+})
+
+test('the proposed journeys depend on the complete production delta', () => {
+  const style = page => ({ path: 'apps/web/src/app/pages/' + page + '/' + page + '.scss',
+    diff: '-.title { gap: 4px; }\n+.title { gap: 6px; }' })
+  const stats = style('member-season-glance')
+  const agenda = style('user-agenda')
+  const hub = style('troupe-hub')
+  assert.deepEqual(assess([stats]).tests, ['E1-SAN-001', 'E1-MEM-020', 'E1-MEM-021'])
+  assert.deepEqual(assess([agenda]).tests, ['E1-SAN-001', 'E1-MEM-001'])
+  assert.equal(assess([hub]).risk, 'faible')
+  const mixed = assess([agenda, stats, hub])
+  assert.equal(mixed.risk, 'moyen')
+  for (const id of ['E1-MEM-001', 'E1-MEM-020', 'E1-MEM-043', 'E1-MEM-042']) assert(mixed.tests.includes(id))
+  for (const path of ['apps/web/src/app/app.routes.ts', 'services/api/src/main/resources/db/migration/V125.sql',
+    'apps/web/src/styles/shared.scss', 'package-lock.json']) {
+    assert.equal(assess([agenda, { path, diff: '' }]).profile, 'full')
+  }
+  assert.equal(assess([{ ...hub, diff: '+@use "theme";' }]).profile, 'full')
+  assert.equal(assess([]).profile, 'full')
+  const shared = { path: 'apps/web/src/app/shared/card.scss', diff: stats.diff,
+    consumers: [agenda.path, stats.path] }
+  assert.equal(assess([shared]).risk, 'moyen')
+  assert.equal(assess([{ ...shared, consumers: [...shared.consumers, 'apps/web/src/app/pages/login/login.html'] }]).profile, 'full')
+})
+
+test('the targeted result must include every selected scenario exactly once', () => {
+  const specs = [{ title: 'E1-SAN-001 — agenda', tests: [{ status: 'expected' }] }]
+  verifySelection([{ specs }], ['E1-SAN-001'])
+  assert.throws(() => verifySelection([{ specs }], ['E1-SAN-001', 'E1-MEM-020']))
+  assert.throws(() => verifySelection([{ specs }, { specs }], ['E1-SAN-001']))
 })

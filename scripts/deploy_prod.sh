@@ -36,7 +36,7 @@ Options :
   --no-github-release
                   Ne pas créer la GitHub Release (tag prod uniquement)
   --force         Remplacer un tag prod local divergent (transmis à promote-tag-to-prod.sh ; jamais de réécriture distante)
-  --light-approved Après accord production sur le candidat calendrier
+  --light-approved Après accord production sur le candidat ciblé
   --skip-e2e      Ne pas lancer les E2E locaux avant le push tag (déconseillé)
   --dry-run, -n   Simulation (inclut preview des notes GitHub Release)
   --help, -h      Aide

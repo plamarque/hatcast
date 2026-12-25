@@ -4,12 +4,13 @@ Guide opérationnel pour le flux **développement local → dev Cloud Run → st
 
 ## Quick start développeur (OPS-11)
 
-Trois commandes — pas de manipulation manuelle de branches ni de tags :
+Quatre commandes — pas de manipulation manuelle de branches ni de tags :
 
 ```bash
 git push origin v2                              # 1. dev cloud
-./scripts/release_version.sh --patch            # 2. candidat final + préproduction (ou --minor / --major ; sans flag = RC+1)
-./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA  # 3. après recette et accord prod
+./scripts/release_version.sh --patch            # 2. candidat local et proposition de tests
+./scripts/release_version.sh --resume=RC --approve-tests=SHA  # 3. après accord tests et préproduction
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA  # 4. après recette et accord prod
 ```
 
 Options utiles : `--dry-run` / `-n` sur chaque script ; `./scripts/deploy_prod.sh --redeploy` pour relancer la CI prod sans nouveau tag.
@@ -18,14 +19,20 @@ Options utiles : `--dry-run` / `-n` sur chaque script ; `./scripts/deploy_prod.s
 
 Détail tags / branches / scripts bas niveau : sections suivantes et [`scripts/v2/`](../../../scripts/v2/).
 
-## Pilote calendrier
+## Périmètre des tests
 
-Le parcours complet reste le défaut. Le pilote accepte uniquement une retouche de valeurs locales de style dans le calendrier de Mon agenda (espacement, taille de police, arrondi), avec les métadonnées de release et les fichiers du pilote explicitement examinés. Vérifier tout le cumul depuis la production, y compris les changements d’outillage. Un autre changement applicatif impose le parcours complet.
+Pour chaque version, comparer la production servie au candidat entier. Le script rapproche la version publique, son identifiant de build et le tag Git distant. Il recense les changements et les écrans qui utilisent les composants modifiés. Examiner également les changements d’outillage listés dans la proposition.
 
-1. Après accord sur les notes et autorisation de préparer le candidat, depuis v2 synchronisée, lancer `./scripts/release_version.sh --patch --prepare-light`. Cette commande s’arrête sur le candidat local. Présenter à Patrice le changement, les fichiers d’outillage, le SHA complet, les tests et le risque résiduel. Attendre son accord sur ce périmètre et sur le lancement en préproduction.
-2. Après accord, lancer `./scripts/release_version.sh --resume=RC --approve-tests=SHA`. Le script revalide le cumul et la version servie. GitHub compile, déploie puis vérifie la santé, la PWA, la connexion, la navigation de Mon agenda et le changement de mois sur mobile. Les observations avant et après doivent identifier la même révision. La suite CI complète et les tests Avent tournent séparément. La migration et les parcours de préproduction hors agenda restent réservés au parcours complet.
-3. Filmer la recette visuelle de la retouche. Exécuter `node scripts/v2/release-light.mjs review SHA X.Y.Z` pour relever les liens et les heures de fin du contrôle ciblé et de la suite indépendante. Présenter les relances, les éventuelles alertes et les tests encore en cours. Un défaut hors périmètre peut apparaître après production. Attendre la décision de Patrice.
-4. Seulement après accord explicite de production, utiliser `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --light-approved`. Un échec connu, une identité divergente ou une exécution absente imposent un examen. Vérifier la version servie et suivre la suite jusqu’à son terme. Signaler immédiatement tout échec tardif. Consigner le temps réellement gagné en tenant compte de la recette et de l’attente de décision.
+- **Risque faible** — texte ou style local d’un écran couvert. Tester l’ouverture de l’application, la connexion, la navigation et l’écran touché.
+- **Risque moyen** — plusieurs écrans couverts ou mise en page plus étendue. Réunir leurs tests et vérifier les parcours voisins entre troupe, agenda et statistiques.
+- **Risque élevé ou incertain** — logique métier, droits, infrastructure, migration, dépendances ou couverture inconnue. Utiliser le parcours complet. Une seule modification de ce type suffit.
+
+La [carte des parcours](../../../scripts/v2/release-impact.mjs) couvre actuellement Mon agenda, Mes Stats, l’accueil de troupe, les statistiques de saison et Équipe. Les composants partagés sont recherchés dans le code du candidat. Une utilisation inconnue impose les tests complets.
+
+1. Après accord sur les notes et autorisation de préparer le candidat, depuis v2 synchronisée, lancer `./scripts/release_version.sh --patch` (ou le numéro de version retenu). Présenter les fichiers, les raisons, les tests proposés, les contrôles différés et le risque résiduel. Attendre l’accord de Patrice sur le périmètre et la préproduction.
+2. Après accord, lancer `./scripts/release_version.sh --resume=RC --approve-tests=SHA`. Le script revalide la base et la sélection. GitHub vérifie la compilation et l’identité de la version servie. Pour un parcours ciblé, il vérifie aussi la santé, la PWA et chaque scénario sélectionné. La suite CI complète et les tests Avent tournent séparément. La migration et les parcours de préproduction hors périmètre restent réservés au parcours complet.
+3. Filmer la recette des parcours concernés. Pour un parcours ciblé, utiliser `node scripts/v2/release-light.mjs review SHA X.Y.Z` pour relever les liens et les heures de fin du contrôle ciblé et de la suite indépendante. Présenter les relances, les alertes et les tests encore en cours. Un défaut hors périmètre peut apparaître après production. Attendre la décision de Patrice.
+4. Après accord explicite de production, utiliser `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` avec `--light-approved` pour un parcours ciblé. Un échec connu, une identité divergente ou une exécution absente imposent un examen. Vérifier la version servie et suivre la suite jusqu’à son terme. Signaler immédiatement tout échec tardif. Consigner le temps réellement gagné en tenant compte de la recette et de l’attente de décision.
 
 ## Schéma
 
@@ -59,7 +66,7 @@ flowchart LR
 |-------|-------------|--------|----------------|
 | Dev local | — | `./scripts/start-dev.sh` | Neon branche **`local`** (`.env`), pas de push requis |
 | Dev cloud | `v2` | `git push origin v2` | Env GitHub `development` → `hatcast-v2-dev` |
-| Staging | `staging-v2` | `./scripts/release_version.sh` | Env `staging` → `hatcast-v2-staging` ; **gate E2E smoke** avant deploy |
+| Staging | `staging-v2` | `./scripts/release_version.sh` | Env `staging` → `hatcast-v2-staging` après validation du périmètre |
 | Production | Tag `vX.Y.Z` | `./scripts/deploy_prod.sh` | Env `production` → `hatcast-v2` |
 
 ## Configuration des branches
@@ -136,7 +143,7 @@ Pour les releases depuis Cursor, utiliser la skill **[`.agents/skills/hatcast-v2
 1. **Preview** (défaut) : `./scripts/v2/release-context.sh [--patch|--minor|--major]` — collecte commits, **aucune écriture disque**
 2. **Gate A** : rédaction Argil bilingue dans le chat — `changes` (FR, PWA) + `changes_en` (EN, GitHub Release prod) ; retouches jusqu’à « OK pour les notes »
 3. **Simulation** (optionnelle) : `./scripts/release_version.sh … --dry-run` après écriture du cutover — preview CHANGELOG technique (sandbox, arbre de travail intact)
-4. **Apply** : après accord de lancement, intégrer les notes bilingues approuvées à `v2`, synchroniser `v2` et lancer `./scripts/release_version.sh`.
+4. **Préparation et préproduction** — après accord sur les notes et la préparation, synchroniser `v2` et lancer `./scripts/release_version.sh`. Après validation du périmètre et accord de préproduction, reprendre le candidat avec `--resume=RC --approve-tests=SHA`.
 5. **Prod** (après recette) : `./scripts/deploy_prod.sh` crée le tag `vX.Y.Z` **et** la GitHub Release (notes EN + section technique `CHANGELOG.md`)
 
 Principes éditoriaux : [Argil — product updates](https://www.argil.io/playbooks/product/writing-product-updates-and-releases). FR : `argil-editorial.md` ; EN : `argil-editorial-en.md`. Exemples : `v2/changelog-entries/v2.1.0-cutover.json`, `v2.2.0-cutover.json`.
@@ -181,7 +188,7 @@ Options avancées (script bas niveau uniquement) : `--version=X.Y.Z` (première 
 4. Écrit `apps/web/public/version.txt` via [`scripts/v2/lib/version-txt.sh`](../../scripts/v2/lib/version-txt.sh) — contrat **4 lignes** (semver · canal staging · hash git · horodatage build) ; ligne 1 = semver produit **sans** `-rc.N` ; ligne 2 = `Staging RC build - DATE`
 5. Met à jour `CHANGELOG.md` (et `CHANGELOG_FR.md` si présent) depuis le tag RC précédent ou le dernier tag release
 6. Met à jour **`apps/web/public/changelog.json`** (notes « Nouveautés » PWA, Story 10.3) depuis **`scripts/v2/changelog-entries/vX.Y.Z-cutover.json`** (cutover **obligatoire** ; skill `hatcast-v2-release` recommandée). Flag **`--no-user-changelog`** pour ne pas toucher ce fichier (RC technique, cutover déjà en place).
-7. Créer le commit final et le tag annoté. Exécuter les E2E locaux sur ce commit, puis publier **branche et tag ensemble** avec une seule mise à jour de la préproduction. Recontrôler les deux références distantes et lancer A0.
+7. Créer le commit final et le tag annoté. Attendre la validation du périmètre. Sur le parcours complet, exécuter les E2E locaux sur ce commit. Publier **branche et tag ensemble** puis vérifier les références distantes. Lancer A0 sur le parcours complet.
 8. **Sync dev** : merge du SHA du RC → `v2` + push (version.txt, changelog.json, package.json) pour que le dev local conserve les métadonnées publiées
 
 Le **déploiement** Cloud Run staging est déclenché par le **push sur `staging-v2`** uniquement (un run CI). Le tag RC `vX.Y.Z-rc.N` est poussé pour l’audit et `promote-tag-to-prod` ; il **ne** déclenche **pas** le workflow (évite un échec « environment protection » sur l’env `staging`).
@@ -189,13 +196,13 @@ Le **déploiement** Cloud Run staging est déclenché par le **push sur `staging
 ### Flux opérateur staging
 
 ```
-v2 → release_version.sh → version + notes + tag RC → E2E locaux
+v2 → release_version.sh → version + notes + tag RC → proposition de tests → accord préproduction
 → publication staging-v2 + RC → sync du SHA dans v2
 → CI + déploiement staging → E1 et observation A0 → recette
 → accord prod → deploy_prod.sh --rc-tag=RC --sha=SHA
 ```
 
-**Reprise.** Après interruption, vérifier l’état distant, les exécutions et la version servie. Depuis `v2`, utiliser `./scripts/release_version.sh --resume=TAG` avec le tag local préparé. Si la publication est déjà complète, rechercher l’observation existante. Si seule la branche a été publiée, compléter uniquement le tag. Une nouvelle pointe de staging ou un tag divergent impose un diagnostic. Le mode simulation utilise un dépôt temporaire indépendant avec les références locales disponibles.
+**Reprise.** Après interruption, vérifier l’état distant, les exécutions et la version servie. Depuis `v2`, utiliser `./scripts/release_version.sh --resume=TAG --approve-tests=SHA` avec le tag local préparé. Si la publication est déjà complète, rechercher l’observation existante. Si seule la branche a été publiée, compléter uniquement le tag. Une nouvelle pointe de staging ou un tag divergent impose un diagnostic. Le mode simulation utilise un dépôt temporaire indépendant avec les références locales disponibles.
 
 **Premier essai commun A1/A0.** Pour la prochaine release (23.25 et suite), noter le tag, le SHA complet, les heures et les liens GitHub. Vérifier une seule publication de préproduction et un seul déploiement normal, avec version et notes finales. Attendre la fin de l’observation A0 puis lire son résultat avec `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE`. Vérifier les tentatives, les tests de migration, la révision servie et la recette. Signaler à Patrice toute anomalie ou preuve manquante avant de demander son accord de production. Conserver les décisions humaines dans la fiche de release.
 
