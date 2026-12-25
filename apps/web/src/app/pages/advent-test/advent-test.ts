@@ -77,7 +77,7 @@ interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: b
   standalone: true,
   imports: [AdventAwardsFilm, AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
   templateUrl: './advent-test.html',
-  styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
+  styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-film-controls.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
 export class AdventTest {
   private readonly auth = inject(AuthApiService)

@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-279 — Les styles de l’Avent bloquent la compilation de la RC6
+
+- **Status:** Corrigé localement. **Severity:** High. **Affected area:** Compilation web en préparation.
+- **Observed behavior:** La compilation de la 2.12.2-rc.6 échoue sur `advent-test.scss` avec 12,39 ko pour une limite de 12 ko.
+- **Expected behavior:** La compilation respecte la limite de taille par feuille de style.
+- **Fix:** Les règles du lecteur sont chargées depuis une feuille dédiée dans le même composant. La compilation locale réussit à 11,75 ko pour la feuille principale. Le contrôle de confidentialité du cache réussit.
+- **Evidence:** [Contrôle de la RC6](https://github.com/plamarque/hatcast/actions/runs/51802906974).
+
 ### BUG-278 — Le bandeau d’installation décale le bas du lecteur hors écran
 
 - **Status:** Ouvert. **Severity:** Low. **Affected area:** Avent, lecture mobile du film en prévisualisation privée.
