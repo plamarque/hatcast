@@ -8,7 +8,7 @@ import { liveSource } from './a0-preflight.mjs'
 const workflow = '.github/workflows/deploy-v2-cloud-run.yml'
 const runId = value => typeof value === 'string' && /^[1-9][0-9]*$/.test(value)
 
-async function completedRun(source, sha, id, attempt, event) {
+export async function completedRun(source, sha, id, attempt, event) {
   if (!runId(id) || !Number.isSafeInteger(attempt) || attempt < 1) throw new Error('Run ou tentative invalide')
   const { run, latestAttempt, jobs } = await source.run(id, attempt)
   if (String(run.id) !== id || run.run_attempt !== attempt || latestAttempt !== attempt ||
@@ -17,6 +17,14 @@ async function completedRun(source, sha, id, attempt, event) {
     throw new Error('Exécution incomplète ou différente du candidat : ' + id)
   }
   return { run, jobs }
+}
+
+// Older RCs ran the observer and migration in one workflow.
+export function combinedObservationFailure({ run, jobs }) {
+  const failures = jobs.filter(job => !['success', 'skipped'].includes(job.conclusion))
+  return run.conclusion === 'failure' && failures.length === 1 &&
+    failures[0].name === 'a0-observe-auto' && failures[0].conclusion === 'failure' &&
+    jobs.some(job => job.name === 'a0-migration-auto / migration-staging-gate' && job.conclusion === 'success')
 }
 
 // Read-only review after the observer has finished. The artifact itself was

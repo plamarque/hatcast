@@ -1,49 +1,81 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildPostgresConnectionUrl } from '../migrate-malice-load.mjs'
+import { completedRun, combinedObservationFailure } from './a0-review-automatic.mjs'
 import { liveSource, proposeProfiles, inputsDigest, preflight } from './a0-preflight.mjs'
 import { checkAutomaticCoverage, discoveredPlaywright } from './a0-auto-coverage.mjs'
 
 const env = process.env
-const read = path => JSON.parse(readFileSync(path, 'utf8'))
-const runId = env.A0_TARGET_RUN_ID
-const attemptNumber = Number(env.A0_TARGET_RUN_ATTEMPT)
-const candidate = env.A0_CANDIDATE_SHA
-const migrationRunId = env.A0_MIGRATION_RUN_ID
+const replay = process.argv[2] === '--replay'
+const [, , , tag, stagingId, migrationId] = process.argv
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
+if (replay && (process.argv.length !== 6 || !/^v\d+\.\d+\.\d+-rc\.[1-9]\d*$/.test(tag))) {
+  throw new Error('Usage: --replay RC STAGING_RUN MIGRATION_RUN')
+}
+const runId = replay ? stagingId : env.A0_TARGET_RUN_ID
+const attemptNumber = replay ? 1 : Number(env.A0_TARGET_RUN_ATTEMPT)
+const candidate = replay ? git("rev-parse", "--verify", "refs/tags/" + tag + "^{commit}") : env.A0_CANDIDATE_SHA
+const migrationRunId = replay ? migrationId : env.A0_MIGRATION_RUN_ID
 const migrationAttempt = 1
-const repo = env.GITHUB_REPOSITORY
+const repo = replay ? 'plamarque/hatcast' : env.GITHUB_REPOSITORY
 const output = process.argv[2]
-if (!output || env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REF !== 'refs/heads/staging-v2' ||
+if ((!replay && (!output || env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REF !== 'refs/heads/staging-v2')) ||
     !/^[1-9][0-9]*$/.test(runId ?? '') || !Number.isSafeInteger(attemptNumber) || attemptNumber < 1 ||
     !/^[1-9][0-9]*$/.test(migrationRunId ?? '') || !Number.isSafeInteger(migrationAttempt) || migrationAttempt < 1 ||
-    !/^[a-f0-9]{40}$/.test(candidate ?? '') || candidate !== env.GITHUB_SHA ||
+    !/^[a-f0-9]{40}$/.test(candidate ?? '') || (!replay && candidate !== env.GITHUB_SHA) ||
     !/^[\w.-]+\/[\w.-]+$/.test(repo ?? '')) {
   throw new Error('Expected the current staging Actions run and an output path')
 }
+const baseline = JSON.parse(git('show', candidate + ':scripts/v2/a0-approved-coverage.json'))
+const observerSha = git('rev-parse', 'HEAD')
+const provenance = { observerSha, ...(replay && { rc: tag, replay: true }) }
 const tmp = mkdtempSync(join(tmpdir(), 'a0-automatic-'))
 const source = liveSource(repo, tmp)
-const baseline = read('scripts/v2/a0-approved-coverage.json')
+const checkout = replay ? join(tmp, 'candidate') : process.cwd()
 const workflow = '.github/workflows/deploy-v2-cloud-run.yml'
 const runUrl = `https://github.com/${repo}/actions/runs/${runId}/attempts/${attemptNumber}`
 
 function discover(args, variables = {}) {
-  const commandEnv = { ...env, CI: 'true', ...variables }
+  const commandEnv = { ...(replay ? { PATH: env.PATH, HOME: env.HOME } : env), CI: 'true', ...variables }
   delete commandEnv.PLAYWRIGHT_JSON_OUTPUT_FILE
   for (const secret of ['GH_TOKEN', 'A0_CLOUD_RUN_TOKEN', 'A0_E1_DATABASE_URL',
     'HATCAST_DATASOURCE_URL', 'HATCAST_DATASOURCE_USERNAME', 'HATCAST_DATASOURCE_PASSWORD']) delete commandEnv[secret]
   return JSON.parse(execFileSync('../../node_modules/.bin/playwright', ['test', '--list', '--reporter=json', ...args], {
-    cwd: 'apps/web', env: commandEnv, encoding: 'utf8', timeout: 90000, maxBuffer: 16 * 1024 * 1024,
+    cwd: join(checkout, 'apps/web'), env: commandEnv, encoding: 'utf8', timeout: 90000, maxBuffer: 16 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'ignore'],
   }))
 }
 
 async function observe() {
-  env.A0_E1_DATABASE_URL = buildPostgresConnectionUrl(env.HATCAST_DATASOURCE_URL, {
+  if (replay) {
+    if (git('status', '--porcelain') || git('rev-parse', 'HEAD') !== observerSha) throw new Error('Dirty observer')
+    const remote = git('ls-remote', 'origin', 'refs/tags/' + tag, 'refs/tags/' + tag + '^{}')
+    const refs = new Map(remote.split('\n').map(line => line.split('\t').reverse()))
+    if ((refs.get('refs/tags/' + tag + '^{}') ?? refs.get('refs/tags/' + tag)) !== candidate) {
+      throw new Error('Remote RC mismatch')
+    }
+    const staging = await completedRun(source, candidate, runId, 1, 'push')
+    if (!staging.jobs.some(job => job.name === 'deploy' && job.conclusion === 'success')) throw new Error('Missing deployment')
+    source.combinedFailure = combinedObservationFailure
+    const migration = await completedRun(source, candidate, migrationRunId, 1, 'workflow_dispatch')
+    if (migration.run.conclusion !== 'success' && !combinedObservationFailure(migration)) {
+      throw new Error('Migration workflow failed')
+    }
+    const archive = join(tmp, 'candidate.tar')
+    execFileSync('git', ['archive', '--prefix=candidate/', '--output', archive, candidate])
+    execFileSync('tar', ['-xf', archive, '-C', tmp])
+  }
+  if (!replay) env.A0_E1_DATABASE_URL = buildPostgresConnectionUrl(env.HATCAST_DATASOURCE_URL, {
     username: env.HATCAST_DATASOURCE_USERNAME, password: env.HATCAST_DATASOURCE_PASSWORD,
   })
   const profiles = await proposeProfiles(source, runId, attemptNumber)
+  if (replay) {
+    execFileSync('npm', ['ci', '--offline', '--ignore-scripts'], {
+      cwd: checkout, env: { PATH: env.PATH, HOME: env.HOME }, stdio: 'ignore',
+    })
+  }
   const t1Env = { PLAYWRIGHT_STAGING_E2E: '', PLAYWRIGHT_SAFE_REMINDER_E2E: '' }
   const discoveries = {
     t1: {
@@ -123,11 +155,12 @@ async function observe() {
     workflow: '.github/workflows/migration-staging-gate.yml', fixtureIds: ['malice'], selection: migrationSelection,
     inputsDigest: 'sha256:' + '0'.repeat(64) }
   checks.push(migration)
-  const { run: migrationRun, jobs: migrationRunJobs } = await source.run(migrationRunId, migrationAttempt)
+  const metadata = await source.run(migrationRunId, migrationAttempt)
+  const { run: migrationRun, jobs: migrationRunJobs } = metadata
   if (String(migrationRun.id) !== migrationRunId || migrationRunId === env.GITHUB_RUN_ID ||
       migrationRun.head_sha !== candidate || migrationRun.head_branch !== 'staging-v2' ||
       migrationRun.event !== 'workflow_dispatch' || migrationRun.status !== 'completed' ||
-      migrationRun.conclusion !== 'success' || migrationRun.run_attempt !== migrationAttempt) {
+      (migrationRun.conclusion !== 'success' && !source.combinedFailure?.(metadata)) || migrationRun.run_attempt !== migrationAttempt) {
     throw new Error('Migration workflow is incomplete or does not match the candidate')
   }
   const migrationJobs = migrationRunJobs.filter(job => job.name === 'a0-migration-auto / migration-staging-gate')
@@ -153,21 +186,29 @@ async function observe() {
     evidence.attempts.at(-1).inputsDigest = migration.inputsDigest
     report = await preflight(manifest, source)
   }
-  return { schemaVersion: 1, kind: 'automatic-staging-observation', provisional: true,
+  return { schemaVersion: 1, kind: 'automatic-staging-observation', provisional: !replay, ...provenance,
     note: 'The migration workflow is complete. Human acceptance and production approval are separate.',
     workflow, candidateSha: candidate, runId, attempt: attemptNumber, migrationRunId, migrationAttempt, manifest, report }
 }
 
+function publish(result) {
+  if (replay) {
+    if (git('rev-parse', 'HEAD') !== observerSha || git('status', '--porcelain')) throw new Error('Observer changed')
+    console.log(JSON.stringify(result, null, 2))
+    process.exitCode = result.report?.verdict === 'pass' ? 0 : 1
+  } else writeFileSync(output, JSON.stringify(result, null, 2) + '\n')
+}
+
 try {
   const result = await observe()
-  writeFileSync(output, JSON.stringify(result, null, 2) + '\n')
-  console.log(`A0: ${result.report.verdict} (provisional; human decisions separate)`)
+  publish(result)
+  if (!replay) console.log(`A0: ${result.report.verdict} (provisional; human decisions separate)`)
 } catch (error) {
-  const result = { schemaVersion: 1, kind: 'automatic-staging-observation', provisional: true,
-    candidateSha: candidate, runId, attempt: attemptNumber, verdict: 'blocked',
+  const result = { schemaVersion: 1, kind: 'automatic-staging-observation', provisional: !replay, ...provenance,
+    candidateSha: candidate, runId, attempt: attemptNumber, migrationRunId, migrationAttempt, verdict: 'blocked',
     reason: String(error.message).replace(/[\r\n]/g, ' ').slice(0, 300) }
-  writeFileSync(output, JSON.stringify(result, null, 2) + '\n')
-  console.log(`A0: blocked (${result.reason})`)
+  publish(result)
+  if (!replay) console.log(`A0: blocked (${result.reason})`)
 } finally {
   delete env.A0_E1_DATABASE_URL
   rmSync(tmp, { recursive: true, force: true })

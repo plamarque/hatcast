@@ -99,6 +99,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 ### BUG-275 — Observation A0 bloquée sur les versions des actions de migration
 
 - **Correction RC9:** L’observation attend la fin du workflow de migration identifié par son numéro et le commit du candidat. Les tests locaux vérifient la séparation des deux exécutions.
+- **Reprise locale:** Le vérificateur peut relire les journaux après la fin du workflow combiné lorsque seul le job d’observation a échoué.
 - **RC8:** Les six scénarios ont réussi sur la révision `hatcast-v2-staging-00203-mvf`. Le rapport A0 reproduit les deux motifs de la RC5. Les quatre versions sont lisibles une fois le workflow terminé. La relecture complète renvoie alors `migration-actions-identity-unverified` car le workflow qui porte la migration et l’observation se termine en échec.
 - **Status:** Ouvert. **Severity:** High. **Affected area:** A0, contrôle des migrations en préproduction.
 - **Observed behavior:** Sur la 2.12.2-rc.5, les six scénarios de migration ont réussi. Le [rapport A0](https://github.com/plamarque/hatcast/actions/runs/51746567733/artifacts/17834533435) bloque sur `migration-action-versions-unverified` et `migration-input-digest-mismatch`.

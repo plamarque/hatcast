@@ -99,7 +99,11 @@ For each release follow the [scope procedure](../../../docs/v2/technical/DEPLOYM
 4. Wait for the relevant staging deploy and the E1 preprod gate. A T2 warning
    that Malice is absent is not proof of the member/organizer path; report the
    reduced coverage and require an explicit disposition before promotion.
-5. The RC script starts two A0 workflows. Track the migration run and the
+5. For a collection or reading error, use the local replay procedure in
+   [A0](../../../_bmad-output/implementation-artifacts/release-a0-manifest/README.md#reprendre-uniquement-lobservation)
+   with the original staging and migration run IDs. Retain the original report
+   and the replay with its observer SHA. Report any remaining blocked checks.
+   The RC script starts two A0 workflows. Track the migration run and the
    separate observer on the same SHA. The observer waits for completed migration
    logs. Read the `a0-automatic-*` artifact from the exact observation run.
    Report missing, blocked, failed, retried or mismatched evidence. If only
