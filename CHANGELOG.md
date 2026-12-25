@@ -15,6 +15,7 @@
 - feat(event): Simplify event and show creation
 
 ### 🐛 Bug Fixes
+- fix(release): Verify completed migration logs
 - fix(release): Track the Advent film test in A0
 - fix(advent): Split film controls stylesheet
 - fix(release): Recover logs and deduplicate notes
@@ -26,6 +27,7 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.12.2-rc.8 to v2
 - chore(v2): Sync v2.12.2-rc.7 to v2
 - chore(v2): Sync v2.12.2-rc.6 to v2
 - chore(v2): Sync v2.12.2-rc.5 to v2
