@@ -23,6 +23,8 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- test(advent): Apply awards migration in Postgres
+- chore(v2): Sync v2.12.2-rc.4 to v2
 - chore(v2): Sync v2.12.2-rc.3 to v2
 - docs(release): Record staging trial findings
 - chore(v2): Sync v2.12.2-rc.2 to v2
