@@ -12,6 +12,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-280 — Le contrôle A0 attend encore le scénario de la cérémonie HTML
 
+- **Vérification RC8:** Le contrôle T1 est passé avec la référence corrigée. Le [rapport A0](https://github.com/plamarque/hatcast/actions/runs/51811132244/artifacts/17859692059) reste bloqué sur BUG-265 et BUG-275.
 - **Status:** Référence corrigée et vérifiée sur les résultats de la RC7. **Severity:** High. **Affected area:** Vérification de la couverture T1 en préparation.
 - **Observed behavior:** La RC7 est déployée et les contrôles T1, E1 et migration ont réussi. Le rapport A0 bloque sur la couverture de T1. La comparaison des résultats avec la découverte Playwright de la RC7 ne montre aucun écart. La référence approuvée exige encore l’ancien identifiant `cef9dacffbb804679945-f54d6f076cf29364bc30`.
 - **Expected behavior:** La référence approuvée reflète les scénarios attendus pour le parcours vidéo.
@@ -48,6 +49,8 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-275 — Observation A0 bloquée sur les versions des actions de migration
 
+- **Correction RC9:** L’observation attend la fin du workflow de migration identifié par son numéro et le commit du candidat. Les tests locaux vérifient la séparation des deux exécutions.
+- **RC8:** Les six scénarios ont réussi sur la révision `hatcast-v2-staging-00203-mvf`. Le rapport A0 reproduit les deux motifs de la RC5. Les quatre versions sont lisibles une fois le workflow terminé. La relecture complète renvoie alors `migration-actions-identity-unverified` car le workflow qui porte la migration et l’observation se termine en échec.
 - **Status:** Ouvert. **Severity:** High. **Affected area:** A0, contrôle des migrations en préproduction.
 - **Observed behavior:** Sur la 2.12.2-rc.5, les six scénarios de migration ont réussi. Le [rapport A0](https://github.com/plamarque/hatcast/actions/runs/51746567733/artifacts/17834533435) bloque sur `migration-action-versions-unverified` et `migration-input-digest-mismatch`.
 - **Expected behavior:** Vérifier les quatre versions utilisées et calculer l’empreinte des entrées observées.
@@ -119,6 +122,8 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-265 — Test agenda E1 intermittent en préproduction
 
+- **Correction RC9:** La navigation attend le chargement du document puis les contrôles vérifient l’affichage de l’historique et le titre du dernier événement. Le délai global de 60 secondes reste applicable.
+- **RC8:** Le [contrôle E1](https://github.com/plamarque/hatcast/actions/runs/51811131863/job/160183034046) reproduit le délai dépassé sur l’historique de saison à la ligne 43. La seconde tentative réussit. A0 conserve les deux tentatives.
 - **Status:** À surveiller. **Severity:** Low. **Affected area:** V2, recette automatisée E1.
 - **Observed behavior:** Le [run de préproduction 51559091171](https://github.com/plamarque/hatcast/actions/runs/51559091171) a dépassé le délai de 60 secondes pendant la navigation vers l'historique de saison dans E1-MEM-001, puis réussi à la relance automatique. GitHub indique le job réussi ; A0 bloque correctement cette preuve avec `report-not-clean:playwright`.
 - **Expected behavior:** Le parcours réussit dès sa première exécution ; une éventuelle intermittence reste visible dans la preuve.

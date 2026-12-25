@@ -26,7 +26,7 @@ Patrice a validé le schéma v1. Le [contrat des preuves A0](evidence-contract.m
 
 ### Observation automatique d'un candidat RC
 
-Après avoir poussé un RC, `release-staging.sh` demande l'opération `a0-finalize` du workflow V2. Dans un workflow séparé, celle-ci attend la fin du run staging correspondant exactement au commit RC, exécute la campagne de migration sur le même staging, puis publie `a0-automatic-<run>-attempt-<n>` et un résumé Actions. L'observation s'exécute en arrière-plan et ne déclenche aucun déploiement. Si son déclenchement échoue, le script affiche un avertissement : l'absence de rapport ne vaut pas succès.
+Après publication, le script demande l’opération `a0-finalize` pour le SHA du RC. Elle attend la fin du déploiement et exécute la migration. Le script utilise le numéro exact renvoyé par GitHub pour lancer `a0-review`, qui attend la fin de ce premier workflow avant de lire son journal. L’observation publie `a0-automatic-<run>-attempt-<n>` et un résumé Actions. Les deux exécutions sont indépendantes du déploiement. Une référence manquante ou ambiguë impose un diagnostic avant reprise.
 
 Le contrôle compare les tests à la fois au [socle approuvé du RC2 2.12.1](../../../scripts/v2/a0-approved-coverage.json) et à une découverte indépendante des tests présents dans le candidat. Une modification du socle, un test découvert mais absent, une relance, une fixture modifiée ou une source indisponible bloque le rapport. Les exceptions entre environnements restent celles explicitement déclarées dans `a0-selection.mjs`. La campagne de migration est exécutée une fois par candidat RC tant que sa nécessité ne peut être déterminée automatiquement à partir de la production effectivement servie.
 
@@ -36,7 +36,7 @@ Après la fin du workflow, `node scripts/v2/a0-review-automatic.mjs plamarque/ha
 
 Si la lecture directe du journal d’un job échoue, A0 utilise le journal du même job via `gh run view --job --log`. Les contrôles des versions réellement exécutées restent identiques. Une absence de preuve reste bloquante.
 
-Le rapport est provisoire pendant l'exécution du workflow d'observation : le job de migration est terminé, mais son workflow parent n'est pas encore terminé. Après sa fin, vérifier également la conclusion du workflow et, avant promotion, relire l'identité du RC et le staging courant. Le rapport automatisé ne constitue ni une fiche complète de release ni une recette humaine, une dérogation ou une autorisation de production. L'opérateur de release enregistre les observations humaines et les décisions réelles suivant la procédure ci-dessous. A0 reste en observation : ce mécanisme ne modifie pas les gates de promotion existantes.
+Le rapport reste provisoire jusqu’à la fin du workflow d’observation. Le workflow de migration doit déjà être terminé avec succès. Après sa fin, vérifier également la conclusion du workflow et, avant promotion, relire l'identité du RC et le staging courant. Le rapport automatisé ne constitue ni une fiche complète de release ni une recette humaine, une dérogation ou une autorisation de production. L'opérateur de release enregistre les observations humaines et les décisions réelles suivant la procédure ci-dessous. A0 reste en observation : ce mécanisme ne modifie pas les gates de promotion existantes.
 
 ```sh
 A0_STAGING_URL=https://YOUR-STAGING-SERVICE.run.app \\

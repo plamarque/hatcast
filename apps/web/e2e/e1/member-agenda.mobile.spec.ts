@@ -40,7 +40,10 @@ test.describe('E1 — membre agenda & dispos (mobile)', () => {
 
       const historyTitle = fx.seasonHistoryLatestTitle?.trim()
       expect(historyTitle, 'staging discovery must resolve season history anchor').toBeTruthy()
-      await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=history`)
+      // The history cards can be ready before unrelated assets finish loading.
+      await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=history`, {
+        waitUntil: 'domcontentloaded',
+      })
       await expectSeasonHistoryLatestEvent(page, historyTitle!)
     } else {
       await page.goto('/agenda')

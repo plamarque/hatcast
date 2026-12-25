@@ -51,7 +51,7 @@ function fixture(t) {
     copyFileSync(join(root, file), join(local, file))
   }
   write('scripts/run_e2e.sh', '#!/bin/sh\ngit rev-parse HEAD >> "$TEST_LOG/tested"\ntest ! -f "$TEST_LOG/fail"\n', 0o755)
-  writeFileSync(join(temp, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_LOG/observed"\ntest ! -f "$TEST_LOG/no-gh"\n', { mode: 0o755 })
+  writeFileSync(join(temp, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_LOG/observed"\ntest ! -f "$TEST_LOG/no-gh" || exit 1\necho https://github.com/owner/repo/actions/runs/123\n', { mode: 0o755 })
   for (const file of ['package.json', 'apps/web/package.json']) write(file, '{"version": "2.99.0"}\n')
   write('apps/web/public/changelog.json', '[]\n')
   write('apps/web/public/version.txt', '2.99.0\n')
@@ -79,14 +79,15 @@ test('one staging publication, exact local test and automatic A0 dispatch, then 
   const sha = f.ref(staging)
   assert.equal(f.ref(rc + '^{commit}'), sha)
   assert.deepEqual(f.log('tested'), [sha])
-  assert.deepEqual(f.log('observed'), ['workflow run deploy-v2-cloud-run.yml --ref staging-v2 -f operation=a0-finalize -f a0_runtime_digest=' + sha])
+  assert.deepEqual(f.log('observed'), ['workflow run deploy-v2-cloud-run.yml --ref staging-v2 -f operation=a0-finalize -f a0_runtime_digest=' + sha,
+    'workflow run deploy-v2-cloud-run.yml --ref staging-v2 -f operation=a0-review -f a0_runtime_digest=' + sha + ' -f a0_migration_run_id=123'])
   assert.equal(f.git('show', sha + ':polls.txt'), '23.25')
   assert.match(f.git('show', sha + ':apps/web/public/changelog.json'), /Nouveauté/)
   assert.equal(f.git('branch', '--show-current'), 'v2')
   f.git('merge-base', '--is-ancestor', sha, 'origin/v2')
   f.release(['--resume=' + rc])
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
-  assert.equal(f.log('observed').length, 1)
+  assert.equal(f.log('observed').length, 2)
 })
 
 test('failed local test prevents publication and resume preserves subsequent v2 commits', t => {
@@ -185,7 +186,7 @@ test('tag-only recovery runs local tests before the single staging update', t =>
   f.release(['--resume=' + rc])
   assert.equal(f.ref(staging), sha)
   assert.deepEqual(f.log('tested'), [sha, sha])
-  assert.equal(f.log('observed').length, 1)
+  assert.equal(f.log('observed').length, 2)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
 })
 
@@ -220,7 +221,7 @@ test('resuming a failed dev sync publishes only its original merge without a sec
   rmSync(hook)
   f.release(['--resume=' + rc])
   assert.equal(f.ref('refs/heads/v2'), sync)
-  assert.equal(f.log('observed').length, 1)
+  assert.equal(f.log('observed').length, 2)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
 })
 
