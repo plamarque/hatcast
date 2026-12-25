@@ -15,6 +15,7 @@
 - feat(event): Simplify event and show creation
 
 ### 🐛 Bug Fixes
+- fix(advent): Split film controls stylesheet
 - fix(release): Recover logs and deduplicate notes
 - fix(test): Check group menu with polls
 - fix(release): Preserve migration failures
@@ -24,6 +25,7 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.12.2-rc.6 to v2
 - chore(v2): Sync v2.12.2-rc.5 to v2
 - test(advent): Apply awards migration in Postgres
 - chore(v2): Sync v2.12.2-rc.4 to v2
