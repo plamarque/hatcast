@@ -92,7 +92,3 @@ _bmad/render/
 .local/worktree-stack.lock/
 .local/worktree-proxy.json
 __pycache__/
-
-# Local Nx pilot
-.nx/
-.local/nx-pilot/

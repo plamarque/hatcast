@@ -52,11 +52,10 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@google-cloud/storage": "7.17.0",
     "ajv": "8.18.0",
     "ajv-formats": "3.0.1",
-    "google-auth-library": "9.15.1",
-    "nx": "24.0.2",
-    "pg": "^8.21.0"
+    "pg": "^8.21.0",
+    "@google-cloud/storage": "7.17.0",
+    "google-auth-library": "9.15.1"
   }
 }
