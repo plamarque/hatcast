@@ -1,8 +1,11 @@
 import { Component, computed, inject, input, model, output, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatButtonToggleModule } from '@angular/material/button-toggle'
+import { MatMenuModule } from '@angular/material/menu'
 import { MatIconModule } from '@angular/material/icon'
 
+import { getEventTypeLabel } from '../../core/events/event-types'
+import { monthLabel } from './season-statistics.utils'
 import { EventApiService, type EventResponse } from '../../core/events/event-api.service'
 import {
   buildSeasonFilterChips,
@@ -33,6 +36,7 @@ const EVENT_PICKER_MAX = 250
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
+    MatMenuModule,
     ActiveFilterChips,
     FilterCriteriaBar,
     FilterTrigger,
@@ -50,6 +54,9 @@ export class SeasonViewToolbar {
   readonly agendaOnlyGuest = input(false)
   readonly partialGuestWorkspace = input(false)
   readonly detailsExpanded = model(false)
+  readonly statsScope = model<'families' | 'activityTotal'>('families')
+  readonly canExport = input(false)
+  readonly exportStats = output<void>()
 
   readonly participantOptions = input<ParticipantFilterOption[]>([
     { id: null, label: 'Tous' },
@@ -69,6 +76,16 @@ export class SeasonViewToolbar {
   readonly categoryLabels = input<Record<string, string>>({})
   readonly statsCategoryFilter = input<StatsCategoryFilter>({ kind: 'all' })
   readonly statsCategoryFilterChange = output<StatsCategoryFilter>()
+
+  protected readonly months = computed(() => [...new Set(this.statsEventOptions().map(e => e.monthKey))].sort())
+  protected readonly formats = computed(() => [...new Set(this.statsEventOptions().map(e => e.templateType))])
+  protected readonly monthLabel = monthLabel
+  protected readonly formatLabel = getEventTypeLabel
+
+  protected filterShows(field: 'monthKey' | 'templateType', value: string): void {
+    this.selectedStatsEventIds.set(this.statsEventOptions().filter(e => e[field] === value).map(e => e.id))
+    this.filterPanelOpen.set(false)
+  }
 
   protected readonly filterPanelOpen = signal(false)
   private readonly eventPickerShowPast = signal(false)

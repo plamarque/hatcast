@@ -19,6 +19,7 @@ EXPECTED_SHA=""
 FORCE=false
 NO_GITHUB_RELEASE=false
 SKIP_E2E=false
+LIGHT_APPROVED=false
 
 usage() {
   cat << EOF
@@ -40,6 +41,7 @@ Options:
   --no-github-release
                     Skip GitHub Release creation (tag push only)
   --force           Allow replacing a mismatched local tag (never rewrites remote tags)
+  --light-approved  Après accord production sur le candidat ciblé
   --skip-e2e        Ne pas lancer les E2E locaux avant le push tag (déconseillé)
   --help, -h        Show this help
 
@@ -55,6 +57,7 @@ for arg in "$@"; do
     --dry-run|-n) DRY_RUN=true ;;
     --no-github-release) NO_GITHUB_RELEASE=true ;;
     --force) FORCE=true ;;
+    --light-approved) LIGHT_APPROVED=true ;;
     --skip-e2e) SKIP_E2E=true ;;
     --help|-h)
       usage
@@ -147,6 +150,17 @@ verify_approved_candidate() {
   fi
 }
 verify_approved_candidate
+PROFILE="$(git log -1 --format='%(trailers:key=Hatcast-Tests,valueonly)' "$RC_COMMIT")"
+if [[ "$PROFILE" == targeted ]]; then
+  if [[ "$LIGHT_APPROVED" != true || "$SKIP_E2E" == true ]]; then
+    echo "Accord production explicite requis pour le candidat ciblé (--light-approved)." >&2
+    exit 1
+  fi
+  node "$SCRIPT_DIR/release-light.mjs" review "$RC_COMMIT" "$BASE_VERSION"
+elif [[ "$PROFILE" != full || "$LIGHT_APPROVED" == true ]]; then
+  echo "Profil incompatible avec le candidat." >&2
+  exit 1
+fi
 
 remote_prod_exists=false
 if git ls-remote --tags origin "refs/tags/${PROD_TAG}" | rg -q .; then
@@ -192,7 +206,9 @@ echo "  - Commit source : ${RC_COMMIT}"
 echo "  - Tag prod      : ${PROD_TAG}"
 
 if [[ "${DRY_RUN}" == true ]]; then
-  if [[ "${SKIP_E2E}" == true ]]; then
+  if [[ "$PROFILE" == targeted ]]; then
+    echo "Simulation : contrôles ciblés vérifiés sur GitHub."
+  elif [[ "${SKIP_E2E}" == true ]]; then
     echo "🧪 DRY RUN: (E2E locaux ignorés)"
   else
     echo "🧪 DRY RUN: ./scripts/run_e2e.sh sur $RC_COMMIT"
@@ -211,7 +227,9 @@ fi
 hatcast_v2_remember_current_branch
 trap 'if [[ -z "$(git status --porcelain)" ]]; then hatcast_v2_restore_remembered_branch; fi' EXIT
 git checkout --detach "$RC_COMMIT"
-run_pre_push_e2e
+if [[ "$PROFILE" != targeted ]]; then
+  run_pre_push_e2e
+fi
 hatcast_v2_assert_clean
 [[ "$(git rev-parse HEAD)" == "$RC_COMMIT" ]]
 verify_approved_candidate

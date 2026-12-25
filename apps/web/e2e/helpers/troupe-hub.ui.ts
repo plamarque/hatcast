@@ -216,7 +216,7 @@ export async function openTroupeHubSeasonStatsFromChart(
   await expect(page).toHaveURL(new RegExp(`${path}\\?[^#]*view=stats`), { timeout: 30_000 })
   await expect(page.locator('app-season-header')).toBeVisible({ timeout: 30_000 })
   await expect(
-    page.locator('.season-statistics__table, .season-statistics__empty, .season-statistics__status'),
+    page.locator('.season-statistics__table, .season-statistics__empty, .mobile-table .grid, .mobile-table > [role=status]'),
   ).toBeVisible({ timeout: 45_000 })
 }
 

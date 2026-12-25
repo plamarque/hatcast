@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 const rc = 'v2.99.1-rc.1'
 const staging = 'refs/heads/staging-v2'
 
-function fixture(t) {
+function fixture(t, light = false) {
   const temp = mkdtempSync(join(tmpdir(), 'hatcast-release-test-'))
   t.after(() => rmSync(temp, { recursive: true, force: true }))
   const local = join(temp, 'local')
@@ -27,7 +27,13 @@ function fixture(t) {
   }
   const git = (...args) => command(local, 'git', args).trim()
   const ref = name => command(remote, 'git', ['rev-parse', '--verify', name]).trim()
-  const release = (args, success = true) => command(local, 'bash', ['scripts/release_version.sh', ...args], success)
+  const prepare = (args, success = true) => command(local, 'bash', ['scripts/release_version.sh', ...args], success)
+  const resume = (tag, success = true) => prepare(['--resume=' + tag, '--approve-tests=' + git('rev-parse', tag + '^{commit}')], success)
+  function release(args, success = true) {
+    const proposal = prepare(args)
+    const tag = /--resume=(v[\d.]+-rc.\d+) --approve-tests=/.exec(proposal)[1]
+    return resume(tag, success)
+  }
   const write = (file, content, mode = 0o644) => {
     const path = join(local, file)
     mkdirSync(dirname(path), { recursive: true })
@@ -44,7 +50,7 @@ function fixture(t) {
     'scripts/deploy_prod.sh', 'scripts/v2/promote-tag-to-prod.sh',
     '.github/workflows/deploy-v2-cloud-run.yml', '.github/workflows/advent-regression.yml',
     'scripts/release_version.sh', 'scripts/lib/version-changelog.sh', 'scripts/v2/branches.env',
-    'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
+    'scripts/v2/release-graph.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
     'scripts/v2/lib/git-branches.sh', 'scripts/v2/lib/version-txt.sh', 'scripts/v2/lib/release-publication.sh',
   ]) {
     mkdirSync(dirname(join(local, file)), { recursive: true })
@@ -54,23 +60,35 @@ function fixture(t) {
   writeFileSync(join(temp, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_LOG/observed"\ntest ! -f "$TEST_LOG/no-gh" || exit 1\necho https://github.com/owner/repo/actions/runs/123\n', { mode: 0o755 })
   for (const file of ['package.json', 'apps/web/package.json']) write(file, '{"version": "2.99.0"}\n')
   write('apps/web/public/changelog.json', '[]\n')
-  write('apps/web/public/version.txt', '2.99.0\n')
+  write('apps/web/public/version.txt', '2.99.0\nStaging RC build\nGit: 1234567\n')
+  writeFileSync(join(temp, 'curl'), '#!/bin/sh\nprintf "2.99.0\\nProduction build - today\\nGit: 1234567\\n"\n', { mode: 0o755 })
+  const calendar = 'apps/web/src/app/pages/user-agenda/agenda-month.scss'
+  if (light) {
+    write(calendar, '.month-title { padding-inline: 4px; }\n')
+    write(calendar.replace('.scss', '.ts'), "selector: 'app-agenda-month', styleUrl: './agenda-month.scss'\n")
+    write('apps/web/src/app/pages/user-agenda/user-agenda.html', '<app-agenda-month />\n')
+    write('apps/web/src/app/pages/user-agenda/user-agenda.ts', "templateUrl: './user-agenda.html'\n")
+  }
   git('add', '.')
   git('commit', '-m', 'chore: Prepare fixture')
-  git('tag', 'v2.99.0')
+  git('tag', '-a', 'v2.99.0', '-m', 'Release')
   git('tag', 'v2.99.0-rc.1')
   git('branch', 'staging-v2')
   const base = git('rev-parse', 'HEAD')
   write('scripts/v2/changelog-entries/v2.99.1-cutover.json', JSON.stringify({
     version: '2.99.1', changes: ['Nouveauté'], changes_en: ['New feature'],
   }))
-  write('polls.txt', '23.25')
+  if (light) {
+    write(calendar, '.month-title { padding-inline: 6px; }\n')
+    write('.agents/skills/hatcast-v2-release/references/test-selection.md', '# Test selection\n')
+  }
+  else write('polls.txt', '23.25')
   git('add', '.')
-  git('commit', '-m', 'feat: Add polls')
+  git('commit', '-m', light ? 'fix: Adjust spacing' : 'feat: Add polls')
   git('push', 'origin', 'v2', 'staging-v2', '--tags')
   writeFileSync(join(remote, 'hooks/post-receive'), '#!/bin/sh\ncat >> "$TEST_LOG/updates"\n', { mode: 0o755 })
   const log = name => readFileSync(join(temp, name), 'utf8').trim().split('\n')
-  return { temp, local, remote, git, ref, release, base, log, command }
+  return { temp, local, remote, git, ref, prepare, resume, release, base, log, command }
 }
 
 test('one staging publication, exact local test and automatic A0 dispatch, then idempotent resume', t => {
@@ -85,7 +103,7 @@ test('one staging publication, exact local test and automatic A0 dispatch, then 
   assert.match(f.git('show', sha + ':apps/web/public/changelog.json'), /Nouveauté/)
   assert.equal(f.git('branch', '--show-current'), 'v2')
   f.git('merge-base', '--is-ancestor', sha, 'origin/v2')
-  f.release(['--resume=' + rc])
+  f.resume(rc)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
   assert.equal(f.log('observed').length, 2)
 })
@@ -101,7 +119,7 @@ test('failed local test prevents publication and resume preserves subsequent v2 
   const later = f.git('rev-parse', 'HEAD')
   f.git('push', 'origin', 'v2')
   rmSync(join(f.temp, 'fail'))
-  f.release(['--resume=' + rc])
+  f.resume(rc)
   assert.equal(f.ref(staging), sha)
   assert.deepEqual(f.log('tested'), [sha, sha])
   f.git('merge-base', '--is-ancestor', later, 'origin/v2')
@@ -115,7 +133,7 @@ test('a partial branch push resumes with the missing tag only and reports unavai
   const sha = f.git('rev-parse', rc + '^{commit}')
   f.git('push', 'origin', sha + ':' + staging)
   writeFileSync(join(f.temp, 'no-gh'), '')
-  assert.match(f.release(['--resume=' + rc]), /A0 non lancé/)
+  assert.match(f.resume(rc), /A0 non lancé/)
   assert.equal(f.ref(rc + '^{commit}'), sha)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
   assert.equal(f.log('observed').length, 1)
@@ -127,7 +145,7 @@ test('rejects staging divergence before preparing or dispatching a release', t =
   f.git('commit', '--allow-empty', '-m', 'fix: Staging only')
   f.git('push', 'origin', 'staging-v2')
   f.git('checkout', 'v2')
-  assert.match(f.release(['--patch'], false), /Réconcilier/)
+  assert.match(f.prepare(['--patch'], false), /Réconcilier/)
   f.command(f.local, 'git', ['show-ref', '--verify', 'refs/tags/' + rc], false)
 })
 
@@ -183,7 +201,7 @@ test('tag-only recovery runs local tests before the single staging update', t =>
   const sha = f.git('rev-parse', rc + '^{commit}')
   f.git('push', 'origin', 'refs/tags/' + rc)
   rmSync(join(f.temp, 'fail'))
-  f.release(['--resume=' + rc])
+  f.resume(rc)
   assert.equal(f.ref(staging), sha)
   assert.deepEqual(f.log('tested'), [sha, sha])
   assert.equal(f.log('observed').length, 2)
@@ -197,7 +215,7 @@ test('a concurrent staging update prevents publication even if it is an ancestor
   const merge = f.git('rev-parse', rc + '^{commit}^')
   f.git('push', 'origin', merge + ':' + staging)
   rmSync(join(f.temp, 'fail'))
-  assert.match(f.release(['--resume=' + rc], false), /préproduction a changé/)
+  assert.match(f.resume(rc, false), /préproduction a changé/)
   assert.equal(f.ref(staging), merge)
   f.command(f.remote, 'git', ['show-ref', '--verify', 'refs/tags/' + rc], false)
 })
@@ -219,7 +237,7 @@ test('resuming a failed dev sync publishes only its original merge without a sec
   const sync = f.git('rev-parse', 'HEAD')
   assert.notEqual(f.ref('refs/heads/v2'), sync)
   rmSync(hook)
-  f.release(['--resume=' + rc])
+  f.resume(rc)
   assert.equal(f.ref('refs/heads/v2'), sync)
   assert.equal(f.log('observed').length, 2)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
@@ -252,4 +270,32 @@ test('a later RC replaces duplicate version sections and keeps the full history 
   assert.match(log, /feat: Add polls/)
   assert.equal(log.split('fix: Correct vote').length, 2)
   assert.doesNotMatch(log, /chore\(v2\): Release staging/)
+})
+
+test('calendar preparation stops before publishing and requires the exact test approval', t => {
+  const f = fixture(t, true)
+  const result = f.prepare(['--patch'])
+  const sha = f.git('rev-parse', rc + '^{commit}')
+  assert.match(result, /En attente de validation/)
+  assert.match(result, /Mon agenda et calendrier/)
+  assert.equal(f.ref(staging), f.base)
+  assert.equal(f.git('branch', '--show-current'), 'v2')
+  const resume = ['--resume=' + rc]
+  f.prepare(resume, false)
+  f.prepare([...resume, '--approve-tests=' + f.base], false)
+  assert.equal(f.ref(staging), f.base)
+  f.prepare([...resume, '--approve-tests=' + sha])
+  assert.equal(f.ref(staging), sha)
+  assert.throws(() => f.log('tested'), /ENOENT/)
+  assert.throws(() => f.log('observed'), /ENOENT/)
+  const prod = ['scripts/deploy_prod.sh', '--rc-tag=' + rc, '--sha=' + sha, '--no-github-release']
+  assert.match(f.command(f.local, 'bash', prod, false), /Accord production explicite/)
+  assert.throws(() => f.ref('refs/tags/v2.99.1'))
+})
+
+test('unknown changes require a full suite and the same approval before staging', t => {
+  const f = fixture(t)
+  assert.match(f.prepare(['--patch']), /Suite complète/)
+  assert.match(f.prepare(['--resume=' + rc], false), /Validation des tests requise/)
+  assert.equal(f.ref(staging), f.base)
 })

@@ -20,6 +20,7 @@ VERSION_BUMP=""
 EXPLICIT_VERSION=""
 bump_flag_count=0
 RESUME=""
+APPROVED_TESTS=""
 STAGING_REF="refs/heads/$HATCAST_V2_BRANCH_STAGING"
 
 ROOT_PACKAGE="package.json"
@@ -48,6 +49,7 @@ Lancer depuis $HATCAST_V2_BRANCH_DEV propre et synchronisée avec origin.
 
 Options:
   --dry-run, -n       Simulation en dépôt temporaire isolé
+  --approve-tests=SHA Avec --resume, confirmer les tests du candidat exact
   --resume=TAG        Reprendre le RC préparé sans recalculer la version
   --patch             Bump patch + rc.1
   --minor             Bump minor + rc.1
@@ -67,6 +69,7 @@ EOF
 for arg in "$@"; do
   case "${arg}" in
     --dry-run|-n) DRY_RUN=true ;;
+    --approve-tests=*) APPROVED_TESTS="${arg#*=}" ;;
     --resume=*) RESUME="${arg#*=}" ;;
     --major) VERSION_BUMP="major"; bump_flag_count=$((bump_flag_count + 1)) ;;
     --minor) VERSION_BUMP="minor"; bump_flag_count=$((bump_flag_count + 1)) ;;
@@ -97,6 +100,11 @@ fi
 
 if [[ -n "$RESUME" && ( "$DRY_RUN" == true || -n "$EXPLICIT_VERSION$VERSION_BUMP" || "$NO_USER_CHANGELOG" == true ) ]]; then
   echo "Utiliser --resume seul avec le tag du candidat préparé." >&2
+  exit 1
+fi
+
+if [[ -n "$APPROVED_TESTS" && -z "$RESUME" ]]; then
+  echo "Utiliser --resume=TAG --approve-tests=SHA après accord." >&2
   exit 1
 fi
 
@@ -231,7 +239,7 @@ fi
 if [[ "${DRY_RUN}" == true ]]; then
   echo "🤔 Confirmation release ${RELEASE_TAG_NAME} : oui (dry-run)"
 else
-  read -r -p "🤔 Confirmer la release staging ${RELEASE_TAG_NAME} ? (y/N) " -n 1 reply
+  read -r -p "🤔 Confirmer la préparation locale de ${RELEASE_TAG_NAME} ? (y/N) " -n 1 reply
   echo ""
   [[ "${reply}" =~ ^[Yy]$ ]] || exit 1
 fi
@@ -294,14 +302,16 @@ if [[ "$NO_USER_CHANGELOG" != true ]]; then
   release_files+=("$CHANGELOG_JSON" "${CUTOVER_FILE#"$HATCAST_V2_PROJECT_ROOT"/}")
 fi
 if [[ "$DRY_RUN" == true ]]; then
-  echo "Simulation : $RELEASE_TAG_NAME, tests locaux puis une publication staging + RC, observation A0 et sync v2."
+  echo "Simulation : $RELEASE_TAG_NAME, préparation locale puis validation du périmètre avant publication."
   exit 0
 fi
 
 git add -- "${release_files[@]}"
-git commit -m "$COMMIT_MSG"
+selection="$(node "$SCRIPT_DIR/release-light.mjs" select "$INTEGRATION" "$NEW_VERSION")"
+read -r profile base <<< "$selection"
+git commit -m "$COMMIT_MSG" -m "Hatcast-Tests: $profile
+Hatcast-Base: $base"
+node "$SCRIPT_DIR/release-light.mjs" scope "$(git rev-parse HEAD)" "$NEW_VERSION"
 git tag -a "$RELEASE_TAG_NAME" -m "Staging RC $RELEASE_TAG_NAME ($BUILD_DATE, $GIT_HASH)" \
   -m "Staging-base: $STAGING_BASE"
-echo "Candidat final : $(git rev-parse HEAD) ($RELEASE_TAG_NAME). Reprise : --resume=$RELEASE_TAG_NAME"
-publish_release_candidate
-echo "Suivi : $(hatcast_v2_github_actions_url)"
+echo "En attente de validation du périmètre. Après accord : --resume=$RELEASE_TAG_NAME --approve-tests=$(git rev-parse HEAD)"

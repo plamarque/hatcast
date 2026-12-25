@@ -227,6 +227,8 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected readonly selectedHistoryEventIds = model<string[]>([])
   protected readonly selectedStatsEventIds = model<string[]>([])
   protected readonly statsDetailsExpanded = model(false)
+  protected readonly statsScope = model<'families' | 'activityTotal'>('families')
+  private readonly statsOptions = signal<EventFilterOption[]>([])
   protected readonly statsCategoryFilter = signal<StatsCategoryFilter>(
     defaultStatsCategoryFilter(),
   )
@@ -287,10 +289,7 @@ export class SeasonHome implements OnDestroy, OnInit {
   )
 
   protected readonly statsEventFilterOptions = computed<EventFilterOption[]>(() =>
-    (this.statisticsData()?.events ?? []).map((e) => ({
-      id: e.id,
-      title: e.title,
-    })),
+    this.statsOptions(),
   )
 
   protected readonly displayStatisticsData = computed(() => {
@@ -632,6 +631,8 @@ export class SeasonHome implements OnDestroy, OnInit {
     this.loadingStatistics.set(false)
     this.statisticsEmptyReason.set(null)
     this.statsDetailsExpanded.set(false)
+    this.statsScope.set('families')
+    this.statsOptions.set([])
     this.statsCategoryFilter.set(defaultStatsCategoryFilter())
     this.categories.set([])
   }
@@ -997,6 +998,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     }
     const compartments = this.statsCategoryFilter()
     if (compartments.kind === 'none') {
+      this.statisticsLoadRequestId++
       this.statisticsData.set(null)
       this.statisticsEmptyReason.set('none-selected')
       this.loadingStatistics.set(false)
@@ -1017,7 +1019,7 @@ export class SeasonHome implements OnDestroy, OnInit {
             : queryValue!.split(',')
 
       const r = await this.statisticsApi.loadStatistics(seasonId, {
-        eventId: resolveApiParticipantId(this.selectedStatsEventIds()),
+        eventIds: this.selectedStatsEventIds(),
         participantId: resolveApiParticipantId(this.selectedParticipantIds()),
         categories,
       })
@@ -1030,14 +1032,20 @@ export class SeasonHome implements OnDestroy, OnInit {
         this.snack.open('Impossible de charger les statistiques.', 'OK', { duration: 6000 })
         return
       }
-      if (r.data.events.length === 0) {
+      if (!this.selectedStatsEventIds().length) {
+        this.statsOptions.set(r.data.events.map(({ id, title, startsAt, monthKey, templateType }) =>
+          ({ id, title, startsAt, monthKey, templateType })))
+      }
+      if (!r.data.events.length && !r.data.activities?.length) {
         this.statisticsData.set(r.data)
         this.statisticsEmptyReason.set('no-data')
       } else {
         this.statisticsData.set(r.data)
         this.statisticsEmptyReason.set(null)
       }
-      this.resetStaleStatsEventFilter(r.data.events)
+      if (r.data.events.length || r.data.activities?.length) {
+        this.resetStaleStatsEventFilter([...r.data.events, ...(r.data.activities ?? [])])
+      }
     } finally {
       if (requestId === this.statisticsLoadRequestId) {
         this.loadingStatistics.set(false)
@@ -1060,7 +1068,7 @@ export class SeasonHome implements OnDestroy, OnInit {
       return
     }
     const data = r.data
-    if (data.rows.length === 0 || data.events.length === 0) {
+    if (data.rows.length === 0 || (!data.events.length && !data.activities?.length)) {
       this.snack.open('Aucune donnée à exporter.', 'OK', { duration: 4000 })
       return
     }

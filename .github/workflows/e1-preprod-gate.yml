@@ -8,6 +8,11 @@ name: E1 preprod gate (staging)
 on:
   workflow_call:
     inputs:
+      tests:
+        type: string
+      light:
+        type: boolean
+        default: false
       a0_runtime_digest:
         type: string
       a0_deployed_fingerprint:
@@ -134,8 +139,12 @@ jobs:
 
       - name: Bootstrap isolated staging reminder fixture
         id: fixture
-        if: steps.malice_ready.outcome == 'success'
+        if: steps.malice_ready.outcome == 'success' && !inputs.light
         run: node scripts/v2/e1-staging-reminder-fixture.mjs
+
+      - name: Require the member fixture for targeted tests
+        if: inputs.light && steps.malice_ready.outcome != 'success'
+        run: exit 1
 
       - name: Install Playwright Chromium
         id: chromium
@@ -156,14 +165,21 @@ jobs:
         working-directory: apps/web
         env:
           CI: 'true'
+          HATCAST_TARGETED_TESTS: ${{ inputs.tests }}
+          HATCAST_TARGETED: ${{ inputs.light }}
           PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-ci-raw/playwright.json
-        run: >
-          npm run test:e2e -- --reporter=github,html,json
-          --project=e1-mobile-member
-          --project=e1-mobile-orga
-          --project=e1-desktop-orga
-          --project=e1-desktop-reminder-organizer
+        run: |
+          if [[ "$HATCAST_TARGETED" == true ]]; then
+            test -n "$HATCAST_TARGETED_TESTS"
+            projects=(--project=e1-mobile-member)
+            if [[ "$HATCAST_TARGETED_TESTS" == *E1-ORG-* ]]; then projects+=(--project=e1-desktop-orga); fi
+            npm run test:e2e -- --reporter=github,html,json "${projects[@]}" --grep "$HATCAST_TARGETED_TESTS"
+          else
+            npm run test:e2e -- --reporter=github,html,json \
+              --project=e1-mobile-member --project=e1-mobile-orga \
+              --project=e1-desktop-orga --project=e1-desktop-reminder-organizer
+          fi
 
       - name: Read E1 fixture generation after Playwright
         if: always() && steps.playwright.outcome != '' && steps.playwright.outcome != 'skipped'
@@ -176,6 +192,12 @@ jobs:
         env:
           A0_CLOUD_RUN_TOKEN: ${{ steps.a0_auth.outputs.access_token }}
         run: node scripts/v2/collect-cloud-run-evidence.mjs after-e1 "${RUNNER_TEMP}/a0-ci-evidence/cloud-run-after.json"
+
+      - name: Verify the served candidate and record retries
+        if: inputs.light
+        env:
+          HATCAST_TARGETED_TESTS: ${{ inputs.tests }}
+        run: node scripts/v2/release-light.mjs evidence
 
       - name: Upload Playwright report on failure
         if: failure() && steps.malice_ready.outcome == 'success'

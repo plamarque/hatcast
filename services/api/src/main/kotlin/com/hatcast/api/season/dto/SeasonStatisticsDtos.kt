@@ -42,6 +42,7 @@ data class ParticipantStatisticsRowDto(
     val eventCells: Map<UUID, String>,
     val eventCellDetails: Map<UUID, StatisticsEventCellDto>,
     val roleCounts: Map<String, StatCountsDto> = emptyMap(),
+    val byEvent: Map<UUID, Map<String, StatCountsDto>> = emptyMap(),
     val activityTotal: StatCountsDto = StatCountsDto(0, 0, 0),
 )
 
@@ -49,6 +50,7 @@ data class SeasonStatisticsResponseDto(
     val participants: List<StatisticsParticipantDto>,
     val monthKeys: List<String>,
     val events: List<StatisticsEventDto>,
+    val activities: List<StatisticsEventDto> = emptyList(),
     val rows: List<ParticipantStatisticsRowDto>,
     /** Spectacles dont l'équipe est complète et confirmée (`CompositionLifecycle.COMPLETE`). */
     val confirmedCompositionsCount: Int = 0,

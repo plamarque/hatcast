@@ -8,6 +8,10 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ## Current status summary
 
+### Epic 3 — Statistiques de saison
+
+[Story 3.29](_bmad-output/implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md) terminée. Refonte mobile et accès direct à l’export, sur la base de 3.6.
+
 ### Epic 23 — Révision validée le 22 décembre 2026
 
 [Stories et critères d’acceptation](_bmad-output/planning-artifacts/association-groups/epics.md) · [Spec](_bmad-output/specs/spec-association-groups/SPEC.md) · [Architecture](_bmad-output/planning-artifacts/architecture/architecture-association-groups-2026-10-27/ARCHITECTURE-SPINE.md)
@@ -81,7 +85,9 @@ tracker.
 
 ### Proposition — accélération des releases V2 (2026-10-23)
 
-**Statut :** A0 intégré localement et validé techniquement. Essai de son automatisation GitHub prévu avec A1 sur la prochaine release autorisée. A2, A3 et B restent des propositions. Révision du contrat A
+**Décision du 25 décembre 2026.** Après la 2.12.2, Patrice autorise [l’évaluation du périmètre de chaque release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). Pour chaque candidat, obtenir son accord sur les tests avant préproduction, puis son accord de production après recette. Relever les horaires de disponibilité et de fin de la suite complète, les alertes et les interventions. A0 avertit en cas d’incertitude. La sélection suit les dépendances et les parcours couverts. Le parcours complet reste le repli en cas de dépendance inconnue ou d’effet global. A2 et A3 restent à décider.
+
+**Cadrage historique du 23 octobre, remplacé par la décision ci-dessus pour la sélection des tests.** Révision du contrat A
 autorisée par Patrice le 2026-10-23 après vérification de parité local/CI :
 CI complète de référence, E2E locaux à la demande. Constat détaillé :
 [_bmad-output/specs/spec-release-delivery/local-ci-parity.md](_bmad-output/specs/spec-release-delivery/local-ci-parity.md). Demande : séparer la

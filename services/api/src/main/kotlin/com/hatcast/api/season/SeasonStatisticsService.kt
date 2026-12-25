@@ -103,6 +103,7 @@ class SeasonStatisticsService(
         eventId: UUID? = null,
         participantId: UUID? = null,
         categories: List<String>? = null,
+        selectedEventIds: Set<UUID>? = null,
     ): SeasonStatisticsResponseDto {
         val season =
             seasonRepository
@@ -125,6 +126,7 @@ class SeasonStatisticsService(
         val filteredEvents = eventRepository.findNonArchivedBySeasonId(seasonId)
             .filter { SeasonStatisticsCategoryFilter.matches(it, compartmentFilter) }
             .filter { eventId == null || it.id == eventId }
+            .filter { selectedEventIds == null || it.id in selectedEventIds }
         val events = filteredEvents.filter { it.eventNature == "SHOW" }
         val activities = filteredEvents.filter {
             (com.hatcast.api.event.EventDrawEligibility.resolvedMode(it) == "SELECTION" ||
@@ -151,19 +153,17 @@ class SeasonStatisticsService(
         val lifecycleByEvent =
             compositionLifecycleEnrichment.loadViewsByEventIds(events, season, principal)
 
-        val eventDtos =
-            events.map { event ->
-                StatisticsEventDto(
-                    id = event.id,
-                    title = event.title,
-                    slug = event.slug,
-                    startsAt = event.startsAt.toString(),
-                    templateType = event.templateType,
-                    category = event.category,
-                    monthKey = monthKey(event),
-                    teamStatusBadge = lifecycleByEvent[event.id]?.teamStatusBadge?.toDto(),
-                )
-            }
+        fun describeEvent(event: EventEntity): StatisticsEventDto =
+            StatisticsEventDto(
+                id = event.id,
+                title = event.title,
+                slug = event.slug,
+                startsAt = event.startsAt.toString(),
+                templateType = event.templateType,
+                category = event.category,
+                monthKey = monthKey(event),
+                teamStatusBadge = lifecycleByEvent[event.id]?.teamStatusBadge?.toDto(),
+            )
 
         val rows =
             visibleParticipants.map { participant ->
@@ -189,7 +189,8 @@ class SeasonStatisticsService(
                     StatisticsParticipantDto(it.id, it.displayName)
                 },
             monthKeys = monthKeys,
-            events = eventDtos,
+            events = events.map(::describeEvent),
+            activities = activities.map(::describeEvent),
             roleCatalog = season.troupe.roleCatalog.definitions.filterValues { it.wishEventId == null || it.wishEventId in visibleEventIds },
             rows = rows,
             confirmedCompositionsCount =
@@ -250,6 +251,7 @@ class SeasonStatisticsService(
         val annual = emptyCountsMap()
         val monthSummary = mutableMapOf<String, StatCountBucket>()
         val byMonth = mutableMapOf<String, MutableMap<String, StatCounts>>()
+        val byEvent = mutableMapOf<UUID, MutableMap<String, StatCountsDto>>()
         val eventCells = mutableMapOf<UUID, String>()
         val eventCellDetails = mutableMapOf<UUID, StatisticsEventCellDto>()
 
@@ -271,17 +273,20 @@ class SeasonStatisticsService(
             val unavailable =
                 availability?.status == StoredAvailabilityStatus.UNAVAILABLE
 
+            val eventCounts = emptyCountsMap()
             if (validated) {
                 for (columnKey in SeasonStatisticsRules.COLUMN_KEYS) {
                     if (!SeasonStatisticsRules.eventMatchesColumn(event, columnKey)) {
                         continue
                     }
                     if (SeasonStatisticsRules.isAvailableForColumn(availableRoleKeys, event, columnKey)) {
+                        eventCounts.getValue(columnKey).dispos++
                         annual[columnKey]!!.dispos++
                         monthBucket[columnKey]!!.dispos++
                     }
                     val declineCount = countDeclinesForColumn(declines, participantId, columnKey)
                     if (declineCount > 0) {
+                        eventCounts.getValue(columnKey).declines += declineCount
                         annual[columnKey]!!.declines += declineCount
                         monthBucket[columnKey]!!.declines += declineCount
                     }
@@ -292,9 +297,14 @@ class SeasonStatisticsService(
             val historicalDeclines = declines.filter { it.roleKey in com.hatcast.api.event.RoleKeys.ALL }
             val historicalSelection = if (validated) findSelectionSlot(historicalSlots, participantId, historicalDeclines) else null
             if (historicalSelection != null) {
+                bumpSelections(eventCounts, event, historicalSelection.roleKey)
                 bumpSelections(annual, event, historicalSelection.roleKey)
                 bumpSelections(monthBucket, event, historicalSelection.roleKey)
             }
+            byEvent[event.id] = eventCounts
+                .filterValues { it.selections > 0 || it.dispos > 0 || it.declines > 0 }
+                .mapValues { (_, c) -> StatCountsDto(c.selections, c.dispos, c.declines) }
+                .toMutableMap()
             val selectionSlot = historicalSelection ?: if (validated) findSelectionSlot(slots, participantId, declines) else null
 
             SeasonStatisticsRules.accumulateMonthEventSummary(
@@ -329,13 +339,19 @@ class SeasonStatisticsService(
             val availability = availabilityIndex.forParticipant(event.id, participant)
             val slots = slotsByEvent[event.id].orEmpty().filter { it.isRequiredBy(event) }
             val declines = declinesByEvent[event.id].orEmpty()
+            val eventTotal = StatCountBucket()
             SeasonStatisticsRules.accumulateRoleCounts(
-                roleCounts, activityTotal, event, participantId,
+                roleCounts, eventTotal, event, participantId,
                 availability?.status == StoredAvailabilityStatus.AVAILABLE,
                 availability?.roleKeys.orEmpty(),
                 compositions[event.id]?.validatedAt != null,
                 slots, declines,
             )
+            activityTotal.selections += eventTotal.selections
+            activityTotal.dispos += eventTotal.dispos
+            activityTotal.declines += eventTotal.declines
+            byEvent.getOrPut(event.id) { mutableMapOf() }["activityTotal"] =
+                StatCountsDto(eventTotal.selections, eventTotal.dispos, eventTotal.declines)
         }
         return ParticipantStatisticsRowDto(
             participantId = participantId,
@@ -351,6 +367,7 @@ class SeasonStatisticsService(
                 byMonth.mapValues { (_, cols) ->
                     cols.mapValues { (_, c) -> StatCountsDto(c.selections, c.dispos, c.declines) }
                 },
+            byEvent = byEvent,
             eventCells = eventCells,
             eventCellDetails = eventCellDetails,
         )

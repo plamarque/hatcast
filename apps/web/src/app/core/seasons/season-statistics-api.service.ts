@@ -42,6 +42,7 @@ export interface ParticipantStatisticsRow {
   eventCells: Record<string, string>
   eventCellDetails: Record<string, StatisticsEventCell>
   roleCounts?: Record<string, StatCounts>
+  byEvent?: Record<string, Record<string, StatCounts>>
   activityTotal?: StatCounts
 }
 
@@ -49,6 +50,7 @@ export interface SeasonStatisticsResponse {
   participants: { id: string; displayName: string }[]
   monthKeys: string[]
   events: StatisticsEvent[]
+  activities?: StatisticsEvent[]
   rows: ParticipantStatisticsRow[]
   /** Spectacles dont l'équipe est complète et confirmée (badge « Confirmé »). */
   confirmedCompositionsCount?: number
@@ -63,6 +65,7 @@ export class SeasonStatisticsApiService {
     seasonId: string,
     options: {
       eventId?: string | null
+      eventIds?: string[]
       participantId?: string | null
       categories?: CategoryFilterQuery
     } = {},
@@ -71,6 +74,7 @@ export class SeasonStatisticsApiService {
     if (options.eventId) {
       params.set('eventId', options.eventId)
     }
+    for (const id of options.eventIds ?? []) params.append('eventIds', id)
     if (options.participantId) {
       params.set('participantId', options.participantId)
     }

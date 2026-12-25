@@ -1,0 +1,12 @@
+{
+  "version": "2.13.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "✨ Statistiques de saison — sur mobile, consulte le détail des participations par rôle et par spectacle."
+  ],
+  "changes_en": [
+    "✨ Season stats — on mobile, see participation details by role and show."
+  ]
+}

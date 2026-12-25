@@ -20,6 +20,12 @@ After confirmation, a worker-controlled client checks for an available or alread
 
 ---
 
+## Statistiques de saison sur mobile (V2)
+
+À 480 px et moins, Saison → Statistiques montre les sélections par membre en Jeu, Décorum et Bénévolat. La couleur indique la satisfaction des demandes. Le détail de chaque case donne le taux, son niveau, les compteurs et les dates concernées. Le tri initial présente les taux de jeu les plus faibles en premier. Les personnes sans base de calcul apparaissent en dernier.
+
+Le sélecteur Tous rôles confondus utilise le total des activités avec rôles. Les filtres de période et de format sélectionnent les spectacles correspondants. Les membres autorisés peuvent télécharger le CSV de la saison complète depuis la barre d’actions. Sur ordinateur, la grille détaillée reste accessible.
+
 ## Compact troupe navigation (V2)
 
 The member navigation control presents the resolved troupe logo (or group icon if unavailable) and readable troupe name on the mobile bottom navigation and desktop rail. It opens three dynamic entries: the resolved **troupe name**, the resolved **season title**, and **Statistiques**. They open the troupe page, the season agenda and that season's collective statistics. Resolve the last accessible remembered troupe, otherwise the newest active membership; within it, use the remembered active accessible season, otherwise the active accessible season with the latest start date. These choices remain browser-local.
