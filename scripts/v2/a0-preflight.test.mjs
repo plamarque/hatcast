@@ -260,3 +260,22 @@ test('checks exact action log SHA attribution and the fresh E1 bootstrap marker 
   ;[, e1Result] = await report()
   assert.equal(e1Result.fixture.reason, 'fixture-observations-unavailable-or-unattributed')
 })
+
+test('job log fallback uses the exact job, preserving action SHA checks', async () => {
+  const { readJobActions } = await import('./a0-preflight.mjs')
+  const ref = 'actions/checkout@v4'
+  const stamp = '2026-12-24T16:27:37.7822178Z '
+  const log = stamp + "Download action repository '" + ref + "' (SHA:" + sha + ")\n" +
+    stamp + '##[group]Run ' + ref
+  const calls = []
+  const result = readJobActions('owner/repo', 123, (tool, args) => {
+    calls.push([tool, ...args])
+    if (args[0] === 'api') throw new Error('unavailable')
+    return log.split('\n').map(line => 'job\tUNKNOWN STEP\t' + line).join('\n')
+  })
+  assert.deepEqual(calls[1], ['gh', 'run', 'view', '--repo', 'github.com/owner/repo', '--job', '123', '--log'])
+  assert.deepEqual(result, { actions: { [ref]: sha }, unresolved: [], status: 'matched' })
+  assert.throws(() => readJobActions('owner/repo', 123, () => { throw new Error('secret') }),
+    /unavailable from both sources: 123/)
+  assert.equal(readJobActions('owner/repo', 123, () => 'unattributed').status, 'unverified')
+})

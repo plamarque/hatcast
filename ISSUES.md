@@ -10,12 +10,33 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-274 — Sections et lignes en double dans le journal technique de release
+
+- **Status:** Correction locale, vérification sur le prochain candidat. **Severity:** Low. **Affected area:** CHANGELOG.md, CHANGELOG_FR.md, scripts de release V2.
+- **Observed behavior:** La préparation du RC2 2.12.2 a ajouté une deuxième section 2.12.2. Les deux historiques réconciliés contiennent aussi des sujets de commits répétés.
+- **Expected behavior:** Une seule section pour la version courante avec le cumul complet, les sujets identiques affichés une seule fois et les versions antérieures conservées.
+- **Fix:** Régénérer la section courante depuis la plage du premier RC et remplacer ses entrées précédentes. Test de régression sur deux RC et historique factice.
+
+### BUG-273 — Lecture du journal de tests impossible dans l’observation A0
+
+- **Status:** Lecture de secours testée localement, essai GitHub attendu. **Severity:** High. **Affected area:** A0, lecture des journaux Actions de la préproduction.
+- **Observed behavior:** Le [run A0 51624718171](https://github.com/plamarque/hatcast/actions/runs/51624718171) a trouvé le bon candidat 2.12.2-rc.2 et exécuté les contrôles de migration. La lecture du journal du job 159569124677 par gh api a échoué. Le [rapport](https://github.com/plamarque/hatcast/actions/runs/51624718171/artifacts/17786135589) indique blocked.
+- **Expected behavior:** Vérifier les versions des actions réellement employées et publier un diagnostic détaillé pour le candidat.
+- **Notes/context:** Le journal est disponible depuis le poste opérateur. La cause de l’échec sur le runner reste à établir. En cas d’échec de la lecture directe, A0 lit maintenant le même job via gh run view --job --log. Les deux méthodes ont donné les mêmes références d’actions pour les trois jobs réels du RC2. La lecture locale ne valide pas l’observation automatique. La relance du test Avent (BUG-272) nécessite son propre examen.
+
+### BUG-272 — Hauteur intermittente de la commande de fermeture du cadeau
+
+- **Status:** Correction du test validée localement, à confirmer sur GitHub. **Severity:** Medium. **Affected area:** Avent, test opérateur sur écran de 320 px.
+- **Observed behavior:** Le [job 159569124677](https://github.com/plamarque/hatcast/actions/runs/51624718031/job/159569124677) a mesuré 38,4 px au lieu de 44 px minimum à la ligne 411 de `advent-member.spec.ts`. Le test a réussi à la relance automatique.
+- **Expected behavior:** Vérifier la taille de la commande « Refermer mon cadeau du jour et effacer ma réponse » sur le menu effectivement affiché, dès la première tentative.
+- **Notes/context:** Le test attend une hauteur suffisante puis effectue une mesure distincte. Sur trois essais instrumentés, le menu Material démarre à 80 % de sa taille avec une hauteur apparente de 38,4 px pour une commande de 48 px. Le test attend désormais la fin de l’animation du menu avant la mesure, conserve le seuil de 44 px et a réussi cinq fois. Le job Avent séparé était vert.
+
 ### BUG-271 — Tests du menu de groupe obsolètes après l’ajout de Sondages
 
-- **Status:** Correction des tests en cours de validation sur le candidat 2.12.2. **Severity:** Medium. **Affected area:** 3.25-E2E-10 et E1-MEM-040 à 042.
+- **Status:** Tests corrigés et validés localement et sur GitHub pour 2.12.2-rc.2. **Severity:** Medium. **Affected area:** 3.25-E2E-10 et E1-MEM-040 à 042.
 - **Observed behavior:** Le premier candidat local échoue sur quatre contrôles. Le nom de l’icône du calendrier est inclus dans le texte brut de la saison invitée. Le lien Sondages décale les entrées Agenda et Statistiques pour les membres du groupe.
 - **Expected behavior:** Vérifier le texte visible et le nom accessible de la saison invitée, les trois destinations existantes et la présence du lien Sondages selon le réglage de l’association.
-- **Notes/context:** Le premier candidat a été arrêté avant publication en préproduction. Les identifiants des quatre scénarios et les contrôles de navigation sont conservés.
+- **Notes/context:** Le premier candidat a été arrêté avant publication en préproduction. Les identifiants des quatre scénarios et les contrôles de navigation sont conservés. Les quatre contrôles ont réussi sur le candidat corrigé. Les trois parcours mobiles ont également réussi en préproduction.
 
 ### BUG-270 — A0 attendait encore l’ancien test de création d’un stage
 

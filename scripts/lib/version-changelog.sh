@@ -321,6 +321,17 @@ hatcast_staging_changelog_user_json_range() {
   fi
 }
 
+# Replace only the current release section, including duplicates from older RCs.
+hatcast_append_previous_versions() {
+  local file="$1" version="$2"
+  awk -v heading="## [$version]" '
+    NR == 1 && /^# / { skipBlank = 1; next }
+    skipBlank && /^$/ { skipBlank = 0; next }
+    /^## / { omit = (index($0, heading) == 1 && (length($0) == length(heading) || substr($0, length(heading)+1, 1) == " ")) }
+    !omit { print }
+  ' "$file"
+}
+
 # Génère le bloc ## [version] dans CHANGELOG.md (racine).
 # $1=new_version $2=build_date $3=commit_range (ex. v0.1.0..HEAD)
 hatcast_generate_changelog_md() {
@@ -337,11 +348,10 @@ hatcast_generate_changelog_md() {
 EOF
 
   local -a features=() fixes=() improvements=() others=()
-  local commit_line commit_msg
+  local commit_msg
 
-  while IFS= read -r commit_line; do
-    commit_msg="$(echo "${commit_line}" | cut -d' ' -f2-)"
-    if [[ "${commit_msg}" =~ ^(chore: bump version|release: version|chore\(v2\): bump version|chore\(v2\): release staging) ]]; then
+  while IFS= read -r commit_msg; do
+    if [[ "${commit_msg}" =~ ^(chore: bump version|release: version|chore\(v2\): bump version|chore\(v2\): [Rr]elease staging) ]]; then
       continue
     fi
     if [[ "${commit_msg}" =~ ^feat ]]; then
@@ -353,7 +363,7 @@ EOF
     else
       others+=("- ${commit_msg}")
     fi
-  done < <(git log --oneline "${commit_range}" 2>/dev/null || true)
+  done < <(git log --format='%s' "$commit_range" | awk '!seen[$0]++')
 
   if [[ ${#features[@]} -gt 0 ]]; then
     echo "### ✨ New Features" >> "${temp_changelog}"
@@ -385,11 +395,7 @@ EOF
   echo "" >> "${temp_changelog}"
 
   if [[ -f CHANGELOG.md ]]; then
-    if grep -q "^# Changelog" CHANGELOG.md; then
-      tail -n +3 CHANGELOG.md >> "${temp_changelog}"
-    else
-      cat CHANGELOG.md >> "${temp_changelog}"
-    fi
+    hatcast_append_previous_versions CHANGELOG.md "$new_version" >> "$temp_changelog"
   fi
 
   mv "${temp_changelog}" CHANGELOG.md
@@ -414,11 +420,7 @@ hatcast_mirror_changelog_fr() {
     echo "# Journal des modifications (FR)"
     echo ""
     echo -e "${fr_block}"
-    if grep -q "^# " CHANGELOG_FR.md; then
-      tail -n +3 CHANGELOG_FR.md
-    else
-      cat CHANGELOG_FR.md
-    fi
+    hatcast_append_previous_versions CHANGELOG_FR.md "$new_version"
   } > "${temp_fr}"
   mv "${temp_fr}" CHANGELOG_FR.md
 }

@@ -262,8 +262,8 @@ if [[ "$(hatcast_read_package_version "${ROOT_PACKAGE}")" != "${NEW_VERSION}" ]]
 fi
 write_version_txt "${NEW_VERSION}" "${BUILD_DATE}" "${GIT_HASH}" "${BUILD_TIME}" staging "${VERSION_TXT}"
 
-echo "📝 Génération CHANGELOG (${COMMIT_RANGE})…"
-hatcast_generate_changelog_md "${NEW_VERSION}" "${BUILD_DATE}" "${COMMIT_RANGE}"
+echo "📝 Génération CHANGELOG complet ($USER_CHANGELOG_RANGE)…"
+hatcast_generate_changelog_md "$NEW_VERSION" "$BUILD_DATE" "$USER_CHANGELOG_RANGE"
 hatcast_mirror_changelog_fr "${NEW_VERSION}" "${BUILD_DATE}"
 
 if [[ "${NO_USER_CHANGELOG}" == true ]]; then

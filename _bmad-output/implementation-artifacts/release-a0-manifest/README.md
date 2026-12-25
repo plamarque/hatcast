@@ -34,6 +34,8 @@ Patrice a approuvé le remplacement de la référence du test 23.19 après la re
 
 Après la fin du workflow, `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE` relit l’artefact exact et vérifie les identités GitHub de l’observation et du déploiement. Utiliser le tag local du RC, son SHA complet et les identifiants de l’observation. Cette lecture ne renseigne aucune décision humaine.
 
+Si la lecture directe du journal d’un job échoue, A0 utilise le journal du même job via `gh run view --job --log`. Les contrôles des versions réellement exécutées restent identiques. Une absence de preuve reste bloquante.
+
 Le rapport est provisoire pendant l'exécution du workflow d'observation : le job de migration est terminé, mais son workflow parent n'est pas encore terminé. Après sa fin, vérifier également la conclusion du workflow et, avant promotion, relire l'identité du RC et le staging courant. Le rapport automatisé ne constitue ni une fiche complète de release ni une recette humaine, une dérogation ou une autorisation de production. L'opérateur de release enregistre les observations humaines et les décisions réelles suivant la procédure ci-dessous. A0 reste en observation : ce mécanisme ne modifie pas les gates de promotion existantes.
 
 ```sh
