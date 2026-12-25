@@ -1,4 +1,4 @@
-<main class="advent ph-no-capture" [class.advent--race]="raceOpen()">
+<main class="advent ph-no-capture" [class.advent--race]="raceOpen()" [class.advent--film]="!!activeFilm()">
   @if (openingReplayDate(); as date) {
     <section aria-labelledby="advent-opening-replay-title">
       <h2 id="advent-opening-replay-title">Rejouer l’ouverture à la connexion ?</h2>
@@ -17,15 +17,17 @@
   <div class="advent__shell" [attr.inert]="openingReplayBusy() || openingReplayDate() ? '' : null">
   <header class="advent__header">
     @if (testControls()) { <button mat-icon-button type="button" (click)="toggleTestMode()" [disabled]="loading() || submitting() || closingDay() !== null || pendingMutations() > 0" [attr.aria-pressed]="testMode()" [attr.aria-label]="testMode() ? 'Désactiver le mode test' : 'Activer le mode test'" title="Mode test"><mat-icon aria-hidden="true">science</mat-icon></button> }
-    <button #entryHeading mat-button type="button" class="advent__header-title" (click)="previewWelcome()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || pendingMutations() > 0 || result() !== null || sessionChanged() || transitionRequired() || unavailable()" aria-label="Revoir l’accueil du Quiz de l’Avent">@if ((clockDate() ?? '') >= '2026-12-25' && !calendarOpen() && !rankingOpen() && !welcome() && !result() && !quiz() && !preview() && !history()) { <img class="advent__christmas-header-logo" src="/advent/logo-la-malice.png" alt="La Malice"> } @else { Quiz de l’Avent }</button>
-    <button mat-icon-button type="button" (click)="historicalResult() ? returnToCalendar() : openCalendar()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || (result() !== null && !historicalResult())" [attr.aria-current]="calendarOpen() ? 'page' : null" aria-label="Voir le calendrier" title="Calendrier"><mat-icon aria-hidden="true">calendar_month</mat-icon></button>
-    <button mat-icon-button type="button" (click)="navigateRanking()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || (result() !== null && !historicalResult())" [attr.aria-current]="rankingOpen() && !raceOpen() ? 'page' : null" [attr.aria-label]="raceOpen() ? 'Retour au classement' : 'Classement'" title="Classement"><mat-icon aria-hidden="true">emoji_events</mat-icon></button>
+    <button #entryHeading mat-button type="button" class="advent__header-title" (click)="closeFilm(); previewWelcome()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || pendingMutations() > 0 || result() !== null || sessionChanged() || transitionRequired() || unavailable()" aria-label="Revoir l’accueil du Quiz de l’Avent">@if ((clockDate() ?? '') >= '2026-12-25' && !calendarOpen() && !rankingOpen() && !welcome() && !result() && !quiz() && !preview() && !history()) { <img class="advent__christmas-header-logo" src="/advent/logo-la-malice.png" alt="La Malice"> } @else { Quiz de l’Avent }</button>
+    <button mat-icon-button type="button" (click)="historicalResult() ? returnToCalendar() : openCalendar()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || (result() !== null && !historicalResult())" [attr.aria-current]="calendarOpen() && !activeFilm() ? 'page' : null" aria-label="Voir le calendrier" title="Calendrier"><mat-icon aria-hidden="true">calendar_month</mat-icon></button>
+    <button mat-icon-button type="button" (click)="navigateRanking()" [disabled]="welcome() || loading() || submitting() || closingDay() !== null || (result() !== null && !historicalResult())" [attr.aria-current]="rankingOpen() && !raceOpen() && !activeFilm() ? 'page' : null" [attr.aria-label]="raceOpen() ? 'Retour au classement' : 'Classement'" title="Classement"><mat-icon aria-hidden="true">emoji_events</mat-icon></button>
     @if (awardsVisible() && !result() && !loading() && !welcome()) {
-      <app-advent-awards-preview-trigger [read]="readFinalCeremony" [localSample]="true" [finalCeremony]="true" />
+      <button mat-icon-button type="button" aria-label="Découvrir le palmarès" title="Palmarès" [attr.aria-current]="activeFilm() ? 'page' : null" (click)="activeFilm() ? closeFilm() : openFilm(false)">
+        <mat-icon aria-hidden="true">workspace_premium</mat-icon>
+      </button>
     }
     <button mat-icon-button type="button" (click)="closeExperience()" [disabled]="closingExperience() || loading() || submitting() || pendingMutations() > 0 || closingDay() !== null" aria-label="Fermer le quiz" title="Fermer"><mat-icon aria-hidden="true">close</mat-icon></button>
   </header>
-  @if (guestPlay() && !raceOpen()) {
+  @if (guestPlay() && !raceOpen() && !activeFilm()) {
     <p id="advent-guest-notice" class="advent__state advent__guest-notice" role="status">Tu joues hors classement. Tu peux voir tes résultats personnels après leur révélation.</p>
   }
   @if (!memberMode) {
@@ -69,7 +71,10 @@
       <button #previewReplayButton mat-button type="button" (click)="requestPersonalReset('replay')" [disabled]="submitting()"><mat-icon aria-hidden="true">delete_outline</mat-icon>Effacer ma réponse et rejouer</button>
     </div>
   }
-  <div class="advent__content" [class.advent__content--ranking]="rankingOpen()">
+  @if (activeFilm(); as viewer) {
+    <app-advent-awards-film [id]="viewer.id" [draft]="viewer.draft" (closed)="closeFilm($event)" />
+  }
+  <div [hidden]="!!activeFilm()" class="advent__content" [class.advent__content--ranking]="rankingOpen()">
     @if (testMode() && testReminderMessage()) { <p role="status">{{ testReminderMessage() }}</p> }
     @if (closeError()) { <p role="alert">Impossible d’enregistrer la fermeture pour aujourd’hui. Réessaie ou quitte sans l’enregistrer.</p><button mat-stroked-button type="button" (click)="leaveExperience()">Quitter sans enregistrer</button> }
     @if (personalResetConfirm() && (!memberMode || productionPreview() || selectedFutureTestDay())) {
@@ -156,11 +161,29 @@
         @if (past.result) { <ng-container [ngTemplateOutlet]="reminderControl" /> }
       </section>
     } @else if (calendarOpen()) {
-      @if (canPublishAwards() && afterChristmas() && !testMode()) {
-        <button mat-stroked-button class="advent__publication" type="button" (click)="changePublication()" [disabled]="publicationBusy()">
-          {{ awardsPublished() ? 'Retirer le palmarès' : 'Publier le palmarès' }}
-        </button>
-        @if (publicationError()) { <p role="alert">Impossible de confirmer la publication. Réessaie.</p> }
+      @if (canPublishAwards() && !productionPreview() && !testMode()) {
+        <section class="advent__film" aria-label="Film du palmarès">
+          @if (!awardsPublished()) {
+            <input #filmFile type="file" accept="video/mp4,.mp4" hidden (change)="uploadFilm(filmFile)">
+            <button mat-stroked-button type="button" (click)="filmFile.click()" [disabled]="publicationBusy()">
+              {{ film() ? 'Remplacer le film' : 'Envoyer le film' }}
+            </button>
+            @if (film()) {
+              <button mat-stroked-button type="button" (click)="openFilm(true)" [disabled]="publicationBusy()">Prévisualiser en privé</button>
+            }
+            @if (uploadProgress() !== null) { <p role="status">Envoi du film… {{ uploadProgress() }} %</p> }
+            @else if (!film()) { <p>MP4 · 256 Mo maximum</p> }
+            @else if (!film()?.previewed) { <p>Prévisualise le film avant de le publier.</p> }
+            @else if (!afterChristmas()) { <p>Publication possible dès le 26 décembre.</p> }
+          }
+          @if (film() && afterChristmas()) {
+            <button mat-flat-button class="advent__publication" type="button" (click)="changePublication()"
+              [disabled]="publicationBusy() || (!awardsPublished() && !film()?.previewed)">
+              {{ awardsPublished() ? 'Retirer le palmarès' : 'Publier le palmarès' }}
+            </button>
+          }
+          @if (publicationError()) { <p role="alert">Impossible de terminer l’opération. Vérifie le MP4 et réessaie.</p> }
+        </section>
       }
       <section id="advent-calendar-panel" aria-labelledby="calendar-title">
         <h1 #calendarHeading id="calendar-title" class="advent__visually-hidden" tabindex="-1">Calendrier de l’Avent</h1>
@@ -213,6 +236,11 @@
                 @if (fictionalRanking()) { <p role="status">Classement fictif : ces scores sont uniquement affichés ici.</p> }
                 @if (fictionalRanking()) { <button mat-stroked-button type="button" (click)="restoreCalculatedRanking()">Revenir au classement calculé</button> }
               </div>
+            }
+            @if (awardsVisible()) {
+              <button class="advent__film-entry" mat-flat-button type="button" (click)="openFilm(false)">
+                <mat-icon aria-hidden="true">play_circle</mat-icon> Voir le palmarès
+              </button>
             }
             @if (rankingIsFinal() === false && (clockDate() ?? '') >= '2026-12-25') { <p role="status">Classement provisoire jusqu’au 26 décembre à minuit.</p> }
             @if (!guestPlay()) { <p class="advent__ranking-summary ph-no-replay">Ton score actuel : <strong>{{ board.score }} {{ board.score === 1 ? 'point' : 'points' }}</strong>@if (board.rank !== null) { · {{ board.rank }}@if (isTied(board, board.rank)) { ex æquo } } @else { · hors classement }</p> }

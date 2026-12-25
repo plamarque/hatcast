@@ -10,6 +10,34 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-278 — Le bandeau d’installation décale le bas du lecteur hors écran
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** Avent, lecture mobile du film en prévisualisation privée.
+- **Observed behavior:** Sur Chrome en 390 × 844, le lecteur se termine à 919 px quand le bandeau d’installation est affiché. Sa partie basse peut nécessiter un défilement pour atteindre les commandes.
+- **Expected behavior:** Le cadre de lecture et les commandes tiennent dans l’espace disponible sous les barres visibles.
+- **Notes/context:** Vérifié sur la copie locale hors ligne le 25 décembre. Fermer le bandeau ramène le bas du lecteur à 844 px. Le fichier vidéo est lu correctement.
+
+### BUG-277 — Les palmes de difficulté illustrent une anecdote vraie
+
+- **Status:** Film privé corrigé et vérifié dans le calendrier hors ligne. Le choix du texte dans `finalAwards` reste ouvert. **Severity:** Medium. **Affected area:** Avent, contenu des deux palmes de difficulté.
+- **Observed behavior:** Le film privé illustre une affirmation vraie pour chacune des deux palmes. Les taux et les lauréats correspondent bien aux fausses affirmations repérées.
+- **Expected behavior:** Pour ces deux palmes, illustrer la fausse affirmation du quiz quotidien dont on calcule le taux de découverte.
+- **Notes/context:** Le 25 décembre, la comparaison des 24 quiz avec les réponses classables a confirmé les deux extrêmes. Dans `AdventMemberGame.finalAwards`, le calcul compare `choice` à `correct_choice`, mais le texte associé au quiz provient du premier indice différent de `falseChoice`. Le MP4 contient ses propres illustrations et textes. Les clins d’œil des palmes de joueurs sont distincts.
+
+### BUG-276 — Icône du palmarès peu lisible dans la barre du quiz
+
+- **Status:** Corrigé localement et vérifié à 320, 390 et 1 280 px. **Severity:** Medium. **Affected area:** Avent, navigation après publication.
+- **Observed behavior:** Sur la vidéo mobile de la 2.12.2-rc.5, la médaille est gris foncé sur fond rouge.
+- **Expected behavior:** L’icône reprend le blanc des autres commandes de la barre.
+- **Notes/context:** Le bouton est dans le composant `AdventAwardsPreviewTrigger`. La règle de couleur du composant parent ne le cible pas.
+
+### BUG-275 — Observation A0 bloquée sur les versions des actions de migration
+
+- **Status:** Ouvert. **Severity:** High. **Affected area:** A0, contrôle des migrations en préproduction.
+- **Observed behavior:** Sur la 2.12.2-rc.5, les six scénarios de migration ont réussi. Le [rapport A0](https://github.com/plamarque/hatcast/actions/runs/51746567733/artifacts/17834533435) bloque sur `migration-action-versions-unverified` et `migration-input-digest-mismatch`.
+- **Expected behavior:** Vérifier les quatre versions utilisées et calculer l’empreinte des entrées observées.
+- **Notes/context:** Le journal du [job de migration](https://github.com/plamarque/hatcast/actions/runs/51746567733/job/159979877596) contient les quatre références et leurs identifiants complets lors de la lecture depuis le poste opérateur. L’empreinte inclut ces versions. La cause de l’échec sur le runner reste à établir. Voir BUG-273.
+
 ### BUG-274 — Sections et lignes en double dans le journal technique de release
 
 - **Status:** Correction locale, vérification sur le prochain candidat. **Severity:** Low. **Affected area:** CHANGELOG.md, CHANGELOG_FR.md, scripts de release V2.

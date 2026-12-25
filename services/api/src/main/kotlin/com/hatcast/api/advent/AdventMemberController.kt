@@ -219,14 +219,76 @@ class AdventMemberController(
     private fun canPublishAwards(principal: SessionUserPrincipal, request: HttpServletRequest): Boolean =
         canPreview(principal, request) && principal.email?.trim()?.lowercase() == "patrice.lamarque@gmail.com"
 
-    data class AwardsPublication(val published: Boolean)
+    data class AwardsPublication(val published: Boolean, val filmId: UUID? = null)
+
+    private fun requireFilmEditor(principal: SessionUserPrincipal, request: HttpServletRequest): UUID {
+        if (!canPublishAwards(principal, request) || preview(principal, request) || activeMode(principal, request) ||
+            simulated(principal, request) != null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return sessionFor(principal, request)
+    }
+
+    @PutMapping("/final-awards/film/{id}/{part}", consumes = ["application/octet-stream"])
+    fun uploadFilm(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest,
+                   @PathVariable id: UUID, @PathVariable part: Int, @RequestParam size: Int): Map<String, Any> {
+        val session = requireFilmEditor(principal, request)
+        val bytes = request.inputStream.readNBytes(FILM_BLOCK + 1)
+        val film = game.uploadFilm(session, id, part, size, bytes)
+        return if (film == null) mapOf("complete" to false) else mapOf("film" to film)
+    }
+
+    @PutMapping("/final-awards/film/{id}/previewed")
+    fun previewedFilm(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest,
+                      @PathVariable id: UUID): AdventMemberGame.Film =
+        game.previewedFilm(requireFilmEditor(principal, request), id)
+
+    @GetMapping("/final-awards/film/{id}", produces = ["video/mp4"])
+    fun playFilm(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest,
+                 response: jakarta.servlet.http.HttpServletResponse, @PathVariable id: UUID,
+                 @RequestParam(defaultValue = "false") draft: Boolean,
+                 @RequestParam(defaultValue = "false") download: Boolean) {
+        authorize(principal)
+        if (draft && !canPublishAwards(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val film = game.filmAccess(principal.userId, id, draft)
+        val size = film.size.toLong()
+        response.setHeader("Cache-Control", "private, no-store")
+        response.setHeader("Accept-Ranges", "bytes")
+        response.contentType = "video/mp4"
+        if (download) response.setHeader("Content-Disposition", "attachment; filename=palmares-avent.mp4")
+        val header = request.getHeader("Range")
+        val range = if (header == null) null else try {
+            org.springframework.http.HttpRange.parseRanges(header).single()
+        } catch (_: RuntimeException) {
+            response.setHeader("Content-Range", "bytes */$size")
+            response.status = 416
+            return
+        }
+        var position = range?.getRangeStart(size) ?: 0L
+        val end = range?.getRangeEnd(size) ?: size - 1
+        if (position > end || position >= size) {
+            response.setHeader("Content-Range", "bytes */$size")
+            response.status = 416
+            return
+        }
+        if (range != null) {
+            response.status = 206
+            response.setHeader("Content-Range", "bytes $position-$end/$size")
+        }
+        // Cloud Run requires streaming for large HTTP/1 responses.
+        if (end - position + 1 <= 8L * FILM_BLOCK) response.setContentLengthLong(end - position + 1)
+        else response.flushBuffer()
+        while (position <= end) {
+            val block = game.filmBlock(id, (position / FILM_BLOCK).toInt())
+            val offset = (position % FILM_BLOCK).toInt()
+            val length = minOf(block.size - offset, (end - position + 1).toInt())
+            response.outputStream.write(block, offset, length)
+            position += length
+        }
+    }
 
     @PutMapping("/final-awards/publication")
     fun publishAwards(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest,
                       @RequestBody body: AwardsPublication): AwardsPublication {
-        if (!canPublishAwards(principal, request) || preview(principal, request) || activeMode(principal, request) ||
-            simulated(principal, request) != null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        return AwardsPublication(game.publishAwards(sessionFor(principal, request), body.published))
+        return AwardsPublication(game.publishAwards(requireFilmEditor(principal, request), body.published, body.filmId))
     }
 
     @GetMapping("/session")
@@ -234,8 +296,12 @@ class AdventMemberController(
         val access = authorize(principal)
         val capability = canControl(principal, request)
         simulated(principal, request)
+        val editor = canPublishAwards(principal, request)
+        val published = game.awardsPublished()
+        val film = if (editor || published) game.film() else null
         return mapOf("testControls" to capability, "productionPreview" to canPreview(principal, request), "quizEditing" to canEdit(principal, request), "sessionId" to game.session(),
-            "awardsPublished" to game.awardsPublished(), "canPublishAwards" to canPublishAwards(principal, request),
+            "awardsPublished" to published, "canPublishAwards" to editor,
+            "film" to (film ?: emptyMap<String, Any>()),
             "participationMode" to if (access.guest) "guest" else "member")
     }
 

@@ -2571,33 +2571,22 @@ describe('AdventTest', () => {
     expect(vi.mocked(window.fetch).mock.calls.every(([, options]) => options?.method !== 'POST')).toBe(true)
   })
 
-  it('prepares the public ceremony from the protected final results and escapes script content', async () => {
+  it('requires a private preview before publication and keeps the file private', () => {
     const component = fixture.componentInstance
-    component.productionPreview.set(false)
-    component.testMode.set(false)
     component.clockDate.set('2026-12-26')
-    component.awardsPublished.set(true)
-    component.calendarOpen.set(false)
-    component.rankingOpen.set(false)
+    component.calendarOpen.set(true)
     component.loading.set(false)
-    component.result.set(null)
-    const fetch = vi.mocked(window.fetch)
-    fetch.mockClear()
-    fetch.mockResolvedValueOnce(Response.json({
-      awards: [{ key: 'test', title: 'Prix', performance: '2 sur 3', explanation: 'Explication',
-        winners: [{ name: '</script><script>bad()</script>', portraitUrl: null }] }],
-      podium: [],
-    }))
-      .mockResolvedValueOnce(new Response('<script>window.ready=true</script>'))
-      .mockResolvedValueOnce(new Response('', { status: 404 }))
-    const bytes = await component.readFinalCeremony(new AbortController().signal)
-    const html = new TextDecoder().decode(bytes!)
-    expect(html).toContain('window.__ADVENT_FINAL__=')
-    expect(html).not.toContain('</script><script>bad()')
-    expect(fetch.mock.calls[0][0]).toBe('/v1/advent/final-awards')
-    expect(fetch.mock.calls[0][1]?.cache).toBe('no-store')
-    component.clockDate.set('2026-12-25')
-    await expect(component.readFinalCeremony(new AbortController().signal)).rejects.toThrow()
+    component.welcome.set(false)
+    component.canPublishAwards.set(true)
+    component.testMode.set(false)
+    component.productionPreview.set(false)
+    component.film.set({ id: 'draft', size: 123, previewed: false })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.advent__publication').disabled).toBe(true)
+    expect(component.awardsVisible()).toBe(false)
+    component.canPublishAwards.set(false)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.advent__film')).toBeNull()
   })
 
   it('loads the private ceremony from the Christmas recap in authorized preview', async () => {
@@ -4122,6 +4111,7 @@ describe('Advent member journey', () => {
     component.loading.set(false)
     component.welcome.set(false)
     component.canPublishAwards.set(true)
+    component.film.set({ id: 'film', size: 123, previewed: true })
     const fetch = vi.mocked(window.fetch)
     fetch.mockResolvedValueOnce(Response.json({ published: true }))
       .mockResolvedValueOnce(Response.json({ published: false }))
@@ -4137,7 +4127,7 @@ describe('Advent member journey', () => {
     fixture.detectChanges()
     expect(component.awardsVisible()).toBe(false)
     expect(fetch.mock.calls.slice(-2).map(([, options]) => options?.body)).toEqual([
-      '{"published":true}', '{"published":false}',
+      '{"published":true,"filmId":"film"}', '{"published":false,"filmId":"film"}',
     ])
   })
 
@@ -4152,6 +4142,7 @@ describe('Advent member journey', () => {
     expect(fixture.componentInstance.rankingOpen()).toBe(true)
     const icon = () => fixture.nativeElement.querySelector('[aria-label="Découvrir le palmarès"]')
     expect(icon()).toBeNull()
+    fixture.componentInstance.film.set({ id: "film", size: 123, previewed: true })
     fixture.componentInstance.awardsPublished.set(true)
     fixture.detectChanges()
     expect(icon()).not.toBeNull()

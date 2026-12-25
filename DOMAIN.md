@@ -382,6 +382,8 @@ The shared private Advent bucket stores the private preparation catalogue under 
 
 ### Préférence et tentative de rappel Avent
 
+L’invitation au palmarès utilise la préférence de rappel Avent. Elle est réservée une seule fois par joueur disposant d’un appareil inscrit et d’un accès actif. La publication du film est vérifiée avant la réservation et avant l’envoi. La réponse aux quiz ne conditionne pas cette invitation.
+
 La préférence de rappel Avent appartient au joueur et est commune à ses appareils. L’autorisation de notification et l’abonnement push sont propres à chaque appareil. Une tentative d’invitation est unique par joueur et par jour de quiz ; elle ne prouve pas la livraison. Elle reste soumise à l’accès Avent actif, à la préférence activée et à l’absence de réponse. Elle ne constitue pas un événement de spectacle ni une réponse au quiz.
 
 La projection fictive du classement en mode test conserve la liste et les exclusions calculées ; ses scores et rangs affichés sont temporaires et ne représentent aucune réponse. Les égalités utilisent le dernier rang du groupe et un compte exclu reste sans rang.
@@ -390,7 +392,7 @@ En développement isolé, un testeur vérifié peut ouvrir et répondre à un ca
 
 ### Égalités au classement final Avent
 
-Le palmarès est masqué par défaut. À partir du 26 décembre à minuit à Paris, seul le compte vérifié de Patrice autorisé à la prévisualisation peut publier ou retirer la cérémonie. La décision vaut pour la partie courante et contrôle aussi l’accès aux portraits du palmarès. La simulation isolée conserve son accès de test.
+Le palmarès est masqué par défaut. À partir du 26 décembre à minuit à Paris, seul le compte vérifié de Patrice autorisé à la prévisualisation peut publier ou retirer la cérémonie. Le film appartient à la partie courante. Seul Patrice peut lire le brouillon. Une nouvelle version exige une nouvelle prévisualisation. Le retrait coupe les nouveaux accès au film et permet son remplacement.
 
 Le classement final du 26 décembre s’appuie sur le total de points. Les membres à égalité partagent le dernier rang de leur groupe. La chronologie du classement membre suit les mêmes règles de révélation que le total.
 
