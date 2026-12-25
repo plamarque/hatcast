@@ -1,4 +1,4 @@
-<div class="season-view-toolbar">
+<div class="season-view-toolbar" [class.mobile-stats]="seasonView() === 'stats'">
   <div class="season-toolbar">
     <div class="season-toolbar__left">
       @if (showDetailsToggle()) {
@@ -33,6 +33,28 @@
         }
       </mat-button-toggle-group>
 
+      @if (seasonView() === 'stats') {
+        <div class="stats-actions">
+          <button mat-button [matMenuTriggerFor]="views">
+            {{ statsScope() === 'families' ? 'Par famille' : 'Tous rôles' }}
+            <mat-icon iconPositionEnd>expand_more</mat-icon>
+          </button>
+          <mat-menu #views="matMenu">
+            <button mat-menu-item (click)="statsScope.set('families')">Par famille</button>
+            <button mat-menu-item (click)="statsScope.set('activityTotal')">Tous rôles confondus</button>
+          </mat-menu>
+          @if (canExport()) {
+            <button mat-flat-button (click)="exportStats.emit()" aria-label="Télécharger le tableau complet de la saison en CSV">
+              <mat-icon>download</mat-icon>Télécharger
+            </button>
+          }
+          @if (filterTriggerVisible()) {
+            <button mat-stroked-button (click)="toggleCriteriaPanel()" [attr.aria-expanded]="filterPanelOpen()">
+              <mat-icon>filter_list</mat-icon>Filtres
+            </button>
+          }
+        </div>
+      }
       @if (filterTriggerVisible()) {
         <div data-testid="filter-trigger-column">
           <app-filter-trigger
@@ -50,6 +72,28 @@
   @if (filterTriggerVisible()) {
     @if (filterPanelOpen()) {
       <div class="season-toolbar__criteria-panel" data-testid="season-toolbar-criteria-panel">
+        @if (seasonView() === 'stats' && statsScope() === 'families') {
+          <div class="stats-filters">
+            <button mat-button [matMenuTriggerFor]="periods">Période <mat-icon iconPositionEnd>expand_more</mat-icon></button>
+            <mat-menu #periods="matMenu">
+              <button mat-menu-item (click)="onRemoveFilterDimension('spectacle')">Toute la saison</button>
+              @for (month of months(); track month) {
+                @if (month) {
+                  <button mat-menu-item (click)="filterShows('monthKey', month)">{{ monthLabel(month) }}</button>
+                }
+              }
+            </mat-menu>
+            <button mat-button [matMenuTriggerFor]="formatsMenu">Format <mat-icon iconPositionEnd>expand_more</mat-icon></button>
+            <mat-menu #formatsMenu="matMenu">
+              <button mat-menu-item (click)="onRemoveFilterDimension('spectacle')">Tous les formats</button>
+              @for (format of formats(); track format) {
+                @if (format) {
+                  <button mat-menu-item (click)="filterShows('templateType', format)">{{ formatLabel(format) }}</button>
+                }
+              }
+            </mat-menu>
+          </div>
+        }
         <app-filter-criteria-bar
           [dimensions]="hubDimensions()"
           [chips]="activeFilterChips()"

@@ -1,3 +1,86 @@
+@if (mobile()?.matches) {
+<div class="mobile-table">
+  @if (loading()) {
+    <p role="status">Chargement des statistiques…</p>
+  } @else if (emptyMessage(); as message) {
+    <p role="status">{{ message }}</p>
+  } @else {
+  @if (selected(); as row) {
+    <button mat-button #backButton (click)="closeDetail()">
+      <mat-icon>arrow_back</mat-icon>Retour au tableau
+    </button>
+    <h2>{{ row.displayName }}</h2>
+    @if (scope() === 'families') {
+      <div class="family-tabs">
+        @for (column of families; track column.key) {
+          <button mat-button [attr.aria-pressed]="family() === column.key" (click)="family.set(column.key)">
+            {{ column.label }}
+          </button>
+        }
+      </div>
+    } @else {
+      <h3>Tous rôles confondus</h3>
+    }
+    @let total = counts(row, family());
+    @let result = satisfaction(total);
+    <div class="summary">
+      <div class="rate">
+        <strong>Demandes satisfaites</strong>
+        <span [class]="result.tone">{{ result.rate === null ? '—' : result.rate + ' %' }} · {{ result.label }}</span>
+      </div>
+      <p>{{ total.selections }} participation{{ total.selections > 1 ? 's' : '' }}
+        · {{ total.dispos }} dispo{{ total.dispos > 1 ? 's' : '' }}
+        · {{ total.declines }} retrait{{ total.declines > 1 ? 's' : '' }}</p>
+    </div>
+    @if (canOpenMemberProfile(row)) {
+      <button mat-button (click)="openMemberProfile(row)">Voir le profil</button>
+    }
+    <h3>{{ scope() === 'families' ? 'Spectacles' : 'Activités' }}</h3>
+    @for (item of details(); track item.event.id) {
+      <div class="date-row">
+        <span>{{ date(item.event.startsAt) }}</span>
+        <div>{{ item.event.title }}<small>{{ item.status }}</small></div>
+      </div>
+    } @empty {
+      <p>Aucune participation ou dispo pour cette sélection.</p>
+    }
+  }
+  <div [hidden]="selected()">
+    <p class="context">{{ mobileEvents().length }} {{ scope() === 'families' ? 'spectacle' : 'activité' }}{{ mobileEvents().length > 1 ? 's' : '' }}</p>
+    <div class="grid" [class.single]="scope() === 'activityTotal'">
+      <div class="line heading">
+        @for (column of headers(); track column.key) {
+          <button mat-button (click)="changeSort(column.key)" [attr.aria-pressed]="sort() === column.key"
+            [attr.aria-label]="'Trier par ' + column.label + (sort() === column.key ? (descending() ? ', décroissant' : ', croissant') : '')">
+            {{ column.label }}@if (sort() === column.key) { {{ descending() ? '↓' : '↑' }} }
+          </button>
+        }
+      </div>
+      @for (row of sortedRows(); track row.participantId) {
+        <div class="line">
+          <div class="member">
+            @if (row.userSlug) {
+              <app-user-avatar [displayName]="row.displayName" [avatarUrl]="row.avatarUrl ?? null"
+                [gender]="row.gender ?? null" [size]="28" [style.--user-avatar-size.px]="28" />
+            }
+            <span>{{ row.displayName }}</span>
+          </div>
+          @for (column of columns(); track column.key) {
+            @let total = counts(row, column.key);
+            @let result = satisfaction(total);
+            <button mat-button (click)="openDetail(row, column.key, $event)"
+              [attr.aria-label]="row.displayName + ' · ' + column.label + ' · ' + total.selections + ' participations · ' + result.label">
+              <span [class]="result.tone">{{ result.rate === null ? '—' : total.selections }}</span>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+  }
+</div>
+} @else {
+<div class="desktop-table">
 <div class="season-statistics">
   @if (loading() && !data()) {
     <p class="season-statistics__status" role="status">Chargement des statistiques…</p>
@@ -227,4 +310,7 @@
       </tbody>
     </table>
   </div>
+}
+
+</div>
 }

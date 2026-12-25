@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-282 — Totaux de saison incohérents avec une sélection de plusieurs spectacles
+
+- **Status:** Corrigé localement. **Severity:** Medium. **Affected area:** Saison → Statistiques.
+- **Observed behavior:** Le filtre de plusieurs spectacles limitait les dates affichées mais les compteurs annuels pouvaient inclure toute la saison.
+- **Expected behavior:** Calculer les compteurs sur les seuls spectacles retenus.
+- **Notes/context:** Le filtre transmet désormais les identifiants au service avant agrégation. Vérifié avec la sélection de novembre 2026 sur la copie locale.
+
+### BUG-281 — Lecture et navigation difficiles dans les statistiques de saison sur mobile
+
+- **Status:** Corrigé localement, recette validée. **Severity:** Medium. **Affected area:** Saison → Statistiques, sur téléphone.
+- **Observed behavior:** La vue juxtapose les familles de rôles et les mois, puis présente les rôles dans un second tableau. Déplier les détails ajoute des colonnes. Sur téléphone, suivre une personne et comparer les participations demande de parcourir les tableaux horizontalement et verticalement.
+- **Expected behavior:** Sur téléphone, pouvoir comparer les membres et retrouver le détail d’une participation sans perdre le contexte de la comparaison.
+- **Notes/context:** Difficulté signalée le 25 décembre 2026. Structure constatée dans `season-statistics.html` et `season-statistics.scss`. Aucun défaut de calcul signalé.
+
 ### BUG-280 — Le contrôle A0 attend encore le scénario de la cérémonie HTML
 
 - **Vérification RC8:** Le contrôle T1 est passé avec la référence corrigée. Le [rapport A0](https://github.com/plamarque/hatcast/actions/runs/51811132244/artifacts/17859692059) reste bloqué sur BUG-265 et BUG-275.

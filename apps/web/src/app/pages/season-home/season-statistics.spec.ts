@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { MemberProfileService } from '../../core/member-profile/member-profile.service'
 import type { SeasonStatisticsResponse } from '../../core/seasons/season-statistics-api.service'
+import { BreakpointObserver } from '@angular/cdk/layout'
+import { of } from 'rxjs'
 import { SeasonStatistics } from './season-statistics'
 
 describe('SeasonStatistics', () => {
@@ -59,10 +61,12 @@ describe('SeasonStatistics', () => {
   async function setup(
     navigateSpy = vi.fn(),
     data: SeasonStatisticsResponse = sampleData,
+    mobile = false,
   ): Promise<ComponentFixture<SeasonStatistics>> {
     await TestBed.configureTestingModule({
       imports: [SeasonStatistics, NoopAnimationsModule],
       providers: [
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: mobile }) } },
         provideRouter([]),
         {
           provide: MemberProfileService,
@@ -79,6 +83,22 @@ describe('SeasonStatistics', () => {
     fixture.detectChanges()
     return fixture
   }
+
+  it('opens the chosen family on mobile and distinguishes zero from missing availability', async () => {
+    const data = structuredClone(sampleData)
+    data.rows[0].annual['totalJeu'] = { selections: 0, dispos: 3, declines: 0 }
+    data.rows[0].annual['totalDecorum'] = { selections: 1, dispos: 1, declines: 0 }
+    data.rows[0].byEvent = { ev1: { totalDecorum: { selections: 1, dispos: 1, declines: 0 } } }
+    const fixture = await setup(vi.fn(), data, true)
+    const el = fixture.nativeElement as HTMLElement
+    const buttons = el.querySelectorAll<HTMLButtonElement>('.line:not(.heading) button')
+    expect([...buttons].slice(0, 3).map(button => button.textContent?.trim())).toEqual(['0', '1', '—'])
+    buttons[1].click()
+    fixture.detectChanges()
+    expect(el.querySelector('.summary')?.textContent).toContain('100 %')
+    expect(el.querySelector('.date-row')?.textContent).toContain('Sélection')
+    expect(el.querySelector('.date-row')?.textContent).not.toContain('Comédien')
+  })
 
   it('renders catalog role label, shared role ratio and raw activity totals', async () => {
     const key = 'role_0000000009_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'

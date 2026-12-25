@@ -216,6 +216,12 @@ class SeasonStatisticsServiceTest {
                 email = "alice@example.com",
             )
 
+        val selected = service.loadStatistics(seasonId, principal, selectedEventIds = setOf(ordinary.id, away.id))
+        assertEquals(2, selected.events.size)
+        val restricted = service.loadStatistics(seasonId, principal, selectedEventIds = setOf(ordinary.id))
+        assertEquals(listOf(ordinary.id), restricted.events.map { it.id })
+        assertEquals(setOf(ordinary.id), restricted.rows.single().byEvent.keys)
+
         val principalOnly = service.loadStatistics(seasonId, principal, categories = listOf("principal"))
         assertEquals(1, principalOnly.events.size)
         assertEquals("Match local", principalOnly.events.first().title)
