@@ -1,0 +1,72 @@
+# Choosing the tests for a HatCast V2 release
+
+Produce a test proposal for a specific candidate. The scripts determine the
+automated selection. Review its sufficiency against the actual changes and
+recommend any missing checks. The user approves the scope and staging separately
+from production. A request to review impact alone authorizes only read access.
+
+## Establish the baseline
+
+Use the local v2 checkout unless the user specifies another candidate. Check
+`git status -sb` and resolve the full SHA with `git rev-parse --verify v2^{commit}`.
+Report local/remote divergence and any uncommitted changes outside the scope.
+For a prepared candidate use its approved tag and SHA. For a preview use
+`./scripts/v2/release-context.sh --minor --json` with the intended bump; if
+unknown, label the projected version as provisional. Read the actual range
+rather than the last commit or the changelog alone.
+
+Run `node scripts/v2/release-light.mjs simulate SHA X.Y.Z`. This read-only
+command checks the served production version against its remote tag and returns
+the base, candidate, changed files, selected tests, reasons and release-tool
+changes. If the baseline cannot be verified, label the review provisional and
+resolve the discrepancy before staging. Never silently substitute the last RC.
+
+## Decide what is necessary and sufficient
+
+1. Read the production-to-candidate diff and relevant acceptance criteria.
+   Identify changed behavior, users, permissions, stored data, interfaces,
+   side effects and deployment tooling. Distinguish application changes from
+   tests, release metadata and documentation.
+2. Follow changed code to its callers and affected screens. Check both versions
+   for removed links, shared components, dynamic calls and API consumers.
+   Verify the script's assumptions in [the graph](../../../../scripts/v2/release-graph.mjs)
+   and [journey mapping](../../../../scripts/v2/release-impact.mjs).
+   A test fixture can supply existing data without re-testing the write path.
+3. For each changed behavior, name a failure the release could cause and the
+   test or human observation that would detect it. Read the actual assertions,
+   including role, device, fixture and expected outcome. A matching file name
+   or an opened page alone is insufficient. Verify the selected scenarios exist
+   in the relevant Playwright projects. Check skips, retries and fixture
+   conditions. If a changed interface has multiple consumers, cover each one.
+4. Keep the smallest set that covers those failures and the required release
+   checks. Group overlaps and avoid additional manual checks where automation
+   already proves the same outcome. Include the relevant human journeys from
+   [the staging contract](staging-smoke-contract.md). A full plan retains the
+   full contract. For a targeted plan distinguish required checks, independent
+   background runs and checks that are outside the scope.
+5. Where coverage is missing, propose a specific additional assertion, a safe
+   manual check or the smallest suite that resolves the uncertainty. State
+   which checks are recommendations and which the script will actually run.
+   Preserve the full fallback for unresolved impact. If the script selected
+   full coverage, explain which dependency triggered it and what evidence would
+   permit narrowing. Never bypass the configured gate during the review.
+
+Example: a read-only statistics calculation consumes existing votes and
+compositions. Check totals, filters, permissions, the export and the dashboard
+that consumes the same result. Re-test voting or assignment only if an affected
+dependency changes those flows. Check that the mobile test reaches the detail
+view and that the desktop test still shows the correct season.
+
+## Proposal to Patrice
+
+Use concise French. State the source and candidate versions, affected features
+and relevant users. Give a short table with the test or journey, the reason
+and the expected result. Identify the background checks, exclusions and any
+unresolved gap. Explain the decision in ordinary language. Use links to the
+code or test where useful. Distinguish simulated selection, executed tests and
+human evidence. Give duration estimates only when supported by comparable
+measurements. In scope-only mode, stop here.
+
+For a real release, re-run the review on the final candidate and compare its
+selection with the proposal. Reconfirm any change to the candidate or scope
+before staging. Follow the separate production decision in the main skill.

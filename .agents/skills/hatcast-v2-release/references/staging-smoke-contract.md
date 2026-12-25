@@ -6,9 +6,12 @@ the E1 preprod gate.
 
 ## Selection rule
 
-Start with the approved permanent core. Add one to three delta paths for
-behavior changed by the release. A changed P0 business path wins over a more
-frequent generic navigation path.
+For a full release use the permanent core and add relevant changed journeys.
+For a targeted release use the approved [test selection](test-selection.md).
+Select only core journeys whose behavior or prerequisites can change. If a
+journey merely supplies existing data, read a known fixture instead of writing
+new data. Cover each material change, including the relevant role or device.
+A changed critical business path takes precedence over generic navigation.
 
 Do not refresh PostHog during an ordinary release. The separate
 `hatcast-posthog-smoke-analysis` skill owns evidence collection and proposes
@@ -48,7 +51,7 @@ If no semantic signal covers a candidate, use the persisted UI/API result as
 the smoke assertion and record the instrumentation gap. Do not infer volume
 from a single replay or a pageview count.
 
-## Permanent core
+## Permanent core for full releases
 
 | ID | Role | Journey | Persistent success condition |
 |---|---|---|---|

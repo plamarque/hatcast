@@ -1,9 +1,10 @@
 ---
 name: hatcast-v2-release
 description: >-
-  Orchestrate a HatCast V2 release lifecycle: approved smoke contract,
+  Review HatCast V2 release impact (blast radius), select and justify necessary
+  tests, or orchestrate a release: approved smoke contract,
   bilingual release notes, staging RC, human staging smoke, and explicitly
-  approved production promotion. Use for V2 Cloud Run release, RC, staging
+  approved production promotion. Use for V2 test scope, release, RC, staging
   smoke, production promotion, or release notes; not for V1 Firebase releases
   or recurring PostHog analysis.
 disable-model-invocation: true
@@ -30,6 +31,7 @@ when selecting, running, or recording a human staging smoke.
 
 | Mode | Trigger | External effect |
 |---|---|---|
+| `scope` | “Quels tests jouer ?”, “blast radius” or impact review alone | Read-only test proposal. Stop before notes, candidate creation and execution. |
 | `preview` | default release request or “dry run” | Read-only preflight and bilingual notes in chat. |
 | `stage` | explicit request to create/apply the RC or promote to staging, after Gate A/B | May invoke the staging/RC scripts that push staging and RC refs. |
 | `promote` | explicit “OK prod” after all staging gates | May invoke `deploy_prod.sh`; creates the production tag and GitHub Release. |
@@ -39,13 +41,20 @@ smoke. Ask for the missing explicit authorization at the relevant gate. A user
 may authorize both staging and RC in one request; production remains a separate
 authorization.
 
+## Test scope — standalone or within a release
+
+Use [test selection](references/test-selection.md) to review the computed plan
+against the actual changes. In scope-only mode, return the proposal and stop.
+For a release, review the final candidate again before staging. Scope approval
+is specific to the candidate and separate from authority to deploy.
+
 ## 1. Preview — preflight and release notes
 
 1. Run `./scripts/v2/release-context.sh [--patch|--minor|--major] [--json]`.
 2. In apply modes, halt on a dirty tree. In preview, report dirt without
    altering it.
-3. Simulate the test selection with `node scripts/v2/release-light.mjs simulate SHA X.Y.Z` using the full local integration SHA and projected version. Review the dependency paths, uncovered changes and additional journeys, then read the commit range and matching story artifacts. If subjects are too
-   technical, inspect the diff; do not invent customer-facing changes.
+3. Apply the test scope review. Read the commit range and matching story
+   artifacts. Inspect the diff when subjects are too technical.
 4. Draft `changes` in French and `changes_en` in English, each with at most
    five customer-visible bullets. Read `argil-editorial.md`,
    `argil-editorial-en.md`, and `examples.md` before drafting.
@@ -69,9 +78,12 @@ For each release follow the [scope procedure](../../../docs/v2/technical/DEPLOYM
 2. For a release, verify that local and remote v2 agree on the reviewed
    cumulative changes and that staging-v2 is an ancestor. Run
    `./scripts/release_version.sh` with the selected bump directly from v2.
-   It prepares the final candidate locally. Present the exact SHA, cumulative changes,
+   It prepares the final candidate locally. Reapply the scope review to its SHA.
+   Present the exact SHA, cumulative changes,
    reasons, selected tests and deferred checks to Patrice. Wait for explicit approval
    of this scope and staging, then use `--resume=RC --approve-tests=SHA`.
+   If a required automated check is missing, verify it separately with evidence
+   for this SHA or correct the selection before staging. Do not silently drop it.
    For a targeted release, record the targeted run, human recipe and background run
    status. Use `node scripts/v2/release-light.mjs review SHA X.Y.Z` for the report.
    Follow the independent run to completion. Use the standard A0 steps only for the
@@ -110,7 +122,7 @@ mode.
 
 ## 3. Smoke — execute and record the staging contract
 
-Run the approved scope against the staging URL only after its deployed revision is
+Use the approved human journeys from the scope review. Run them against the staging URL only after its deployed revision is
 identified and the CI/E1 status is known. Use dedicated fixtures where an
 action mutates data. Verify the final persisted state by reload or an
 independent view; opening a modal is not a successful journey.
@@ -136,8 +148,8 @@ an actual decision requiring his judgment.
 
 Before promotion, verify the exact remote RC tag and commit, that it is in the
 staging lineage, a recent matching staging deployment, CI/E1 result, and the
-recorded smoke disposition. Recheck A0 for a later attempt, changed staging or
-missing evidence. Present any problem before production. Run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --dry-run` first if
+recorded smoke disposition. Recheck A0 on the full path, or the selected tests
+and independent run on the targeted path, for changed staging or missing evidence. Present any problem before production. Run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --dry-run` first if
 the user requests a preview or if the target is ambiguous.
 
 Gate D requires an explicit user instruction such as “OK prod” or “promote to
