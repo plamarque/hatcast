@@ -4,6 +4,13 @@ on:
   workflow_call:
   pull_request:
   push:
+    # Release branches and tags use the deployment or background workflow.
+    # A branch filter also excludes tag pushes.
+    branches-ignore: [staging-v2]
+    paths-ignore:
+      - 'scripts/v2/changelog-entries/**'
+      - 'CHANGELOG.md'
+      - 'CHANGELOG_FR.md'
 
 jobs:
   api-and-web:

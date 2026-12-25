@@ -43,6 +43,14 @@ test('the background runs independently and deployment still requires the standa
   const read = name => parse(readFileSync(new URL('../../.github/workflows/' + name, import.meta.url), 'utf8'))
   const deploy = read('deploy-v2-cloud-run.yml').jobs
   const regression = read('release-light-background.yml')
+  const advent = read('advent-regression.yml')
+  assert.ok('workflow_call' in advent.on && 'pull_request' in advent.on)
+  assert.deepEqual(advent.on.push['branches-ignore'], ['staging-v2'])
+  assert.deepEqual(advent.on.push['paths-ignore'], [
+    'scripts/v2/changelog-entries/**', 'CHANGELOG.md', 'CHANGELOG_FR.md',
+  ])
+  assert.equal(deploy['advent-regression'].uses, './.github/workflows/advent-regression.yml')
+  assert.equal(regression.jobs['advent-regression'].uses, deploy['advent-regression'].uses)
   assert.deepEqual(regression.on.push.branches, ['staging-v2'])
   assert.deepEqual(Object.keys(regression.jobs), ['e2e-smoke', 'advent-regression'])
   for (const job of Object.values(regression.jobs)) assert.match(job.if, /Hatcast-Tests: targeted/)
