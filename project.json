@@ -1,0 +1,39 @@
+{
+  "name": "pilot",
+  "targets": {
+    "version": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "pilot",
+        "{workspaceRoot}/apps/web/*.json",
+        "{workspaceRoot}/apps/web/vitest.config.ts",
+        "{workspaceRoot}/apps/web/src/**/*",
+        "{workspaceRoot}/apps/web/public/**/*"
+      ],
+      "outputs": [
+        "{workspaceRoot}/.local/nx-pilot/version.log"
+      ],
+      "options": {
+        "command": "node scripts/v2/nx-pilot.mjs version"
+      }
+    },
+    "release": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "pilot",
+        "{workspaceRoot}/scripts/v2/release-*.mjs",
+        "{workspaceRoot}/.github/workflows/deploy-v2-cloud-run.yml",
+        "{workspaceRoot}/.github/workflows/release-light-background.yml",
+        "{workspaceRoot}/.github/workflows/e1-preprod-gate.yml"
+      ],
+      "outputs": [
+        "{workspaceRoot}/.local/nx-pilot/release.log"
+      ],
+      "options": {
+        "command": "node scripts/v2/nx-pilot.mjs release"
+      }
+    }
+  }
+}
