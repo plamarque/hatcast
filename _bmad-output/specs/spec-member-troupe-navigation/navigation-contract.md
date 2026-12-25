@@ -2,7 +2,7 @@
 
 ## Menu and destinations
 
-The group navigation control opens a Material menu. Its position remains in the member rail/bottom bar. Story 23.2 replaces the generic **Ma troupe** label and icon with the authorized resolved troupe name and logo. Use the group icon when the logo is missing or fails to load, allow up to two lines for the name and expose the complete name in the accessible label. Resolve the same snapshot at shell display and after successful remembered visits or session changes. Opening the menu revalidates the snapshot. One activation opens the menu; selecting an enabled entry navigates and closes it. No nested menu, context picker, subtitle or section heading is added.
+The group navigation control opens a Material menu. Its position remains in the member rail/bottom bar. The trigger shows only the centered logo of the resolved troupe. If the logo is missing or fails to load, show the group icon and up to two lines of the troupe name. Always expose the full name in the accessible label and tooltip. Resolve the same snapshot at shell display and after successful remembered visits or session changes. Opening the menu revalidates the snapshot. One activation opens the menu; selecting an enabled entry navigates and closes it. No nested menu, context picker, subtitle or section heading is added.
 
 | Order | Visible label | Destination |
 |---|---|---|

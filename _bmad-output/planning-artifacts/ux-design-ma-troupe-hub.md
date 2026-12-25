@@ -60,7 +60,7 @@ Cet amendement actualise MT12 et MT13. La rangée supérieure regroupe les actio
 
 ### Navigation shell
 
-**Amendement story 23.2 (2026-12-21).** Le quatrième déclencheur affiche le logo (ou l’icône de repli) et le nom du groupe résolu dans la barre basse et le rail. Le [contrat du menu](../specs/spec-member-troupe-navigation/navigation-contract.md) définit les trois destinations et les états de résolution. Cet amendement actualise le libellé et l’icône de MT1 et MT3.
+**Amendement story 23.2 (2026-12-26).** Dans la barre basse et le rail, le quatrième déclencheur affiche le logo seul, centré. Si le logo manque ou échoue au chargement, l’icône et le nom de la troupe apparaissent. Le nom complet figure dans le libellé accessible et l’infobulle. Le [contrat du menu](../specs/spec-member-troupe-navigation/navigation-contract.md) définit les trois destinations et les états de résolution. Cet amendement actualise le libellé et l’icône de MT1 et MT3.
 
 | ID | Décision |
 |----|----------|

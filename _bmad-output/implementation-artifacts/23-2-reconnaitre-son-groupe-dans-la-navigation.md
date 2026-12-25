@@ -7,6 +7,16 @@ baseline_commit: 922cc75e
 
 Status: done
 
+## Essai du 26 décembre 2026
+
+Patrice souhaite essayer le logo seul dans la navigation. Cet amendement remplace le critère 1 et précise le critère 2 pour le bouton du menu de troupe. La décision du 21 décembre et les preuves de la livraison initiale sont conservées ci-dessous.
+
+- **Avec logo** — Sur mobile et ordinateur, seul le logo centré de 28 px apparaît. Le nom complet figure dans le libellé accessible, l’infobulle et la première entrée du menu.
+- **Sans logo ou en cas d’erreur** — L’icône et le nom réapparaissent sur les deux supports. Le nom peut occuper deux lignes.
+- **Vérification** — 39 tests de `MemberNav` réussis, notamment le repli, le changement de troupe, l’ordre et l’état actif des boutons. Depuis `apps/web`, exécuter `NODE_OPTIONS=--no-experimental-webstorage npm exec -- ng test --watch=false --include=src/app/shared/member-nav/member-nav.spec.ts` avec Node 26.
+- **Material 3** — Composants existants, thème, libellé accessible et navigation clavier vérifiés dans le code et les tests. Dialogues et formulaires hors périmètre. Cibles mesurées à 97,5 × 71 px sur mobile et 72 × 72 px sur ordinateur.
+- **Validation du 26 décembre 2026** — Patrice a validé les deux vidéos de recette Chromium en thème sombre, mobile 390 × 844 et ordinateur 1200 × 850. Parcours local avec La Malice (logo seul) puis Les Improbots (icône et nom), menu ouvert et retour à Mon agenda. Vérification visuelle sur ces deux formats.
+
 ## Story
 
 En tant que **membre de plusieurs groupes**, je veux **voir l’identité du groupe auquel mène le menu**, afin de **naviguer vers le bon groupe, sa saison et ses statistiques en confiance**.

@@ -27,7 +27,7 @@ Révision validée le 22 décembre 2026. Les contrats des parcours livrés serve
 ### Exigences fonctionnelles
 
 - **CAP-1 — Vocabulaire contextuel.** Association ou Troupe selon le contexte, puis vocabulaire propre à chaque fiche, y compris dans les messages et noms accessibles.
-- **CAP-2 — Identité et navigation :** afficher nom et logo du groupe résolu avec repli accessible et lisibilité mobile ; groupe, saison et statistiques partagent le contexte autorisé, y compris au changement de groupe et en cas de données indisponibles.
+- **CAP-2 — Identité et navigation :** afficher le logo seul dans la navigation, avec icône et nom lisible en repli ; groupe, saison et statistiques partagent le contexte autorisé, y compris au changement de groupe et en cas de données indisponibles.
 - **CAP-3 — Tirage facultatif :** activation explicite par type ou format compatible pour les sélections ; sans tirage, interdire tirage et simulations dans l’API et masquer formules, calculs et informations de chance, y compris dans le choix manuel ; conserver affectation, publication, couleurs de participation, catégories et statistiques.
 - **CAP-4 — Rôles et préférences :** catalogues autonomes par groupe initialisés depuis les modèles existants ; créer, renommer et archiver sans impact intergroupe, avec identités et références historiques stables ; préserver les besoins déjà offerts après archivage ; préférences par adhésion, initialisées sans changer leur sens ; statistiques par rôle, total par personne compté une fois par événement, regroupements théâtre préservés.
 - **CAP-5 — Types :** catalogue autonome par groupe, création, renommage et archivage avec identité stable ; types avec choix locaux ou partagés explicitement, formats avec rôles, besoins par défaut et choix de confirmation à trois valeurs ; besoins propres à l’événement éditables et non écrasés silencieusement ; nature, type et catégorie restent distincts.
@@ -71,7 +71,7 @@ Révision validée le 22 décembre 2026. Les contrats des parcours livrés serve
 
 ### Exigences UX
 
-- **UX-1 :** afficher nom et logo du groupe avec repli accessible, lisibles sur téléphone ; conserver un contexte cohérent et autorisé pour navigation et raccourcis.
+- **UX-1 :** afficher le logo seul dans la navigation, avec icône et nom lisible en repli ; conserver un contexte cohérent et autorisé pour navigation et raccourcis.
 - **UX-2 :** appliquer les termes communs et spécialisés aux libellés, formes grammaticales, aides, erreurs, noms accessibles et messages ; employer les mots communs pour le chrome multigroupe.
 - **UX-3 :** sans tirage, retirer les commandes de tirage et formule et toute présentation de chance, sans masquer les actions manuelles, catégories, filtres ou états de participation.
 - **UX-4 :** distinguer clairement sélectionné, confirmé, en attente et retrait sans dépendre uniquement de la couleur ; ne pas proposer d’action de confirmation aux sélectionnés sans confirmation.
@@ -136,8 +136,8 @@ En tant que membre de plusieurs groupes, je veux voir l’identité du groupe au
 
 **Critères d’acceptation :**
 
-1. **Étant donné** un groupe accessible résolu, **lorsque** le menu de groupe est affiché, **alors** son déclencheur présente le nom et le logo ou l’icône de ce groupe, avec un nom accessible explicite.
-2. **Étant donné** un logo absent ou indisponible, **lorsque** le déclencheur est affiché, **alors** un repli accessible permet toujours d’identifier le groupe. Sur mobile, son nom reste lisible et les contrôles restent utilisables.
+1. **Étant donné** un groupe accessible résolu, **lorsque** le menu de groupe est affiché, **alors** son déclencheur présente le logo seul sur mobile et ordinateur, avec le nom complet dans le libellé accessible et l’infobulle.
+2. **Étant donné** un logo absent ou indisponible, **lorsque** le déclencheur est affiché, **alors** l’icône de groupe et son nom sont visibles. Sur mobile, son nom reste lisible et les contrôles restent utilisables.
 3. **Étant donné** le contexte de groupe autorisé, **lorsque** j’ouvre les destinations Groupe, Saison ou Statistiques, **alors** chacune correspond à ce même contexte et respecte les droits existants.
 4. **Étant donné** un changement de groupe, **lorsque** la navigation est résolue à nouveau, **alors** l’identité et les destinations reflètent le nouveau contexte autorisé, sans afficher les données du groupe précédent.
 5. **Étant donné** un chargement en cours, un échec ou une saison indisponible, **lorsque** le contexte ne peut pas être résolu, **alors** l’interface présente un état adapté et ne propose pas une destination fondée sur un contexte périmé ou non autorisé.

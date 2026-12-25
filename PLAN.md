@@ -12,6 +12,10 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 [Story 3.29](_bmad-output/implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md) terminée. Refonte mobile et accès direct à l’export, sur la base de 3.6.
 
+### Epic 23 — Essai visuel du 26 décembre 2026
+
+[Amendement de la story 23.2](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#essai-du-26-décembre-2026) — Logo seul dans la navigation membre. Amendement clôturé après validation par Patrice des deux vidéos de recette mobile et ordinateur.
+
 ### Epic 23 — Révision validée le 22 décembre 2026
 
 [Stories et critères d’acceptation](_bmad-output/planning-artifacts/association-groups/epics.md) · [Spec](_bmad-output/specs/spec-association-groups/SPEC.md) · [Architecture](_bmad-output/planning-artifacts/architecture/architecture-association-groups-2026-10-27/ARCHITECTURE-SPINE.md)
