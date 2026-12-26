@@ -55,6 +55,7 @@ class EventService(
     private val eventPublisher: ApplicationEventPublisher,
     private val guestInvitationAccess: GuestInvitationAccessService,
     private val groupRoleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
+    private val compositionService: com.hatcast.api.composition.CompositionService,
     private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     companion object {
@@ -636,6 +637,11 @@ class EventService(
                     after = afterDiff,
                 ),
             )
+        }
+        if (saved.eventNature == "SHOW" && saved.isPublished() && !saved.archived &&
+            saved.startsAt.truncatedTo(ChronoUnit.MICROS) != beforeStartsAt.truncatedTo(ChronoUnit.MICROS)
+        ) {
+            compositionService.reopenAfterStartChange(saved, beforeStartsAt, principal.userId)
         }
         maybePublishEventDetailsChanged(
             saved = saved,

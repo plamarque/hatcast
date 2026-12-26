@@ -216,6 +216,17 @@ class NotificationRecipientResolver(
         return assigneeRecipientsById(assigneeParticipantIds).values.distinctBy { it.dedupeKey() }
     }
 
+    fun resolveReconfirmationRecipients(eventId: UUID, requested: List<UUID>): List<NotificationRecipient> {
+        if (compositionRepository.findById(eventId).orElse(null)?.validatedAt == null) return emptyList()
+        val targets = requested.toSet()
+        val pending = slotRepository.findByEventId(eventId)
+            .filter { !it.waived && it.participationStatus == SlotParticipationStatus.PENDING }
+            .mapNotNull { it.assignedParticipantId() }
+            .filter { it in targets }
+            .distinct()
+        return resolveAssigneeRecipients(pending)
+    }
+
     /** Recheck after commit. A shared recipient with several wishes gets one neutral request. */
     fun resolveWorkshopRequests(eventId: UUID, requested: List<UUID>): List<NotificationRecipient> {
         if (compositionRepository.findById(eventId).orElse(null)?.validatedAt == null) return emptyList()
@@ -297,16 +308,13 @@ class NotificationRecipientResolver(
             .distinctBy { it.dedupeKey() }
 
     fun resolveCompositionEngagedRecipients(eventId: UUID): List<NotificationRecipient> {
-        val slotParticipantIds =
-            slotRepository
-                .findByEventId(eventId)
-                .filter {
-                    it.hasAssignee() &&
-                        (
-                            it.participationStatus == SlotParticipationStatus.PENDING ||
-                                it.participationStatus == SlotParticipationStatus.CONFIRMED
-                        )
-                }.mapNotNull { it.assignedParticipantId() }
+        val slotParticipantIds = if (compositionRepository.findById(eventId).orElse(null)?.validatedAt != null) {
+            slotRepository.findByEventId(eventId)
+                .filter { it.hasAssignee() && it.participationStatus != SlotParticipationStatus.DECLINED }
+                .mapNotNull { it.assignedParticipantId() }
+        } else {
+            emptyList()
+        }
         val declineParticipantIds =
             declineRepository.findByEventIdOrderByDeclinedAtDesc(eventId).mapNotNull { decline ->
                 decline.seasonParticipantId ?: decline.eventParticipantId
