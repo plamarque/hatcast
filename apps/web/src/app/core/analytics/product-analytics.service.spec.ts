@@ -118,6 +118,19 @@ describe('ProductAnalyticsService', () => {
     ])
   })
 
+  it('counts film starts only for identified people, without film metadata', async () => {
+    await enableReleaseAnalytics()
+    capture.mockClear()
+    service().captureAdventAwardsFilmStarted()
+    expect(capture).not.toHaveBeenCalled()
+    service().identifyUser('member-id')
+    capture.mockClear()
+    service().captureAdventAwardsFilmStarted()
+    expect(capture.mock.calls).toEqual([
+      ['advent_awards_film_started', { release_id: '2.6.3:abcdef12', app_version: '2.6.3' }],
+    ])
+  })
+
   it('does not capture Advent events without analytics configuration', async () => {
     await service().bootstrap()
     service().captureAdventScreen('quiz', 1)

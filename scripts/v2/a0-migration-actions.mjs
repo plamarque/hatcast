@@ -51,7 +51,8 @@ export async function reviewMigrationActions(check, candidate, staging, attempt,
       attempt: attempt.attempt, artifact: files?.url ?? null, source: 'github-actions' }
   }
   if (!summary || !results || !before || !after ||
-      !(run.conclusion === 'success' || source.ownActiveRun?.(run) === true) || job.conclusion !== 'success' ||
+      !(run.conclusion === 'success' || source.ownActiveRun?.(run) === true ||
+        (run.status === 'completed' && source.combinedFailure?.(metadata))) || job.conclusion !== 'success' ||
       summary.evidenceVersion !== 1 || summary.gate !== 'migration' || summary.runId !== attempt.runId ||
       summary.attempt !== attempt.attempt || summary.candidateSha !== candidate.sha ||
       summary.workflowSha !== candidate.sha || !summary.workflowRef?.startsWith(ref) ||

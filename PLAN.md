@@ -12,6 +12,10 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 [Story 3.29](_bmad-output/implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md) terminée. Refonte mobile et accès direct à l’export, sur la base de 3.6.
 
+### Epic 23 — Essai visuel du 26 décembre 2026
+
+[Amendement de la story 23.2](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#essai-du-26-décembre-2026) — Logo seul dans la navigation membre. Amendement clôturé après validation par Patrice des deux vidéos de recette mobile et ordinateur.
+
 ### Epic 23 — Révision validée le 22 décembre 2026
 
 [Stories et critères d’acceptation](_bmad-output/planning-artifacts/association-groups/epics.md) · [Spec](_bmad-output/specs/spec-association-groups/SPEC.md) · [Architecture](_bmad-output/planning-artifacts/architecture/architecture-association-groups-2026-10-27/ARCHITECTURE-SPINE.md)
@@ -86,6 +90,15 @@ tracker.
 ### Proposition — accélération des releases V2 (2026-10-23)
 
 **Décision du 25 décembre 2026.** Après la 2.12.2, Patrice autorise [l’évaluation du périmètre de chaque release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). Pour chaque candidat, obtenir son accord sur les tests avant préproduction, puis son accord de production après recette. Relever les horaires de disponibilité et de fin de la suite complète, les alertes et les interventions. A0 avertit en cas d’incertitude. La sélection suit les dépendances et les parcours couverts. Le parcours complet reste le repli en cas de dépendance inconnue ou d’effet global. A2 et A3 restent à décider.
+
+#### Proposition du 25 décembre 2026 — Réduire les répétitions de tests et évaluer Nx
+
+Deux étapes indépendantes des décisions A2 et A3. Conserver les validations de release et les accords prévus ci-dessus. Mesurer séparément le temps d'attente et les minutes cumulées des jobs.
+
+1. **GitHub Actions — éviter les lancements redondants.** Relever sur les deux dernières releases les déclencheurs, durées et résultats par commit, branche ou tag. Examiner l'échec sur `2309d46` avant de conclure à une répétition inutile. Vérifier les appels du déploiement et des contrôles en arrière-plan. Cibler les déclenchements autonomes Avent et bout en bout, notamment pour les notes de release seules (`f24740d`). Vérifier sur des changements de notes, de code web, d'API et de configuration que chaque contrôle requis se lance. En cas de doute, lancer la suite complète. **Bilan** après deux releases comparables, avec les minutes évitées et les contrôles effectivement exécutés.
+2. **Nx local — pilote arrêté le 25 décembre 2026.** Patrice a confirmé l’arrêt après les 18 mesures de la [story 21.7](_bmad-output/implementation-artifacts/21-7-pilote-nx-local.md). Il aurait fallu au moins 393 lectures Angular par semaine pour atteindre 60 minutes nettes. Node ajoutait du délai. Les ajouts Nx ont été retirés. Le gain hebdomadaire reste indéterminé en l’absence d’une semaine d’observation.
+
+Envisager un cache distant seulement si le bilan montre encore des répétitions coûteuses sur GitHub Actions. Vérifier alors le tarif du cache seul et la protection des écritures avant tout essai. Garder les builds de release et les tests de bout en bout hors du pilote Nx.
 
 **Cadrage historique du 23 octobre, remplacé par la décision ci-dessus pour la sélection des tests.** Révision du contrat A
 autorisée par Patrice le 2026-10-23 après vérification de parité local/CI :

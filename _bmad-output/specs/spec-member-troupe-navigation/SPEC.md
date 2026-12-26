@@ -34,7 +34,7 @@ The home quick-access section occupies space and competes with required actions 
 
 ## Constraints
 
-- Visible menu labels are the troupe name, season title and exactly **Statistiques**; empty-state exceptions are defined in the companion. The trigger displays the resolved troupe name and logo (group icon if unavailable) on both the mobile bottom navigation and desktop rail. The full name remains accessible when wrapped or truncated. The identity follows successful remembered visits and account changes, with a loading, unavailable or list fallback while no authorized troupe is resolved (story 23.2).
+- Visible menu labels are the troupe name, season title and exactly **Statistiques**; empty-state exceptions are defined in the companion. The trigger displays only the troupe logo on both the mobile bottom navigation and desktop rail. If the logo is missing or fails to load, it displays the group icon and troupe name. The full name remains available in the accessible label and tooltip. The identity follows successful remembered visits and account changes, with a loading, unavailable or list fallback while no authorized troupe is resolved (story 23.2).
 - The statistics destination is collective **season** statistics, distinct from personal **Mes stats**. No cross-season troupe statistics are introduced.
 - The same menu behavior applies to mobile bottom navigation and desktop rail; use Angular Material, existing M3 tokens, keyboard access and French accessible names.
 - Remember browser-local context; no account-wide default preference. Resolve season within the troupe, never by combining unrelated global memories.

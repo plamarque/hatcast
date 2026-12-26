@@ -4104,6 +4104,33 @@ describe('Advent member journey', () => {
     expect(fixture.nativeElement.textContent).toContain('Bravo, tu as trouvé')
   })
 
+  it('counts only the first playback per opening of the published film', () => {
+    const capture = vi.spyOn(TestBed.inject(ProductAnalyticsService), 'captureAdventAwardsFilmStarted')
+    const component = fixture.componentInstance
+    component.clockDate.set('2026-12-26')
+    component.film.set({ id: 'film', size: 123, previewed: true })
+    component.awardsPublished.set(true)
+    const open = (draft: boolean) => {
+      component.openFilm(draft)
+      fixture.detectChanges()
+      return fixture.nativeElement.querySelector('app-advent-awards-film video') as HTMLVideoElement
+    }
+    const first = open(false)
+    expect(capture).not.toHaveBeenCalled()
+    first.dispatchEvent(new Event('playing'))
+    first.dispatchEvent(new Event('playing'))
+    expect(capture).toHaveBeenCalledTimes(1)
+    component.closeFilm()
+    fixture.detectChanges()
+    open(false).dispatchEvent(new Event('playing'))
+    component.closeFilm()
+    fixture.detectChanges()
+    component.canPublishAwards.set(true)
+    component.awardsPublished.set(false)
+    open(true).dispatchEvent(new Event('playing'))
+    expect(capture).toHaveBeenCalledTimes(2)
+  })
+
   it('publishes and withdraws the ceremony from the calendar', async () => {
     const component = fixture.componentInstance
     component.clockDate.set('2026-12-26')

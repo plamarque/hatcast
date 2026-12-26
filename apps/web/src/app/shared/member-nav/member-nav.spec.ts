@@ -186,6 +186,7 @@ describe('MemberNav', () => {
       expect(trigger.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
       expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/logo.png')
       expect(trigger.querySelector('img')?.getAttribute('alt')).toBe('')
+      expect(trigger.textContent).not.toContain('La Malice')
     }
     triggers[0].querySelector('img')?.dispatchEvent(new Event('error'))
     fixture.detectChanges()
@@ -237,7 +238,7 @@ describe('MemberNav', () => {
 
     const bottomTabs = fixture.nativeElement.querySelectorAll('.member-nav__bottom .mat-mdc-tab-link')
     expect(bottomTabs.length).toBe(4)
-    expect(fixture.nativeElement.textContent).toContain('La Malice')
+    expect(bottomTabs[3].querySelector('img')?.getAttribute('src')).toBe('/logo.png')
     expect(fixture.nativeElement.textContent).toContain('Mon agenda')
   })
 
@@ -249,10 +250,10 @@ describe('MemberNav', () => {
         '.member-nav__bottom .mat-mdc-tab-link',
       ) as NodeListOf<HTMLElement>,
     ).map((tab) =>
-      tab.querySelector('.member-nav__bottom-label')?.textContent?.trim(),
+      tab.querySelector('.member-nav__bottom-label')?.textContent?.trim() ?? tab.getAttribute('aria-label'),
     )
 
-    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'La Malice'])
+    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Menu du groupe : La Malice'])
   })
 
   it('orders rail tabs Accueil, Mon agenda, Mes stats, resolved group', async () => {
@@ -263,10 +264,10 @@ describe('MemberNav', () => {
         '.member-nav__rail-link',
       ) as NodeListOf<HTMLElement>,
     ).map((link) =>
-      link.querySelector('.member-nav__rail-label')?.textContent?.trim(),
+      link.querySelector('.member-nav__rail-label')?.textContent?.trim() ?? link.getAttribute('aria-label'),
     )
 
-    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'La Malice'])
+    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Menu du groupe : La Malice'])
   })
 
   async function openMenu(selector = '.member-nav__bottom [data-testid="member-group-menu"]'): Promise<HTMLAnchorElement[]> {
@@ -411,7 +412,7 @@ describe('MemberNav', () => {
 
     const maTroupeRail = Array.from(
       fixture.nativeElement.querySelectorAll('.member-nav__rail-link') as NodeListOf<HTMLElement>,
-    ).find((link) => link.textContent?.includes('La Malice'))
+    ).find((link) => link.getAttribute('aria-label') === 'Menu du groupe : La Malice')
     expect(maTroupeRail?.classList.contains('member-nav__link--active')).toBe(false)
 
     const activeBottom = fixture.nativeElement.querySelector('.member-nav__bottom .mdc-tab--active')
@@ -425,10 +426,10 @@ describe('MemberNav', () => {
     const activeRail = fixture.nativeElement.querySelector(
       '.member-nav__rail .member-nav__link--active',
     )
-    expect(activeRail?.textContent).toContain('La Malice')
+    expect(activeRail?.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
 
     const activeBottom = fixture.nativeElement.querySelector('.member-nav__bottom .mdc-tab--active')
-    expect(activeBottom?.textContent).toContain('La Malice')
+    expect(activeBottom?.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
   })
 
   it('renders the resolved stats scope on rail and bottom-nav links', async () => {

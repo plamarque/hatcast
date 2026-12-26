@@ -72,7 +72,7 @@
     </div>
   }
   @if (activeFilm(); as viewer) {
-    <app-advent-awards-film [id]="viewer.id" [draft]="viewer.draft" (closed)="closeFilm($event)" />
+    <app-advent-awards-film [id]="viewer.id" [draft]="viewer.draft" (started)="trackFilmStart()" (closed)="closeFilm($event)" />
   }
   <div [hidden]="!!activeFilm()" class="advent__content" [class.advent__content--ranking]="rankingOpen()">
     @if (testMode() && testReminderMessage()) { <p role="status">{{ testReminderMessage() }}</p> }

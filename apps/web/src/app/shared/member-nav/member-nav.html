@@ -77,7 +77,9 @@
             <mat-icon aria-hidden="true">groups</mat-icon>
           }
         </span>
-        <span class="member-nav__rail-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
+        @if (!troupeLogoUrl()) {
+          <span class="member-nav__rail-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
+        }
       </span>
     </button>
     </mat-nav-list>
@@ -162,7 +164,9 @@
         } @else {
           <mat-icon aria-hidden="true">groups</mat-icon>
         }
-        <span class="member-nav__bottom-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
+        @if (!troupeLogoUrl()) {
+          <span class="member-nav__bottom-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
+        }
       </span>
     </button>
   </nav>

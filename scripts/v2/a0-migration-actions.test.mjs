@@ -141,3 +141,22 @@ test('a later migration attempt requires review even when it passes', async () =
   assert.equal(result.verdict, 'blocked')
   assert(result.reasons.includes('migration-retry-history-requires-review'))
 })
+
+test('replay accepts only an isolated observer failure in a completed combined workflow', async () => {
+  const { combinedObservationFailure } = await import('./a0-review-automatic.mjs')
+  const { check, candidate, staging, attempt, source, metadata } = fixture()
+  metadata.run.conclusion = 'failure'
+  metadata.jobs[0].name = 'a0-migration-auto / migration-staging-gate'
+  metadata.jobs.push({ name: 'a0-observe-auto', conclusion: 'failure' })
+  const review = () => reviewMigrationActions(check, candidate, staging, attempt, source, { seasonVerified: true })
+  assert.equal((await review()).verdict, 'blocked')
+  source.combinedFailure = combinedObservationFailure
+  const first = await review()
+  assert.equal(first.verdict, 'pass')
+  assert.deepEqual(await review(), first)
+  metadata.jobs.push({ name: 'other', conclusion: 'failure' })
+  assert.equal((await review()).verdict, 'blocked')
+  metadata.jobs.pop()
+  metadata.latestAttempt = 2
+  assert.equal((await review()).verdict, 'blocked')
+})

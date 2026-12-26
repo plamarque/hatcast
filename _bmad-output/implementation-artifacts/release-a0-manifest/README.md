@@ -32,6 +32,18 @@ Le contrôle compare les tests à la fois au [socle approuvé du RC2 2.12.1](../
 
 Patrice a approuvé le remplacement de la référence du test 23.19 après la refonte 23.24. Le test vérifie la création et la modification d’un événement avec choix et la persistance de la capacité. Les scénarios ajoutés, dont les sondages 23.25 et 23.27, sont exigés par la découverte du candidat.
 
+### Reprendre uniquement l’observation
+
+Depuis un checkout propre du vérificateur corrigé, avec les dépendances installées, GitHub CLI authentifié et les accès de lecture Cloud Run et Neon décrits ci-dessous, lancer la commande suivante. Les deux numéros désignent le déploiement et la migration d’origine.
+
+```bash
+node scripts/v2/a0-observe-automatic.mjs --replay v2.12.2-rc.9 51816686949 51816687354
+```
+
+Le script compare le tag local et distant, vérifie les deux exécutions et relit les preuves de leur première tentative. Il extrait le candidat dans un répertoire temporaire et utilise son contrat de couverture et ses dépendances npm en cache pour lister les tests. La commande produit un rapport JSON sur la sortie standard avec le SHA du vérificateur et celui du candidat. Conserver ce rapport avec l’original. Chaque reprise relit le staging et la saison. Une preuve absente, une relance de test ou une divergence entraîne un code de sortie non nul.
+
+Pour les anciens workflows combinés, utiliser le numéro du workflow contenant la migration. Seul un échec isolé du job d’observation permet de réexaminer une migration réussie. Le RC9 reste bloqué sur la relance du test agenda mobile. La reprise locale utilise exclusivement les lectures GitHub, Cloud Run et Neon.
+
 Après la fin du workflow, `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE` relit l’artefact exact et vérifie les identités GitHub de l’observation et du déploiement. Utiliser le tag local du RC, son SHA complet et les identifiants de l’observation. Cette lecture ne renseigne aucune décision humaine.
 
 Si la lecture directe du journal d’un job échoue, A0 utilise le journal du même job via `gh run view --job --log`. Les contrôles des versions réellement exécutées restent identiques. Une absence de preuve empêche de conclure à un succès. Le rapport conserve son verdict et le workflow émet un avertissement pour une observation incertaine. Un échec confirmé ou une attribution erronée reste une erreur. La décision humaine reste distincte. Le [parcours ciblé](../../../docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests) utilise sa propre vérification de la révision et du parcours ciblé.

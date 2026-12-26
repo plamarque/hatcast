@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-288 — Diagnostic de migration pendant la préparation du profil A0
+
+- **Status:** Correctif local. **Severity:** Low. **Affected area:** A0.
+- **Observed behavior:** La relecture du RC9 sur une révision staging différente signalait aussi une divergence d’empreinte de migration liée à la valeur provisoire du profil.
+- **Fix:** Le rapport signale le profil non validé et conserve le blocage de continuité. Les empreintes approuvées restent vérifiées.
+
+
 ### BUG-287 — Relance du test de suspension des sondages
 
 - **Status:** À surveiller. **Severity:** Low. **Affected area:** Test des sondages en CI.
@@ -99,6 +106,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 ### BUG-275 — Observation A0 bloquée sur les versions des actions de migration
 
 - **Correction RC9:** L’observation attend la fin du workflow de migration identifié par son numéro et le commit du candidat. Les tests locaux vérifient la séparation des deux exécutions.
+- **Reprise locale:** Le vérificateur peut relire les journaux après la fin du workflow combiné lorsque seul le job d’observation a échoué.
 - **RC8:** Les six scénarios ont réussi sur la révision `hatcast-v2-staging-00203-mvf`. Le rapport A0 reproduit les deux motifs de la RC5. Les quatre versions sont lisibles une fois le workflow terminé. La relecture complète renvoie alors `migration-actions-identity-unverified` car le workflow qui porte la migration et l’observation se termine en échec.
 - **Status:** Ouvert. **Severity:** High. **Affected area:** A0, contrôle des migrations en préproduction.
 - **Observed behavior:** Sur la 2.12.2-rc.5, les six scénarios de migration ont réussi. Le [rapport A0](https://github.com/plamarque/hatcast/actions/runs/51746567733/artifacts/17834533435) bloque sur `migration-action-versions-unverified` et `migration-input-digest-mismatch`.
@@ -1924,6 +1932,13 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Observed behavior:** La simulation copie les entrées de la racine, dont `.git`, puis manipule Git dans la copie. Si le dépôt source est un worktree lié, `.git` est un fichier qui désigne le gitdir du worktree source ; une copie de ce fichier peut manipuler les mêmes références Git.
 - **Expected behavior:** La simulation conserve l'arbre et les références Git du dépôt de release intacts.
 - **Notes/context:** Le test de préparation A1 copie le gitfile d'un worktree fictif et confirme qu'une branche créée depuis la copie apparaît dans le dépôt fictif source. Aucune exécution de la simulation opérationnelle n'a été effectuée dans le worktree réel. La simulation A1 utilise un clone temporaire doté de références indépendantes.
+
+### LIMIT-015 — La simulation peut ignorer les notes locales sur macOS
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** `scripts/v2/release-staging.sh`, copie du fichier de notes en mode `--dry-run`.
+- **Observed behavior:** Le 26 décembre 2026, `./scripts/release_version.sh --patch --dry-run` signale « Cutover manquant » pour la 2.13.1 alors que le JSON bilingue existe dans le checkout source et n’est pas encore commité.
+- **Expected behavior:** La simulation prend en compte les notes locales avant leur commit.
+- **Notes/context:** Sur ce Mac, le chemin temporaire commence par `/var/` et Git renvoie un chemin physique sous `/private/var/`. Le retrait du préfixe du dossier temporaire dépend de leur écriture exacte. Avec le même fichier, `TMPDIR=/private/tmp ./scripts/release_version.sh --patch --dry-run` réussit. Aucun échec établi pour une préparation avec les notes déjà commitées.
 
 ### BUG-047 — Google sign-in reports an unapproved V2 staging origin
 - **Status**: Open — Google sign-in failure reported on 2.7.1-rc.1; OAuth configuration investigation in progress.
