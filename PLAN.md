@@ -8,6 +8,8 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ## Current status summary
 
+Les corrections distinctes 3.30 (brouillons dans les statistiques, BUG-290) et 3.31 (archivage des messages brouillons, BUG-291) sont prévues dans des worktrees dédiés.
+
 ### Epic 3 — Statistiques de saison
 
 [Story 3.29](_bmad-output/implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md) terminée. Refonte mobile et accès direct à l’export, sur la base de 3.6.
@@ -16,7 +18,7 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 [Amendement de la story 23.2](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#essai-du-26-décembre-2026) — Logo seul dans la navigation membre. Amendement clôturé après validation par Patrice des deux vidéos de recette mobile et ordinateur.
 
-[Correctif du 26 décembre](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#correctif-du-26-décembre-2026--visibilité-et-durabilité-du-logo) — Logo agrandi, présent dans le menu et stockage durable en base. Vérifications automatisées réussies et recette validée. Voir BUG-289.
+[Correctif du 26 décembre](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#correctif-du-26-décembre-2026--visibilité-et-durabilité-du-logo) — Logo agrandi, présent dans le menu et stockage durable en base. Vérifications automatisées réussies et recette validée. Voir BUG-293.
 
 [Logos par thème de la story 23.2](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#logos-par-thème) — Correctif clôturé après validation par Patrice de la vidéo du 26 décembre, du téléversement au changement de thème sans rechargement.
 

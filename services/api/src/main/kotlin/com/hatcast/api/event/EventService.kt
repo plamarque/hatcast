@@ -809,9 +809,10 @@ class EventService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        informationDraft: Boolean = false,
     ): EventResponseDto {
         val e = loadEventForPublicationUpdate(seasonId, eventId)
-        troupeAccess.requireCanManageTroupe(principal, e.season.troupe.id)
+        requireArchiveAccess(e, principal, informationDraft)
         if (!e.archived) {
             val beforeArchived = e.archived
             e.archived = true
@@ -847,9 +848,10 @@ class EventService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        informationDraft: Boolean = false,
     ): EventResponseDto {
         val e = loadEventForPublicationUpdate(seasonId, eventId)
-        troupeAccess.requireCanManageTroupe(principal, e.season.troupe.id)
+        requireArchiveAccess(e, principal, informationDraft)
         if (e.archived) {
             val beforeArchived = e.archived
             e.archived = false
@@ -1022,6 +1024,22 @@ class EventService(
         PublicListingScope.eligible(event),
         availabilityCounts,
     )
+
+    private fun requireArchiveAccess(
+        event: EventEntity,
+        principal: SessionUserPrincipal,
+        informationDraft: Boolean,
+    ) {
+        val season = event.season
+        if (informationDraft && organizerAccess.isSeasonOrganizer(season.id, principal)) {
+            troupeAccess.requireActiveMember(principal, season.troupe.id)
+        } else {
+            troupeAccess.requireCanManageTroupe(principal, season.troupe.id)
+        }
+        if (informationDraft && (event.participationMode != "INFORMATION" || event.isPublished())) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "L’annonce n’est plus un brouillon d’information.")
+        }
+    }
 
     private fun loadEventForPublicationUpdate(seasonId: UUID, eventId: UUID): EventEntity =
         eventRepository.findForPublicationUpdate(seasonId, eventId)

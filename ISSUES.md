@@ -10,12 +10,40 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
-### BUG-289 — Logo de troupe peu lisible et perdu après redémarrage
+### BUG-293 — Logo de troupe peu lisible et perdu après redémarrage
 
 - **Status:** Résolu localement, recette validée le 26 décembre 2026. **Severity:** Medium. **Affected area:** Navigation membre et logos de troupe.
 - **Observed behavior:** Le logo La Malice apparaît petit, avec un fond sombre, et disparaît parfois des paramètres. Le menu utilise une icône générique.
 - **Expected behavior:** Le logo est lisible dans la navigation et le menu, et reste disponible après un déploiement.
 - **Notes/context:** Les fichiers étaient écrits sur le disque temporaire de l’API. Un fond intégré au fichier image reste visible même avec un fond CSS transparent. Les nouveaux fichiers sont conservés dans PostgreSQL. Un fichier déjà perdu doit être téléversé à nouveau.
+### BUG-290 — Brouillons présents dans le détail des statistiques de saison
+
+- **Status:** Correctif local validé. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
+- **Observed behavior:** La liste des activités affiche aussi des spectacles en brouillon, d’après la capture mobile signalée le 26 décembre 2026.
+- **Expected behavior:** Les brouillons ne figurent pas dans les détails statistiques ni dans les agrégats correspondants.
+- **Notes/context:** Vérifier les deux périmètres, familles de rôles et tous rôles, ainsi que les filtres et l’export. Le service charge les événements non archivés sans filtre explicite de publication.
+- **Correction locale :** Le service filtre les événements publiés avant les filtres de sélection et les calculs des deux périmètres. Le test de régression compare la réponse complète avec et sans brouillons. Patrice a validé la recette mobile des deux périmètres et du CSV.
+
+### BUG-292 — Baseline indisponible lors de la vérification d’une branche de story
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** scripts/v2/story-branch.sh, commande assert.
+- **Observed behavior:** Sur la branche 3.30, la vérification réussit mais renvoie `BASELINE_COMMIT=unavailable`. La lecture des artefacts par awk signale une erreur de conversion sur un PNG.
+- **Expected behavior:** La vérification retrouve le commit de création et lit uniquement les métadonnées des fiches de story.
+- **Notes/context:** Le journal Git de la branche et le parent du commit de synchronisation du tracker confirment la baseline `9b6da2fa0445a6909b5c08f86bc174ec424b892f`. La locale C évite l’erreur awk mais la baseline reste indisponible.
+
+### BUG-291 — Retrait d’un message en brouillon indisponible pour son auteur
+
+- **Status:** Correctif local. **Severity:** Medium. **Affected area:** Gestion des messages et annonces en brouillon.
+- **Observed behavior:** Le signalement indique qu’un message brouillon ne peut pas être supprimé ou archivé depuis le parcours utilisé.
+- **Expected behavior:** Une personne autorisée peut retirer un brouillon, au minimum par archivage réversible.
+- **Fix:** La story 3.31 permet aux administrateurs et aux organisateurs de saison membres actifs d’archiver et de restaurer un brouillon INFORMATION depuis sa fiche. Le serveur vérifie la publication sous verrou. Recette locale validée.
+
+
+### BUG-289 — Fichier de session Kotlin pendant la préparation du RC
+
+- **Status:** Correctif local. **Severity:** Medium. **Affected area:** Préparation de la 2.13.1-rc.1.
+- **Observed behavior:** Après les tests locaux, Git a détecté un fichier temporaire du compilateur Kotlin et la publication s’est arrêtée. Le fichier a disparu à la fin du processus.
+- **Fix:** Ignorer uniquement les marqueurs `kotlin-compiler-*.salive` du répertoire `services/api/.kotlin/sessions/`. Les autres fichiers restent soumis au contrôle de propreté.
 
 ### BUG-288 — Diagnostic de migration pendant la préparation du profil A0
 

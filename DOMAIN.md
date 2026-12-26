@@ -127,6 +127,8 @@ User 1──* userPreferences, userPushTokens, userNavigation
 
 La vue **Statistiques** (ex-Compositions / Historique stats V1) affiche des statistiques par joueur et par catégorie de rôle. **Historique** (liste chronologique des événements passés) est une vue **distincte** — pas de grille stats (ADR 0012).
 
+**Périmètre des événements.** Les statistiques de saison retiennent les événements publiés et non archivés. La publication de l’événement correspond à une date `availability_opened_at` renseignée. Un retour en brouillon retire l’événement des deux périmètres, des filtres, des compteurs et du CSV, même si sa composition est validée ou si des disponibilités subsistent.
+
 **Satisfaction des demandes sur mobile.** Le taux est le pourcentage de sélections arrondi à l’unité, rapporté au maximum entre les sélections et les disponibilités diminuées des retraits. Sans base de calcul, la case affiche un tiret. Les seuils de présentation sont provisoires. Faible sous 30 %, moyen de 30 à 59 %, bon dès 60 %. Les familles portent sur les spectacles avec composition validée. Le total des activités compte chaque activité une seule fois par compteur, avec le périmètre du rapport général des rôles.
 
 **Participants inclus dans la grille (V2) :** Rows are built from **`season_participants` with `status = ACTIVE`** only. A participant whose HatCast account was **deleted** remains in the grid if their season roster row is still `ACTIVE` (see account deletion rule above) — totals unchanged; profile link and avatar are absent after anonymization.

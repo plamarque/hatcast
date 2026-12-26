@@ -26,7 +26,7 @@ Patrice a validé le 26 décembre 2026 le logo noir sur fond clair et le bleu su
 
 ## Correctif du 26 décembre 2026 — visibilité et durabilité du logo
 
-Retour de Patrice après la première validation, suivi dans [BUG-289](../../ISSUES.md). Les preuves précédentes restent valables pour leur version.
+Retour de Patrice après la première validation, suivi dans [BUG-293](../../ISSUES.md). Les preuves précédentes restent valables pour leur version.
 
 - **AC complémentaire 1** — Logo seul de 52 px sur mobile et ordinateur, proportions et transparence du fichier conservées. Le nom accessible et le repli restent disponibles.
 - **AC complémentaire 2** — La première entrée du menu affiche le logo de la troupe. En cas d’échec, l’icône générique reste disponible.

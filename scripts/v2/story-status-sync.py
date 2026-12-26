@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -182,6 +183,13 @@ def main() -> int:
                     raise SyncError("EPICS_AMBIGUOUS")
             changed = {key: status for key, status in updates.items() if statuses[key] != status}
             if changed:
+                if "done" in changed.values() and (args.project_root / ".git").exists():
+                    subprocess.run(
+                        [sys.executable, "scripts/v2/story-checks.py"],
+                        cwd=args.project_root, check=True,
+                    )
+                    if tracking_path.read_bytes() != text.encode("utf-8"):
+                        raise SyncError("TRACKER_CHANGED_DURING_CHECKS")
                 for index in range(start, end):
                     match = STATUS_ENTRY_RE.fullmatch(lines[index].rstrip("\n"))
                     if match and slugify(match.group(1)) in changed:
@@ -193,6 +201,9 @@ def main() -> int:
                 print(f"STATUS={key}:{updates[key]}")
         print(f"HISTORICAL_ORPHANS={historical_orphans}")
         return 0
+    except subprocess.CalledProcessError:
+        print("ERROR=STORY_CHECKS_FAILED", file=sys.stderr)
+        return 1
     except (OSError, UnicodeError):
         print("ERROR=IO_FAILURE", file=sys.stderr)
         return 1

@@ -295,6 +295,7 @@ class SeasonStatisticsEventCellTest {
     private fun sampleEvent(): EventEntity =
         mock<EventEntity>().also {
             whenever(it.eventNature).thenReturn("SHOW")
+            whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-02-01T12:00:00Z"))
             whenever(it.id).thenReturn(eventId)
             whenever(it.title).thenReturn("Match test")
             whenever(it.slug).thenReturn("match-test")
