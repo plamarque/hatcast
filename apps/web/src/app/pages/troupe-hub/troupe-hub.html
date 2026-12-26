@@ -285,14 +285,13 @@
               <div
                 class="troupe-hub__avatar-row"
                 [class.troupe-hub__avatar-row--desktop]="isDesktopDashboardLayout()"
-                role="list"
+                role="group"
                 [attr.aria-label]="statsRows().length + ' personnes'"
               >
                 @for (row of participantPreview(); track row.participantId) {
                   <button
                     type="button"
                     class="troupe-hub__avatar-btn"
-                    role="listitem"
                     [disabled]="!row.userSlug"
                     [attr.aria-label]="row.userSlug ? 'Voir le profil de ' + row.displayName : row.displayName"
                     (click)="openParticipantPreview(row)"
@@ -308,14 +307,15 @@
                   </button>
                 }
                 @if (participantOverflowCount() > 0) {
-                  <a
+                  <button
+                    type="button"
                     class="troupe-hub__avatar-overflow"
-                    role="listitem"
-                    [routerLink]="seasonWorkspaceLink(season)"
-                    [attr.aria-label]="'Voir les ' + statsRows().length + ' personnes'"
+                    [attr.aria-expanded]="peopleExpanded()"
+                    [attr.aria-label]="peopleExpanded() ? 'Réduire la liste des personnes' : 'Voir les ' + statsRows().length + ' personnes'"
+                    (click)="peopleExpanded.set(!peopleExpanded())"
                   >
-                    +{{ participantOverflowCount() }}
-                  </a>
+                    {{ peopleExpanded() ? '−' : '+' + participantOverflowCount() }}
+                  </button>
                 }
               </div>
             }

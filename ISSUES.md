@@ -10,6 +10,19 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-298 — Portraits absents après adoption
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Avatars V2.
+- **Observation** La Malice affiche des initiales malgré 19 adoptions. Sur 300 requêtes de portraits en production, 267 réponses 404.
+- **Cause** Le disque temporaire de Cloud Run ne partage pas les fichiers entre instances.
+- **Attendu** Servir les portraits des comptes autorisés depuis un stockage durable.
+
+### BUG-299 — Bouton +N dans Personnes
+
+- **Statut** Correctif local. **Sévérité** Faible. **Zone** Hub troupe.
+- **Observation** Le lien prévu par MT10 ouvre l’agenda.
+- **Attendu** Déplier les personnes de la saison sur place.
+
 ### BUG-297 — Réglages Google Agenda affichés dans la navigation
 
 - **Statut** Correctif local. **Sévérité** Faible. **Zone** Paramètres de la troupe.

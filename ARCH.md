@@ -1,5 +1,8 @@
 # Architecture (HatCast)
 
+Les avatars V2 utilisent le disque local en développement et Google Cloud Storage sous le préfixe privé `avatars/` sur Cloud Run. Le bucket est configurable par `HATCAST_AVATAR_BUCKET` et utilise par défaut le bucket privé de l’Avent. Après contrôle d’accès, si le fichier manque, le serveur peut rendre le lutin associé au compte lorsque la photo correspond au premier bonus ou à une clé de réadoption vérifiée dans `HATCAST_AVATAR_VERIFIED_REPEAT_KEYS` (liste séparée par des virgules). La lecture ne modifie ni le compte ni les points.
+
+
 **Location:** Repository root. Architecture is project-wide; root keeps it discoverable for onboarding and evolution decisions.
 
 Describes the system architecture **as-is** and principles for evolving safely. For "why" decisions, see `docs/adr/`.

@@ -681,6 +681,17 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             .toMap()
     }
 
+    internal fun recoverablePortrait(user: UUID, key: String, updated: Instant): String? {
+        val ref = racePortraitBindings[user] ?: return null
+        val awarded = jdbc.query("SELECT awarded_at FROM advent_portrait_awards WHERE user_id = ?",
+            { rs, _ -> rs.getTimestamp(1).toInstant() }, user).singleOrNull() ?: return null
+        // A later profile upload must never resurrect the first elf.
+        val firstAdoption = !updated.isAfter(awarded) && updated.plusSeconds(1).isAfter(awarded)
+        val verifiedRepeat = environment.getProperty("hatcast.avatar.verified-repeat-keys", "")
+            .split(',').any { it.trim() == key }
+        return ref.takeIf { firstAdoption || verifiedRepeat }
+    }
+
     fun ownsElfPortrait(user: UUID, portraitRef: String?): Boolean =
         portraitRef != null && racePortraitBindings[user] == portraitRef
 

@@ -47,3 +47,10 @@ server:
     session:
       cookie:
         secure: true
+
+---
+hatcast:
+  avatar:
+    storage: gcs
+    bucket: ${HATCAST_AVATAR_BUCKET:impro-selector-avent-content-private}
+    verified-repeat-keys: ${HATCAST_AVATAR_VERIFIED_REPEAT_KEYS:}

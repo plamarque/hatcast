@@ -440,3 +440,15 @@ hitl = false
 risk = "low"
 done_checkpoint = true
 v6_key = "17-46-detail-spectacle-remplacer-infos-par-un-bandeau"
+
+[[entry]]
+id = "48"
+type = "story"
+title = "Portraits et liste des personnes de la troupe"
+description = "En tant que membre, je veux voir les portraits de toute la saison depuis le hub."
+verify = "BUG-298 et BUG-299. Portraits durables et récupération des lutins vérifiés après contrôle d’accès. +N déplie la liste et − la réduit. UX-DR11 et FRONTEND_UI.md, M3-1 à M3-5 adaptés au bouton existant, tokens, taille, focus, libellé et état accessibles."
+context = ["docs/v2/technical/FRONTEND_UI.md", "ISSUES.md"]
+after = ["17.42", "25.31"]
+hitl = false
+risk = "medium"
+v6_key = "17-48-portraits-troupe"

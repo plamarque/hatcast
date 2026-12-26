@@ -235,8 +235,10 @@ export class TroupeHub implements OnInit, OnDestroy {
     participantPreviewCap(this.isDesktopDashboardLayout()),
   )
 
+  protected readonly peopleExpanded = signal(false)
+
   protected readonly participantPreview = computed(() =>
-    this.statsRows().slice(0, this.participantPreviewCap()),
+    this.peopleExpanded() ? this.statsRows() : this.statsRows().slice(0, this.participantPreviewCap()),
   )
 
   protected readonly participantOverflowCount = computed(() =>
@@ -711,6 +713,7 @@ export class TroupeHub implements OnInit, OnDestroy {
   private clearDashboardContent(): void {
     this.statsLoadError.set(false)
     this.workspaceLoadError.set(false)
+    this.peopleExpanded.set(false)
     this.statsRows.set([])
     this.statsEvents.set([])
     this.statsMonthKeys.set([])

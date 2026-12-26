@@ -221,6 +221,10 @@ Gender is **never required**; workflows must not block when unset.
 - **Given** gender is saved, **when** the API persists, **then** `users.gender` is `male` | `female` | `non_specified`.
 - **Given** gender is unset or Non précisé, **when** role labels render, **then** inclusive middot forms remain (current V2 behaviour).
 
+### Personnes sur le hub troupe
+
+Le bouton +N déplie les portraits de la saison sur place. Le bouton de réduction rétablit l’aperçu. Chaque portrait lié à un profil ouvre celui-ci.
+
 ### Labels and avatars
 
 - **Given** a participant's gender is known, **when** a role label is shown in dispos, équipe, or confirmation flows, **then** labels follow the V1 gender tables (see companion).

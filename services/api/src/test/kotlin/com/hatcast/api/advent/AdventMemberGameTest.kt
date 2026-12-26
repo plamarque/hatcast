@@ -74,6 +74,10 @@ class AdventMemberGameTest {
 
             assertEquals(10, ownerGame.adoptPortrait(member, day, session, false) { assertEquals(portrait, it) })
             assertEquals(0, ownerGame.adoptPortrait(member, day, session, false) { assertEquals(portrait, it) })
+            val updated = Instant.parse("2026-12-19T12:00:00Z")
+            assertEquals(portrait, ownerGame.recoverablePortrait(member, "first.png", updated))
+            assertNull(ownerGame.recoverablePortrait(member, "replacement.png", updated.plusSeconds(10)))
+            assertNull(ownerGame.recoverablePortrait(other, "first.png", updated))
             val ranking = ownerGame.ranking(member, troupe, excluded).ranking!!
             assertEquals(10, ranking.score)
             assertEquals(10, ranking.entries.single { it.mine }.pointTimeline!!.single().portraitPoints)

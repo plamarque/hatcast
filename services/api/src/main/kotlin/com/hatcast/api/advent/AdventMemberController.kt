@@ -527,12 +527,23 @@ class AdventMemberController(
 
         val avatars = avatarService ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val points = game.adoptPortrait(principal.userId, day, session, bonus) { ref ->
-            val avatar = avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
-            val bytes = avatar ?: portraitBytes(ref)?.let(::cropPortrait) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            val bytes = profilePortrait(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
             avatars.uploadAvatar(principal.userId, bytes, MediaType.IMAGE_PNG_VALUE)
         }
         return AdventPortraitReward(points)
     }
+
+    internal fun recoverProfilePortrait(user: com.hatcast.api.user.UserEntity): ByteArray? {
+        val key = user.avatarUrl ?: return null
+        val updated = user.avatarUpdatedAt ?: return null
+        if (!key.startsWith("avatars/${user.id}/") || !key.endsWith(".png")) return null
+        val ref = game.recoverablePortrait(user.id, key, updated) ?: return null
+        return profilePortrait(ref)
+    }
+
+    private fun profilePortrait(ref: String): ByteArray? =
+        avatarBytes(ref)?.let { runCatching { scaleAvatar(it) }.getOrNull() }
+            ?: portraitBytes(ref)?.let(::cropPortrait)
 
     private fun cropPortrait(bytes: ByteArray): ByteArray {
         val image = bytes.inputStream().use(ImageIO::read)

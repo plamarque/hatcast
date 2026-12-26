@@ -567,7 +567,7 @@ describe('TroupeHub', () => {
     expect(link?.getAttribute('href')).toBe('/troupes/les-improbots/sondages')
   })
 
-  it('shows expanded participant strip with overflow CTA link', async () => {
+  it('expands and collapses the people list without navigating', async () => {
     const manyRows = Array.from({ length: 14 }, (_, index) => ({
       participantId: `p${index}`,
       displayName: `User ${index}`,
@@ -589,9 +589,15 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.querySelectorAll('app-user-avatar').length).toBe(12)
     const overflow = fixture.nativeElement.querySelector(
       '.troupe-hub__avatar-overflow',
-    ) as HTMLAnchorElement
-    expect(overflow?.textContent).toContain('+2')
-    expect(overflow?.getAttribute('href')).toBe('/saison/les-improbots/2025-26')
+    ) as HTMLButtonElement
+    expect(overflow.textContent).toContain('+2')
+    overflow.click()
+    fixture.detectChanges()
+    expect(overflow.getAttribute('aria-expanded')).toBe('true')
+    expect(fixture.nativeElement.querySelectorAll('app-user-avatar').length).toBe(14)
+    overflow.click()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelectorAll('app-user-avatar').length).toBe(12)
     expect(fixture.nativeElement.textContent).not.toContain('Voir tout le monde')
   })
 
