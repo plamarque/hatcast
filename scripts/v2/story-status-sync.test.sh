@@ -73,6 +73,11 @@ python3 "${controller}" --project-root "${reconcile}" --set-status epic-21=done 
 expect_fail python3 "${controller}" --project-root "${reconcile}" --set-status 21-9-unknown=done
 [[ "${before}" == "$(shasum -a 256 "${reconcile_file}" | awk '{print $1}')" ]] || fail "unknown reconciliation changed bytes"
 
+mkdir -p "${accented}/.git" "${accented}/scripts/v2"
+printf 'raise SystemExit(1)\n' > "${accented}/scripts/v2/story-checks.py"
+expect_fail python3 "${controller}" --project-root "${accented}" --set-status 21-6-github-review-decision-controller=done
+[[ "${accented_after}" == "$(shasum -a 256 "${accented_file}" | awk '{print $1}')" ]] || fail "failed checks changed tracker"
+printf 'raise SystemExit(0)\n' > "${accented}/scripts/v2/story-checks.py"
 python3 "${controller}" --project-root "${accented}" --set-status 21-6-github-review-decision-controller=done >/dev/null
 grep -Fx '  21-6-github-réview-decision-controller: done' "${accented_file}" >/dev/null || fail "accented status update lost key"
 

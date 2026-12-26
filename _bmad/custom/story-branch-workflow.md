@@ -287,6 +287,25 @@ git fetch origin
 git rebase origin/v2
 ```
 
+## Vérifications avant clôture
+
+Dans le worktree de la story, passer le tracker à `done` avec
+`python3 scripts/v2/story-status-sync.py --set-status CLE=done`.
+Le contrôleur lance `python3 scripts/v2/story-checks.py` avant d'écrire le statut.
+Cette commande peut aussi être lancée seule. Elle compare la branche à son
+ancêtre commun avec `v2`, y compris les changements locaux et fichiers non suivis.
+
+- Interface ou configuration de build : compilation Angular de production.
+- Migration SQL ou test PostgreSQL : cinq suites PostgreSQL Avent de la CI.
+  Docker doit être disponible. La base PostgreSQL 16 temporaire utilise
+  un port local dynamique et est supprimée après le test.
+- Tests Playwright, configuration ou référence A0 : inventaire T1 et E1.
+  Examiner les ajouts signalés. Si un test approuvé disparaît, faire valider
+  le remplacement avant de modifier la référence A0 et de relancer.
+
+Un échec conserve le statut précédent. Ces contrôles complètent les tests
+de la story et la recette de release.
+
 ## Exceptions
 
 - Stories **docs-only** ou **ops** sans code : même convention (isolation + review).
