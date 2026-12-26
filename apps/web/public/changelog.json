@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.13.1",
+    "date": "2026-12-26",
+    "changes": [
+      "🔧 Navigation — sur mobile et ordinateur, seul le logo de ta troupe apparaît sur le bouton. Son nom reste dans le menu."
+    ]
+  },
+  {
     "version": "2.13.0",
     "date": "2026-12-25",
     "changes": [
