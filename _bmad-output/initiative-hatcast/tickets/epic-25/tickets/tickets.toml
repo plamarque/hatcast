@@ -565,3 +565,12 @@ description = "BUG-298. En correction, je veux lire chaque récit sous le portra
 verify = "1. Huit associations dans l’ordre des titres, récit disponible ouvert, score et choix affichés selon les droits. 2. Balayage, flèches et clavier, portrait privé et erreur. 3. Recette mobile privée. M3-1 boutons Material, M3-2 tokens Avent, M3-3 cibles 48 px et libellés, M3-4 hors périmètre, M3-5 revue FRONTEND_UI, UX-DR11, DESIGN, EXPERIENCE et AD-7."
 after = [35, 42]
 done_checkpoint = true
+
+[[entry]]
+id = 45
+type = "story"
+title = "Portraits du calendrier"
+description = "Retrouver les quiz par visage après Noël."
+verify = "Dès le 26 à Paris, portraits des quiz quotidiens joués ou disponibles. Cadeau de secours, 25 et bonus accessibles. Confidentialité avant révélation. M3, FRONTEND_UI, DESIGN, EXPERIENCE, AD-7, clavier, mobile et isolation HatCast."
+risk = "low"
+done_checkpoint = true
