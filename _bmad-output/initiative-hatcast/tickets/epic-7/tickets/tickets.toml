@@ -1,0 +1,38 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Invitations self-service pour contributeurs externes *(post-MVP)*"
+description = "En tant qu’organisateur,  \nje veux envoyer une **invitation self-service** pour un rôle et un périmètre d’événements lorsque la troupe a activé cette capacité,  \nafin de faire onboarder un contributeur externe **sans** adhésion `MEMBER` préalable (s’appuie sur carnet **EXTERNE** + FR43–FR45 — ADR-0021)."
+verify = "**Acceptance Criteria**\n\n- **Given** la capacité self-service activée pour la troupe, **when** l’organisateur crée une invitation avec rôle et périmètre, **then** l’invité reçoit le flux prévu (lien, email, etc.) et l’invitation est traçable.\n- **Couverture :** FR38 *(post-MVP)* ; NFR-S2. **Depends :** **2.21**, **3.23** (carnet + scope avant self-service).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "7-1-invitations-self-service-pour-contributeurs-externes-post-mv"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Modes de sélection alternatifs pour contributeurs externes *(post-MVP)*"
+description = "En tant qu’organisateur,  \nje veux configurer des modes alternatifs (direct pick, joker) pour les contributeurs invités sous FR38, **exclus du tirage pondéré par défaut** sauf inclusion explicite,  \nafin de respecter le cadre convenu avec la troupe."
+verify = "**Acceptance Criteria**\n\n- **Given** une invitation valide sous FR38, **when** l’organisateur constitue l’équipe, **then** les règles FR39 sont respectées (exclusion du pool de tirage par défaut sauf configuration explicite).\n- **Couverture :** FR39 *(post-MVP)* ; aligné DOMAIN/SPEC.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "7-2-modes-de-sélection-alternatifs-pour-contributeurs-externes-p"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Envoyer une invitation par email"
+description = "En tant qu’organisateur habilité, je peux envoyer ou renvoyer le lien vers un accès existant depuis un ajout individuel ou le menu Membres. Le destinataire rejoint la bonne destination après connexion vérifiée. Le lien ne crée aucun droit. Voir [story 7.3](../implementation-artifacts/7-3-envoyer-une-invitation-par-email.md)."
+verify = "En tant qu’organisateur habilité, je peux envoyer ou renvoyer le lien vers un accès existant depuis un ajout individuel ou le menu Membres. Le destinataire rejoint la bonne destination après connexion vérifiée. Le lien ne crée aucun droit. Voir [story 7.3](../implementation-artifacts/7-3-envoyer-une-invitation-par-email.md)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "7-3-envoyer-une-invitation-par-email"

@@ -1,0 +1,90 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "API agenda utilisateur"
+description = "En tant que **membre**, je veux que l’API expose mes **événements à venir** agrégés par ligue participant, afin d’alimenter Mon agenda sans N appels par ligue."
+verify = "**Acceptance Criteria**\n\n- **Given** un utilisateur participant à N ligues, **when** `GET /v1/me/agenda` est appelé, **then** la réponse liste les événements à venir (UX-DR12) avec **troupeId**, **troupeName**, **leagueId**, **leagueSlug**, **leagueTitle**, statut dispo utilisateur si applicable, **`filterBarVisible`**, et **`noParticipation`**.\n- **Given** un événement inter-troupes (deux events distincts), **when** l’utilisateur est participant des deux ligues, **then** **deux entrées** distinctes sont retournées.\n- **Given** aucune participation ligue/événement, **when** l’API répond, **then** `content` vide, `filterBarVisible: false`, **`noParticipation: true`**. **Given** participation ACTIVE sans événement à venir, **then** `noParticipation: false`.\n- **Couverture :** FR48, FR49 ; NFR-P1/P2."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-1-api-agenda-utilisateur"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Écran Mon agenda (`/agenda`)"
+description = "**Acceptance Criteria**"
+verify = "- **Given** un membre connecté, **when** il ouvre `/agenda`, **then** la liste groupée par mois affiche troupe + ligue par ligne (UX-DR14).\n- **Given** aucun événement, **when** l’écran s’affiche, **then** empty state actionnable.\n- **Couverture :** FR48, UX-DR14."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-2-écran-mon-agenda-agenda"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Filtres troupe et ligue"
+description = "**Acceptance Criteria**"
+verify = "- **Given** l’utilisateur participe à **plus d’une troupe** ou **plus d’une ligue**, **when** `/agenda` s’affiche, **then** la barre de filtres troupe/ligue est visible (UX-DR14, RES-001).\n- **Given** **exactement une troupe** et **exactement une ligue** (participant), **when** `/agenda` s’affiche, **then** la barre de filtres est **masquée** ; les badges troupe + ligue restent sur chaque ligne.\n- **Given** plusieurs troupes/ligues et filtres visibles, **when** l’utilisateur filtre, **then** seuls les événements correspondants s’affichent ; effacer filtres restaure la vue complète.\n- **Couverture :** FR48, FR8, UX-DR14."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-3-filtres-troupe-et-ligue"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Bandeau contexte sur détail événement"
+description = "**Acceptance Criteria**"
+verify = "- **Given** un détail événement, **when** l’écran s’affiche, **then** bandeau **Ligue · Troupe** avec liens **Voir la ligue** / **Voir la troupe** (UX-DR15).\n- **Couverture :** FR51."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-4-bandeau-contexte-sur-détail-événement"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Finaliser routage post-connexion vers agenda"
+description = "**Acceptance Criteria**"
+verify = "- **Given** connexion réussie, **when** aucun deep link, **then** `/agenda` ou dernière ligue visitée ; **jamais** `/accueil`.\n- **Couverture :** FR49, UX-DR13. **Suite de Story 2.9.**"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-5-finaliser-routage-post-connexion-vers-agenda"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Alias route `/ligue/:slug`"
+description = "**Acceptance Criteria**"
+verify = "- **Given** `/ligue/:slug`, **when** navigué, **then** même comportement que `/saison/:slug` (alias).\n- **Couverture :** UX-DR13."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-6-alias-route-ligue-slug"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Afficher le rôle prioritaire en cas de multi-rôles"
+description = "**Acceptance Criteria**"
+verify = "- **Given** un membre affecté à plusieurs rôles sur un spectacle, **when** un seul rôle est affiché dans son agenda, **then** choisir le rôle prioritaire selon l'ordre de tirage existant ; assistant arbitre précède bénévole.\n- **Given** un seul rôle ou un rôle refusé, **when** le résumé de participation est affiché, **then** conserver les règles de visibilité et de statut existantes.\n- **Given** ce résumé partagé, **when** les autres écrans qui l'utilisent sont consultés, **then** vérifier la cohérence de leur affichage.\n- **UI :** respecter `docs/v2/technical/FRONTEND_UI.md` et vérifier le rendu mobile de l'agenda.\n- **Contexte :** BUG-126.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "12-8-afficher-le-role-prioritaire-en-cas-de-multi-roles"

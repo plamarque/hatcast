@@ -1,0 +1,51 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Équipe — format et besoins au même endroit"
+description = "En tant qu'**organisateur·ice**, je veux choisir et appliquer le format d'un spectacle depuis **Équipe**, afin de configurer et composer l'équipe sans quitter son contexte de travail."
+verify = "**Acceptance Criteria**\n\n1. **Given** `canManageComposition`, **when** Équipe est ouverte, **then** le format courant et son action de changement sont disponibles avec la composition ; Infos affiche le même format et le résumé de besoins sans CTA d'édition.\n2. **Given** un format proposé dont le template diffère de `roleSlots`, **when** l'organisateur le choisit, **then** une confirmation explicite précède toute mutation.\n3. **Given** confirmation, **when** le template est appliqué, **then** les slots requis manquants sont créés, les slots vides devenus inutiles sont retirés, et aucune affectation n'est supprimée silencieusement.\n4. **Given** un utilisateur sans permission de gestion, **when** il consulte Équipe ou Infos, **then** aucune action de structure ou de changement de format n'est exposée.\n5. **Couverture :** FR12, FR14, UX-DR11. **Priorité :** P1. **Depends:** CN-1."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "22-1-équipe-format-et-besoins-au-même-endroit"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Équipe — édition libre de la structure des slots"
+description = "En tant qu'**organisateur·ice**, je veux ajouter, affecter, désaffecter et supprimer explicitement des slots, afin d'adapter librement la composition aux besoins réels du spectacle."
+verify = "**Acceptance Criteria**\n\n1. **Given** « Ajouter », **when** activé, **then** un slot provisoire vide et sans rôle apparaît immédiatement au-dessus de cette action ; aucun besoin persistant ne change encore.\n2. **Given** le slot provisoire, **when** l'organisateur choisit un rôle, **then** le besoin persistant de ce rôle augmente et le slot rejoint la fin de son groupe de rôle ; il peut rester vide ou recevoir une affectation.\n3. **Given** une personne affectée, **when** l'organisateur utilise la croix dans sa zone d'affectation, **then** la personne est désassignée et le slot requis demeure ; tooltip : « Libérer la place ».\n4. **Given** une poubelle de slot, **when** le slot est vide, **then** il est supprimé et le besoin associé diminue. **Given** le slot est affecté, **when** la poubelle est utilisée, **then** une confirmation explicite précède la suppression du slot et de son affectation.\n5. **Given** plusieurs slots d'un même rôle, **when** la composition est rendue, **then** les groupes de rôle sont stables et leur ordre interne suit la création ; aucun réordonnancement manuel n'est introduit.\n6. **Couverture :** FR14, FR21, UX-DR11. **Priorité :** P1. **Depends:** 22.1."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "22-2-équipe-édition-libre-de-la-structure-des-slots"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Application sûre d'un template et slots Hors modèle"
+description = "En tant qu'**organisateur·ice**, je veux appliquer un template sans perdre une personne déjà affectée, afin de pouvoir changer de format de façon sûre et explicable."
+verify = "**Acceptance Criteria**\n\n1. **Given** un template retirant un rôle ou une position qui contient une affectation, **when** il est confirmé, **then** cette affectation est conservée dans son groupe de rôle, rendue avec un état neutre/gris « Hors modèle », et exclue des projections membres, agenda, destinataires et statistiques.\n2. **Given** une même application de template, **when** une position retirée est vide, **then** le slot est supprimé sans créer de Hors modèle.\n3. **Given** un slot Hors modèle affecté, **when** il est désassigné ou structurellement supprimé, **then** il disparaît de la composition et les projections restent cohérentes, sans mutation partielle en cas de conflit.\n4. **Given** une largeur mobile, **when** le rôle d'un slot provisoire est choisi et son picker se ferme, **then** le slot final est amené à l'écran et le focus passe à « Affecter une personne ». Sur desktop, le scroll n'intervient que s'il est hors champ.\n5. **Given** les tests, **when** ils couvrent l'application de template, **then** ils prouvent conservation affectée, suppression vide, redaction membre, concurrence atomique, focus mobile et absence de notification implicite.\n6. **Couverture :** FR19–FR22, FR35, UX-DR11. **Priorité :** P1. **Depends:** 22.1, 22.2, CN-1."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "22-3-application-sûre-d-un-template-et-slots-hors-modèle"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Retrait CN-2 et décision de notification"
+description = "En tant que **propriétaire produit**, je veux retirer l'approche CN-2 devenue obsolète et statuer sur les notifications de suppression explicite, afin que la documentation, le code et les communications décrivent une seule expérience cohérente."
+verify = "**Acceptance Criteria**\n\n1. **Given** l'audit CN-2, **when** Epic 22 est couvert, **then** aucune section ou wording de régularisation autonome ne reste dans l'expérience ou les contrats actifs ; l'historique demeure traçable comme superseded.\n2. **Given** une suppression explicite de slot affecté, **when** la décision produit CN-3 est prise, **then** la règle de notification est définie séparément de la simple conservation Hors modèle et testée après commit.\n3. **Given** une migration des comportements existants, **when** elle est livrée, **then** CN-1 est revalidé comme garde-fou de préservation et les projections ordinaires ne voient jamais de détail organisateur.\n4. **Couverture :** FR35. **Priorité :** P1. **Depends:** 22.3."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "22-4-retrait-cn-2-et-décision-de-notification"

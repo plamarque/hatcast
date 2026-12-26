@@ -40,7 +40,7 @@ import os, re, subprocess, sys
 root, story = sys.argv[1:]
 matches = []
 base_dir = os.path.join(root, '_bmad-output', 'implementation-artifacts')
-for base, dirs, names in os.walk(base_dir):
+for base, dirs, names in __import__('itertools').chain(os.walk(base_dir), os.walk(os.path.join(root, '_bmad-output', 'initiative-hatcast', 'tickets'))):
     dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
     for name in names:
         path = os.path.join(base, name)
@@ -51,7 +51,7 @@ for base, dirs, names in os.walk(base_dir):
         except OSError:
             continue
         branch = re.search(r'(?m)^feature_branch:\s*[\'\"]?([^\s\'\"]+)', text)
-        baseline = re.search(r'(?m)^baseline_commit:\s*[\'\"]?([0-9a-fA-F]{7,40})', text)
+        baseline = re.search(r'(?m)^baseline_(?:commit|revision):\s*[\'\"]?([0-9a-fA-F]{7,40})', text)
         evidence = re.search(r'(?m)^prior_e2e_evidence:\s*[\'\"]?([^\s\'\"]+)', text)
         if branch and branch.group(1) == 'feat/' + story:
             if not baseline or not evidence:

@@ -23,11 +23,13 @@ sync_project_skills() {
 validate_root() {
   local root="$1"
   local required=(
-    "$root/_bmad/scripts/memlog.py"
+    "$root/_bmad/scripts/render_skill.py"
+    "$root/_bmad/method/scripts/tickets.py"
+    "$root/.agents/skills/bmod-method/bmod.toml"
     "$root/_bmad/custom/config.toml"
     "$root/_bmad/custom/story-branch-workflow.md"
-    "$root/.agents/skills/bmad-create-story/SKILL.md"
-    "$root/.agents/skills/bmad-dev-story/SKILL.md"
+    "$root/.agents/skills/bmad-agent-po/SKILL.md"
+    "$root/.agents/skills/bmad-agent-dev/SKILL.md"
     "$root/.agents/skills/bmad-code-review/SKILL.md"
     "$root/.agents/skills/hatcast-story-lifecycle/SKILL.md"
     "$root/.agents/skills/.hatcast-bmad-runtime-version"
@@ -39,7 +41,7 @@ validate_root() {
       return 1
     fi
   done
-  for skill in bmad-create-story bmad-dev-story bmad-code-review; do
+  for skill in bmad-agent-po bmad-agent-dev bmad-code-review; do
     if ! grep -Fqx "name: ${skill}" "$root/.agents/skills/${skill}/SKILL.md"; then
       echo "ERROR: standard BMad skill declaration is invalid: ${skill}" >&2
       return 1
@@ -53,8 +55,8 @@ validate_root() {
     echo "ERROR: BMad runtime completion marker does not match ${HATCAST_BMAD_RUNTIME_VERSION}." >&2
     return 1
   fi
-  if ! grep -Fqx "installation:" "$root/_bmad/_config/manifest.yaml" || ! grep -Fqx "  version: ${HATCAST_BMAD_RUNTIME_VERSION}" "$root/_bmad/_config/manifest.yaml"; then
-    echo "ERROR: pinned BMad ${HATCAST_BMAD_RUNTIME_VERSION} is not recorded in the manifest." >&2
+  if ! grep -Fqx "version = \"${HATCAST_BMAD_RUNTIME_VERSION}\"" "$root/.agents/skills/bmod-method/bmod.toml"; then
+    echo "ERROR: wrong BMad Method version." >&2
     return 1
   fi
 }
@@ -77,22 +79,9 @@ provision_standard_bmad() {
       return 1
     fi
     echo "NETWORK_PROVISIONING=${HATCAST_BMAD_PACKAGE}@${HATCAST_BMAD_RUNTIME_VERSION} modules=${HATCAST_BMAD_MODULES}" >&2
-    # A new Git worktree already contains the tracked BMad manifest. The
-    # installer therefore treats it as an existing installation and only
-    # accepts the update flow, which writes the ignored IDE skill files.
     if npx --yes "${HATCAST_BMAD_PACKAGE}@${HATCAST_BMAD_RUNTIME_VERSION}" install \
-      --directory "${root}" \
-      --modules "${HATCAST_BMAD_MODULES}" \
-      --tools "${HATCAST_BMAD_TOOLS}" \
-      --action update \
-      --all-stable \
-      --pin "bmb=${HATCAST_BMAD_PIN_BMB}" \
-      --pin "cis=${HATCAST_BMAD_PIN_CIS}" \
-      --pin "tea=${HATCAST_BMAD_PIN_TEA}" \
-      --communication-language French \
-      --document-output-language English \
-      --output-folder _bmad-output \
-      --yes; then :; else provision_status=$?; fi
+      --directory "${root}" --modules "${HATCAST_BMAD_MODULES}" \
+      --tools "${HATCAST_BMAD_TOOLS}" --yes --no-telemetry --copy; then :; else provision_status=$?; fi
   fi
   # The installer refreshes tracked runtime configuration as well as ignored
   # IDE skills. A unit begins clean, so restore only the tracked BMad files to

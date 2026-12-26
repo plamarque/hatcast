@@ -30,32 +30,26 @@ make_fixture() {
   cp -R "${source_root}/scripts/v2" "${root}/scripts/"
   mkdir -p "${root}/skills"
   cp -R "${source_root}/skills/hatcast-story-lifecycle" "${root}/skills/"
-  cp "${source_root}/_bmad/scripts/memlog.py" "${root}/_bmad/scripts/"
+  cp "${source_root}/_bmad/scripts/render_skill.py" "${root}/_bmad/scripts/"
   cp "${source_root}/_bmad/custom/config.toml" "${root}/_bmad/custom/"
   cp "${source_root}/_bmad/custom/story-branch-workflow.md" "${root}/_bmad/custom/"
-  cp "${source_root}/_bmad/_config/manifest.yaml" "${root}/_bmad/_config/"
+  mkdir -p "${root}/_bmad/method/scripts"
+  cp "${source_root}/_bmad/method/scripts/"*.py "${root}/_bmad/method/scripts/"
   cp "${source_root}/.gitignore" "${root}/"
   printf '{"name":"fixture"}\n' >"${root}/package.json"
   printf 'baseline\n' >"${root}/README.md"
-  printf '%s\n' \
-    '### Epic 21 — Test delivery' \
-    '' \
-    '#### Story 21.1 : Alpha unit' \
-    '#### Story 21.2 : Beta unit' \
-    '#### Story 21.3 : Stale unit' \
-    '#### Story 21.4 : Dirty unit' \
-    '#### Story 21.5 : Conflict unit' \
-    '#### Story 21.6 : Checked elsewhere' \
-    '#### Story 21.7 : Unavailable runtime' \
-    '#### Story 21.8 : Failed installer' \
-    '#### Story 21.9 : Production path' \
-    '#### Story 21.10 : Integrate unit' \
-    '#### Story 21.11 : Rejected unit' \
-    '#### Story 21.12 : Verification unit' >"${root}/_bmad-output/planning-artifacts/epics.md"
-  printf '%s\n' \
-    'development_status:' \
-    '  epic-21: backlog' \
-    'action_items: []' >"${root}/_bmad-output/implementation-artifacts/sprint-status.yaml"
+  local folder="${root}/_bmad-output/initiative-hatcast/tickets/epic-21"
+  mkdir -p "${folder}/tickets"
+  printf '%s\n' '---' 'type: initiative' 'title: Fixture' '---' > "${root}/_bmad-output/initiative-hatcast/initiative-hatcast.md"
+  printf '%s\n' '---' 'type: epic' 'title: Test delivery' '---' > "${folder}/epic-21.md"
+  printf '%s\n' '[[epic]]' 'id = 21' 'slug = "epic-21"' 'title = "Test delivery"' > "${folder}/../tickets.toml"
+  local id=0 title
+  for title in 'Alpha unit' 'Beta unit' 'Stale unit' 'Dirty unit' 'Conflict unit' 'Checked elsewhere' 'Unavailable runtime' 'Failed installer' 'Production path' 'Integrate unit' 'Rejected unit' 'Verification unit'; do
+    id=$((id + 1))
+    printf '[[entry]]\nid = %s\ntype = "story"\ntitle = "%s"\n' "${id}" "${title}" >> "${folder}/tickets/tickets.toml"
+  done
+  cp -R "${source_root}/_bmad/scripts/." "${root}/_bmad/scripts/"
+  cp "${source_root}/_bmad/config.toml" "${root}/_bmad/"
   git -C "${root}" add .
   git -C "${root}" commit -m "test: Add worktree fixture" >/dev/null
   git -C "${root}" branch -M v2
@@ -69,14 +63,14 @@ unit_beta="${integration}-21-2-beta-unit"
 creation_baseline="$(git -C "${integration}" rev-parse HEAD)"
 
 run_story "${integration}" start 21-1-alpha-unit >"${tmp_root}/alpha.out"
-assert_file "${unit_alpha}/.agents/skills/bmad-create-story/SKILL.md"
-assert_file "${unit_alpha}/.agents/skills/bmad-dev-story/SKILL.md"
+assert_file "${unit_alpha}/.agents/skills/bmad-agent-po/SKILL.md"
+assert_file "${unit_alpha}/.agents/skills/bmad-agent-dev/SKILL.md"
 assert_file "${unit_alpha}/.agents/skills/bmad-code-review/SKILL.md"
 assert_file "${unit_alpha}/.agents/skills/hatcast-story-lifecycle/SKILL.md"
-assert_file "${unit_alpha}/_bmad/scripts/memlog.py"
+assert_file "${unit_alpha}/_bmad/scripts/render_skill.py"
 [[ -z "$(git -C "${unit_alpha}" status --porcelain)" ]] || fail "bootstrap changed tracked unit files"
-grep -Fx '  21-1-alpha-unit: backlog' "${unit_alpha}/_bmad-output/implementation-artifacts/sprint-status.yaml" >/dev/null || fail "start did not add the BMad story status"
-assert_eq "chore(bmad): Sync sprint status for 21-1-alpha-unit" "$(git -C "${unit_alpha}" log -1 --format=%s)"
+grep -Fx 'feature_branch: feat/21-1-alpha-unit' "${unit_alpha}/_bmad-output/initiative-hatcast/tickets/epic-21/tickets/story-1-plan.md" >/dev/null || fail "start did not add the BMad story status"
+assert_eq "chore(bmad): Bind ticket for 21-1-alpha-unit" "$(git -C "${unit_alpha}" log -1 --format=%s)"
 grep -q '^TRACKING_COMMIT=created$' "${tmp_root}/alpha.out" || fail "start did not report the tracking commit"
 assert_eq "v2" "$(git -C "${integration}" rev-parse --abbrev-ref HEAD)"
 assert_eq "feat/21-1-alpha-unit" "$(git -C "${unit_alpha}" rev-parse --abbrev-ref HEAD)"
@@ -103,7 +97,7 @@ reopen_output="$(bash "${integration}/scripts/v2/story-branch.sh" start 21-2-bet
 [[ "${reopen_output}" == *"TRACKING=present"* ]] || fail "reopen did not report the existing status"
 assert_eq "${beta_before_reopen}" "$(git -C "${unit_beta}" rev-parse HEAD)"
 
-beta_tracking="${unit_beta}/_bmad-output/implementation-artifacts/sprint-status.yaml"
+beta_tracking="${unit_beta}/_bmad-output/initiative-hatcast/tickets/epic-21/tickets/story-2-plan.md"
 beta_tracking_before="$(shasum -a 256 "${beta_tracking}" | awk '{print $1}')"
 printf 'dirty\n' >"${unit_beta}/dirty-reopen.txt"
 expect_fail bash "${integration}/scripts/v2/story-branch.sh" start 21-2-beta-unit
@@ -147,8 +141,8 @@ ln -s "${source_root}/scripts/v2/test-fixtures/mock-npx.sh" "${mock_bin}/npx"
 ln -s "${source_root}/scripts/v2/test-fixtures/mock-bmad-provisioner.sh" "${mock_bin}/mock-bmad-provisioner.sh"
 production_unit="${integration}-21-9-production-path"
 HATCAST_BMAD_NPX_LOG="${tmp_root}/npx.log" HATCAST_BMAD_FIXTURE_DIR="${source_root}/scripts/v2/test-fixtures" PATH="${mock_bin}:${PATH}" bash "${integration}/scripts/v2/story-branch.sh" start 21-9-production-path >/dev/null
-grep -Fx -- '--action' "${tmp_root}/npx.log" >/dev/null
-grep -Fx -- 'update' "${tmp_root}/npx.log" >/dev/null
+grep -Fx -- '--modules' "${tmp_root}/npx.log" >/dev/null
+grep -Fx -- 'method' "${tmp_root}/npx.log" >/dev/null
 assert_file "${production_unit}/.agents/skills/bmad-code-review/SKILL.md"
 [[ -z "$(git -C "${production_unit}" status --porcelain)" ]] || fail "production installer path changed tracked unit files"
 

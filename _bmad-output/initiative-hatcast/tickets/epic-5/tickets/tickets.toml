@@ -1,0 +1,103 @@
+[[entry]]
+id = "11"
+type = "story"
+title = "Vérifier sa disponibilité avec Google Agenda"
+description = "En tant que **membre** qui répond à un événement,\nje veux **connecter un agenda Google et consulter mes éventuels conflits dans HatCast**,\nafin de décider de ma disponibilité et d'ajouter l'événement à mon agenda lorsque je confirme."
+verify = "**Acceptance Criteria**\n\n1. **Given** un membre consulte le menu d'ajout à l'agenda d'un événement, **when** il choisit Google, **then** il peut connecter un seul agenda Google avec son consentement explicite.\n2. **Given** son agenda est connecté, **when** le membre renseigne sa disponibilité pour un événement, **then** HatCast indique si le créneau est libre ou occupé, sans afficher le contenu privé de ses rendez-vous.\n3. **Given** un conflit est détecté, **when** le membre souhaite consulter son agenda, **then** un lien ouvre Google Agenda à la date de l'événement.\n4. **Given** le membre confirme sa participation, **when** l'agenda est connecté, **then** l'événement y est ajouté automatiquement ; le résultat ou un échec est communiqué clairement.\n5. **Given** une connexion refusée, expirée ou indisponible, **when** la vérification échoue, **then** l'état est explicite et la réponse HatCast reste possible sans présenter une disponibilité inconnue comme libre.\n6. **Given** un membre consulte une disponibilité, **when** un autre participant est concerné ou un organisateur agit pour lui, **then** son agenda personnel et ses données ne sont pas exposés à autrui.\n7. **Given** les écrans sont utilisés au clavier ou sur mobile, **when** le membre connecte son agenda et consulte son statut, **then** les contrôles sont accessibles et respectent les composants et tokens Material 3 de HatCast.\n\n**Périmètre initial :** un seul agenda Google par membre ; la vérification et l'ajout concernent ses propres événements. Les modalités de choix de l'agenda, de déconnexion, de prévention des doublons et le moment exact de l'ajout seront précisés dans la spécification de la story.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-11-verifier-sa-disponibilite-avec-google-agenda"
+
+[[entry]]
+id = "1"
+type = "story"
+title = "Saisie de disponibilité par événement (états Dispo / Pas dispo / Non renseigné)"
+description = "En tant que **participant lié** (membre troupe ou participant saison/événement avec compte),  \nje veux enregistrer ma disponibilité pour chaque spectacle avec les trois états prévus,  \nafin que les organisateurs planifient la présence."
+verify = "**Acceptance Criteria**\n\n- **Given** un spectacle auquel j’ai accès en tant que participant autorisé, **when** j’ouvre la modale de disponibilité (UX-DR3, **MatDialog**), **then** je peux choisir Dispo / Pas dispo / Non renseigné et enregistrer.\n- **And** le titre de la modale indique clairement pour qui porte la saisie lorsque pertinent.\n- **Couverture :** FR15 ; UX-DR3 ; NFR-A1 (focus clavier sur dialog).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-1-saisie-de-disponibilité-par-événement-états-dispo-pas-dispo"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Disponibilité par rôle et rôles favoris pré-sélectionnés"
+description = "En tant que **participant lié**,  \nje veux indiquer ma disponibilité au niveau des rôles requis, sans présélection des rôles optionnels,\nafin de signaler rapidement sur quels postes je peux jouer."
+verify = "**Acceptance Criteria**\n\n- **Given** un type d’événement avec choix de rôles (DOMAIN), **when** je suis « Dispo », **then** je peux exprimer la candidature par rôle conformément aux règles (FR16).\n- **Given** des rôles favoris troupe configurés (FR46), **when** j’ouvre le formulaire, **then** les rôles optionnels restent non cochés pour une nouvelle réponse ; seul le bénévolat proposé constitue la sélection obligatoire. Les préférences du compte restent inchangées.\n- **Given** des places bénévoles proposées, **when** une réponse Dispo est enregistrée, **then** le bénévolat est obligatoire, même seul ; les autres rôles sont optionnels. Les anciennes réponses sans rôle restent inchangées jusqu’à une validation explicite.\n- **Couverture :** FR16, FR46 ; UX-DR5 (candidature rôle si Dispo).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-2-disponibilité-par-rôle-et-rôles-favoris-pré-sélectionnés"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Vue organisateur — disponibilités par rôle et vues Moi / Tous"
+description = "En tant qu’organisateur,  \nje veux voir qui est disponible pour chaque rôle, avec sélecteur de sujet (moi/autre) et bascule Moi/Tous,  \nafin de préparer la composition."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement avec dispos saisies, **when** l’organisateur ouvre l’onglet Dispos, **then** les grilles par rôle et pourcentages/transparence suivent UX-DR5 et SPEC.\n- **Couverture :** FR19 ; UX-DR5.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-3-vue-organisateur-disponibilités-par-rôle-et-vues-moi-tous"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Commentaire optionnel sur la disponibilité"
+description = "En tant que **participant lié**,  \nje veux ajouter un commentaire facultatif (max **500 caractères**) à ma disponibilité,  \nafin de préciser des contraintes utiles aux organisateurs."
+verify = "**Acceptance Criteria**\n\n- **Given** le champ commentaire activé, **when** je sauvegarde une dispo avec texte **≤ 500 caractères**, **then** le commentaire est stocké et visible aux orgas/admins sur la vue dispos — **pas** sur les pages publiques (FR18).\n- **Given** un texte > 500 caractères, **when** je tente de sauvegarder, **then** une erreur de validation est affichée.\n- **Couverture :** FR18 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-4-commentaire-optionnel-sur-la-disponibilité"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Saisie de disponibilité pour un autre participant (proxy) avec audit"
+description = "En tant qu’organisateur ou administrateur autorisé,  \nje veux saisir ou ajuster la disponibilité pour le compte d’un **participant** (y compris name-only ou non encore lié),  \nafin de corriger des cas réels tout en laissant une trace d’audit."
+verify = "**Acceptance Criteria**\n\n- **Given** les permissions proxy (SPEC), **when** l’orga enregistre une dispo pour un participant cible (membre lié, participant géré, etc.), **then** l’enregistrement inclut l’identité de l’acteur réel pour audit (FR35 lié, FR17).\n- **Given** un utilisateur sans droit proxy, **when** il tente l’action, **then** elle est refusée.\n- **Couverture :** FR17 ; prépare FR35 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-5-saisie-de-disponibilité-pour-un-autre-participant-proxy-avec"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Portes explainability Dispos vs Équipe *(SCP 2026-06-09)*"
+description = "En tant que **membre** sur un spectacle publié,  \nje veux **voir pool, % et breakdown sur Dispos** pendant la collecte des dispos,  \nafin de **comprendre mes chances sans voir le brouillon de composition sur Équipe**."
+verify = "**Acceptance Criteria**\n\n1. **Given** spectacle **publié** sans composition, **when** membre `includeChances=true`, **then** `chancePercent` renvoyé (FR24 Dispos).\n2. **Given** même membre, **when** GET composition, **then** slots masqués (FR22).\n3. **Given** orga brouillon compo, **when** Dispos ou Équipe explainability, **then** autorisé.\n4. **Given** membre post-déverrouillage (FR23), **when** Dispos, **then** pool/% visibles ; Équipe slots masqués.\n5. **Given** spectacle brouillon/archivé, **when** membre `includeChances`, **then** refusé (**3.21**).\n6. **Couverture :** FR24 ; ADR 0019 §2b ; stories **5.8**, **6.3**, **19.7**. **Depends :** **5.8**, **19.7** (done). **SCP :** [sprint-change-proposal-2026-06-09-explainability-gates-dispos-equipe.md](./sprint-change-proposal-2026-06-09-explainability-gates-dispos-equipe.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-9-portes-explainability-dispos-vs-équipe-scp-2026-06-09"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Voir les personnes sans réponse aux disponibilités"
+description = "En tant que **membre autorisé à consulter les disponibilités**,\nje veux voir les personnes qui n’ont pas encore renseigné leur disponibilité pour un spectacle,\nafin de voir qui n’a pas encore répondu."
+verify = "**Acceptance Criteria**\n\n1. **Given** une personne autorisée consulte l’onglet Dispos, **when** des participants du résumé ont le statut non renseigné, **then** une ligne « Sans réponse » indique leur nombre et permet d’afficher leurs noms.\n2. **Given** aucun participant sans réponse, **when** la personne consulte les Dispos, **then** l’état vide est compréhensible et ne suggère pas de personnes à relancer.\n3. **Given** une disponibilité est enregistrée ou actualisée, **when** le résumé change, **then** la liste et son nombre reflètent les données reçues sans écriture supplémentaire.\n4. **Given** une personne sans accès aux disponibilités, **when** elle consulte le spectacle ou ses données, **then** cette liste ne lui est pas exposée ; les permissions existantes restent inchangées et sont vérifiées côté serveur.\n5. **Given** la liste ouverte, **when** elle est consultée au clavier ou sur mobile et sur desktop, **then** son contrôle est accessible, son état est annoncé et les noms restent lisibles ; les composants Material et les tokens du thème existant sont utilisés selon la checklist M3.\n6. **Given** une consultation de la liste, **when** aucun autre geste n’est effectué, **then** aucun message, rappel ou modification de disponibilité n’est envoyé.\n7. **Given** un organisateur autorisé à relancer et des personnes sans réponse, **when** il utilise « Relancer » avec l’icône cloche dans l’en-tête avant le chevron, **then** la fenêtre de relance existante s’ouvre ; son action Notifier demande confirmation pour toutes les personnes sans réponse éligibles, sans sélection individuelle et dans le respect des préférences et des contrôles existants.\n\n**Périmètre :** consultation des non-répondants uniquement ; la restauration d’une vue complète « Tous », la modification des réponses et la sélection individuelle des destinataires sont hors périmètre. Référence : [LIMIT-009](../../ISSUES.md#limit-009--dispos-v2--plus-dentrée--tous--ni-liste-des-non-répondants). Décision Patrice : la liste est visible de toutes les personnes autorisées à consulter les disponibilités ; les permissions existantes restent inchangées.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-10-voir-les-personnes-sans-reponse-aux-disponibilites"

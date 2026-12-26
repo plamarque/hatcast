@@ -1,0 +1,77 @@
+[[entry]]
+id = "0"
+type = "story"
+title = "Renommer le seed dev → Les Improbots *(chore)*"
+description = "En tant que **développeur**,  \nje veux que la troupe fictive locale s’appelle **Les Improbots**,  \nafin de **ne pas confondre** seed dev, **Démo** prod et **La Malice** migration."
+verify = "**Acceptance Criteria**\n\n1. Troupe seed `…000001` → nom **Les Improbots**, slug **`les-improbots`** (UUID inchangé).\n2. Saison principale → **Les Improbots 2026-2027** (`les-improbots-2026-2027`).\n3. Emails seed → **`@seed.improbots.test`**.\n4. Scripts/docs/`environment.development.ts` alignés ; plus de référence « La Malice » pour le seed dev.\n5. **UI :** N/A. **Priorité :** P0, parallèle ou avant **18.1**."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "18-0-renommer-le-seed-dev-les-improbots-chore"
+
+[[entry]]
+id = "1"
+type = "story"
+title = "Modèle `join_policy` et flag `is_demo` (persistance)"
+description = "En tant que **développeur**,  \nje veux persister **`join_policy`** et **`is_demo`** sur les troupes,  \nafin de **remplacer le hack `isSeedTroupe()`** par des règles métier explicites."
+verify = "**Acceptance Criteria**\n\n1. **Given** migration Flyway, **when** appliquée, **then** colonnes `join_policy` (`OPEN` \\| `INVITE_ONLY`, défaut `OPEN`) et `is_demo` (bool, défaut `false`) existent sur `troupes`.\n2. **Given** une troupe existante sans valeur, **when** migration backfill, **then** `join_policy = OPEN`, `is_demo = false`.\n3. **Given** création troupe via API existante, **when** `POST /v1/troupes`, **then** nouvelle troupe a `join_policy = OPEN` et `is_demo = false`.\n4. **Given** DTO liste/détail troupe, **when** exposé, **then** `joinPolicy` et `isDemo` sont documentés dans OpenAPI (`seasons.yaml` ou schéma troupe dédié).\n5. **Couverture :** FR62, FR64 (prérequis).\n\n**Priorité :** P0 — bloque 18.2–18.5.  \n**Depends :** Story 2.1 (table `troupes`).  \n**UI :** N/A.  \n**Story file:** [_bmad-output/implementation-artifacts/18-1-modele-join-policy-is-demo.md](../implementation-artifacts/18-1-modele-join-policy-is-demo.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "18-1-modèle-join_policy-et-flag-is_demo-persistance"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Self-join OPEN + API super-admin join policy"
+description = "En tant que **membre authentifié**,  \nje veux **rejoindre une troupe OPEN** (dont la Démo) sans invitation,  \nafin de **découvrir le produit** ; en tant que **super-admin**, je veux **modifier la join policy** d’une troupe."
+verify = "**Acceptance Criteria**\n\n1. **Given** troupe `join_policy = OPEN`, **when** `POST /v1/troupes/{id}/memberships/me`, **then** adhésion active **`MEMBER`** (création ou réactivation) — jamais `TROUPE_ADMIN`.\n2. **Given** troupe `join_policy = INVITE_ONLY`, **when** même appel, **then** **403** avec message français cohérent.\n3. **Given** self-join sur troupe **Démo** (`is_demo = true`), **when** succès, **then** utilisateur inscrit comme **season participant** sur la saison active seed **Saison 2026-2027** (roster ligue, pas seulement membership troupe).\n4. **Given** utilisateur **platform admin** (`PlatformAdminService`), **when** `PATCH /v1/admin/troupes/{id}` (ou endpoint équivalent) avec `{ \"joinPolicy\": \"INVITE_ONLY\" }`, **then** politique mise à jour.\n5. **Given** utilisateur **troupe admin** non platform admin, **when** tentative changement join policy, **then** **403**.\n6. **Given** passage `OPEN` → `INVITE_ONLY`, **when** appliqué, **then** adhésions actives existantes **conservées**.\n7. **Given** implémentation, **when** revue, **then** `TroupeController.joinTroupe` n’utilise plus `isSeedTroupe()` seul — autorise toute troupe `OPEN` (Démo incluse).\n8. **Given** config legacy `hatcast.troupe.seed-troupe-id`, **when** documenté, **then** déprécié au profit de `is_demo` + UUID Démo en env prod (voir 18.5).\n9. **Couverture :** FR61, FR62, FR63 ; remplace contrat provisoire Story 2.1.\n\n**Priorité :** P0.  \n**Depends :** 18.1.  \n**UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "18-2-self-join-open-api-super-admin-join-policy"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Seed production — troupe Démo, saison, ~20 spectacles, participants fictifs"
+description = "En tant que **nouvel utilisateur**,  \nje veux une **saison Démo déjà peuplée**,  \nafin de **voir des dispos et des statuts de composition crédibles** avant de créer ma troupe."
+verify = "**Acceptance Criteria**\n\n1. **Given** script **`db/migration/`** idempotent (Option A — s’exécute aussi en prod cloud, pas `db/seed`), **when** migration, **then** troupe **Démo** (`slug: demo`, `is_demo: true`, `join_policy: OPEN`, UUID `a0000001-0000-4000-8000-000000000099`).\n2. **Given** seed, **when** appliqué, **then** saison **Saison 2026-2027** (`slug: saison-2026-2027`, dates 2026-06-01 → 2027-05-31, UUID `b0000001-0000-4000-8000-000000000099`), `is_active` approprié.\n3. **Given** matrice pédagogique PRD (FR64), **when** comptage events actifs, **then** **~20** événements couvrant : preparing (3–4), historique complete (2–3), draft (2), awaiting confirmations (2), gaps (1), complete upcoming (1), longform/travel (2–3), archived/inactive (1–2).\n4. **Given** events, **when** seed, **then** `template_type` et `role_slots` variés (cabaret, match, longform, déplacement/travel).\n5. **Given** **≥ 8 participants fictifs** (prénoms génériques, **sans email réel**), **when** seed roster saison, **then** participants `ACTIVE` avec **disponibilités pré-remplies** sur un sous-ensemble d’événements.\n6. **Given** sous-ensemble d’événements, **when** seed compositions, **then** états FR28 variés (brouillon, validé/en attente, trous, complet) — **sans** verrouiller toute la saison (les joiners peuvent encore saisir leurs dispos sur events « preparing »).\n7. **Given** comptes super-admin prod, **when** seed ou runbook post-deploy, **then** `patrice.lamarque@gmail.com` et optionnellement `impropick@gmail.com` ont **`TROUPE_ADMIN`** sur Démo (adhésion seed, pas via self-join).\n8. **Given** analytics FR47, **when** documenté dans Dev Notes, **then** événements/métriques issus de `is_demo = true` **exclus** des KPI adoption pilote (filtre documenté).\n9. **Couverture :** FR64 ; réutiliser patterns seed **Les Improbots** (ex-V6/V17) comme référence ; **ADR-0015** requis.\n\n**Priorité :** P0 prod.  \n**Depends :** 18.1, ADR-0015, Epic 3, Epic 6.  \n**UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "18-3-seed-production-troupe-démo-saison-20-spectacles-participant"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "UX onboarding — rejoindre la Démo, contexte, redirection"
+description = "En tant que **nouvel utilisateur sans troupe**,  \nje veux un parcours clair **Rejoindre la troupe de démonstration**,  \nafin d’**atterrir sur l’agenda Démo** et comprendre que c’est un bac à sable."
+verify = "**Acceptance Criteria**\n\n1. **Given** `/troupes` sans adhésion, **when** clic **Rejoindre la troupe de démonstration**, **then** appel API vers UUID Démo (`environment.demoTroupeId` = `…000099`).\n2. **Given** join réussi, **when** fin flux, **then** rechargement contexte troupe + redirection vers **agenda** ou **ligue Démo** (`/ligue/saison-2026-2027` ou équivalent) avec snackbar de succès.\n3. **Given** contexte troupe Démo, **when** membre navigue, **then** indicateur discret **« Démo »** / copy d’aide (« bac à sable — crée ta troupe quand tu es prêt·e ») sur hub ou sélecteur contexte — **Material 3**, tokens `--mat-sys-*`.\n4. **Given** `demoTroupeId` absent en env, **when** clic join, **then** message « Troupe de démonstration indisponible » (comportement actuel préservé).\n5. **Given** FR49 empty agenda, **when** aucune participation, **then** guidance mentionne **rejoindre la Démo** (aligné PRD).\n6. **Couverture :** FR61, FR64, FR49 ; écrans `troupes-list`, `seasons-list` si encore utilisés.\n\n**Acceptance Criteria — Material 3 (UI)**\n\n**M3-1 à M3-5** : conformes [FRONTEND_UI.md](../../docs/v2/technical/FRONTEND_UI.md) ; pas de bottom app bar M2.\n\n**Priorité :** P0.  \n**Depends :** 18.2, 18.3.  \n**Story file:** `_bmad-output/implementation-artifacts/18-4-ux-onboarding-rejoindre-demo.md` (à créer au dev).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "18-4-ux-onboarding-rejoindre-la-démo-contexte-redirection"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Configuration prod, tests, séparation Démo / Improbots / La Malice"
+description = "En tant que **opérateur déploiement**,  \nje veux une **config prod cohérente** et des **tests de non-régression**,  \nafin que **`demoTroupeId`** pointe vers **Démo** prod et jamais vers le seed dev **Les Improbots**."
+verify = "**Acceptance Criteria**\n\n1. **Given** `environment.ts` / prod secrets, **when** build prod, **then** `demoTroupeId` = UUID Démo `…000099` ; `HATCAST_SEED_TROUPE_ID` (si conservé) documenté ou retiré.\n2. **Given** `.env.example` / docs deploy, **when** lus, **then** `hatcast.auth.super-admin-emails` inclut les emails opérateur ; note pour second compte admin `impropick@gmail.com`.\n3. **Given** tests intégration `TroupeMembershipIntegrationTest`, **when** self-join, **then** scénarios OPEN vs INVITE_ONLY + Démo enrollment saison.\n4. **Given** tests front `troupes-list.spec.ts`, **when** join demo, **then** mock UUID `…000099`.\n5. **Given** dev local, **when** développeur utilise **Les Improbots** (`db/seed`), **then** distinct de **Démo** prod ; **La Malice** = migration réelle uniquement.\n6. **Couverture :** FR61–FR64, NFR-R1 (smoke post-deploy : join Démo + première dispo).\n\n**Priorité :** P0.  \n**Depends :** 18.2, 18.3, 18.4.  \n**UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "18-5-configuration-prod-tests-séparation-démo-improbots-la-malice"

@@ -1,0 +1,90 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "SPEC + DOMAIN — modèle prestige spectacle"
+description = "En tant que **PO / architecte**,  \nje veux un **modèle normatif** du prestige spectacle et des crédits participant,  \nafin que **API, UI et tirage** partagent les mêmes règles."
+verify = "**Acceptance Criteria**\n\n1. **Given** amendement **DOMAIN.md** + **SPEC.md** (approuvé PO), **when** publié, **then** définit : `prestigeStars` (entier 1–5 \\| null) sur événement ; sémantique indicatif (pas note artistique) ; règles de crédit JEU/DECORUM/BÉNÉVOLE ; agrégat `prestigePointsTotal` ; lien vers **19.13** pour malus tirage (sans formule chiffrée ici).\n2. **Given** alignement stats, **when** lu, **then** réutilise taxonomie rôles **DOMAIN** (JEU / DECORUM / BÉNÉVOLE) — pas de crédit bénévole.\n3. **Couverture :** extension FR12 (métadonnée événement). **Priorité :** P2. **UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-1-spec-domain-modèle-prestige-spectacle"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "API — `prestigeStars` sur événement"
+description = "En tant qu **organisateur**,  \nje veux **enregistrer ou effacer** le prestige d’un spectacle via l’API,  \nafin de **persister** le choix 1–5 étoiles ou l’absence de prestige."
+verify = "**Acceptance Criteria**\n\n1. **Given** migration Flyway, **when** appliquée, **then** colonne nullable `prestige_stars` (CHECK 1–5 ou NULL) sur `events`.\n2. **Given** create/update event, **when** `prestigeStars` fourni, **then** validé (1–5) ; omission ou null → pas de prestige.\n3. **Given** GET event / list events, **when** réponse, **then** champ `prestigeStars` exposé (OpenAPI mis à jour).\n4. **Given** permissions existantes création/édition événement, **when** PATCH prestige, **then** mêmes garde-fous orga/admin.\n5. **Couverture :** FR12. **Priorité :** P2. **Depends :** 20.1. **UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-2-api-prestigestars-sur-événement"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "UI orga — sélecteur étoiles (formulaire spectacle)"
+description = "En tant qu **organisateur**,  \nje veux **choisir optionnellement** le prestige (1–5 étoiles) à la création ou édition d’un spectacle,  \nafin de **qualifier** un format exigeant sans obligation."
+verify = "**Acceptance Criteria**\n\n1. **Given** `EventFormDialog`, **when** orga ouvre create/edit, **then** contrôle M3 « Prestige » (étoiles 1–5 + état « Aucun » / clear) — **optionnel**, pas de valeur par défaut imposée.\n2. **Given** save, **when** soumis, **then** body API inclut `prestigeStars` ou null.\n3. **Given** edit, **when** événement a déjà un prestige, **then** contrôle pré-rempli.\n4. **Given** brouillon (**3.21**), **when** non publié, **then** prestige éditable ; visibilité membre alignée règles publication (OQ-20-01).\n5. **Couverture :** FR12, UX-DR11. **Priorité :** P2. **Depends :** 20.2, **17.13**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-3-ui-orga-sélecteur-étoiles-formulaire-spectacle"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "UI — étoiles sur fiche événement (Infos)"
+description = "En tant qu **membre ou orga**,  \nje veux **voir le prestige** d’un spectacle sur sa fiche,  \nafin de **repérer** un format prestigieux."
+verify = "**Acceptance Criteria**\n\n1. **Given** événement avec `prestigeStars`, **when** onglet Infos, **then** affichage étoiles (Material 3, `aria-label` explicite) à côté titre ou métadonnées date/lieu.\n2. **Given** `prestigeStars` null, **when** Infos, **then** **aucun** bloc étoiles (pas de « 0 étoile »).\n3. **Given** visiteur autorisé (scope événement), **when** lecture, **then** même affichage read-only.\n4. **Couverture :** FR13. **Priorité :** P2. **Depends :** 20.2. **UI :** checklist M3.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-4-ui-étoiles-sur-fiche-événement-infos"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "UI — étoiles sur agenda et listes saison"
+description = "En tant qu **membre**,  \nje veux **voir les étoiles** sur l’agenda et les listes d’événements à venir,  \nafin d’**anticiper** les spectacles prestigieux."
+verify = "**Acceptance Criteria**\n\n1. **Given** ligne agenda (**3.3**, **12.x**), **when** `prestigeStars` non null, **then** icônes étoiles compactes (max 5) sans casser la mise en page mobile.\n2. **Given** null, **when** rendu, **then** pas d’espace réservé vide.\n3. **Given** filtres agenda existants, **when** appliqués, **then** étoiles conservées sur lignes visibles.\n4. **Couverture :** FR13, UX-DR12. **Priorité :** P2. **Depends :** 20.2, **3.3**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-5-ui-étoiles-sur-agenda-et-listes-saison"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "API — points de prestige participant / saison"
+description = "En tant qu **membre ou orga**,  \nje veux le **total de points de prestige** accumulés par participant sur une saison,  \nafin d’alimenter **stats** et le futur facteur tirage **19.13**."
+verify = "**Acceptance Criteria**\n\n1. **Given** slots validés sur événements avec `prestigeStars = P`, **when** agrégation, **then** crédit par slot selon rôle : JEU `+P`, DECORUM `+P×0.5`, bénévole `+0` ; événement sans étoiles ignoré.\n2. **Given** endpoint stats saison (extension **3.6** ou dédié), **when** GET, **then** `prestigePointsTotal` par `participantId` (nombre décimal ou demi-entiers documentés).\n3. **Given** même règles compartiment que tirage si applicable, **when** documenté en 20.1, **then** comportement explicite pour stats filtrées **17.10** (TBD OQ-20-02 — défaut : total saison complet).\n4. **Given** tests intégration, **when** seed avec mix rôles/étoiles, **then** totaux assertés.\n5. **Couverture :** stats croissance. **Priorité :** P2. **Depends :** 20.1, 20.2, **3.6**. **UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-6-api-points-de-prestige-participant-saison"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "UI — score prestige dans les statistiques saison"
+description = "En tant qu **membre**,  \nje veux **voir mon score de prestige** (et celui des autres) dans les stats saison,  \nafin de **suivre** la répartition des spectacles prestigieux."
+verify = "**Acceptance Criteria**\n\n1. **Given** stats saison (**3.6** / **17.10**), **when** grille chargée, **then** colonne ou indicateur « Prestige » affichant `prestigePointsTotal` (format lisible, ex. demi-points pour decorum).\n2. **Given** filtre compartiments **17.10**, **when** appliqué, **then** comportement aligné spec **20.6** / OQ-20-02.\n3. **Given** participant sans crédit, **when** affichage, **then** `0` ou tiret cohérent avec autres colonnes numériques.\n4. **Couverture :** FR13 stats. **Priorité :** P2. **Depends :** 20.6, **17.10**. **UI :** checklist M3.\n\n---\n\n### Couverture Epic 20 (contrôle croisé)\n\n| Besoin | Story(s) |\n|--------|----------|\n| Modèle normatif | **20.1** |\n| Persistance + API event | **20.2** |\n| Saisie orga | **20.3** |\n| Affichage fiche / agenda | **20.4**, **20.5** |\n| Agrégat stats | **20.6**, **20.7** |\n| Malus tirage | **19.13** (Epic 19, after **20.6**) |\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "20-7-ui-score-prestige-dans-les-statistiques-saison"

@@ -15,8 +15,9 @@ make_fixture() {
   cp "${source_root}/scripts/v2/story-worktree-runtime.sh" "${source_root}/scripts/v2/story-worktree-bootstrap.sh" "${source_root}/scripts/v2/bmad-runtime.env" "${source_root}/scripts/v2/worktree-dependency-cache.sh" "${root}/scripts/v2/"
   cp "${source_root}/_bmad/custom/config.toml" "${root}/_bmad/custom/"
   cp "${source_root}/_bmad/custom/story-branch-workflow.md" "${root}/_bmad/custom/"
-  cp "${source_root}/_bmad/_config/manifest.yaml" "${root}/_bmad/_config/"
-  cp "${source_root}/_bmad/scripts/memlog.py" "${root}/_bmad/scripts/"
+  mkdir -p "${root}/_bmad/method/scripts"
+  cp "${source_root}/_bmad/method/scripts/"*.py "${root}/_bmad/method/scripts/"
+  cp "${source_root}/_bmad/scripts/render_skill.py" "${root}/_bmad/scripts/"
   cp -R "${source_root}/skills/hatcast-story-lifecycle" "${root}/skills/"
   printf '.env\n' >"${root}/.gitignore"
   printf '{"name":"fixture","workspaces":["legacy","apps/web"]}\n' >"${root}/package.json"
@@ -25,7 +26,9 @@ make_fixture() {
   printf '{"name":"hatcast-legacy"}\n' >"${root}/legacy/package.json"
   printf '{"name":"@hatcast/web"}\n' >"${root}/apps/web/package.json"
   printf '#!/usr/bin/env bash\n' >"${root}/services/api/gradlew"; chmod +x "${root}/services/api/gradlew"
-  for skill in bmad-create-story bmad-dev-story bmad-code-review; do mkdir -p "${root}/.agents/skills/${skill}"; printf 'name: %s\n' "${skill}" >"${root}/.agents/skills/${skill}/SKILL.md"; done
+  mkdir -p "${root}/.agents/skills/bmod-method"
+  printf 'version = "7.3.0"\n' > "${root}/.agents/skills/bmod-method/bmod.toml"
+  for skill in bmad-agent-po bmad-agent-dev bmad-code-review; do mkdir -p "${root}/.agents/skills/${skill}"; printf 'name: %s\n' "${skill}" >"${root}/.agents/skills/${skill}/SKILL.md"; done
   mkdir -p "${root}/.agents/skills/hatcast-story-lifecycle"; cp "${root}/skills/hatcast-story-lifecycle/SKILL.md" "${root}/.agents/skills/hatcast-story-lifecycle/SKILL.md"
   . "${source_root}/scripts/v2/bmad-runtime.env"
   printf '%s\n' "${HATCAST_BMAD_RUNTIME_VERSION}" >"${root}/.agents/skills/.hatcast-bmad-runtime-version"

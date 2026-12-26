@@ -1,0 +1,83 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Migration multi-active leagues"
+description = "**Acceptance Criteria**"
+verify = "- **Given** contrainte single-active existante, **when** migration appliquée, **then** plusieurs ligues non archivées peuvent être actives par troupe (ADR 0011)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "13-1-migration-multi-active-leagues"
+unknown = "Confirmer le périmètre historique des ligues avant reprise."
+
+[[entry]]
+id = "2"
+type = "story"
+title = "API activation sans désactivation globale"
+description = "**Acceptance Criteria**"
+verify = "- **Given** ligue A active, **when** ligue B est activée, **then** A reste active."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "13-2-api-activation-sans-désactivation-globale"
+unknown = "Confirmer le périmètre historique des ligues avant reprise."
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Roster initial — tous membres vs manuel"
+description = "**Acceptance Criteria**"
+verify = "- **Given** création ligue, **when** admin choisit « tous membres actifs », **then** participants ligue créés pour chaque membership ACTIVE.\n- **Given** choix manuel, **when** ligue créée, **then** roster vide ; ajout unitaire (FR45)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "13-3-roster-initial-tous-membres-vs-manuel"
+unknown = "Confirmer le périmètre historique des ligues avant reprise."
+
+[[entry]]
+id = "4"
+type = "story"
+title = "UI création ligue + liste multi-active"
+description = "**Acceptance Criteria**"
+verify = "- **Given** hub troupe ou admin, **when** admin crée une ligue, **then** modal UX-DR17 ; liste montre toutes ligues actives (UX-DR18)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "13-4-ui-création-ligue-liste-multi-active"
+unknown = "Confirmer le périmètre historique des ligues avant reprise."
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Retest flows archivage/activation Epic 3"
+description = "**Acceptance Criteria**"
+verify = "- **Given** suite de tests Epic 3, **when** exécutée post-13.2, **then** green ; AC single-active retirés."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "13-5-retest-flows-archivage-activation-epic-3"
+unknown = "Confirmer le périmètre historique des ligues avant reprise."
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Ligues déplacements (création et conventions) — *reportée / remplacée par Epic 17*"
+description = "> **2026-05-25 (ADR 0013) :** Ne pas implémenter comme ligue dédiée. Utiliser **17.7–17.10** (tags d’équité). Story conservée pour trace ; statut **deferred**."
+verify = "En tant qu’**administrateur de troupe**,  \nje veux créer et gérer une **ligue déplacements** distincte des ligues spectacle,  \nafin d’y planifier les bus et spectacles à l’extérieur sans type `deplacement` sur la ligue principale (FR56, UX-DR20).\n\n**Acceptance Criteria**\n\n- **Given** création de ligue, **when** l’admin choisit le modèle **Ligue déplacements** (ou libellé produit équivalent), **then** la ligue est créée avec les mêmes capacités qu’une ligue standard (roster FR50, événements, dispos, composition).\n- **Given** une ligue spectacle, **when** l’admin crée un nouvel événement, **then** le type **`deplacement`** n’est **pas** proposé (legacy lecture seule sur données existantes).\n- **Given** documentation admin, **when** affichée, **then** elle explique que les déplacements vivent dans la ligue dédiée et peuvent être filtrés sur l’agenda (FR55).\n- **Given** tirage sur une ligue déplacements, **when** exécuté, **then** les règles s’appliquent **sans** branche spéciale `isDeplacement` sur template spectacle (FR57).\n- **Couverture :** FR56–FR57 ; UX-DR20.\n\n**Story file:** [13-6-ligues-deplacements-creation-conventions.md](../implementation-artifacts/13-6-ligues-deplacements-creation-conventions.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "13-6-ligues-déplacements-création-et-conventions-reportée-remplac"
+unknown = "Vérifier la fiche existante et son périmètre avant reprise."

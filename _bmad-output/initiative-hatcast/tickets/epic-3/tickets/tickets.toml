@@ -1,0 +1,246 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Gestion des saisons (création, édition, archivage) et liste saisons"
+description = "En tant qu’administrateur,  \nje veux créer, modifier et archiver des saisons, avec une liste de cartes saisons,  \nafin d’organiser le travail par ligue/saison (plusieurs ligues actives par troupe autorisées depuis ADR 0011 — voir Epic 13 pour lever la contrainte d’activation unique livrée en 3.1)."
+verify = "**Acceptance Criteria**\n\n- **Given** droits admin sur la troupe, **when** l’admin crée ou modifie une saison avec champs requis, **then** la saison apparaît dans la liste et est persistée.\n- **Given** une action d’archivage, **when** elle est confirmée, **then** l’état archived est reflété et la liste/accès suivent SPEC/DOMAIN. *(Note : l’activation unique par troupe de la livraison 3.1 est remplacée par plusieurs ligues actives — Epic 13.)*\n- **Given** la vue liste `/seasons`, **when** l’utilisateur consulte l’écran, **then** la grille de cartes, le CTA « Nouvelle saison » et les actions carte/kebab sont disponibles conformément à UX-DR1 (Angular Material + tokens).\n- **Couverture :** FR11 ; UX-DR1 ; NFR-P1 (pagination si liste longue).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-1-gestion-des-saisons-création-édition-archivage-et-liste-sais"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Spectacles dans la saison et liste pour les membres et participants"
+description = "En tant qu’administrateur, membre ou **participant autorisé**,  \nje veux gérer les spectacles (CRUD côté admin) et voir la liste des **événements actifs** de la saison,  \nafin de planifier et consulter l’agenda de la troupe."
+verify = "**Acceptance Criteria**\n\n- **Given** une saison existante, **when** un admin crée ou modifie un spectacle avec les champs requis (titre, date/heure, lieu, type, statut actif/inactif — FR12), **then** l’événement est persisté.\n- **Given** un événement **inactif ou archivé**, **when** un membre ordinaire ou visiteur consulte les listes, **then** il n’apparaît pas (FR12, FR13).\n- **Given** un membre troupe actif ou participant autorisé (FR13), **when** il ouvre la liste des événements actifs, **then** il voit les spectacles de son périmètre, sans chargement illimité (pagination, NFR-P1).\n- **Couverture :** FR12, FR13 ; NFR-P1, NFR-P2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-2-spectacles-dans-la-saison-et-liste-pour-les-membres-et-parti"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Vue calendrier / agenda saison (filtres, bascule agenda / historique)"
+description = "En tant que membre ou organisateur,  \nje veux une vue agenda avec en-tête (retour, logo, titre saison, réglages, avatar), filtres participants/événements et bascule agenda vs historique,  \nafin de parcourir les spectacles par mois avec statut de composition et accès au détail."
+verify = "**Acceptance Criteria**\n\n- **Given** une saison avec événements, **when** l’utilisateur ouvre la vue agenda, **then** les lignes groupées par mois affichent date, titre, statut de composition, pastille dispo/rôle selon UX-DR2.\n- **Given** un clic sur une ligne/carte, **when** l’utilisateur navigue, **then** il accède au détail événement (route canonique SPEC).\n- **Couverture :** UX-DR2, UX-DR12 ; appuie FR12, FR13.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-3-vue-calendrier-agenda-saison-filtres-bascule-agenda-historiq"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Types d’événement et rôles requis / optionnels"
+description = "En tant qu’administrateur,  \nje veux configurer les types de spectacles et les rôles requis ou optionnels selon les règles de la troupe,  \nafin que les dispos et compositions respectent le métier."
+verify = "**Acceptance Criteria**\n\n- **Given** un type d’événement éditable, **when** l’admin associe des rôles requis/optionnels, **then** ces contraintes pilotent les écrans dispo/composition (DOMAIN).\n- **Couverture :** FR14 ; UX-DR10 (admin spectacles).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-4-types-d-événement-et-rôles-requis-optionnels"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Délégation des organisateurs (périmètre saison / événement)"
+description = "En tant qu’administrateur de troupe,  \nje veux configurer qui peut agir comme organisateur au niveau saison ou événement lorsque le modèle le permet,  \nafin de répartir l’organisation sans élargir les droits admin."
+verify = "**Acceptance Criteria**\n\n- **Given** le modèle de permissions (SPEC), **when** l’admin affecte ou retire des organisateurs sur le périmètre supporté, **then** les capacités organisateur (dispos, composition) suivent cette configuration.\n- **Note :** l’affectation organisateur cible des **utilisateurs** (`users`) pour les permissions — distinct de l’ajout de participants (Story 3.8).\n- **Couverture :** FR34 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-5-délégation-des-organisateurs-périmètre-saison-événement"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Vue ligue « Statistiques » (colonnes rôles / mois, export, masquage)"
+description = "En tant que membre ou organisateur,  \nje veux une vue **Statistiques** avec colonnes par rôle et par mois, expansion des détails et options d’export ou masquage,  \nafin d’analyser la participation sur la ligue (FR53–FR54, FR60)."
+verify = "**Acceptance Criteria**\n\n- **Given** des données disponibles pour la ligue, **when** l’utilisateur ouvre **Statistiques** depuis le workspace ligue, **then** la grille colonnes rôles × mois est affichée avec lignes expand/collapse (UX-DR9) — **pas** la liste chronologique des événements passés.\n- **Given** les colonnes stats (JEU, DECORUM, DEPLAC., BÉNÉVOLE) et mois, **when** dispos et sélections existent, **then** chaque cellule affiche le ratio **sélectionné/disponible** avec **pourcentage arrondi** (ex. `2/7 (29%)`) — règles détaillées SPEC slice 12 et story file 3.6.\n- **Given** l’action **Exporter** (menu admin saison), **when** un organisateur ou admin télécharge le CSV, **then** le format suit SPEC (stats/mois `sel/avail (%)`, cellules événement) — export **saison complète** (FR54).\n- **Given** la toolbar Statistiques, **when** rendue, **then** **Détails/Masquer** est affiché et **Exporter** ne l’est **pas**.\n- **Given** les actions « masquer », **when** l’utilisateur les déclenche, **then** le comportement suit SPEC (formats, permissions).\n- **Couverture :** FR53–FR54, FR60 ; UX-DR9 ; NFR-P1.\n\n**Story file:** `3-6-vue-historique-colonnes-roles-mois-export-masquage.md` *(nom fichier legacy ; scope = Statistiques)*\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-6-vue-ligue-statistiques-colonnes-rôles-mois-export-masquage"
+
+[[entry]]
+id = "6b"
+type = "story"
+title = "Vue ligue « Historique » (chronologie événements passés)"
+description = "En tant que membre ou organisateur,  \nje veux une vue **Historique** listant les événements passés de la ligue par mois,  \nafin de parcourir le programme passé sans la grille de statistiques (FR53)."
+verify = "**Acceptance Criteria**\n\n- **Given** des événements passés non archivés pour la ligue, **when** l’utilisateur ouvre **Historique**, **then** une liste chronologique groupée par mois s’affiche (cartes légères, statut composition, rôle utilisateur) — **sans** grille JEU/DECORUM (UX-DR19).\n- **Couverture :** FR53 ; UX-DR19.\n\n**Story file:** `3-6b-vue-historique-ligue-chronologie-export.md`\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-6b-vue-ligue-historique-chronologie-événements-passés"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Suppression de saisons (admin troupe ou admin plateforme)"
+description = "En tant qu’**administrateur de troupe** ou **administrateur de la plateforme**,  \nje veux **supprimer définitivement** une saison (avec confirmation et garde-fous),  \nafin de nettoyer les erreurs de saisie ou les jeux de test sans n’en rester qu’à l’archivage."
+verify = "**Acceptance Criteria**\n\n- **Given** un utilisateur autorisé (admin de la troupe concernée **ou** admin plateforme), **when** il confirme la suppression après dialogue explicite, **then** la saison est retirée côté serveur et l’UI reflète l’état ; les non autorisés reçoivent un refus cohérent (NFR-S2).\n- **Couverture :** extension de FR11 ; détail des prérequis métier (données liées, saison active, audit) dans [_bmad-output/implementation-artifacts/requirements-season-delete.md](../implementation-artifacts/requirements-season-delete.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-7-suppression-de-saisons-admin-troupe-ou-admin-plateforme"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Rosters participants saison et événement"
+description = "En tant qu’**administrateur de saison ou d’événement** autorisé,  \nje veux ajouter et gérer des **participants** au niveau saison ou événement — y compris personnes **name-only** et personnes **pré-liées par email** —  \nafin d’inclure membres troupe, contributeurs externes et participants ponctuels **sans** leur accorder l’adhésion troupe."
+verify = "**Acceptance Criteria**\n\n- **Given** un administrateur de saison, **when** il ajoute un participant saison avec nom affiché et email optionnel, **then** le participant apparaît dans les sélecteurs saison et peut être utilisé par les flux dispos/composition selon permissions (FR43).\n- **Given** un administrateur d’événement, **when** il ajoute un invité **scope spectacle**, **then** le système upsert un carnet **`EXTERNE`**, une ligne roster événement, et un scope **`EVENT`** par défaut — sans accès membre ni dispos saison entière sauf opt-in explicite (FR44, ADR-0021). *(Amendé SCP 2026-06-06.)*\n- **Given** un email correspondant à un utilisateur HatCast existant, **when** le participant est créé, **then** il est lié à cet utilisateur où permis (FR45).\n- **Given** un email sans compte activé, **when** le participant est créé, **then** il reste un participant géré et peut être lié automatiquement à la **première connexion** avec le même email (FR45).\n- **Given** aucun email, **when** le participant est créé, **then** il reste name-only et admin-géré (FR45).\n- **Given** un utilisateur non autorisé, **when** il liste les participants, **then** les emails privés ne sont pas exposés (NFR-S5).\n- **Given** un admin retire un participant, **then** l’historique dispos/composition/audit est préservé selon la politique de cycle de vie documentée.\n- **Non-objectif :** CSV import/export participants (reste sur membres troupe — Story 2.3) ; invitations self-service (Epic 7 post-MVP).\n\n**Dépendances :** Story 2.2 (permissions admin troupe) ; Story 3.5 (organisateurs saison/événement). **Doit être livrée avant Stories 5.1–5.5 et 6.4–6.9.**\n\n**Couverture :** FR43, FR44, FR45 ; UX-DR10 ; NFR-S5.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-8-rosters-participants-saison-et-événement"
+
+[[entry]]
+id = "23"
+type = "story"
+title = "Scope d’invitation et cascade à l’ajout *(P2 — ADR-0021, SCP 2026-06-06)*"
+description = "En tant qu’**organisateur** ajoutant un invité au niveau saison ou spectacle,  \nje veux que le système upsert carnet + roster avec le **scope d’invitation** correct,  \nafin que les parcours Laetitia (saison) et Ruben (spectacle) fonctionnent sans étape Membres séparée."
+verify = "**Acceptance Criteria**\n\n1. **Given** le schéma participant, **when** migré, **then** `season_participants.invitation_scope` (`SEASON` | `EVENT`) est exposé (Flyway + OpenAPI).\n2. **Given** ajout saison, **when** externe créé, **then** carnet `EXTERNE` + ligne saison scope **`SEASON`**.\n3. **Given** ajout spectacle, **when** invité one-shot, **then** carnet + ligne événement scope **`EVENT`** par défaut ; pas de dispos saison entière sans opt-in.\n4. **Given** ré-inclusion, **when** même personne, **then** réutilisation des IDs stables (membership, season_participant, event_participant).\n5. **Couverture :** FR43, FR44, FR45 ; ADR-0021 P2. **Priorité :** P1. **Depends :** **2.21**, **3.8** (done). **Blocks :** **3.8d**, **3.25**. **SCP :** [sprint-change-proposal-2026-06-06-troupe-externes-adr-0021.md](sprint-change-proposal-2026-06-06-troupe-externes-adr-0021.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-23-scope-d-invitation-et-cascade-à-l-ajout-p2-adr-0021-scp-2026"
+
+[[entry]]
+id = "8d"
+type = "story"
+title = "Typeahead ajout participant — pool carnet *(P3 — ADR-0021, Lot A-ext)*"
+description = "En tant qu’**organisateur** sur « Ajouter un participant »,  \nje veux des suggestions incluant les **Externes** et lignes roster pertinentes,  \nafin de ré-inviter Ruben ou Laetitia sans ressaisie."
+verify = "**Acceptance Criteria**\n\n1. **Given** le dialog ajout, **when** l’orga tape un nom, **then** suggestions = `MEMBER` + `TROUPE_ADMIN` + `EXTERNE` actifs + roster saison selon contexte.\n2. **Given** sélection carnet, **when** soumis, **then** nom/email préremplis ; scope défini via UI **3.23**.\n3. **Given** aucune suggestion, **when** nom libre soumis, **then** création name-only inchangée (FR45).\n4. **Couverture :** FR43–FR45 ; plan Lot A-ext. **Priorité :** P2. **Depends :** **2.21**, **3.23**. **Extends :** **3.8c** (done, pas de réouverture CR).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-8d-typeahead-ajout-participant-pool-carnet-p3-adr-0021-lot-a-ex"
+
+[[entry]]
+id = "25"
+type = "story"
+title = "Accès invité scopé pour externes liés *(P4 — ADR-0021)*"
+description = "En tant qu’**invité externe** avec compte HatCast lié,  \nje veux dispos et agenda **uniquement** sur les événements de mon scope d’invitation,  \nafin de participer sans accès hub membre troupe."
+verify = "**Acceptance Criteria**\n\n1. **Given** `EXTERNE` + scope **`SEASON`**, **when** compte lié, **then** agenda utilisateur inclut les événements saison publiés ; dispos sur ces événements ; pas d’espace saison membre complet.\n2. **Given** `EXTERNE` + scope **`EVENT`**, **when** compte lié, **then** agenda + dispos uniquement sur le(s) spectacle(s) invité(s).\n3. **Given** carnet seul, **when** pas d’invitation active, **then** pas d’accès app membre.\n4. **Couverture :** FR48 ; ADR-0021 P4, ADR-0011. **Priorité :** P2. **Depends :** **3.23**, Epic **12** (`/agenda`). **Blocks :** Epic **7** self-service (soft).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-25-accès-invité-scopé-pour-externes-liés-p4-adr-0021"
+
+[[entry]]
+id = "21"
+type = "story"
+title = "Brouillon événement et publication — ouverture aux disponibilités *(SCP 2026-06-01 — P0 MEP)*"
+description = "En tant qu’**organisateur saison ou événement**,  \nje veux que les spectacles démarrent en **brouillon** et soient **publiés** lorsque je suis prêt à collecter les disponibilités,  \nafin de configurer lieu, description, roster et pré-affectations compo **sans** notifier les membres ni accepter de dépôts de dispos prématurés."
+verify = "**Acceptance Criteria**\n\n- **Given** un nouvel événement, **when** il est créé, **then** l’état par défaut est **brouillon** (`availabilityOpenedAt` null) — pas de dépôt de disponibilité membre, pas d’intent **AVAILABILITY_OPENED** (FR31).\n- **Given** un événement brouillon, **when** l’organisateur **publie le spectacle** (`POST …/actions/open-availability`), **then** les participants concernés peuvent déposer leurs dispos ; l’intent membre **AVAILABILITY_OPENED** devient éligible (Story **8.3**).\n- **Given** un événement **publié**, **when** l’organisateur **remet en brouillon** (`POST …/actions/close-availability`, ex. modale Modifier), **then** l’événement disparaît des agendas **membre** ; les dispos sont fermées ; la fiche reste consultable via lien direct avec bandeau d’avertissement (membre sans CTA publish).\n- **Given** brouillon, **when** l’organisateur configure lieu, description, roster, slots compo pré-remplis, **then** c’est autorisé ; les **membres** ne voient pas le spectacle dans les **listes** (agenda saison, Mon agenda).\n- **Given** UI workspace événement, **when** brouillon vs publié, **then** bandeau **au-dessus des onglets** (chip *Brouillon* + **« Publier le spectacle »** pour orgas) ; agendas orga : carte `agenda-card--draft` — voir [ux-event-draft-publish-3-21.md](./ux-event-draft-publish-3-21.md).\n- **Couverture :** prépare FR31 MEP ; croise FR12, FR22 (prep compo) ; **bloque Story 8.3**.\n\n**Priorité :** **P0 MEP** — avant **8.3**.  \n**Depends :** 3.2, 3.4, 3.8.  \n**SCP :** [sprint-change-proposal-2026-06-01-notifications-epic8-scope.md](./sprint-change-proposal-2026-06-01-notifications-epic8-scope.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-21-brouillon-événement-et-publication-ouverture-aux-disponibili"
+
+[[entry]]
+id = "26"
+type = "story"
+title = "Diffuser les spectacles de La Malice depuis HatCast"
+description = "En tant qu’organisateur de La Malice, je veux diffuser explicitement les spectacles à venir sur le site de la troupe depuis « Publier », afin de tenir l’agenda public à jour sans double saisie."
+verify = "[Story et critères d’acceptation](../implementation-artifacts/3-26-diffuser-les-spectacles-de-la-malice-depuis-hatcast.md) · S’appuie sur la story 3.21.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-26-diffuser-les-spectacles-de-la-malice-depuis-hatcast"
+
+[[entry]]
+id = "27"
+type = "story"
+title = "Renseigner le lien de billetterie"
+description = "En tant qu’organisateur de spectacle, je veux renseigner un lien de billetterie facultatif, y compris après publication, afin de préparer la réservation depuis le futur agenda public."
+verify = "[Story et critères d’acceptation](../implementation-artifacts/3-27-renseigner-le-lien-de-billetterie.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-27-renseigner-le-lien-de-billetterie"
+
+[[entry]]
+id = "28"
+type = "story"
+title = "Partager une vignette de spectacle"
+description = "En tant que membre de La Malice, je veux partager une vignette avec les informations essentielles du spectacle et le lien de réservation lorsqu’il existe, afin de diffuser l’annonce dans mon réseau depuis mon téléphone."
+verify = "[Story et critères d’acceptation](../implementation-artifacts/3-28-partager-une-vignette-de-spectacle.md) · S’appuie sur la story 3.27.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-28-partager-une-vignette-de-spectacle"
+
+[[entry]]
+id = "29"
+type = "story"
+title = "Consulter les statistiques de saison sur mobile"
+description = "En tant que membre, je veux comparer les participations et consulter la satisfaction des demandes par famille de rôles sur mobile."
+verify = "[Story et critères](../implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-29-consulter-les-statistiques-de-saison-sur-mobile"
+
+[[entry]]
+id = "30"
+type = "story"
+title = "Exclure les brouillons des statistiques de saison"
+description = "En tant que membre, je veux consulter des statistiques fondées sur les événements publiés afin de ne pas compter les brouillons dans les participations. Les détails, totaux, filtres et exports restent cohérents. Référence BUG-290."
+verify = "En tant que membre, je veux consulter des statistiques fondées sur les événements publiés afin de ne pas compter les brouillons dans les participations. Les détails, totaux, filtres et exports restent cohérents. Référence BUG-290."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-30-exclure-les-brouillons-des-statistiques-de-saison"
+
+[[entry]]
+id = "31"
+type = "story"
+title = "Archiver un message en brouillon"
+description = "En tant que personne autorisée à gérer une annonce, je veux pouvoir retirer un brouillon de la liste courante. Privilégier l’archivage réversible et respecter les droits existants. Vérifier le parcours des annonces en mode information. Référence BUG-291."
+verify = "---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "3-31-archiver-un-message-en-brouillon"

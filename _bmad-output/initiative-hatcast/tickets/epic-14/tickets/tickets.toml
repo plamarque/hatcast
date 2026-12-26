@@ -1,0 +1,69 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Page hub troupe *(superseded → **17.4**, **17-29**)*"
+description = "**Acceptance Criteria**"
+verify = "- **Given** membre d’une troupe, **when** `/troupe/:slug` ouvert, **then** UX-DR16 (identité, ligues, admin gated)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "14-1-page-hub-troupe-superseded-17-4-17-29"
+unknown = "Epic remplacé par le 17. Ne pas planifier."
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Ligues actives et archivées *(superseded → **17.4**)*"
+description = "**Acceptance Criteria**"
+verify = "- **Given** ligues archivées, **when** toggle « Afficher archivées », **then** liste complète."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "14-2-ligues-actives-et-archivées-superseded-17-4"
+unknown = "Epic remplacé par le 17. Ne pas planifier."
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Pseudo sur hub troupe *(superseded → **17.4**, **2.5**)*"
+description = "**Acceptance Criteria**"
+verify = "- **Given** membre, **when** édition pseudo, **then** FR9 persisté scope troupe."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "14-3-pseudo-sur-hub-troupe-superseded-17-4-2-5"
+unknown = "Epic remplacé par le 17. Ne pas planifier."
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Redirection `/seasons` *(superseded → **17.5**)*"
+description = "**Acceptance Criteria**"
+verify = "- **Given** membre non-admin, **when** `/seasons`, **then** redirect `/agenda` ou hub troupe unique si applicable."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "14-4-redirection-seasons-superseded-17-5"
+unknown = "Epic remplacé par le 17. Ne pas planifier."
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Lien annuaire public *(superseded → **17.3** ; annuaire = **Epic 4**)*"
+description = "**Acceptance Criteria**"
+verify = "- **Given** hub troupe, **when** « Explorer d’autres troupes », **then** `/troupes` (Epic 4).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "14-5-lien-annuaire-public-superseded-17-3-annuaire-epic-4"
+unknown = "Epic remplacé par le 17. Ne pas planifier."

@@ -26,8 +26,13 @@ identify the requested operation and story key first; ask only for either item
 that is missing. Then read `{project-root}/AGENTS.md`, the relevant story
 specification and `{project-root}/_bmad/custom/story-branch-workflow.md`.
 
+For explicit local closure, use the repository's AGENTS.md procedure and
+`python3 scripts/v2/story-status-sync.py --set-status KEY=done` in the story
+worktree. Verify integration locally before cleanup. This is separate from
+the PR delivery flow below.
+
 The repository controller owns local worktree and revision state. GitHub owns
-Patrice's review decision. `sprint-status.yaml` remains BMad tracking and is
+Patrice's review decision. The BMad 7 ticket plan holds story status and is
 never used as the delivery state machine.
 
 For a review or integration decision, resolve exactly one open PR from the
@@ -66,7 +71,7 @@ An incoming PR is a proposed contribution, not necessarily a tracked story or
 a branch owned by Patrice. Identify it by repository and PR number; use
 `pr-<number>` as its local unit key (for example `pr-21`). Read its actual
 base, head SHA, changes and review state before acting, and recheck the head
-before integrating. Never invent a story or add it to `sprint-status.yaml`.
+before integrating. Never invent a story or add a ticket during PR review.
 
 The current `story-branch.sh start` validates story keys against the epic
 registry and does not support arbitrary PR keys. Do not repeatedly invoke it or
