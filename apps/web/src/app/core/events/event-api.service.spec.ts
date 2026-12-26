@@ -20,6 +20,20 @@ describe('EventApiService', () => {
     return TestBed.inject(EventApiService)
   }
 
+  it('limits both draft actions to informational drafts on the server', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 409 })
+    vi.stubGlobal('fetch', fetchMock)
+    for (const archived of [true, false]) {
+      const result = await service().setInformationDraftArchived('s1', 'e1', archived)
+      const action = archived ? 'archive' : 'unarchive'
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        `/v1/seasons/s1/events/e1/actions/${action}?informationDraft=true`,
+        expect.objectContaining({ method: 'POST', credentials: 'include' }),
+      )
+      expect(result).toEqual({ ok: false, status: 409 })
+    }
+  })
+
   it('listEvents passe scope en query', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

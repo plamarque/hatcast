@@ -327,10 +327,18 @@ export class EventApiService {
     return this.eventAction(seasonId, eventId, 'archive')
   }
 
+  async unarchiveEvent(seasonId: string, eventId: string) {
+    return this.eventAction(seasonId, eventId, 'unarchive')
+  }
+
+  async setInformationDraftArchived(seasonId: string, eventId: string, archived: boolean) {
+    return this.eventAction(seasonId, eventId, archived ? 'archive?informationDraft=true' : 'unarchive?informationDraft=true')
+  }
+
   private async eventAction(
     seasonId: string,
     eventId: string,
-    action: 'archive' | 'start-selection',
+    action: 'archive' | 'unarchive' | 'start-selection' | 'archive?informationDraft=true' | 'unarchive?informationDraft=true',
     capacity?: number,
   ): Promise<{ ok: boolean; status: number; data?: EventResponse }> {
     try {
@@ -341,29 +349,6 @@ export class EventApiService {
           credentials: 'include',
           headers: { ...csrfHeaders(), ...(capacity == null ? {} : { 'Content-Type': 'application/json' }) },
           ...(capacity == null ? {} : { body: JSON.stringify({ capacity }) }),
-        },
-      )
-      if (!res.ok) {
-        return { ok: false, status: res.status }
-      }
-      const data = (await res.json()) as EventResponse
-      return { ok: true, status: res.status, data }
-    } catch {
-      return { ok: false, status: 0 }
-    }
-  }
-
-  async unarchiveEvent(
-    seasonId: string,
-    eventId: string,
-  ): Promise<{ ok: boolean; status: number; data?: EventResponse }> {
-    try {
-      const res = await fetch(
-        `/v1/seasons/${encodeURIComponent(seasonId)}/events/${encodeURIComponent(eventId)}/actions/unarchive`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { ...csrfHeaders() },
         },
       )
       if (!res.ok) {

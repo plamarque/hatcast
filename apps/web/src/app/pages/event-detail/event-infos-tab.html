@@ -3,7 +3,7 @@
     <div class="event-infos__toolbar">
       <div class="event-infos__banner-meta">
         @if (event().participationMode === 'INFORMATION') {
-          <span>{{ isDraft() ? 'Brouillon' : 'Information · aucune réponse attendue' }}</span>
+          <span>{{ isDraft() ? (event().archived ? 'Brouillon archivé' : 'Brouillon') : 'Information · aucune réponse attendue' }}</span>
         } @else if (event().rolePoll && !event().manualSelection) {
           @if (isDraft()) {
             <span>Brouillon</span>
@@ -47,7 +47,7 @@
           <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
         }
       }
-      @if (canEdit() || canManageEventOrganizers() || canShare() || canStartSimpleTeam()) {
+      @if (canEdit() || canManageEventOrganizers() || canShare() || canStartSimpleTeam() || canArchiveDraft()) {
         <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
           [attr.aria-label]="activity() ? 'Actions de l’événement' : 'Actions du spectacle'">
           <mat-icon aria-hidden="true">more_vert</mat-icon>
@@ -63,6 +63,12 @@
             <button type="button" mat-menu-item (click)="edit.emit()">
               <mat-icon aria-hidden="true">edit</mat-icon>
               Modifier
+            </button>
+          }
+          @if (canArchiveDraft()) {
+            <button type="button" mat-menu-item [disabled]="publishing() || changingDraftArchive()" (click)="changeDraftArchive.emit()">
+              <mat-icon aria-hidden="true">{{ event().archived ? 'unarchive' : 'archive' }}</mat-icon>
+              {{ event().archived ? 'Restaurer le brouillon' : 'Archiver le brouillon' }}
             </button>
           }
           @if (canStartSimpleTeam()) {
@@ -154,8 +160,8 @@
         [attr.aria-expanded]="detailsExpanded()" aria-controls="event-infos-extra">
         {{ detailsExpanded() ? 'Voir moins' : 'Voir plus' }}
       </button>
-    @if (isDraft() && canManageComposition()) {
-      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
+    @if (isDraft() && !event().archived && canManageComposition()) {
+      <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing() || changingDraftArchive()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
     }
     </div>
       @if (bootstrapError()) {

@@ -22,6 +22,9 @@
             <app-event-infos-tab
               [event]="ev"
               [canEdit]="canOpenEdit()"
+              [canArchiveDraft]="canArchiveInformationDraft()"
+              [changingDraftArchive]="changingDraftArchive()"
+              (changeDraftArchive)="confirmDraftArchive()"
               (edit)="openEdit()"
               [seasonId]="seasonId()"
               [troupeId]="troupeId()"
