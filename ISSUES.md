@@ -10,6 +10,21 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-290 — Brouillons présents dans le détail des statistiques de saison
+
+- **Status:** Ouvert. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
+- **Observed behavior:** La liste des activités affiche aussi des spectacles en brouillon, d’après la capture mobile signalée le 26 décembre 2026.
+- **Expected behavior:** Les brouillons ne figurent pas dans les détails statistiques ni dans les agrégats correspondants.
+- **Notes/context:** Vérifier les deux périmètres, familles de rôles et tous rôles, ainsi que les filtres et l’export. Le service charge les événements non archivés sans filtre explicite de publication.
+
+### BUG-291 — Retrait d’un message en brouillon indisponible pour son auteur
+
+- **Status:** Ouvert. **Severity:** Medium. **Affected area:** Gestion des messages et annonces en brouillon.
+- **Observed behavior:** Le signalement indique qu’un message brouillon ne peut pas être supprimé ou archivé depuis le parcours utilisé.
+- **Expected behavior:** Une personne autorisée peut retirer un brouillon, au minimum par archivage réversible.
+- **Notes/context:** Le code représente les annonces comme des événements en mode information. Confirmer le parcours concerné et les droits avant de modifier le comportement. Préserver les messages publiés et les données associées.
+
+
 ### BUG-289 — Fichier de session Kotlin pendant la préparation du RC
 
 - **Status:** Correctif local. **Severity:** Medium. **Affected area:** Préparation de la 2.13.1-rc.1.

@@ -8,6 +8,8 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ## Current status summary
 
+Les corrections distinctes 3.30 (brouillons dans les statistiques, BUG-290) et 3.31 (archivage des messages brouillons, BUG-291) sont prévues dans des worktrees dédiés.
+
 ### Epic 3 — Statistiques de saison
 
 [Story 3.29](_bmad-output/implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md) terminée. Refonte mobile et accès direct à l’export, sur la base de 3.6.
