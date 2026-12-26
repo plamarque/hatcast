@@ -12,11 +12,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-290 — Brouillons présents dans le détail des statistiques de saison
 
-- **Status:** Corrigé localement, en revue. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
+- **Status:** Correctif local validé. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
 - **Observed behavior:** La liste des activités affiche aussi des spectacles en brouillon, d’après la capture mobile signalée le 26 décembre 2026.
 - **Expected behavior:** Les brouillons ne figurent pas dans les détails statistiques ni dans les agrégats correspondants.
 - **Notes/context:** Vérifier les deux périmètres, familles de rôles et tous rôles, ainsi que les filtres et l’export. Le service charge les événements non archivés sans filtre explicite de publication.
-- **Correction locale :** Le service filtre les événements publiés avant les filtres de sélection et les calculs des deux périmètres. Le test de régression compare la réponse complète avec et sans brouillons.
+- **Correction locale :** Le service filtre les événements publiés avant les filtres de sélection et les calculs des deux périmètres. Le test de régression compare la réponse complète avec et sans brouillons. Patrice a validé la recette mobile des deux périmètres et du CSV.
 
 ### BUG-292 — Baseline indisponible lors de la vérification d’une branche de story
 

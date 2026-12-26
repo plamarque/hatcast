@@ -5,7 +5,7 @@ baseline_commit: 9b6da2fa0445a6909b5c08f86bc174ec424b892f
 
 # Story 3.30 : Exclure les brouillons des statistiques de saison
 
-Status: review
+Status: done
 
 ## Story
 
@@ -45,7 +45,10 @@ Codex
 - Le filtre `isPublished()` précède la sélection par catégorie et par identifiant. Les deux périmètres et les libellés de rôles locaux utilisent cette même sélection.
 - La page Saison construit ses options de filtre depuis `events`. Le détail mobile utilise `events` ou `activities` selon le périmètre. Le téléchargement recharge toute la saison et construit les colonnes depuis `events`, `monthKeys` et les compteurs retournés par l’API.
 - 151 tests Gradle réussis, aucun ignoré, sur les quatre suites SeasonStatistics et les six suites d’intégration EventController, CompositionDraw, AccountDeletion, GuestInvitationAccess, TroupeCreation et TroupeMembershipLifecycle. Les événements simulés des tests de cellules et du service portent désormais leur date de publication.
-- 47 tests Angular réussis sur les quatre suites de la page Saison, des statistiques, de leurs utilitaires et du CSV sous Node 22. Sous Node 26, les 28 tests de la page Saison échouaient sur le stockage local. Les vérifications portent sur des données de test locales. Le parcours sur téléphone physique et les données de production restent à vérifier.
+- 47 tests Angular réussis sur les quatre suites de la page Saison, des statistiques, de leurs utilitaires et du CSV sous Node 22. Sous Node 26, les 28 tests de la page Saison échouaient sur le stockage local. Les vérifications portent sur des données de test locales. La recette utilise Chromium en émulation mobile et des données fictives.
+
+- Recette vidéo validée par Patrice sur Chromium 390 × 844. L’agenda présente le Match des étoiles publié le 15 mars et le Match des comètes en brouillon le 12 avril. Les détails Jeu et Tous rôles affichent une participation et une disponibilité pour le 15 mars. Le CSV téléchargé contient 32 membres, un mois et un spectacle. Le brouillon et le mois d’avril sont absents.
+- Après reprise de la branche locale v2 comprenant la story 3.31, les 152 tests API et 47 tests Angular ciblés passent.
 
 ### File List
 
@@ -59,6 +62,7 @@ Codex
 
 - 2026-12-26 : création de la fiche depuis le modèle de story.
 - 2026-12-26 : filtre commun, scénarios de régression et documentation des deux périmètres.
+- 2026-12-26 : validation de la recette mobile par Patrice et clôture locale.
 
 ### Validation create-story
 
