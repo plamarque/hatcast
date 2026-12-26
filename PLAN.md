@@ -8,6 +8,84 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ## Current status summary
 
+### Migration HatCast vers BMad 7.3
+
+**Décision du 26 décembre 2026.** Migrer de BMad 6.12.0 vers 7.3.0. Ce plan prépare la bascule. L'objectif est de pouvoir reprendre une story dans un autre chat, voir ce qui reste à vérifier et préparer la recette à partir des preuves déjà recueillies.
+
+**Organisation proposée.** Garder un seul dépôt HatCast, une initiative pour le produit, les epics existants et un worktree par story. Conserver les identifiants métier et les noms de branches. Utiliser les tickets BMad 7 comme seule source du statut des stories. [Guide officiel](https://docs.bmad-method.org/start/upgrade-from-v6/) · [BMad 7.3](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0)
+
+#### 1. Établir la référence et préparer le retour arrière
+
+- Partir de la branche locale `v2` propre. Relever son commit, celui d’`origin/v2`, les branches de stories actives et les releases en cours. Préserver les commits locaux. Le 26 décembre, `v2` à `46c5e289` avait six commits d’avance sur le distant. Refaire l’inventaire au moment de la bascule.
+- Créer un clone indépendant sans destination de push, avec son propre historique Git et ses propres dépendances. Sauvegarder `_bmad/`, `_bmad-output/`, les personnalisations et les réglages locaux utiles hors du dépôt. Vérifier la copie et tester la restauration. Garder les secrets et les preuves privées hors des commits.
+- Relever les durées disponibles sur les dernières stories, de la demande au premier résultat vérifiable, puis à la clôture. Séparer le temps d’exécution, les corrections et l’attente de validation. Marquer les mesures manquantes comme inconnues.
+
+#### 2. Répéter la conversion de l’historique
+
+À la référence ci-dessus, `_bmad-output/` contient 858 fichiers suivis. Le [tracker v6](_bmad-output/implementation-artifacts/sprint-status.yaml) compte 279 lignes de stories, hors epics et rétrospectives.
+
+| État v6 | Nombre | Traitement proposé |
+|---|---:|---|
+| `done` | 218 | Conserver la clôture et les preuves. Examiner chaque déclassement signalé par la migration. |
+| `backlog` | 55 | Garder l’intention, les critères et les dépendances. Détailler l’implémentation au démarrage. |
+| `review` | 2 | Le tracker indique `review` pour 21.4 et 21.5. Leurs fiches indiquent `awaiting-operator`. Conserver cette attente et vérifier les preuves avant de choisir le statut v7. |
+| `cancelled` | 4 | Conserver le motif et l’historique. Vérifier que le tableau ne les propose jamais comme prochain travail. |
+
+- Inventorier les quatre fichiers `epics.md`, les deux `stories.yaml`, les spécifications, les stories et les actions de rétrospective. Le [contrôleur actuel](scripts/v2/story-status-sync.py) lit les epics principaux et ceux des associations. Inclure aussi Anniversaires et Avent. Rapprocher les entrées par numéro et contexte avant de fusionner les doublons. Vérifier les suffixes 23.3a et 23.6a, les accents et les anciens titres.
+- Installer la version épinglée dans le clone. Exécuter `/bmad setup`, puis examiner le plan de `/bmad migrate method` avant son application. Utiliser la procédure officielle et ses sauvegardes. Contrôler le résultat avec `tickets.py status` et les vérifications de migration. Réexaminer les migrations encore applicables.
+- Produire une correspondance entre ancienne clé, nouveau ticket, dossier de preuves et commit de départ lorsqu’il est connu. Conserver les anciens fichiers dans l’archive prévue par BMad. Pour les sources sans correspondance certaine, documenter le cas et demander un arbitrage uniquement si la décision change le statut ou le périmètre.
+- Vérifier les liens et les lecteurs de fichiers, notamment `PLAN.md`, les contrats UX, les scripts de recette, les tests et les manifests de release. Préserver les chemins des preuves opérationnelles ou adapter leurs lecteurs dans le même changement. Contrôler en particulier [A0](_bmad-output/implementation-artifacts/release-a0-manifest/README.md) et le [contrat Avent](_bmad-output/planning-artifacts/ux-designs/ux-hatcast-avent-2026-10-28/DESIGN.md).
+
+**Critère de passage.** Chaque ligne du tracker a une destination justifiée. Les écarts de statut, les liens rompus et les lecteurs incompatibles sont résolus. Vérifier notamment 3.31 terminée, 23.2 avec ses amendements, 21.4 et 21.5 en attente de décision et une story annulée.
+
+#### 3. Adapter le parcours de travail
+
+| Moment | Adaptation HatCast | Vérification |
+|---|---|---|
+| Choisir la suite | Sofia (`bmad-agent-po`) lit les tickets, les dépendances et les décisions de `PLAN.md`. Elle propose le prochain travail prêt et explique les blocages. | Une story dépendante reste bloquée. Une story annulée reste hors sélection. |
+| Ouvrir une story | Adapter [story-branch.sh](scripts/v2/story-branch.sh) et le [bootstrap](scripts/v2/story-worktree-bootstrap.sh). Partir de la référence d’intégration vérifiée, créer ou rouvrir `feat/<clé>`, conserver le commit de départ et restituer le chemin du worktree au chat. | Réouverture sans doublon. Deux stories en parallèle gardent leurs propres ports, preuves et branches. |
+| Préparer et coder | Porter les règles de création et de développement dans les personnalisations de Sofia et Amelia. Pour un besoin clair, partir directement de la spec approuvée. Pour un changement métier ou visuel à arbitrer, présenter d’abord la proposition et les critères. | Les règles de branche, les critères Material 3 et les contrats Avent s’appliquent aussi aux demandes directes. |
+| Vérifier et revoir | Configurer `bmad-agent-dev` avec `workflow.commit = "none"`, revue légère pour un changement isolé et revue approfondie pour les changements transversaux. Conserver les tests de la story et la revue indépendante quand elle est requise. | Le rapport `*-result.md` lie chaque critère à une commande, une observation, une vidéo ou une vérification encore à faire. |
+| Faire la recette | Réutiliser les contrôleurs [E2E](scripts/v2/story-e2e-evidence.sh), [recette](scripts/v2/story-human-smoke-handoff.sh) et [livraison](scripts/v2/story-delivery-gates.sh). Adapter la résolution des tickets et de leur commit de départ. Conserver le parcours vidéo et le panneau macOS de `recette-video` quand Patrice montre lui-même un problème. | La preuve correspond à la bonne branche et au bon code. Une correction rend les preuves concernées à revoir. |
+| Clôturer | Remplacer l’écriture du tracker v6 par le contrôleur de tickets v7. Conserver le passage par `built` avant validation. Appeler [story-checks.py](scripts/v2/story-checks.py) avant `done` et vérifier que le code et le ticket sont toujours ceux contrôlés. | Une erreur laisse le statut précédent. Un succès permet la clôture locale selon `AGENTS.md`. |
+| Livrer | Adapter la [skill de livraison](skills/hatcast-story-lifecycle/SKILL.md) et la [skill de release](.agents/skills/hatcast-v2-release/SKILL.md). Relier les commits livrés aux rapports de stories pour proposer les notes FR/EN et la recette. | La sélection des tests utilise toujours le diff production → candidat. Les approbations restent liées au commit exact. |
+
+**Points techniques à traiter ensemble**
+
+- Épingler les versions dans [bmad-runtime.env](scripts/v2/bmad-runtime.env). Vérifier Codex et Cursor sur deux installations neuves. Inventorier les usages de Builder, Creative Intelligence, Test Architecture et BMad Loop. Tester les équivalents compatibles avant de retirer une commande utilisée. Garder Loop hors de la livraison automatique.
+- Mettre à jour les règles de [worktree](_bmad/custom/story-branch-workflow.md), le modèle de story, les instructions de clôture et les tests des scripts. Proposer une adaptation de la skill globale `bmad-close-story` limitée à la détection du contrôleur HatCast. Préserver les autres projets.
+- Gérer les modifications concurrentes de `tickets.toml` par identifiant de story. Tester deux clôtures sur le même epic, dans les deux ordres. Un conflit sur le même ticket impose une réconciliation explicite.
+- Conserver les trois contrôles conditionnels de clôture. Compiler Angular en production, exécuter les suites PostgreSQL Avent sur une base temporaire et comparer l’inventaire Playwright à A0 selon les fichiers modifiés. Vérifier qu’un ajout est signalé, qu’une disparition bloque et que la référence approuvée exige une décision explicite.
+- Séparer la clôture locale de l’intégration avec publication. Une demande de clôture autorise la fusion locale et le nettoyage du seul worktree concerné après vérification. La voie GitHub conserve la décision de Patrice sur la PR et son commit, les choix `batch` ou `release-now` et l’autorisation explicite d’intégration. La mise en production garde son accord propre.
+
+#### 4. Recette de migration dans le clone
+
+1. Rejouer une story UI et une story technique depuis une référence connue. Tester la reprise dans un second chat, la vidéo mobile et ordinateur, une correction après recette, puis la clôture locale. Vérifier que le rapport distingue les scénarios réels des simulations.
+2. Injecter dans des fixtures les trois défauts observés en 2.12.2. Vérifier le blocage sur migration PostgreSQL manquante, dépassement du budget CSS et remplacement d’un test approuvé. Vérifier aussi qu’un marqueur Kotlin temporaire ne bloque pas la publication et qu’un fichier source imprévu la bloque.
+3. Simuler une PR avec décision devenue obsolète, une branche divergente et un test en échec. Vérifier les refus, la reprise et la conservation des données. Tester le nettoyage seulement après intégration vérifiée.
+4. Rejouer la préparation de la 2.13.1 depuis les références historiques. Comparer les notes et les tests à la release réelle. Vérifier aussi un candidat ciblé, le parcours complet, la reprise A0 sur le même candidat et les contrôles de promotion. Utiliser des fixtures pour les actions externes.
+5. Présenter le bilan, les écarts et le plan de bascule sur le dernier commit de `v2`. Demander la validation de la conversion effective avant d’appliquer le plan au dépôt de travail.
+
+#### 5. Basculer et mesurer
+
+- Choisir une fenêtre entre deux stories, hors release en cours. Terminer les unités v6 actives ou convenir de leur reprise. Rafraîchir les sauvegardes, répéter sur le dernier `v2` et vérifier le résultat local avant publication.
+- Intégrer la migration comme changement d’outillage identifiable. Conserver les étapes Git de migration et le point de retour v6. Vérifier un nouveau worktree, la reprise d’une story et la préparation d’une release. En cas d’échec, arrêter la bascule et restaurer l’état sauvegardé dans une copie, en préservant les travaux intervenus depuis.
+- Sur les trois premières stories réelles, mesurer le temps jusqu’à la première recette, le nombre de demandes de vérification complémentaires, les défauts détectés avant recette et le temps de préparation des notes et tests. Comparer à des stories v6 de taille proche. Séparer le coût initial de migration du coût récurrent. Le pilote 23.2 a rejoué un changement connu et ne fournit pas une mesure de gain.
+
+#### Au quotidien pour Patrice
+
+| Demande habituelle | Formulation utile après migration |
+|---|---|
+| Choisir la prochaine story | « Quelle story est prête ? Explique les dépendances et recommande-moi la suite. » |
+| Lancer le travail | « Implémente cette spec dans un nouveau chat et un worktree dédié. Montre-moi ce qui reste à valider. » |
+| Modifier une décision | « Change ce point et vérifie les conséquences sur les stories suivantes. » |
+| Vérifier le résultat | « Filme la recette mobile et ordinateur. Montre-moi les critères qui restent sans preuve. » |
+| Reprendre plus tard | « Reprends cette story depuis son rapport. Vérifie le code courant et rejoue les contrôles concernés. » |
+| Clôturer | « Clôture cette story. » Le contrôleur vérifie les preuves et les contrôles applicables avant intégration locale. |
+| Préparer une release | « Prépare le patch. Utilise les rapports des stories pour les notes et la recette, puis vérifie le périmètre des tests. » |
+
+Les demandes en français restent le point d’entrée. Le changement utile est de demander les preuves manquantes et de reprendre depuis le rapport. Les décisions de recette, de publication et de production restent explicites.
+
 Les corrections distinctes 3.30 (brouillons dans les statistiques, BUG-290) et 3.31 (archivage des messages brouillons, BUG-291) sont prévues dans des worktrees dédiés.
 
 ### Epic 3 — Statistiques de saison
