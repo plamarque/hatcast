@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.13.1] - 2026-12-26
+
+### ✨ New Features
+- feat(advent): Track published film starts
+- feat(nav): Show the troupe logo alone
+- feat(release): Replay A0 on the original RC
+
+### 🐛 Bug Fixes
+- fix(release): Clarify pending migration profile
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- docs(release): Prepare 2.13.1 release notes
+- ci(release): Avoid duplicate Advent runs
+- docs(nx): Close local pilot story 21.7
+- docs(nx): Record pilot results and stop decision
+- Revert "build(nx): Cache two local test suites"
+- build(nx): Cache two local test suites
+- chore(v2): Reconcile RC3 with local documentation
+- chore(v2): Sync v2.13.0-rc.3 to v2
+- chore(bmad): Sync sprint status for 21-7-pilote-nx-local
+- docs(release): Record poll retry on 2.13.0 RC2
+- docs(bmad): Define Nx pilot story 21.7
+
+---
+
 ## [2.13.0] - 2026-12-25
 
 ### ✨ New Features
