@@ -124,6 +124,7 @@ class SeasonStatisticsService(
 
         val compartmentFilter = SeasonStatisticsCategoryFilter.parse(categories)
         val filteredEvents = eventRepository.findNonArchivedBySeasonId(seasonId)
+            .filter { it.isPublished() }
             .filter { SeasonStatisticsCategoryFilter.matches(it, compartmentFilter) }
             .filter { eventId == null || it.id == eventId }
             .filter { selectedEventIds == null || it.id in selectedEventIds }
@@ -179,10 +180,9 @@ class SeasonStatisticsService(
                 )
             }
 
-        // Event-local labels belong to the general role report only for published
-        // workshops in this season and filter. The show columns above stay unchanged.
+        // Include event-local labels for manual selections in the general role report.
         val visibleEventIds = events.mapTo(mutableSetOf()) { it.id }
-        activities.filter { it.manualSelection && it.isPublished() }.mapTo(visibleEventIds) { it.id }
+        activities.filter { it.manualSelection }.mapTo(visibleEventIds) { it.id }
         return SeasonStatisticsResponseDto(
             participants =
                 allParticipants.map {

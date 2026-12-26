@@ -20,7 +20,9 @@ After confirmation, a worker-controlled client checks for an available or alread
 
 ---
 
-## Statistiques de saison sur mobile (V2)
+## Statistiques de saison (V2)
+
+Seuls les événements publiés et non archivés figurent dans les détails, les totaux, les choix de filtres et le CSV, pour les familles de rôles comme pour « Tous rôles confondus ».
 
 À 480 px et moins, Saison → Statistiques montre les sélections par membre en Jeu, Décorum et Bénévolat. La couleur indique la satisfaction des demandes. Le détail de chaque case donne le taux, son niveau, les compteurs et les dates concernées. Le tri initial présente les taux de jeu les plus faibles en premier. Les personnes sans base de calcul apparaissent en dernier.
 
