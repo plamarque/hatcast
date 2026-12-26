@@ -12,10 +12,18 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-290 — Brouillons présents dans le détail des statistiques de saison
 
-- **Status:** Ouvert. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
+- **Status:** Corrigé localement, en revue. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
 - **Observed behavior:** La liste des activités affiche aussi des spectacles en brouillon, d’après la capture mobile signalée le 26 décembre 2026.
 - **Expected behavior:** Les brouillons ne figurent pas dans les détails statistiques ni dans les agrégats correspondants.
 - **Notes/context:** Vérifier les deux périmètres, familles de rôles et tous rôles, ainsi que les filtres et l’export. Le service charge les événements non archivés sans filtre explicite de publication.
+- **Correction locale :** Le service filtre les événements publiés avant les filtres de sélection et les calculs des deux périmètres. Le test de régression compare la réponse complète avec et sans brouillons.
+
+### BUG-292 — Baseline indisponible lors de la vérification d’une branche de story
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** scripts/v2/story-branch.sh, commande assert.
+- **Observed behavior:** Sur la branche 3.30, la vérification réussit mais renvoie `BASELINE_COMMIT=unavailable`. La lecture des artefacts par awk signale une erreur de conversion sur un PNG.
+- **Expected behavior:** La vérification retrouve le commit de création et lit uniquement les métadonnées des fiches de story.
+- **Notes/context:** Le journal Git de la branche et le parent du commit de synchronisation du tracker confirment la baseline `9b6da2fa0445a6909b5c08f86bc174ec424b892f`. La locale C évite l’erreur awk mais la baseline reste indisponible.
 
 ### BUG-291 — Retrait d’un message en brouillon indisponible pour son auteur
 
