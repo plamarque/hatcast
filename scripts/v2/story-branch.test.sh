@@ -38,6 +38,7 @@ make_fixture() {
   cp "${source_root}/.gitignore" "${root}/"
   printf '{"name":"fixture"}\n' >"${root}/package.json"
   printf 'baseline\n' >"${root}/README.md"
+  printf '\211PNG\r\n' >"${root}/_bmad-output/implementation-artifacts/fixture.png"
   local folder="${root}/_bmad-output/initiative-hatcast/tickets/epic-21"
   mkdir -p "${folder}/tickets"
   printf '%s\n' '---' 'type: initiative' 'title: Fixture' '---' > "${root}/_bmad-output/initiative-hatcast/initiative-hatcast.md"

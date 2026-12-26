@@ -10,28 +10,28 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 ### Migration HatCast vers BMad 7.3
 
-**Décision du 26 décembre 2026.** Migrer de BMad 6.12.0 vers 7.3.0. Ce plan prépare la bascule. L'objectif est de pouvoir reprendre une story dans un autre chat, voir ce qui reste à vérifier et préparer la recette à partir des preuves déjà recueillies.
+**Bascule locale du 26 décembre 2026.** La référence v6 est `f7ef8677`. Le [bilan de conversion](_bmad-output/migration-v6-v7/migration-v6-v7.md) détaille les reprises et les points en attente. Le [tableau BMad 7](_bmad-output/initiative-hatcast/tickets/tickets.toml) est la source active pour les stories. Le [suivi v6](_bmad-output/initiative-hatcast/archive-v6/sprint-status.yaml) est archivé.
 
-**Organisation proposée.** Garder un seul dépôt HatCast, une initiative pour le produit, les epics existants et un worktree par story. Conserver les identifiants métier et les noms de branches. Utiliser les tickets BMad 7 comme seule source du statut des stories. [Guide officiel](https://docs.bmad-method.org/start/upgrade-from-v6/) · [BMad 7.3](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0)
+**Organisation.** Un seul dépôt HatCast, une initiative pour le produit et un worktree par story. Les identifiants métier et les noms de branches sont conservés. [Guide officiel](https://docs.bmad-method.org/start/upgrade-from-v6/) · [BMad 7.3](https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0)
 
 #### 1. Établir la référence et préparer le retour arrière
 
-- Partir de la branche locale `v2` propre. Relever son commit, celui d’`origin/v2`, les branches de stories actives et les releases en cours. Préserver les commits locaux. Le 26 décembre, `v2` à `46c5e289` avait six commits d’avance sur le distant. Refaire l’inventaire au moment de la bascule.
+- Partir de la branche locale `v2` propre. Relever son commit, celui d’`origin/v2`, les branches de stories actives et les releases en cours. Préserver les commits locaux. Le point de départ local `f7ef8677` avait cinq commits d’avance sur le distant.
 - Créer un clone indépendant sans destination de push, avec son propre historique Git et ses propres dépendances. Sauvegarder `_bmad/`, `_bmad-output/`, les personnalisations et les réglages locaux utiles hors du dépôt. Vérifier la copie et tester la restauration. Garder les secrets et les preuves privées hors des commits.
 - Relever les durées disponibles sur les dernières stories, de la demande au premier résultat vérifiable, puis à la clôture. Séparer le temps d’exécution, les corrections et l’attente de validation. Marquer les mesures manquantes comme inconnues.
 
 #### 2. Répéter la conversion de l’historique
 
-À la référence ci-dessus, `_bmad-output/` contient 858 fichiers suivis. Le [tracker v6](_bmad-output/implementation-artifacts/sprint-status.yaml) compte 279 lignes de stories, hors epics et rétrospectives.
+À la référence ci-dessus, `_bmad-output/` contient 859 fichiers suivis. Le [tracker v6](_bmad-output/initiative-hatcast/archive-v6/sprint-status.yaml) compte 280 lignes de stories, hors epics et rétrospectives.
 
 | État v6 | Nombre | Traitement proposé |
 |---|---:|---|
-| `done` | 218 | Conserver la clôture et les preuves. Examiner chaque déclassement signalé par la migration. |
+| `done` | 219 | Conserver la clôture et les preuves. Examiner chaque déclassement signalé par la migration. |
 | `backlog` | 55 | Garder l’intention, les critères et les dépendances. Détailler l’implémentation au démarrage. |
 | `review` | 2 | Le tracker indique `review` pour 21.4 et 21.5. Leurs fiches indiquent `awaiting-operator`. Conserver cette attente et vérifier les preuves avant de choisir le statut v7. |
 | `cancelled` | 4 | Conserver le motif et l’historique. Vérifier que le tableau ne les propose jamais comme prochain travail. |
 
-- Inventorier les quatre fichiers `epics.md`, les deux `stories.yaml`, les spécifications, les stories et les actions de rétrospective. Le [contrôleur actuel](scripts/v2/story-status-sync.py) lit les epics principaux et ceux des associations. Inclure aussi Anniversaires et Avent. Rapprocher les entrées par numéro et contexte avant de fusionner les doublons. Vérifier les suffixes 23.3a et 23.6a, les accents et les anciens titres.
+- Inventorier les quatre fichiers `epics.md`, les deux `stories.yaml`, les spécifications, les stories et les actions de rétrospective. Le contrôleur v6 lisait les epics principaux et ceux des associations. Inclure aussi Anniversaires et Avent. Rapprocher les entrées par numéro et contexte avant de fusionner les doublons. Vérifier les suffixes 23.3a et 23.6a, les accents et les anciens titres.
 - Installer la version épinglée dans le clone. Exécuter `/bmad setup`, puis examiner le plan de `/bmad migrate method` avant son application. Utiliser la procédure officielle et ses sauvegardes. Contrôler le résultat avec `tickets.py status` et les vérifications de migration. Réexaminer les migrations encore applicables.
 - Produire une correspondance entre ancienne clé, nouveau ticket, dossier de preuves et commit de départ lorsqu’il est connu. Conserver les anciens fichiers dans l’archive prévue par BMad. Pour les sources sans correspondance certaine, documenter le cas et demander un arbitrage uniquement si la décision change le statut ou le périmètre.
 - Vérifier les liens et les lecteurs de fichiers, notamment `PLAN.md`, les contrats UX, les scripts de recette, les tests et les manifests de release. Préserver les chemins des preuves opérationnelles ou adapter leurs lecteurs dans le même changement. Contrôler en particulier [A0](_bmad-output/implementation-artifacts/release-a0-manifest/README.md) et le [contrat Avent](_bmad-output/planning-artifacts/ux-designs/ux-hatcast-avent-2026-10-28/DESIGN.md).
@@ -64,7 +64,7 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 2. Injecter dans des fixtures les trois défauts observés en 2.12.2. Vérifier le blocage sur migration PostgreSQL manquante, dépassement du budget CSS et remplacement d’un test approuvé. Vérifier aussi qu’un marqueur Kotlin temporaire ne bloque pas la publication et qu’un fichier source imprévu la bloque.
 3. Simuler une PR avec décision devenue obsolète, une branche divergente et un test en échec. Vérifier les refus, la reprise et la conservation des données. Tester le nettoyage seulement après intégration vérifiée.
 4. Rejouer la préparation de la 2.13.1 depuis les références historiques. Comparer les notes et les tests à la release réelle. Vérifier aussi un candidat ciblé, le parcours complet, la reprise A0 sur le même candidat et les contrôles de promotion. Utiliser des fixtures pour les actions externes.
-5. Présenter le bilan, les écarts et le plan de bascule sur le dernier commit de `v2`. Demander la validation de la conversion effective avant d’appliquer le plan au dépôt de travail.
+5. Présenter le bilan, les écarts et le plan de bascule sur le dernier commit de `v2`. La demande de migration de Patrice autorise la bascule locale.
 
 #### 5. Basculer et mesurer
 

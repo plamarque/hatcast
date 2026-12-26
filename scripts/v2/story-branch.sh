@@ -57,6 +57,7 @@ persist_creation_baseline() {
 read_creation_baseline() {
   local branch="$1" dev_ref="$2" baseline path metadata
   while IFS= read -r path; do
+    [[ "${path}" == *.md ]] || continue
     metadata="$(git show "${branch}:${path}" 2>/dev/null || true)"
     baseline="$(awk -v expected="${branch}" '
       /^---$/ { delimiters++; next }
@@ -72,7 +73,9 @@ read_creation_baseline() {
       printf '%s\n' "${baseline}"
       return
     fi
-  done < <(git ls-tree -r --name-only "${branch}" -- _bmad-output/initiative-hatcast/tickets _bmad-output/implementation-artifacts)
+  done < <(git grep -l -F "feature_branch: ${branch}" "${branch}" -- \
+    '_bmad-output/initiative-hatcast/tickets/**/*.md' '_bmad-output/implementation-artifacts/**/*.md' |
+    sed "s|^${branch}:||")
   baseline="$(git config --local --get "$(baseline_config_key "${branch}")" 2>/dev/null || true)"
   if [[ -n "${baseline}" ]]; then
     printf '%s\n' "${baseline}"
