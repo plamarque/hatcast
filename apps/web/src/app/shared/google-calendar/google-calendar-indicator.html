@@ -1,0 +1,82 @@
+@if (connection(); as account) {
+  @if (eventId()) {
+    <section class="calendar-date" aria-label="Google Agenda">
+      <div class="calendar-date__line">
+        <ng-container [ngTemplateOutlet]="date" />
+        <button #control mat-button type="button" class="calendar-date__check" [attr.aria-label]="!result() && !loading() ? 'Vérifier mon agenda Google' : null"
+          [class.busy]="result()?.state === 'busy'" [class.free]="result()?.state === 'free'"
+          [attr.aria-expanded]="expanded()" [disabled]="loading()" (click)="activate()">
+          <span class="calendar-date__label">
+            @if (loading()) {
+              <mat-spinner diameter="18" aria-hidden="true" /> En cours
+            } @else {
+              @switch (result()?.state) {
+                @case ('busy') {
+                  <mat-icon aria-hidden="true">event_busy</mat-icon>
+                  @if ((result()?.conflicts?.length ?? 0) > 1) { {{ result()?.conflicts?.length }} conflits }
+                  @else { Conflit }
+                }
+                @case ('free') { <mat-icon aria-hidden="true">event_available</mat-icon> Libre }
+                @case ('unknown-time') { <mat-icon aria-hidden="true">schedule</mat-icon> Sans horaire }
+                @case ('unknown') { <mat-icon aria-hidden="true">help</mat-icon> À vérifier }
+                @case ('error') { <mat-icon aria-hidden="true">refresh</mat-icon> Réessayer }
+                @default { <mat-icon aria-hidden="true">calendar_month</mat-icon> Vérifier }
+              }
+            }
+          </span>
+        </button>
+      </div>
+      <div aria-live="polite">
+        @if (loading()) { <span class="cdk-visually-hidden">Vérification en cours</span> }
+        @if (result()?.state === 'free' && !expanded()) { <span class="cdk-visually-hidden">Créneau libre</span> }
+        @if (expanded()) {
+          <div class="calendar-date__detail" (keydown.escape)="expanded.set(false); control.focus()">
+            <div class="calendar-date__heading">
+              <strong>Google Agenda · {{ account.account }}</strong>
+              <button mat-icon-button aria-label="Fermer le détail" (click)="expanded.set(false); control.focus()">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+            @if (!account.connected || account.expired) {
+              <p>HatCast lit les titres et horaires des rendez-vous en conflit dans ton agenda Google principal. Seul ton compte les voit.</p>
+              <button mat-button [disabled]="loading()" (click)="connect()">{{ account.expired ? 'Reconnecter' : 'Connecter' }} Google Agenda</button>
+            } @else if (result(); as answer) {
+              @switch (answer.state) {
+                @case ('busy') {
+                  @for (meeting of answer.conflicts; track $index) {
+                    <div class="calendar-date__meeting">
+                      <strong>{{ meeting.title || 'Rendez-vous sans titre accessible' }}</strong>
+                      <p>{{ range(meeting.start, meeting.end) }} · Chevauchement de {{ overlap(meeting.overlapStart, meeting.overlapEnd) }}</p>
+                    </div>
+                  } @empty { <p>Créneau occupé. Google n’a pas fourni le détail du rendez-vous.</p> }
+                }
+                @case ('free') { <p>Créneau libre dans ton agenda principal.</p> }
+                @case ('unknown-time') { <p>Vérification impossible sans heure de début.</p> }
+                @case ('unknown') { <p>Google n’a pas pu confirmer ta disponibilité.</p> }
+                @case ('error') { <p>Google Agenda est indisponible.</p> }
+              }
+              @if (answer.start && answer.end) {
+                <p>Créneau vérifié {{ range(answer.start, answer.end) }}{{ answer.estimated ? ' · Durée estimée à 4 h' : '' }}</p>
+              }
+              <div class="calendar-date__footer"><span>Privé</span>
+                <button mat-button (click)="check()">Vérifier à nouveau</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  } @else {
+    <section aria-label="Google Agenda">
+      @if (account.connected && !account.expired) {
+        <span>Google Agenda · {{ account.account }}</span>
+        <button mat-button [disabled]="loading()" (click)="disconnect()">Déconnecter Google Agenda</button>
+      } @else {
+        <p>HatCast lit les horaires et les titres des rendez-vous en conflit dans ton agenda Google principal. Seul ton compte les voit.</p>
+        <button mat-button [disabled]="loading()" (click)="connect()">{{ account.expired ? 'Reconnecter' : 'Connecter' }} Google Agenda</button>
+      }
+    </section>
+  }
+  @if (result()?.state === 'error' && !expanded()) { <p role="alert">Google Agenda est indisponible. Réessaie.</p> }
+} @else { <ng-container [ngTemplateOutlet]="date" /> }
+<ng-template #date><ng-content /></ng-template>

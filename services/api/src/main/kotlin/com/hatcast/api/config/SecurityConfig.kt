@@ -70,6 +70,7 @@ class SecurityConfig(
                     .requestMatchers("/v1/advent/operator-warehouse").denyAll()
                     .requestMatchers("/v1/advent/**").authenticated()
                     .requestMatchers("/v1/advent-test/**").denyAll()
+                    .requestMatchers("/v1/me/google-calendar", "/v1/me/google-calendar/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/me/agenda").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/me/inbox").authenticated()
                     .requestMatchers(HttpMethod.GET, "/v1/polls/targets").authenticated()

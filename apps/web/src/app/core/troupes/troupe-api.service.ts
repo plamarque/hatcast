@@ -56,6 +56,7 @@ export interface TroupeListItem {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  googleCalendarEnabled?: boolean
 }
 
 /** Public directory card (FR32) — no membership or join policy. */
@@ -75,6 +76,7 @@ export interface TroupeAdminSummary {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  googleCalendarEnabled?: boolean
   id: string
   name: string
   slug: string
@@ -468,6 +470,20 @@ export class TroupeApiService {
       })
       if (!res.ok) return { ok: false, status: res.status }
       this.invalidateCache()
+      return { ok: true, status: res.status, data: await res.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
+  async googleCalendarModule(troupeId: string, enabled?: boolean): ApiResult<{ enabled: boolean; writerAccount?: string }> {
+    try {
+      const path = '/v1/troupes/' + encodeURIComponent(troupeId) + '/google-calendar-module'
+      const res = await fetch(path, {
+        credentials: 'include', method: enabled === undefined ? 'GET' : 'PUT',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: enabled === undefined ? undefined : JSON.stringify({ enabled }),
+      })
+      if (!res.ok) return { ok: false, status: res.status }
+      if (enabled !== undefined) this.invalidateCache()
       return { ok: true, status: res.status, data: await res.json() }
     } catch { return { ok: false, status: 0 } }
   }

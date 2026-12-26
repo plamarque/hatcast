@@ -1,3 +1,4 @@
+import { GoogleCalendarApiService } from '../../core/calendar/google-calendar-api.service'
 import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal, TemplateRef, viewChild } from '@angular/core'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
@@ -83,6 +84,9 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly platformAdmin = signal(false)
   protected readonly activeTab = signal(HOME_TAB)
   protected readonly spectaclesEnabled = signal(true)
+  private readonly calendarApi = inject(GoogleCalendarApiService)
+  protected readonly calendarEnabled = signal(false)
+  protected readonly calendarWriter = signal<string | null>(null)
   protected readonly pollsEnabled = signal(true)
   protected readonly moduleSaving = signal(false)
   protected readonly isAssociation = signal(false)
@@ -182,6 +186,33 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.snack.open(result.data.enabled ? 'Spectacles activé' : 'Spectacles désactivé', 'OK', { duration: 3000 })
   }
 
+  protected async changeCalendar(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    toggle.checked = this.calendarEnabled()
+    const id = this.troupeId()
+    if (!id || this.moduleSaving() || !this.canManageTroupe()) return
+    this.moduleSaving.set(true)
+    const result = await this.api.googleCalendarModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier le module Google Agenda.', 'OK', { duration: 5000 })
+      return
+    }
+    this.calendarEnabled.set(result.data.enabled)
+    this.calendarWriter.set(result.data.writerAccount ?? null)
+    toggle.checked = result.data.enabled
+  }
+
+  protected async authorizeCalendar(): Promise<void> {
+    const id = this.troupeId()
+    if (!id || this.moduleSaving()) return
+    this.moduleSaving.set(true)
+    if (!await this.calendarApi.connect(id, true)) {
+      this.moduleSaving.set(false)
+      this.snack.open('Autorisation Google Agenda indisponible.', 'OK', { duration: 5000 })
+    }
+  }
+
   protected async changePolls(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
     toggle.checked = this.pollsEnabled()
     if (this.moduleSaving() || enabled === this.pollsEnabled() || !this.canManageTroupe()) return
@@ -249,6 +280,15 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.isTroupeAdmin.set(isTroupeAdmin)
     this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
     this.pollsEnabled.set(troupe.pollsEnabled !== false)
+    this.calendarEnabled.set(troupe.googleCalendarEnabled === true)
+    this.calendarWriter.set(null)
+    if (this.calendarEnabled() && isTroupeAdmin) {
+      const status = await this.api.googleCalendarModule(troupe.id)
+      if (this.troupeId() === troupe.id && status.ok && status.data) {
+        this.calendarEnabled.set(status.data.enabled)
+        this.calendarWriter.set(status.data.writerAccount ?? null)
+      }
+    }
     this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')
     this.loading.set(false)
 

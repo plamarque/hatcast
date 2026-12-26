@@ -1108,6 +1108,7 @@ export class SeasonHome implements OnDestroy, OnInit {
       eventId: ev.id,
       eventTitle: ev.title,
       eventStartsAt: ev.startsAt,
+      startTimeKnown: !ev.schedule || ev.schedule.startTime != null,
       subjectDisplayName: this.myDisplayName(),
       troupeId: s.troupeId,
       roleSlots: normalizeRoleSlots(ev.roleSlots),

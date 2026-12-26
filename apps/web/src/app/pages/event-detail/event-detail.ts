@@ -1,5 +1,5 @@
 import { themedLogo } from '../../core/troupes/themed-logo'
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
+import { Component, computed, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog, MatDialogModule } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -159,6 +159,7 @@ export class EventDetail implements OnDestroy, OnInit {
   protected readonly canSwitchSubject = computed(() => this.canManageComposition())
   protected readonly linkedParticipantId = signal<string | null>(null)
   protected readonly linkedParticipantName = signal<string | null>(null)
+  protected readonly disposTab = viewChild(EventDisposTab)
   protected readonly activeTab = signal<EventDetailTab>('dispos')
   protected readonly organizersReloadTrigger = signal(0)
   protected readonly showConfirmPending = signal(false)

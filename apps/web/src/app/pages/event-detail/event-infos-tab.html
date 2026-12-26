@@ -102,6 +102,15 @@
           <span><span aria-hidden="true">{{ kind.icon }}</span> {{ kind.label }}</span>
         }
         @if (dateParts(); as date) {
+          @if (personalCalendar()) {
+            <app-google-calendar-indicator [seasonId]="seasonId()" [troupeId]="troupeId()" [eventId]="event().id">
+              <ng-container [ngTemplateOutlet]="eventDate" />
+            </app-google-calendar-indicator>
+          } @else {
+            <ng-container [ngTemplateOutlet]="eventDate" />
+          }
+          <ng-template #eventDate>
+            <div>
           <time [attr.datetime]="event().startsAt">
             @if (dateExportEnabled()) {
               <button type="button" mat-button class="event-infos__calendar"
@@ -135,6 +144,8 @@
           @if (date.end) {
             <p class="event-infos__time">Fin {{ date.end }}</p>
           }
+            </div>
+          </ng-template>
         } @else {
           <span class="event-infos__empty">Date invalide</span>
         }

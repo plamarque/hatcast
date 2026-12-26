@@ -155,7 +155,8 @@ describe('TroupeSettings', () => {
     fixture.detectChanges()
     const root = fixture.nativeElement as HTMLElement
     const toggles = root.querySelectorAll<HTMLButtonElement>('.settings-module [role="switch"]')
-    expect(toggles.length).toBe(2)
+    expect(toggles.length).toBe(3)
+    expect(toggles[2].getAttribute('aria-checked')).toBe('false')
     expect(toggles[1].getAttribute('aria-checked')).toBe('true')
     toggles[1].click()
     fixture.detectChanges()

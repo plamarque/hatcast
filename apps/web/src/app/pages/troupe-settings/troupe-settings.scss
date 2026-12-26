@@ -47,3 +47,11 @@
   .settings-back { display: none; }
   .settings-detail { padding: 1.5rem; }
 }
+
+.calendar-consent {
+  padding: 0 1rem 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}
+.calendar-consent button { min-height: 48px; }

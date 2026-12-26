@@ -541,6 +541,7 @@ export class TroupeHub implements OnInit, OnDestroy {
       eventId: ev.id,
       eventTitle: ev.title,
       eventStartsAt: ev.startsAt,
+      startTimeKnown: !ev.schedule || ev.schedule.startTime != null,
       subjectDisplayName: this.myDisplayName(),
       troupeId: troupe.id,
       roleSlots: normalizeRoleSlots(ev.roleSlots),

@@ -87,6 +87,14 @@ This section complements the **legacy** admin behaviour described elsewhere in t
 - The shared availability tab displays distinct counts for available, unavailable and unanswered people for shows and ordinary events, with the existing poll, proxy and response actions. An organizer may explicitly activate a capped team from a published simple availability event and manually select available people. Validation and confirmation follow the existing team workflow. Collection alone creates no selection or confirmation.
 - Generated wording uses the group profile and event nature. Common cross-group views use association and event terminology. Personal text, event titles, names, audit snapshots and historical keys are preserved.
 
+## Export calendrier et vérification personnelle (V2)
+
+Sans heure de début, l’export couvre les journées entières du début à la fin incluse. Avec une heure de début, il utilise la fin explicite ou une durée estimée de quatre heures écoulées. Cette estimation ne renseigne pas l’heure de fin dans HatCast. Les anciens événements sans calendrier civil utilisent leur instant de début enregistré.
+
+La vérification Google Agenda est facultative et réservée au membre pour sa propre disponibilité. Elle utilise le même créneau horaire. Sans heure de début ou si le résultat est incertain, elle indique que la disponibilité est indéterminée. Elle ne modifie ni l’agenda ni la réponse HatCast. Le module expérimental Google Agenda est désactivé par défaut dans chaque troupe. Seul un administrateur actif de la troupe peut l’activer et autoriser séparément l’écriture sur les calendriers créés par HatCast. La désactivation bloque la consultation et retire l’autorisation d’écriture locale de la troupe.
+
+Chaque membre choisit de connecter son agenda principal en lecture. À sa demande, le bouton près de la date indique la progression puis le résultat. En cas de conflit, le titre disponible, les horaires et le chevauchement apparaissent sous la date. Les détails sont réservés au titulaire du compte. Ils restent masqués en saisie pour un tiers.
+
 ## Public troupe agendas (V2)
 
 Authorized organizers and administrators confirm the public listing for an eligible draft when opening availability. Opening availability and creating that listing occur together. Troupes without a public agenda continue to open availability internally. For already open shows, the Public / Privé selector can confirm or withdraw public visibility independently of internal availability. It requires a confirmed public title, description, venue and start time. The existing event form presents these fields for confirmation with the event title, venue and time prefilled. The event description is shared by the event form and the public listing; confirming publication saves any change to that same description. Existing published text is retained during the transition. Changes to the internal start time leave the confirmed public time intact.

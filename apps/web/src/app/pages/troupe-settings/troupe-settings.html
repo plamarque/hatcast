@@ -40,6 +40,23 @@
           <div class="settings-module">
             <mat-slide-toggle #pollsToggle [checked]="pollsEnabled()" [disabled]="moduleSaving()" (change)="changePolls(pollsToggle, $event.checked)" labelPosition="before">Sondages</mat-slide-toggle>
           </div>
+          @if (loadedTroupe()?.membership?.baselineRole === 'TROUPE_ADMIN') {
+            <div class="settings-module">
+              <mat-slide-toggle #calendarToggle [checked]="calendarEnabled()" [disabled]="moduleSaving()"
+                (change)="changeCalendar(calendarToggle, $event.checked)" labelPosition="before">Google Agenda · Expérimental</mat-slide-toggle>
+            </div>
+            @if (calendarEnabled()) {
+              <div class="calendar-consent">
+                <p>Chaque membre choisit de vérifier son agenda personnel.</p>
+                @if (calendarWriter(); as account) {
+                  <p>Écriture autorisée par {{ account }}</p>
+                } @else {
+                  <p>Pour le calendrier de la troupe, Google demandera l’accès en écriture aux calendriers créés par HatCast.</p>
+                  <button type="button" mat-button [disabled]="moduleSaving()" (click)="authorizeCalendar()">Autoriser l’écriture</button>
+                }
+              </div>
+            }
+          }
         </mat-nav-list>
       </nav>
       <section class="settings-detail" aria-label="Réglages">

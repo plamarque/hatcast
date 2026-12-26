@@ -1,6 +1,10 @@
 package com.hatcast.api.troupe
 
 import com.hatcast.api.auth.SessionUserPrincipal
+import com.hatcast.api.calendar.TroupeCalendarModule
+import com.hatcast.api.calendar.CalendarModuleRequest
+import com.hatcast.api.calendar.GoogleCalendarOAuth
+import jakarta.servlet.http.HttpSession
 import com.hatcast.api.troupe.dto.AddTroupeExterneRequest
 import com.hatcast.api.troupe.dto.AddTroupeMemberRequest
 import com.hatcast.api.troupe.dto.CreateTroupeRequest
@@ -59,6 +63,8 @@ class TroupeController(
     private val roleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
     private val spectaclesModuleService: SpectaclesModuleService,
     private val pollsModuleService: PollsModuleService,
+    private val calendarModule: TroupeCalendarModule,
+    private val calendarOAuth: GoogleCalendarOAuth,
 ) {
     /** Troupe(s) où l'utilisateur courant a une adhésion active. */
     @GetMapping
@@ -104,6 +110,28 @@ class TroupeController(
         @RequestBody body: SpectaclesModuleRequest,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): SpectaclesModuleResponse = spectaclesModuleService.update(troupeId, body, principal)
+
+    @PutMapping("/{troupeId}/google-calendar-module")
+    fun updateCalendarModule(
+        @PathVariable troupeId: UUID,
+        @RequestBody body: CalendarModuleRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = calendarModule.update(troupeId, principal, body.enabled)
+
+    @GetMapping("/{troupeId}/google-calendar-module")
+    fun calendarModuleStatus(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = calendarModule.status(troupeId, principal)
+
+    @PostMapping("/{troupeId}/google-calendar-module/connect")
+    fun authorizeCalendarWriter(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        session: HttpSession,
+    ) = synchronized(session) {
+        mapOf("url" to calendarOAuth.start(session, principal.userId, calendarModule.writerTarget(troupeId, principal)))
+    }
 
     @PutMapping("/{troupeId}/polls-module")
     fun updatePollsModule(

@@ -72,6 +72,7 @@ data class TroupeListItemDto(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
     val pollsEnabled: Boolean = true,
+    val googleCalendarEnabled: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -100,6 +101,7 @@ data class TroupeListItemDto(
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
                 pollsEnabled = troupe.pollsEnabled,
+                googleCalendarEnabled = troupe.googleCalendarEnabled,
             )
     }
 }
@@ -159,6 +161,7 @@ data class TroupeAdminSummaryDto(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
     val pollsEnabled: Boolean = true,
+    val googleCalendarEnabled: Boolean = false,
 ) {
     companion object {
         fun from(troupe: TroupeEntity): TroupeAdminSummaryDto =
@@ -171,6 +174,7 @@ data class TroupeAdminSummaryDto(
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
                 pollsEnabled = troupe.pollsEnabled,
+                googleCalendarEnabled = troupe.googleCalendarEnabled,
             )
     }
 }

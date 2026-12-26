@@ -10,6 +10,20 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-295 — Icône et libellé décalés dans le bouton Google Agenda
+
+- **Status:** Correctif local vérifié. **Severity:** Low. **Affected area:** Vérification personnelle Google Agenda.
+- **Observed behavior:** L’icône du bouton de contrôle est plus haute que son libellé dans la recette du 26 décembre.
+- **Expected behavior:** L’icône et le libellé sont centrés verticalement sur la même ligne.
+- **Fix:** Aligner le contenu du bouton avec un conteneur flex, y compris pendant le chargement. Écart mesuré de 0 px sur les états Vérifier, Conflit, Libre et Sans horaire en 390 × 844 et 1280 × 800.
+
+### BUG-294 — Minuit affiché pour un événement sans heure de début
+
+- **Status:** Correctif local vérifié en recette mobile émulée. **Severity:** Medium. **Affected area:** Dialogue de disponibilité.
+- **Observed behavior:** La recette mobile 5.11 du 26 décembre affiche 00:00 dans le dialogue de Mon agenda pour une rencontre sans heure, alors que le contrôle Google signale une heure inconnue.
+- **Expected behavior:** Afficher la date seule sans heure de début et conserver 00:00 pour un début explicite à minuit.
+- **Fix:** Transmettre l’information depuis l’événement dans Mon agenda, la saison et la troupe. Vérifier les deux cas dans le test du dialogue.
+
 ### BUG-293 — Logo de troupe peu lisible et perdu après redémarrage
 
 - **Status:** Résolu localement, recette validée le 26 décembre 2026. **Severity:** Medium. **Affected area:** Navigation membre et logos de troupe.
