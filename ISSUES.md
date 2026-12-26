@@ -1933,6 +1933,13 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Expected behavior:** La simulation conserve l'arbre et les références Git du dépôt de release intacts.
 - **Notes/context:** Le test de préparation A1 copie le gitfile d'un worktree fictif et confirme qu'une branche créée depuis la copie apparaît dans le dépôt fictif source. Aucune exécution de la simulation opérationnelle n'a été effectuée dans le worktree réel. La simulation A1 utilise un clone temporaire doté de références indépendantes.
 
+### LIMIT-015 — La simulation peut ignorer les notes locales sur macOS
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** `scripts/v2/release-staging.sh`, copie du fichier de notes en mode `--dry-run`.
+- **Observed behavior:** Le 26 décembre 2026, `./scripts/release_version.sh --patch --dry-run` signale « Cutover manquant » pour la 2.13.1 alors que le JSON bilingue existe dans le checkout source et n’est pas encore commité.
+- **Expected behavior:** La simulation prend en compte les notes locales avant leur commit.
+- **Notes/context:** Sur ce Mac, le chemin temporaire commence par `/var/` et Git renvoie un chemin physique sous `/private/var/`. Le retrait du préfixe du dossier temporaire dépend de leur écriture exacte. Avec le même fichier, `TMPDIR=/private/tmp ./scripts/release_version.sh --patch --dry-run` réussit. Aucun échec établi pour une préparation avec les notes déjà commitées.
+
 ### BUG-047 — Google sign-in reports an unapproved V2 staging origin
 - **Status**: Open — Google sign-in failure reported on 2.7.1-rc.1; OAuth configuration investigation in progress.
 - **Severity**: High (Google sign-in blocked on the staging URL provided for release testing).

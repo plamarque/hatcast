@@ -1,0 +1,12 @@
+{
+  "version": "2.13.1",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🔧 Navigation — sur mobile et ordinateur, seul le logo de ta troupe apparaît sur le bouton. Son nom reste dans le menu."
+  ],
+  "changes_en": [
+    "🔧 Navigation — on mobile and desktop, the button shows just your troupe’s logo. You’ll find its name in the menu."
+  ]
+}
