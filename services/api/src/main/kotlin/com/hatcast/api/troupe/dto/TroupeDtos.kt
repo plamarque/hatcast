@@ -45,6 +45,7 @@ data class PublicTroupeDirectoryItemDto(
     val name: String,
     val slug: String,
     val logoUrl: String?,
+    val darkLogoUrl: String? = null,
     val description: String?,
     val activeMemberCount: Long,
     val upcomingEventCount: Long,
@@ -57,6 +58,7 @@ data class TroupeListItemDto(
     val joinPolicy: TroupeJoinPolicy,
     val isDemo: Boolean,
     val logoUrl: String?,
+    val darkLogoUrl: String? = null,
     val description: String?,
     val membership: MembershipSummaryDto,
     /** Active troupe memberships (`TroupeMembershipStatus.ACTIVE`). */
@@ -84,6 +86,7 @@ data class TroupeListItemDto(
                 slug = troupe.slug,
                 joinPolicy = troupe.joinPolicy,
                 isDemo = troupe.isDemo,
+                darkLogoUrl = TroupeLogoService.memberLogoUrl(troupe.id, troupe.darkLogoStorageKey, troupe.darkLogoUpdatedAt)?.plus("&theme=dark"),
                 logoUrl =
                     TroupeLogoService.memberLogoUrl(
                         troupe.id,

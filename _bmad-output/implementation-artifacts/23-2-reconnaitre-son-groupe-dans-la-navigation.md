@@ -7,6 +7,37 @@ baseline_commit: 922cc75e
 
 Status: done
 
+## Logos par thème
+
+**Recette vidéo validée par Patrice le 26 décembre 2026.** Chromium mobile 414 × 896, pile hors ligne, troupe de recette La Malice. Vidéo de 18,32 s conservée hors dépôt dans `/private/tmp/La-Malice-themes.mp4`.
+
+- À 3,56 s, sélection du PNG noir original pour le thème clair. À 4,55 s, sélection de la version bleue transparente validée pour le thème sombre. À 6,15 s, confirmation de l’enregistrement.
+- À 12 s, passage au sombre, retour au clair à 14,5 s puis au sombre à 16,5 s. Le menu reste ouvert. Le logo change dans l’en-tête, la barre et le menu.
+- Les deux fichiers servis par l’API sont identiques aux fichiers envoyés. Aucune navigation du cadre principal pendant les bascules. Migration V126 appliquée sur la base de recette. 125 tests Angular et 7 tests API réussis.
+- Clôture locale autorisée par Patrice. Le logo bleu reste à téléverser en production après déploiement.
+
+Patrice a validé le 26 décembre 2026 le logo noir sur fond clair et le bleu sur fond sombre. Les aperçus utilisaient une simulation locale. La réalisation s’applique à toutes les troupes.
+
+- Dans Paramètres → Général → Identité du groupe, un administrateur choisit ou supprime chaque image séparément. Les deux aperçus suivent leur thème respectif. Chaque fichier conserve les formats et la limite de 2 Mo.
+- Le logo existant devient la version claire. Avec une seule version, les deux thèmes utilisent ce fichier. Le changement de préférence système actualise la navigation, le menu, les cartes, le hub et les fils d’Ariane.
+- V126 ajoute les références de la version sombre. Les deux fichiers sont conservés dans le stockage durable V125. Chaque opération est transactionnelle. En cas d’échec du second envoi, le premier reste enregistré et le dialogue permet de réessayer.
+- Revue Material 3 effectuée sur les contrôles du dialogue, les aperçus, les couleurs du thème et les libellés. Les tests ciblés couvrent le dialogue, la navigation et les accès publics et membres. Le statut historique de la story reste conservé.
+
+
+## Correctif du 26 décembre 2026 — visibilité et durabilité du logo
+
+Retour de Patrice après la première validation, suivi dans [BUG-289](../../ISSUES.md). Les preuves précédentes restent valables pour leur version.
+
+- **AC complémentaire 1** — Logo seul de 52 px sur mobile et ordinateur, proportions et transparence du fichier conservées. Le nom accessible et le repli restent disponibles.
+- **AC complémentaire 2** — La première entrée du menu affiche le logo de la troupe. En cas d’échec, l’icône générique reste disponible.
+- **AC complémentaire 3** — Les nouveaux logos sont stockés en PostgreSQL dans la transaction de mise à jour de la troupe. La lecture des anciens fichiers locaux reste possible lorsqu’ils existent. Un fichier déjà perdu doit être téléversé à nouveau.
+- **Vérifications automatisées** — 40 tests `MemberNav` et 5 tests d’intégration `TroupeLogoIntegrationTest` réussis. La transparence d’un fichier source opaque ne peut pas être restaurée par CSS.
+- **Revue M3** — Navigation et menu Material conservés, image décorative, nom accessible et cibles existantes conservés. Aucun changement de thème.
+- **Recette vidéo locale** — Les premières prises utilisaient un dessin de substitution et sont retirées comme preuve. Les prises corrigées utilisent le PNG original fourni par Patrice, sans transformation. L’API restitue des octets identiques au fichier envoyé. Chromium sombre, mobile 390 × 844 et ordinateur 1200 × 850. Prises dans `/private/tmp/hatcast-logo-proof-original/mobile.mp4` et `/private/tmp/hatcast-logo-proof-original/desktop.mp4` (fichiers temporaires hors dépôt). À 0,8 s, logo dans la navigation. À 2,4 s, logo dans la première entrée du menu. Après rechargement, menu rouvert vers 6,6 s avec logo visible. Aucun rectangle opaque ni rognage visible. La partie noire du logo manque de contraste sur fond sombre, surtout sur mobile. Les vidéos sont sans audio. La persistance en base est vérifiée par le test API, le redémarrage de l’API n’a pas été filmé. Cette prise a précédé la validation des deux variantes.
+- **Fichiers** — `member-nav`, `TroupeLogoService`, `TroupeLogoFiles`, migration V125, tests associés, `ARCH.md`, `SPEC.md`, contrat de navigation et `ISSUES.md`.
+
+Le correctif est validé avec la recette des deux thèmes. La story 23.2 reste `done`.
+
 ## Essai du 26 décembre 2026
 
 Patrice souhaite essayer le logo seul dans la navigation. Cet amendement remplace le critère 1 et précise le critère 2 pour le bouton du menu de troupe. La décision du 21 décembre et les preuves de la livraison initiale sont conservées ci-dessous.

@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet'
@@ -130,6 +131,7 @@ export function pickDefaultSeason(
   styleUrl: './troupe-hub.scss',
 })
 export class TroupeHub implements OnInit, OnDestroy {
+  protected readonly themedLogo = themedLogo
   private readonly auth = inject(AuthApiService)
   private readonly troupeContext = inject(TroupeContextService)
   private readonly troupeApi = inject(TroupeApiService)
@@ -321,13 +323,13 @@ export class TroupeHub implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      this.troupe()?.logoUrl
+      themedLogo(this.troupe())
       this.hubLogoLoadFailed.set(false)
     })
   }
 
   protected showHubLogo(troupe: TroupeListItem): boolean {
-    return !!troupe.logoUrl && !this.hubLogoLoadFailed()
+    return !!themedLogo(troupe) && !this.hubLogoLoadFailed()
   }
 
   protected onHubLogoError(): void {
@@ -631,6 +633,7 @@ export class TroupeHub implements OnInit, OnDestroy {
         this.troupeContext.patchTroupeProfile(t.id, {
           name: updated.name,
           logoUrl: updated.logoUrl,
+          darkLogoUrl: updated.darkLogoUrl,
           description: updated.description,
         })
       }),

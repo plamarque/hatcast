@@ -46,6 +46,7 @@ export interface TroupeListItem {
   name: string
   slug: string
   logoUrl?: string | null
+  darkLogoUrl?: string | null
   description?: string | null
   isDemo: boolean
   joinPolicy: 'OPEN' | 'INVITE_ONLY'
@@ -63,6 +64,7 @@ export interface PublicTroupeDirectoryItem {
   name: string
   slug: string
   logoUrl?: string | null
+  darkLogoUrl?: string | null
   description?: string | null
   activeMemberCount: number
   upcomingEventCount: number
@@ -509,11 +511,11 @@ export class TroupeApiService {
     }
   }
 
-  async uploadTroupeLogo(troupeId: string, file: File): ApiResult<TroupeListItem> {
+  async uploadTroupeLogo(troupeId: string, file: File, dark = false): ApiResult<TroupeListItem> {
     try {
       const body = new FormData()
       body.append('file', file)
-      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo`, {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo${dark ? '?theme=dark' : ''}`, {
         method: 'POST',
         credentials: 'include',
         headers: { ...csrfHeaders() },
@@ -529,9 +531,9 @@ export class TroupeApiService {
     }
   }
 
-  async deleteTroupeLogo(troupeId: string): ApiResult<TroupeListItem> {
+  async deleteTroupeLogo(troupeId: string, dark = false): ApiResult<TroupeListItem> {
     try {
-      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo`, {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo${dark ? '?theme=dark' : ''}`, {
         method: 'DELETE',
         credentials: 'include',
         headers: { ...csrfHeaders() },

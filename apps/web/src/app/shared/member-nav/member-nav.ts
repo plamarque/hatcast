@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatIconModule } from '@angular/material/icon'
@@ -96,15 +97,15 @@ export class MemberNav {
 
   private readonly logoKey = computed(() => {
     const troupe = this.troupeMenu.troupe()
-    return troupe?.logoUrl ? `${troupe.id}:${troupe.logoUrl}` : null
+    return themedLogo(troupe) ? `${troupe?.id}:${themedLogo(troupe)}` : null
   })
   protected readonly troupeLogoUrl = computed(() => {
     if (this.troupeMenu.error() && !this.troupeMenu.troupeReady()) return null
-    return this.logoKey() !== this.failedLogo() ? this.troupeMenu.troupe()?.logoUrl ?? null : null
+    return this.logoKey() !== this.failedLogo() ? themedLogo(this.troupeMenu.troupe()) ?? null : null
   })
 
   protected onTroupeLogoError(url: string): void {
-    if (this.troupeMenu.troupe()?.logoUrl === url) this.failedLogo.set(this.logoKey())
+    if (themedLogo(this.troupeMenu.troupe()) === url) this.failedLogo.set(this.logoKey())
   }
 
   protected readonly isStatsTabActive = computed(() => {

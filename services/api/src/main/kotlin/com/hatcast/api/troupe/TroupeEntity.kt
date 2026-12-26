@@ -34,6 +34,10 @@ class TroupeEntity(
     var logoStorageKey: String? = null,
     @Column(name = "logo_updated_at")
     var logoUpdatedAt: Instant? = null,
+    @Column(name = "dark_logo_storage_key", length = 512)
+    var darkLogoStorageKey: String? = null,
+    @Column(name = "dark_logo_updated_at")
+    var darkLogoUpdatedAt: Instant? = null,
     /**
      * When true, troupe appears in `GET /v1/public/troupes` (FR32 freemium default listed).
      * Admin opt-out UI deferred — column + default only in Story 4.1.

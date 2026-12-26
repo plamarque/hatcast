@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
@@ -22,6 +23,7 @@ import { pollDeadlineLabel } from './poll-page.utils'
   styleUrl: './poll-page.scss',
 })
 export class PollListPage implements OnInit, OnDestroy {
+  protected readonly themedLogo = themedLogo
   private readonly route = inject(ActivatedRoute)
   private readonly auth = inject(AuthApiService)
   private readonly context = inject(TroupeContextService)

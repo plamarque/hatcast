@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal, TemplateRef, viewChild } from '@angular/core'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
@@ -76,7 +77,8 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly troupeId = signal<string | null>(null)
   protected readonly troupeName = signal<string | null>(null)
   protected readonly troupeSlug = signal<string | null>(null)
-  protected readonly troupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly troupeLogoUrl = () => themedLogo(this.logoSource())
   protected readonly isTroupeAdmin = signal(false)
   protected readonly platformAdmin = signal(false)
   protected readonly activeTab = signal(HOME_TAB)
@@ -151,7 +153,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
         if (!updated || updated.id !== this.troupeId()) return
         this.loadedTroupe.set(updated)
         this.troupeName.set(updated.name)
-        this.troupeLogoUrl.set(updated.logoUrl ?? null)
+        this.logoSource.set(updated)
         void this.troupeContext.reloadAndSelect(updated.id)
       })
   }
@@ -243,7 +245,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.troupeId.set(troupe.id)
     this.troupeName.set(troupe.name)
     this.troupeSlug.set(troupe.slug)
-    this.troupeLogoUrl.set(troupe.logoUrl ?? null)
+    this.logoSource.set(troupe)
     this.isTroupeAdmin.set(isTroupeAdmin)
     this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
     this.pollsEnabled.set(troupe.pollsEnabled !== false)

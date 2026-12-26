@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-289 — Logo de troupe peu lisible et perdu après redémarrage
+
+- **Status:** Résolu localement, recette validée le 26 décembre 2026. **Severity:** Medium. **Affected area:** Navigation membre et logos de troupe.
+- **Observed behavior:** Le logo La Malice apparaît petit, avec un fond sombre, et disparaît parfois des paramètres. Le menu utilise une icône générique.
+- **Expected behavior:** Le logo est lisible dans la navigation et le menu, et reste disponible après un déploiement.
+- **Notes/context:** Les fichiers étaient écrits sur le disque temporaire de l’API. Un fond intégré au fichier image reste visible même avec un fond CSS transparent. Les nouveaux fichiers sont conservés dans PostgreSQL. Un fichier déjà perdu doit être téléversé à nouveau.
+
 ### BUG-288 — Diagnostic de migration pendant la préparation du profil A0
 
 - **Status:** Correctif local. **Severity:** Low. **Affected area:** A0.

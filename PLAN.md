@@ -16,6 +16,11 @@ Slices are incremental deliverables to stabilise and evolve the repo. SPEC.md de
 
 [Amendement de la story 23.2](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#essai-du-26-décembre-2026) — Logo seul dans la navigation membre. Amendement clôturé après validation par Patrice des deux vidéos de recette mobile et ordinateur.
 
+[Correctif du 26 décembre](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#correctif-du-26-décembre-2026--visibilité-et-durabilité-du-logo) — Logo agrandi, présent dans le menu et stockage durable en base. Vérifications automatisées réussies et recette validée. Voir BUG-289.
+
+[Logos par thème de la story 23.2](_bmad-output/implementation-artifacts/23-2-reconnaitre-son-groupe-dans-la-navigation.md#logos-par-thème) — Correctif clôturé après validation par Patrice de la vidéo du 26 décembre, du téléversement au changement de thème sans rechargement.
+
+
 ### Epic 23 — Révision validée le 22 décembre 2026
 
 [Stories et critères d’acceptation](_bmad-output/planning-artifacts/association-groups/epics.md) · [Spec](_bmad-output/specs/spec-association-groups/SPEC.md) · [Architecture](_bmad-output/planning-artifacts/architecture/architecture-association-groups-2026-10-27/ARCHITECTURE-SPINE.md)

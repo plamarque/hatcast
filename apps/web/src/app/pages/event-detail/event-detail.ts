@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog, MatDialogModule } from '@angular/material/dialog'
@@ -163,7 +164,8 @@ export class EventDetail implements OnDestroy, OnInit {
   protected readonly showConfirmPending = signal(false)
   protected readonly contextTroupeName = signal('')
   protected readonly contextTroupeSlug = signal('')
-  protected readonly contextTroupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly contextTroupeLogoUrl = () => themedLogo(this.logoSource())
   protected readonly contextLeagueTitle = signal('')
   protected readonly contextSeasonSlug = signal('')
   protected readonly composition = signal<CompositionResponse | null>(null)
@@ -796,7 +798,7 @@ export class EventDetail implements OnDestroy, OnInit {
     this.troupeId.set(resolved.troupe.id)
     this.contextTroupeName.set(resolved.troupe.name)
     this.contextTroupeSlug.set(resolved.troupe.slug)
-    this.contextTroupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
+    this.logoSource.set(resolved.troupe)
     this.contextLeagueTitle.set(resolved.season.title)
     this.contextSeasonSlug.set(resolved.season.slug)
     const isUuidSegment = UUID_IN_PATH_REGEX.test(routeSegment)
@@ -1030,7 +1032,7 @@ export class EventDetail implements OnDestroy, OnInit {
   private resetResolvedContext(): void {
     this.contextTroupeName.set('')
     this.contextTroupeSlug.set('')
-    this.contextTroupeLogoUrl.set(null)
+    this.logoSource.set(null)
     this.contextLeagueTitle.set('')
     this.contextSeasonSlug.set('')
   }

@@ -3,6 +3,7 @@ package com.hatcast.api.avatar
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Primary
 
 @Configuration
 @EnableConfigurationProperties(AvatarProperties::class)
@@ -11,6 +12,7 @@ class AvatarConfig(
     private val localAvatarStorage: LocalAvatarStorage,
 ) {
     @Bean
+    @Primary
     fun avatarStorage(): AvatarStorage {
         if (properties.storage.equals("gcs", ignoreCase = true)) {
             throw IllegalStateException(

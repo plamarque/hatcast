@@ -4,6 +4,8 @@
 
 The group navigation control opens a Material menu. Its position remains in the member rail/bottom bar. The trigger shows only the centered logo of the resolved troupe. If the logo is missing or fails to load, show the group icon and up to two lines of the troupe name. Always expose the full name in the accessible label and tooltip. Resolve the same snapshot at shell display and after successful remembered visits or session changes. Opening the menu revalidates the snapshot. One activation opens the menu; selecting an enabled entry navigates and closes it. No nested menu, context picker, subtitle or section heading is added.
 
+The logo occupies a 52 px square with its original aspect ratio and transparent CSS background. The first menu entry displays the same logo in the icon slot. A failed image uses the existing group icon and name fallback. The image retains its original transparency. New uploads are stored in PostgreSQL so they survive API instance replacement.
+
 | Order | Visible label | Destination |
 |---|---|---|
 | 1 | Resolved troupe name, e.g. **La Malice** | `/troupes/:troupeSlug` |

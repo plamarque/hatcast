@@ -106,7 +106,7 @@ describe('TroupeEditDialog', () => {
     const file = new File(['logo'], 'logo.png', { type: 'image/png' })
     component['form'].controls.description.setValue('Description')
     component['form'].markAsDirty()
-    component['selectedLogoFile'].set(file)
+    component['logos'][0].file.set(file)
 
     await component['save']()
     await fixture.whenStable()
@@ -114,10 +114,18 @@ describe('TroupeEditDialog', () => {
     expect(uploadTroupeLogo).toHaveBeenCalledWith('t1', file)
   })
 
+  it('saves the dark logo independently of the light logo', async () => {
+    const { fixture, uploadTroupeLogo } = await setup()
+    const file = new File(['logo'], 'dark.png', { type: 'image/png' })
+    fixture.componentInstance['logos'][1].file.set(file)
+    await fixture.componentInstance['save']()
+    expect(uploadTroupeLogo).toHaveBeenCalledExactlyOnceWith('t1', file, true)
+  })
+
   it('deletes logo when requested', async () => {
     const { fixture, deleteTroupeLogo } = await setup()
     const component = fixture.componentInstance as TroupeEditDialog
-    component['removeLogo']()
+    component['removeLogo'](component['logos'][0])
 
     await component['save']()
     await fixture.whenStable()

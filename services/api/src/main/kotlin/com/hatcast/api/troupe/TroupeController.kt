@@ -115,12 +115,13 @@ class TroupeController(
     /** Logo bytes for active troupe members (includes troupes hidden from public directory). */
     @GetMapping("/{troupeId}/logo")
     fun getLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): ResponseEntity<ByteArray> {
         troupeAccess.requireActiveMember(principal, troupeId)
         val content =
-            troupeLogoService.readTroupeLogo(troupeId)
+            troupeLogoService.readTroupeLogo(troupeId, theme == LogoTheme.dark)
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return ResponseEntity
             .ok()
@@ -131,6 +132,7 @@ class TroupeController(
 
     @PostMapping("/{troupeId}/logo", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
         @RequestParam("file") file: MultipartFile,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
@@ -139,17 +141,18 @@ class TroupeController(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Format non pris en charge.")
         }
         troupeAccess.requireCanManageTroupe(principal, troupeId)
-        val troupe = troupeLogoService.uploadLogo(troupeId, file.bytes, file.contentType)
+        val troupe = troupeLogoService.uploadLogo(troupeId, file.bytes, file.contentType, theme == LogoTheme.dark)
         return membershipService.buildTroupeListItemForViewer(principal, troupe)
     }
 
     @DeleteMapping("/{troupeId}/logo")
     fun deleteLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): TroupeListItemDto {
         troupeAccess.requireCanManageTroupe(principal, troupeId)
-        val troupe = troupeLogoService.deleteLogo(troupeId)
+        val troupe = troupeLogoService.deleteLogo(troupeId, theme == LogoTheme.dark)
         return membershipService.buildTroupeListItemForViewer(principal, troupe)
     }
 

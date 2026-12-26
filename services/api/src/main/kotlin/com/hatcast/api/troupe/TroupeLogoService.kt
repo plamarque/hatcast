@@ -1,7 +1,6 @@
 package com.hatcast.api.troupe
 
 import com.hatcast.api.avatar.AvatarProperties
-import com.hatcast.api.avatar.AvatarStorage
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Service
@@ -13,7 +12,7 @@ import java.util.UUID
 @Service
 class TroupeLogoService(
     private val troupeRepository: TroupeRepository,
-    private val avatarStorage: AvatarStorage,
+    private val logoFiles: TroupeLogoFiles,
     private val avatarProperties: AvatarProperties,
 ) {
     companion object {
@@ -50,50 +49,61 @@ class TroupeLogoService(
         troupeId: UUID,
         bytes: ByteArray,
         contentType: String?,
+        dark: Boolean = false,
     ): TroupeEntity {
         validateUpload(bytes, contentType)
         val ext =
             ALLOWED_CONTENT_TYPES[contentType?.lowercase()]
                 ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Format non pris en charge.")
         val troupe = loadTroupe(troupeId)
-        deleteStoredLogo(troupe)
+        deleteStoredLogo(troupe, dark)
         val key = "troupe-logos/$troupeId/${UUID.randomUUID()}.$ext"
-        avatarStorage.store(key, bytes)
+        logoFiles.store(key, bytes)
         val now = Instant.now()
-        troupe.logoStorageKey = key
-        troupe.logoUpdatedAt = now
+        if (dark) {
+            troupe.darkLogoStorageKey = key
+            troupe.darkLogoUpdatedAt = now
+        } else {
+            troupe.logoStorageKey = key
+            troupe.logoUpdatedAt = now
+        }
         return troupeRepository.save(troupe)
     }
 
     @Transactional
-    fun deleteLogo(troupeId: UUID): TroupeEntity {
+    fun deleteLogo(troupeId: UUID, dark: Boolean = false): TroupeEntity {
         val troupe = loadTroupe(troupeId)
-        deleteStoredLogo(troupe)
-        troupe.logoStorageKey = null
-        troupe.logoUpdatedAt = null
+        deleteStoredLogo(troupe, dark)
+        if (dark) {
+            troupe.darkLogoStorageKey = null
+            troupe.darkLogoUpdatedAt = null
+        } else {
+            troupe.logoStorageKey = null
+            troupe.logoUpdatedAt = null
+        }
         return troupeRepository.save(troupe)
     }
 
     @Transactional(readOnly = true)
-    fun readPublicLogo(troupeId: UUID): Pair<ByteArray, MediaType>? {
+    fun readPublicLogo(troupeId: UUID, dark: Boolean = false): Pair<ByteArray, MediaType>? {
         val troupe = troupeRepository.findByIdAndListedInDirectoryTrueAndIsDemoFalse(troupeId) ?: return null
-        return readStoredLogo(troupe)
+        return readStoredLogo(troupe, dark)
     }
 
     @Transactional(readOnly = true)
-    fun readTroupeLogo(troupeId: UUID): Pair<ByteArray, MediaType>? {
+    fun readTroupeLogo(troupeId: UUID, dark: Boolean = false): Pair<ByteArray, MediaType>? {
         val troupe = troupeRepository.findById(troupeId).orElse(null) ?: return null
-        return readStoredLogo(troupe)
+        return readStoredLogo(troupe, dark)
     }
 
-    private fun readStoredLogo(troupe: TroupeEntity): Pair<ByteArray, MediaType>? {
-        val key = troupe.logoStorageKey ?: return null
-        val bytes = avatarStorage.read(key) ?: return null
+    private fun readStoredLogo(troupe: TroupeEntity, dark: Boolean): Pair<ByteArray, MediaType>? {
+        val key = (if (dark) troupe.darkLogoStorageKey else troupe.logoStorageKey) ?: return null
+        val bytes = logoFiles.read(key) ?: return null
         return bytes to contentTypeFromKey(key)
     }
 
     private fun loadTroupe(troupeId: UUID): TroupeEntity =
-        troupeRepository.findById(troupeId).orElse(null)
+        troupeRepository.findByIdForMembershipJoin(troupeId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Troupe inconnue")
 
     private fun validateUpload(
@@ -120,9 +130,9 @@ class TroupeLogoService(
         }
     }
 
-    private fun deleteStoredLogo(troupe: TroupeEntity) {
-        val key = troupe.logoStorageKey ?: return
-        avatarStorage.delete(key)
+    private fun deleteStoredLogo(troupe: TroupeEntity, dark: Boolean) {
+        val key = (if (dark) troupe.darkLogoStorageKey else troupe.logoStorageKey) ?: return
+        logoFiles.delete(key)
     }
 
     private fun detectContentTypeFromBytes(bytes: ByteArray): String? {
@@ -178,3 +188,5 @@ class TroupeLogoService(
         return MediaType.parseMediaType(type)
     }
 }
+
+enum class LogoTheme { light, dark }

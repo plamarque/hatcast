@@ -22,6 +22,11 @@ Transition verification: run V113 on an isolated copy, compare counts and effect
 
 ## Architecture V2 et déploiement
 
+La migration additive V126 ajoute les références et dates de la variante sombre dans troupes. Les routes de logo utilisent le paramètre theme=dark pour cette variante. Le logo historique reste la variante claire. Les deux fichiers utilisent le stockage V125 et les mêmes contrôles d’accès. Les réponses publiques et membres exposent darkLogoUrl en complément de logoUrl.
+
+
+**Logos de troupe V2 :** V125 ajoute `troupe_logo_files` pour conserver les octets des nouveaux logos dans PostgreSQL. Le fichier et sa référence sont écrits dans la même transaction sous verrou de troupe. Les lectures essaient encore le disque local pour les anciennes références. Un ancien fichier absent doit être téléversé à nouveau. Les contrôles d’accès des routes publiques et membres restent inchangés. La transparence du fichier fourni est conservée.
+
 La V2 utilise Angular sous [`apps/web/`](apps/web/), une API Kotlin/Spring sous [`services/api/`](services/api/), PostgreSQL sur **Neon** et Cloud Run. La chaîne existante cible development depuis `v2`, staging depuis `staging-v2` et la production depuis un tag `vX.Y.Z` ; voir le [workflow de déploiement V2](docs/v2/technical/DEPLOYMENT_WORKFLOW.md) et la [configuration Cloud Run](docs/v2/technical/DEPLOY_V2_CLOUD_RUN.md). Persistance V2 : **ADR-0009** ([docs/adr/0009-neon-postgres-environments.md](docs/adr/0009-neon-postgres-environments.md)). Authentification V2 :
 
 - **Décision cible :** [docs/adr/0010-v2-auth-identity-platform.md](docs/adr/0010-v2-auth-identity-platform.md) (**Google Cloud Identity Platform** — pas Firebase comme backend V1 ; confort proche de l’auth managée historique : Google + email/mot de passe, reset, multi-appareils ; Postgres reste le référentiel métier).

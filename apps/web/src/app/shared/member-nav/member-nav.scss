@@ -145,6 +145,11 @@
   height: 1.75rem;
   margin-top: 0;
 
+  &--logo {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
   mat-icon {
     position: absolute;
     left: 50%;
@@ -262,10 +267,31 @@
 
 .member-nav__group-logo {
   display: block;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 3.25rem;
+  height: 3.25rem;
   flex-shrink: 0;
   object-fit: contain;
+  background: transparent;
+}
+
+.member-nav__menu-icon {
+  display: inline-flex;
+  flex: 0 0 1.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-end: 0.75rem;
+
+  mat-icon {
+    margin: 0;
+  }
+}
+
+.member-nav__menu-logo {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+  background: transparent;
 }
 
 .member-nav__group-label {

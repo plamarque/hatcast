@@ -75,7 +75,7 @@
     <div class="troupe-hub__hero">
       <span class="troupe-hub__logo" aria-hidden="true">
         @if (showHubLogo(t)) {
-          <img [src]="t.logoUrl ?? ''" alt="" loading="lazy" (error)="onHubLogoError()" />
+          <img [src]="themedLogo(t) ?? ''" alt="" loading="lazy" (error)="onHubLogoError()" />
         } @else {
           <mat-icon>groups</mat-icon>
         }
