@@ -19,10 +19,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-291 — Retrait d’un message en brouillon indisponible pour son auteur
 
-- **Status:** Ouvert. **Severity:** Medium. **Affected area:** Gestion des messages et annonces en brouillon.
+- **Status:** Correctif local. **Severity:** Medium. **Affected area:** Gestion des messages et annonces en brouillon.
 - **Observed behavior:** Le signalement indique qu’un message brouillon ne peut pas être supprimé ou archivé depuis le parcours utilisé.
 - **Expected behavior:** Une personne autorisée peut retirer un brouillon, au minimum par archivage réversible.
-- **Notes/context:** Le code représente les annonces comme des événements en mode information. Confirmer le parcours concerné et les droits avant de modifier le comportement. Préserver les messages publiés et les données associées.
+- **Fix:** La story 3.31 permet aux administrateurs et aux organisateurs de saison membres actifs d’archiver et de restaurer un brouillon INFORMATION depuis sa fiche. Le serveur vérifie la publication sous verrou. Recette locale validée.
 
 
 ### BUG-289 — Fichier de session Kotlin pendant la préparation du RC

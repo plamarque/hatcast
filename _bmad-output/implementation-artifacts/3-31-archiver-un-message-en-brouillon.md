@@ -5,7 +5,7 @@ baseline_commit: 9b6da2fa0445a6909b5c08f86bc174ec424b892f
 
 # Story 3.31 : Archiver un message en brouillon
 
-Status: review
+Status: done
 
 <!-- frontmatter: `feature_branch` + `baseline_commit` are supplied by create-story via `./scripts/v2/story-branch.sh start 3-31-archiver-un-message-en-brouillon` from clean v2. Never add the derived machine-local worktree path. -->
 
@@ -66,6 +66,7 @@ Codex
 ### Change Log
 
 - 2026-12-26 : création de la fiche, implémentation et vérification locale.
+- 2026-12-26 : recette mobile filmée validée par Patrice et compilation de clôture réussie.
 
 ### Validation create-story
 
