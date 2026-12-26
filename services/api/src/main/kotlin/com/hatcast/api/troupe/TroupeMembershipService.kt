@@ -1,5 +1,6 @@
 package com.hatcast.api.troupe
 
+import com.hatcast.api.calendar.CalendarChanged
 import com.hatcast.api.audit.AuditActionType
 import com.hatcast.api.audit.AuditEventRecorder
 import com.hatcast.api.audit.AuditRecordRequest
@@ -623,6 +624,9 @@ class TroupeMembershipService(
                 ),
             )
         }
+        if (saved.status != TroupeMembershipStatus.ACTIVE || saved.baselineRole == TroupeBaselineRole.EXTERNE) {
+            saved.user?.let { eventPublisher.publishEvent(CalendarChanged(troupeId, departedUser = it.id)) }
+        }
         publishTroupeAdminScopeGrantedIfPromoted(previousRole, saved)
         return TroupeMemberAdminDto.from(saved, avatarService)
     }
@@ -753,6 +757,7 @@ class TroupeMembershipService(
             membership.status = TroupeMembershipStatus.INACTIVE
             membership.updatedAt = Instant.now()
             val saved = membershipRepository.save(membership)
+            saved.user?.let { eventPublisher.publishEvent(CalendarChanged(troupeId, departedUser = it.id)) }
             if (membership.baselineRole != TroupeBaselineRole.EXTERNE) {
                 membershipSync.removeForMembershipAcrossTroupe(saved)
             }

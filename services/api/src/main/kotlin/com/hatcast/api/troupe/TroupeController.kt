@@ -64,6 +64,7 @@ class TroupeController(
     private val spectaclesModuleService: SpectaclesModuleService,
     private val pollsModuleService: PollsModuleService,
     private val calendarModule: TroupeCalendarModule,
+    private val calendarSync: com.hatcast.api.calendar.TroupeCalendarSync,
     private val calendarOAuth: GoogleCalendarOAuth,
 ) {
     /** Troupe(s) où l'utilisateur courant a une adhésion active. */
@@ -123,6 +124,10 @@ class TroupeController(
         @PathVariable troupeId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ) = calendarModule.status(troupeId, principal)
+
+    @PostMapping("/{troupeId}/google-calendar-module/retry")
+    fun retryCalendar(@PathVariable troupeId: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal) =
+        calendarSync.retry(principal, troupeId)
 
     @PostMapping("/{troupeId}/google-calendar-module/connect")
     fun authorizeCalendarWriter(

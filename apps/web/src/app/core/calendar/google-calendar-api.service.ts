@@ -1,7 +1,18 @@
 import { Injectable } from '@angular/core'
 import { csrfHeaders } from '../http/hatcast-csrf'
 
-export interface CalendarConnection { connected: boolean; account: string | null; expired: boolean }
+export interface CalendarFollow {
+  troupeId: string
+  name: string
+  state: 'available' | 'reader' | 'pending' | 'removal-pending'
+  calendarId?: string
+}
+export interface CalendarConnection {
+  connected: boolean
+  account: string | null
+  expired: boolean
+  follows?: CalendarFollow[]
+}
 export type CalendarAvailability = 'free' | 'busy' | 'unknown-time' | 'unknown'
 
 export interface CalendarConflict {
@@ -51,6 +62,29 @@ export class GoogleCalendarApiService {
     } catch {
       return false
     }
+  }
+
+  async follow(troupeId: string, follow: boolean): Promise<CalendarFollow | null> {
+    try {
+      const response = await fetch('/v1/me/google-calendar/follows/' + encodeURIComponent(troupeId), {
+        method: follow ? 'PUT' : 'DELETE', credentials: 'include', headers: csrfHeaders(),
+      })
+      return response.ok ? await response.json() as CalendarFollow : null
+    } catch {
+      return null
+    }
+  }
+
+  async retry(troupeId: string): Promise<string> {
+    try {
+      const response = await fetch('/v1/troupes/' + encodeURIComponent(troupeId) + '/google-calendar-module/retry', {
+        method: 'POST', credentials: 'include', headers: csrfHeaders(),
+      })
+      if (response.ok) return (await response.json()).syncState
+    } catch {
+      return 'unknown'
+    }
+    return 'unknown'
   }
 
   async disconnect(): Promise<boolean> {

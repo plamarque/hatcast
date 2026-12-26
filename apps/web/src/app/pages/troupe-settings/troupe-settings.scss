@@ -49,9 +49,48 @@
 }
 
 .calendar-consent {
-  padding: 0 1rem 0.75rem;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
   overflow-wrap: anywhere;
 }
+.calendar-heading {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+}
 .calendar-consent button { min-height: 48px; }
+
+.calendar-module { display: flex; align-items: center; gap: .5rem; }
+.calendar-module mat-slide-toggle { width: auto; }
+.calendar-module button {
+  flex: 1;
+  padding: 0;
+  min-height: 48px;
+  justify-content: start;
+  text-align: start;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+.calendar-module button[aria-current] { color: var(--mat-sys-primary); }
+
+.module-label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: var(--mat-sys-on-surface);
+}
+.module-label mat-icon {
+  flex: 0 0 24px;
+  color: var(--mat-sys-on-surface-variant);
+}
+.experimental-badge {
+  display: table;
+  margin-top: .2rem;
+  padding: .125rem .5rem;
+  border-radius: 1rem;
+  font: var(--mat-sys-label-small);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}

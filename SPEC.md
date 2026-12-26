@@ -93,6 +93,8 @@ Sans heure de début, l’export couvre les journées entières du début à la 
 
 La vérification Google Agenda est facultative et réservée au membre pour sa propre disponibilité. Elle utilise le même créneau horaire. Sans heure de début ou si le résultat est incertain, elle indique que la disponibilité est indéterminée. Elle ne modifie ni l’agenda ni la réponse HatCast. Le module expérimental Google Agenda est désactivé par défaut dans chaque troupe. Seul un administrateur actif de la troupe peut l’activer et autoriser séparément l’écriture sur les calendriers créés par HatCast. La désactivation bloque la consultation et retire l’autorisation d’écriture locale de la troupe.
 
+Lorsque le partage expérimental est autorisé côté serveur, l’admin actif peut consentir à la création d’un calendrier privé de troupe et à la gestion de ses partages. Chaque membre actif à accès complet choisit de le suivre avec son compte Google vérifié. Les événements publiés et non archivés des saisons conservées y figurent, sans composition ni invitation. Les dates sans heure occupent des journées entières. Le retrait du suivi ou la perte d’accès déclenche la révocation. Un retrait incertain reste signalé à l’admin, qui peut réessayer. La désactivation du module exige le retrait préalable des lecteurs. L’accès en lecture et l’affichage dans Google Agenda sont distincts.
+
 Chaque membre choisit de connecter son agenda principal en lecture. À sa demande, le bouton près de la date indique la progression puis le résultat. En cas de conflit, le titre disponible, les horaires et le chevauchement apparaissent sous la date. Les détails sont réservés au titulaire du compte. Ils restent masqués en saisie pour un tiers.
 
 ## Public troupe agendas (V2)

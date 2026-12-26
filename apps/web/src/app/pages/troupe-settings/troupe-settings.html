@@ -38,30 +38,31 @@
             </button>
           }
           <div class="settings-module">
-            <mat-slide-toggle #pollsToggle [checked]="pollsEnabled()" [disabled]="moduleSaving()" (change)="changePolls(pollsToggle, $event.checked)" labelPosition="before">Sondages</mat-slide-toggle>
+            <mat-slide-toggle #pollsToggle [checked]="pollsEnabled()" [disabled]="moduleSaving()" (change)="changePolls(pollsToggle, $event.checked)" labelPosition="before">
+              <span class="module-label"><mat-icon aria-hidden="true">poll</mat-icon>Sondages</span>
+            </mat-slide-toggle>
           </div>
           @if (loadedTroupe()?.membership?.baselineRole === 'TROUPE_ADMIN') {
-            <div class="settings-module">
-              <mat-slide-toggle #calendarToggle [checked]="calendarEnabled()" [disabled]="moduleSaving()"
-                (change)="changeCalendar(calendarToggle, $event.checked)" labelPosition="before">Google Agenda · Expérimental</mat-slide-toggle>
+            <div class="settings-module calendar-module">
+              <button mat-button type="button" [disabled]="!calendarEnabled()" [attr.aria-current]="currentSection() === 'calendar' ? 'page' : null"
+                (click)="openSection('calendar')">
+                <span class="module-label">
+                  <mat-icon aria-hidden="true">calendar_month</mat-icon>
+                  <span>Google Agenda <span class="experimental-badge">Expérimental</span></span>
+                </span>
+              </button>
+              <mat-slide-toggle #calendarToggle aria-label="Google Agenda · Expérimental" [checked]="calendarEnabled()" [disabled]="moduleSaving()"
+                (change)="changeCalendar(calendarToggle, $event.checked)" />
             </div>
-            @if (calendarEnabled()) {
-              <div class="calendar-consent">
-                <p>Chaque membre choisit de vérifier son agenda personnel.</p>
-                @if (calendarWriter(); as account) {
-                  <p>Écriture autorisée par {{ account }}</p>
-                } @else {
-                  <p>Pour le calendrier de la troupe, Google demandera l’accès en écriture aux calendriers créés par HatCast.</p>
-                  <button type="button" mat-button [disabled]="moduleSaving()" (click)="authorizeCalendar()">Autoriser l’écriture</button>
-                }
-              </div>
-            }
           }
         </mat-nav-list>
       </nav>
       <section class="settings-detail" aria-label="Réglages">
         <button mat-button class="settings-back" (click)="openSection('home')"><mat-icon>arrow_back</mat-icon>Paramètres</button>
         @switch (currentSection()) {
+          @case ('calendar') {
+            <ng-container [ngTemplateOutlet]="calendarSettings" />
+          }
           @case ('general') {
             <h2>Général</h2>
             <p>{{ troupeName() }} · {{ isAssociation() ? 'Association' : 'Troupe de spectacle' }}</p>
@@ -86,9 +87,13 @@
             }
           }
           @default {
+            @if (calendarEnabled() && isTroupeAdmin()) {
+              <ng-container [ngTemplateOutlet]="calendarSettings" />
+            } @else {
             <h2>Paramètres {{ isAssociation() ? 'de l’association' : 'de la troupe' }}</h2>
             <p>Les événements standard sont toujours disponibles. Tu peux aussi préparer des modèles personnalisés.</p>
             <button mat-button (click)="openSection('types')">Types d’événements</button>
+            }
           }
         }
       </section>
@@ -104,4 +109,39 @@
   <h2 mat-dialog-title>Désactiver les sondages ?</h2>
   <mat-dialog-content>Les sondages, leurs résultats et leurs échéances seront masqués pour les membres. Les réponses et les dates restent conservées. Tu pourras réactiver le module à tout moment.</mat-dialog-content>
   <mat-dialog-actions align="end"><button mat-button [mat-dialog-close]="false">Annuler</button><button mat-flat-button [mat-dialog-close]="true">Désactiver</button></mat-dialog-actions>
+</ng-template>
+
+<ng-template #calendarSettings>
+  <div class="calendar-consent">
+    @if (sharingEnabled()) {
+      <h2 class="calendar-heading"><img src="/google-calendar.png" width="24" height="24" alt="" />Calendrier privé · {{ troupeName() }}</h2>
+      @if (sharingReady()) {
+        <p>Partage autorisé par {{ calendarWriter() }}</p>
+        <div role="status">
+          @switch (syncState()) {
+            @case ('ready') { <p>Calendrier synchronisé</p> }
+            @case ('creation-unknown') { <p>Création incertaine. Vérifie ton agenda Google avant toute nouvelle création.</p> }
+            @default {
+              <p>Synchronisation à vérifier, y compris les retraits d’accès.</p>
+              <button mat-button [disabled]="moduleSaving()" (click)="retryCalendar()">Réessayer</button>
+              <button mat-button [disabled]="moduleSaving()" (click)="authorizeCalendar()">Renouveler l’accès Google</button>
+            }
+          }
+        </div>
+      } @else {
+        <p>HatCast crée le calendrier privé et le partage avec les membres qui le souhaitent.</p>
+        <p>Google demande l’écriture sur les calendriers créés par HatCast et l’accès aux partages de <b>tous les calendriers dont tu es propriétaire</b>. HatCast ne gère que le calendrier de ta troupe.</p>
+        <button mat-button [disabled]="moduleSaving()" (click)="authorizeCalendar()">Autoriser le partage</button>
+      }
+    } @else {
+      <h2 class="calendar-heading"><img src="/google-calendar.png" width="24" height="24" alt="" />Google Agenda</h2>
+      <p>Chaque membre choisit de vérifier son agenda personnel.</p>
+      @if (calendarWriter(); as account) {
+        <p>Écriture autorisée par {{ account }}</p>
+      } @else {
+        <p>Pour le calendrier de la troupe, Google demandera l’accès en écriture aux calendriers créés par HatCast.</p>
+        <button type="button" mat-button [disabled]="moduleSaving()" (click)="authorizeCalendar()">Autoriser l’écriture</button>
+      }
+    }
+  </div>
 </ng-template>

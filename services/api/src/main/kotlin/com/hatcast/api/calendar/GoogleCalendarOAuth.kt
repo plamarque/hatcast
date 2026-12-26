@@ -24,6 +24,7 @@ import java.util.UUID
 private const val READ_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned.readonly"
 private const val BUSY_SCOPE = "https://www.googleapis.com/auth/calendar.freebusy"
 private const val WRITE_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
+private const val ACL_SCOPE = "https://www.googleapis.com/auth/calendar.acls"
 private const val EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email"
 private const val OAUTH_WRITER = "calendar-oauth-writer"
 private const val OAUTH_TROUPE = "calendar-oauth-troupe"
@@ -59,7 +60,7 @@ class GoogleCalendarOAuth(
         session.setAttribute(OAUTH_USER, userId.toString())
         session.setAttribute(OAUTH_TIME, Instant.now().epochSecond)
         if (writer == null) session.setAttribute(OAUTH_GENERATION, grants.oauthGeneration(userId))
-        val scopes = if (writer == null) "$BUSY_SCOPE $READ_SCOPE" else WRITE_SCOPE
+        val scopes = scopes(writer).joinToString(" ")
         return UriComponentsBuilder.fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
             .queryParam("client_id", clientId).queryParam("redirect_uri", redirectUri)
             .queryParam("response_type", "code").queryParam("access_type", "offline")
@@ -67,6 +68,12 @@ class GoogleCalendarOAuth(
             .queryParam("scope", "openid $scopes $EMAIL_SCOPE")
             .queryParam("state", state).queryParam("code_challenge", challenge).queryParam("code_challenge_method", "S256")
             .build().encode().toUriString()
+    }
+
+    private fun scopes(writer: CalendarWriterTarget?) = when {
+        writer == null -> setOf(BUSY_SCOPE, READ_SCOPE)
+        writer.sharing -> setOf(WRITE_SCOPE, ACL_SCOPE)
+        else -> setOf(WRITE_SCOPE)
     }
 
     fun complete(session: HttpSession, userId: UUID, state: String?, code: String?): Boolean {
@@ -86,7 +93,7 @@ class GoogleCalendarOAuth(
             }
             val response = client.post().uri("https://oauth2.googleapis.com/token").contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Map::class.java) ?: return false
             val grantedScopes = (response["scope"] as? String)?.split(' ')?.toSet() ?: return false
-            val required = if (writer == null) setOf(BUSY_SCOPE, READ_SCOPE, EMAIL_SCOPE) else setOf(WRITE_SCOPE, EMAIL_SCOPE)
+            val required = scopes(writer) + EMAIL_SCOPE
             if (!grantedScopes.containsAll(required)) return false
             val refreshToken = response["refresh_token"] as? String ?: return false
             val accessToken = response["access_token"] as? String ?: return false
@@ -112,16 +119,22 @@ class GoogleCalendarOAuth(
 
     internal fun accessToken(userId: UUID, grant: CalendarGrant): String {
         if (grant.expired) throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Reconnecte Google Agenda")
+        return refresh(grant.refreshToken) { grants.markExpired(userId, grant.subject) }
+    }
+
+    internal fun writerToken(refreshToken: String): String = refresh(refreshToken) {}
+
+    private fun refresh(refreshToken: String, onExpired: () -> Unit): String {
         try {
             val form = LinkedMultiValueMap<String, String>().apply {
-                add("client_id", clientId); add("client_secret", clientSecret); add("refresh_token", grant.refreshToken); add("grant_type", "refresh_token")
+                add("client_id", clientId); add("client_secret", clientSecret); add("refresh_token", refreshToken); add("grant_type", "refresh_token")
             }
             val response = client.post().uri("https://oauth2.googleapis.com/token").contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form).retrieve().body(Map::class.java)
             return response?.get("access_token") as? String ?: throw IllegalStateException()
         } catch (ex: org.springframework.web.client.HttpClientErrorException.BadRequest) {
             // Google uses invalid_grant for revoked or expired refresh tokens.
             if (ex.responseBodyAsString.contains("invalid_grant")) {
-                grants.markExpired(userId, grant.subject)
+                onExpired()
                 throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Reconnecte Google Agenda")
             }
             throw ResponseStatusException(HttpStatus.BAD_GATEWAY, "Google Agenda indisponible")
@@ -135,6 +148,7 @@ class GoogleCalendarOAuth(
 @RequestMapping("/v1/me/google-calendar")
 class GoogleCalendarOAuthController(
     private val oauth: GoogleCalendarOAuth,
+    private val sync: TroupeCalendarSync,
     private val grants: GoogleCalendarGrantStore,
     private val module: TroupeCalendarModule,
 ) {
@@ -146,8 +160,18 @@ class GoogleCalendarOAuthController(
         module.requireMember(principal, troupeId)
         if (!oauth.configured()) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         val grant = grants.find(principal.userId)
-        return mapOf("connected" to (grant != null), "account" to grant?.account, "expired" to (grant?.expired ?: false))
+        val status = mutableMapOf<String, Any?>("connected" to (grant != null), "account" to grant?.account, "expired" to (grant?.expired ?: false))
+        if (module.sharingEnabled && troupeId == null && grant != null) status["follows"] = sync.follows(principal.userId)
+        return status
     }
+
+    @PutMapping("/follows/{troupeId}")
+    fun follow(@AuthenticationPrincipal principal: SessionUserPrincipal, @PathVariable troupeId: UUID) =
+        sync.follow(principal, troupeId, true)
+
+    @DeleteMapping("/follows/{troupeId}")
+    fun unfollow(@AuthenticationPrincipal principal: SessionUserPrincipal, @PathVariable troupeId: UUID) =
+        sync.follow(principal, troupeId, false)
 
     @PostMapping("/connect")
     fun connect(

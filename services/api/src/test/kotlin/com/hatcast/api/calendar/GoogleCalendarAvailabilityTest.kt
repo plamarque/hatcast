@@ -43,13 +43,13 @@ class GoogleCalendarAvailabilityTest {
         return event
     }
 
-    private fun answer(end: String, data: String): String? {
+    private fun answer(end: String, data: String, listed: String = """{"items":[]}"""): String? {
         server.expect(requestTo("https://www.googleapis.com/calendar/v3/freeBusy"))
             .andExpect(jsonPath("$.timeMax").value(end))
             .andRespond(withSuccess("""{"calendars":{"primary":$data}}""", MediaType.APPLICATION_JSON))
         if (data.contains("start")) {
             server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://www.googleapis.com/calendar/v3/calendars/primary/events?")))
-                .andRespond(withSuccess("""{"items":[]}""", MediaType.APPLICATION_JSON))
+                .andRespond(withSuccess(listed, MediaType.APPLICATION_JSON))
         }
         val result = calendar.check(seasonId, eventId, user)
         server.verify()
@@ -98,12 +98,21 @@ class GoogleCalendarAvailabilityTest {
     }
 
     @Test
+    fun copyWithoutEvidenceOfOtherMeetingsIsIndeterminate() {
+        event("2030-06-15T18:00:00Z")
+        assertEquals("unknown", answer("2030-06-15T22:00:00Z",
+            """{"busy":[{"start":"2030-06-15T18:00:00Z","end":"2030-06-15T19:00:00Z"}]}""",
+            """{"items":[{"extendedProperties":{"private":{"hatcastEvent":"$eventId"}},"start":{"dateTime":"2030-06-15T18:00:00Z"},"end":{"dateTime":"2030-06-15T19:00:00Z"}}]}"""))
+    }
+
+    @Test
     fun occupiedIntervalReturnsOnlyOverlappingBusyMeetings() {
         event("2030-06-15T18:00:00Z")
         server.expect(requestTo("https://www.googleapis.com/calendar/v3/freeBusy"))
             .andRespond(withSuccess("""{"calendars":{"primary":{"busy":[{"start":"2030-06-15T18:00:00Z","end":"2030-06-15T19:00:00Z"}]}}}""", MediaType.APPLICATION_JSON))
         server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://www.googleapis.com/calendar/v3/calendars/primary/events?")))
             .andRespond(withSuccess("""{"items":[
+                {"summary":"Spectacle","extendedProperties":{"private":{"hatcastEvent":"$eventId"}},"start":{"dateTime":"2030-06-15T18:00:00Z"},"end":{"dateTime":"2030-06-15T19:00:00Z"}},
                 {"summary":"Cours","start":{"dateTime":"2030-06-15T17:30:00Z"},"end":{"dateTime":"2030-06-15T19:00:00Z"}},
                 {"summary":"Libre","transparency":"transparent"},
                 {"summary":"Refusé","attendees":[{"self":true,"responseStatus":"declined"}]}

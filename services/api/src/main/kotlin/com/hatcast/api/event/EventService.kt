@@ -1,5 +1,6 @@
 package com.hatcast.api.event
 
+import com.hatcast.api.calendar.CalendarChanged
 import com.hatcast.api.audit.AuditActionType
 import com.hatcast.api.audit.AuditEventRecorder
 import com.hatcast.api.audit.AuditRecordRequest
@@ -346,6 +347,7 @@ class EventService(
         entity.drawEnabled = EventDrawEligibility.allowsDraw(entity)
         body.schedule?.storeOn(entity)
         val saved = eventRepository.save(entity)
+        if (saved.isPublished()) eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
         season.eventCount += 1
         season.updatedAt = now
         seasonRepository.save(season)
@@ -615,6 +617,11 @@ class EventService(
         }
         e.updatedAt = Instant.now()
         val saved = eventRepository.save(e)
+        if (body.title.isPresent || body.startsAt.isPresent || body.schedule.isPresent ||
+            body.description.isPresent || body.location.isPresent || body.slug.isPresent
+        ) {
+            eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
+        }
         val afterSnapshot = AuditSnapshots.event(saved)
         val (beforeDiff, afterDiff) = AuditSnapshots.mapDiff(beforeSnapshot, afterSnapshot)
         if (beforeDiff != null && afterDiff != null) {
@@ -819,6 +826,7 @@ class EventService(
             e.setPublicListing(null)
             e.updatedAt = Instant.now()
             eventRepository.save(e)
+            eventPublisher.publishEvent(CalendarChanged(e.season.troupe.id, e.id))
             seasonEventCountSync.recountEvents(seasonId)
             auditRecorder.record(
                 AuditRecordRequest(
@@ -857,6 +865,7 @@ class EventService(
             e.archived = false
             e.updatedAt = Instant.now()
             eventRepository.save(e)
+            eventPublisher.publishEvent(CalendarChanged(e.season.troupe.id, e.id))
             seasonEventCountSync.recountEvents(seasonId)
             auditRecorder.record(
                 AuditRecordRequest(
@@ -898,6 +907,7 @@ class EventService(
         if (publicListing != null) e.setPublicListing(publicListing)
         e.updatedAt = now
         val saved = eventRepository.save(e)
+        eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
         val afterSnapshot = AuditSnapshots.event(saved)
         auditRecorder.record(
             AuditRecordRequest(
@@ -949,6 +959,7 @@ class EventService(
         e.setPublicListing(null)
         e.updatedAt = now
         val saved = eventRepository.save(e)
+        eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
         val afterSnapshot = AuditSnapshots.event(saved)
         auditRecorder.record(
             AuditRecordRequest(
@@ -1008,6 +1019,7 @@ class EventService(
         event.setPublicListing(listing)
         event.updatedAt = Instant.now()
         eventRepository.save(event)
+        eventPublisher.publishEvent(CalendarChanged(event.season.troupe.id, event.id))
     }
 
     private fun eventResponse(

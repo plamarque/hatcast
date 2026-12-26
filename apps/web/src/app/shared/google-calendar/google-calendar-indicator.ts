@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
-import { GoogleCalendarApiService, type CalendarConnection, type CalendarResult } from '../../core/calendar/google-calendar-api.service'
+import { GoogleCalendarApiService, type CalendarConnection, type CalendarFollow, type CalendarResult } from '../../core/calendar/google-calendar-api.service'
 
 @Component({
   selector: 'app-google-calendar-indicator',
@@ -80,6 +80,26 @@ export class GoogleCalendarIndicator {
       this.loading.set(false)
       this.result.set({ state: 'error' })
     }
+  }
+
+  protected calendarLink(id?: string): string {
+    return encodeURIComponent(id ?? '')
+  }
+
+  protected async changeFollow(item: CalendarFollow, follow: boolean): Promise<void> {
+    const current = this.generation
+    this.loading.set(true)
+    this.result.set(null)
+    const updated = await this.api.follow(item.troupeId, follow)
+    if (current !== this.generation) return
+    this.loading.set(false)
+    if (!updated) {
+      this.result.set({ state: 'error' })
+      return
+    }
+    this.connection.update(account => account ? {
+      ...account, follows: account.follows?.map(old => old.troupeId === item.troupeId ? updated : old),
+    } : null)
   }
 
   protected async disconnect(): Promise<void> {
