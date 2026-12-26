@@ -474,7 +474,7 @@ export class TroupeApiService {
     } catch { return { ok: false, status: 0 } }
   }
 
-  async googleCalendarModule(troupeId: string, enabled?: boolean): ApiResult<{ enabled: boolean; writerAccount?: string }> {
+  async googleCalendarModule(troupeId: string, enabled?: boolean): ApiResult<{ enabled: boolean; writerAccount?: string; sharingEnabled?: boolean; sharingReady?: boolean; syncState?: string }> {
     try {
       const path = '/v1/troupes/' + encodeURIComponent(troupeId) + '/google-calendar-module'
       const res = await fetch(path, {

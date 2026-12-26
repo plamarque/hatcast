@@ -30,6 +30,8 @@ V128 ajoute l’activation par troupe, la génération d’autorisation et un co
 
 Les propriétés Spring `client-id`, `client-secret`, `redirect-uri` et `encryption-key` sous `hatcast.calendar` configurent le client, le retour vers `/v1/me/google-calendar/callback` et la clé de 32 octets encodée en base64. Les secrets sont injectés côté serveur. Les opérations utilisent la session HatCast et les mutations exigent le jeton CSRF.
 
+V129 ajoute les associations troupe, événements et lecteurs. Le partage est désactivé par défaut via `hatcast.calendar.sharing-enabled`. Le consentement d’écriture inclut alors `calendar.acls` et exige une nouvelle autorisation. Le serveur limite ses appels au calendrier de la troupe lié au propriétaire Google. Les transitions publiées après validation de la transaction déclenchent la synchronisation, avec verrou par troupe, vérification des droits courants et reprise manuelle par l’admin. Un résultat de création inconnu interdit une seconde création automatique. Les demandes de retrait restent enregistrées jusqu’à confirmation. Les vérifications personnelles distinguent les copies portant l’identifiant privé HatCast et les autres rendez-vous.
+
 ### Logos de troupe
 
 La migration additive V126 ajoute les références et dates de la variante sombre dans troupes. Les routes de logo utilisent le paramètre theme=dark pour cette variante. Le logo historique reste la variante claire. Les deux fichiers utilisent le stockage V125 et les mêmes contrôles d’accès. Les réponses publiques et membres exposent darkLogoUrl en complément de logoUrl.

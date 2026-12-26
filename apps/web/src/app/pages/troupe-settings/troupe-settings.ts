@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common'
 import { GoogleCalendarApiService } from '../../core/calendar/google-calendar-api.service'
 import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal, TemplateRef, viewChild } from '@angular/core'
@@ -40,12 +41,13 @@ const FORMULAS_TAB = 'formulas'
 const FORMATS_TAB = 'formats'
 const GENERAL_TAB = 'general'
 const HOME_TAB = 'home'
-const SECTIONS = [HOME_TAB, GENERAL_TAB, TYPES_TAB, CATEGORIES_TAB, FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
+const SECTIONS = ['calendar', HOME_TAB, GENERAL_TAB, TYPES_TAB, CATEGORIES_TAB, FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 const SHOW_SECTIONS = [FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 
 @Component({
   selector: 'app-troupe-settings',
   imports: [
+    NgTemplateOutlet,
     MatProgressSpinnerModule,
     MatSnackBarModule,
     MatButtonModule, MatIconModule, MatListModule, MatSlideToggleModule, MatDialogModule,
@@ -86,11 +88,18 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly spectaclesEnabled = signal(true)
   private readonly calendarApi = inject(GoogleCalendarApiService)
   protected readonly calendarEnabled = signal(false)
+  protected readonly sharingEnabled = signal(false)
+  protected readonly sharingReady = signal(false)
+  protected readonly syncState = signal<string | undefined>(undefined)
   protected readonly calendarWriter = signal<string | null>(null)
   protected readonly pollsEnabled = signal(true)
   protected readonly moduleSaving = signal(false)
   protected readonly isAssociation = signal(false)
-  protected readonly currentSection = computed(() => !this.spectaclesEnabled() && SHOW_SECTIONS.includes(this.activeTab()) ? HOME_TAB : this.activeTab())
+  protected readonly currentSection = computed(() => {
+    const section = this.activeTab()
+    if (section === 'calendar' && (!this.isTroupeAdmin() || !this.calendarEnabled())) return HOME_TAB
+    return !this.spectaclesEnabled() && SHOW_SECTIONS.includes(section) ? HOME_TAB : section
+  })
 
   protected readonly canManageTroupe = computed(
     () => this.isTroupeAdmin() || this.platformAdmin(),
@@ -126,7 +135,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.routeSubscription.add(
       this.route.queryParamMap
         .pipe(
-          map((q) => q.get('tab')?.trim() || HOME_TAB),
+          map((q) => q.get('tab')?.trim() || (q.has('calendar') ? 'calendar' : HOME_TAB)),
           distinctUntilChanged(),
         )
         .subscribe((tab) => {
@@ -143,7 +152,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.activeTab.set(section)
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: section === HOME_TAB ? null : section },
+      queryParams: { tab: section === HOME_TAB ? null : section, calendar: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     })
@@ -200,7 +209,20 @@ export class TroupeSettings implements OnDestroy, OnInit {
     }
     this.calendarEnabled.set(result.data.enabled)
     this.calendarWriter.set(result.data.writerAccount ?? null)
+    this.sharingEnabled.set(result.data.sharingEnabled === true)
+    this.sharingReady.set(result.data.sharingReady === true)
+    this.syncState.set(result.data.syncState)
     toggle.checked = result.data.enabled
+    this.openSection(result.data.enabled ? 'calendar' : HOME_TAB)
+  }
+
+  protected async retryCalendar(): Promise<void> {
+    const id = this.troupeId()
+    if (!id || this.moduleSaving()) return
+    this.moduleSaving.set(true)
+    const state = await this.calendarApi.retry(id)
+    this.moduleSaving.set(false)
+    if (id === this.troupeId()) this.syncState.set(state)
   }
 
   protected async authorizeCalendar(): Promise<void> {
@@ -282,11 +304,17 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.pollsEnabled.set(troupe.pollsEnabled !== false)
     this.calendarEnabled.set(troupe.googleCalendarEnabled === true)
     this.calendarWriter.set(null)
+    this.sharingEnabled.set(false)
+    this.sharingReady.set(false)
+    this.syncState.set(undefined)
     if (this.calendarEnabled() && isTroupeAdmin) {
       const status = await this.api.googleCalendarModule(troupe.id)
       if (this.troupeId() === troupe.id && status.ok && status.data) {
         this.calendarEnabled.set(status.data.enabled)
         this.calendarWriter.set(status.data.writerAccount ?? null)
+        this.sharingEnabled.set(status.data.sharingEnabled === true)
+        this.sharingReady.set(status.data.sharingReady === true)
+        this.syncState.set(status.data.syncState)
       }
     }
     this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')

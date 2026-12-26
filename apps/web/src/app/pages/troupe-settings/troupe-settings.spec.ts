@@ -25,6 +25,7 @@ describe('TroupeSettings', () => {
     role: 'TROUPE_ADMIN' | 'MEMBER' = 'TROUPE_ADMIN',
     platformAdmin = false,
     enabledByDefault = true,
+    sharingEnabled = false,
   ) {
     const router = { navigate: vi.fn().mockResolvedValue(true) }
     const snack = { open: vi.fn() }
@@ -34,6 +35,7 @@ describe('TroupeSettings', () => {
       slug: 'test-troupe',
       logoUrl: null,
       isDemo: false,
+      googleCalendarEnabled: sharingEnabled,
       joinPolicy: 'INVITE_ONLY' as const,
       membership: {
         id: 'm1',
@@ -94,6 +96,7 @@ describe('TroupeSettings', () => {
         {
           provide: TroupeApiService,
           useValue: {
+            googleCalendarModule: vi.fn().mockResolvedValue({ ok: true, data: { enabled: true, sharingEnabled } }),
             updatePollsModule: vi.fn().mockImplementation((_id, enabled) => Promise.resolve({ ok: true, status: 200, data: { enabled } })),
             drawSettings: vi.fn().mockImplementation((_id, draft) => Promise.resolve({
               ok: true, status: 200, data: draft ?? {
@@ -140,6 +143,21 @@ describe('TroupeSettings', () => {
     )
     return { fixture, router, snack, troupe }
   }
+
+  it('explains the scope of sharing only when the server enables it', async () => {
+    const { fixture } = await setup('TROUPE_ADMIN', false, true, true)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.calendar-module mat-icon').textContent).toBe('calendar_month')
+    expect(fixture.nativeElement.querySelector('.experimental-badge').textContent).toBe('Expérimental')
+    expect(fixture.nativeElement.querySelector('.settings-module mat-icon').textContent).toBe('poll')
+    fixture.nativeElement.querySelector('.calendar-module button[mat-button]').click()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('.settings-nav .calendar-consent')).toBeNull()
+    const block = fixture.nativeElement.querySelector('.settings-detail .calendar-consent')
+    expect(block.textContent).toContain('tous les calendriers dont tu es propriétaire')
+    expect(block.querySelector('button').textContent).toContain('Autoriser le partage')
+    expect(block.querySelector('img').getAttribute('alt')).toBe('')
+  })
 
   it('renders breadcrumb leaf Paramètres for troupe admin', async () => {
     const { fixture } = await setup()

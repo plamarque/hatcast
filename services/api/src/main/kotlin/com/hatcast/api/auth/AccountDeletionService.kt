@@ -34,6 +34,7 @@ class AccountDeletionService(
     private val idpIdTokenVerifier: ObjectProvider<IdpIdTokenVerifier>,
     private val auditRecorder: AuditEventRecorder,
     private val eventPublisher: ApplicationEventPublisher,
+    private val calendarGrants: com.hatcast.api.calendar.GoogleCalendarGrantStore,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -62,6 +63,7 @@ class AccountDeletionService(
 
         purgeAvatar(user)
         pushSubscriptionRepository.deleteAllByUserId(user.id)
+        calendarGrants.delete(user.id)
         deactivateMembershipsWithoutSeasonSync(user.id, now)
         anonymizeLinkedParticipants(user.id, now)
         anonymizeUser(user, now)

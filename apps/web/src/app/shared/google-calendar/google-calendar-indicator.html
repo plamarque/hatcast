@@ -71,6 +71,31 @@
       @if (account.connected && !account.expired) {
         <span>Google Agenda · {{ account.account }}</span>
         <button mat-button [disabled]="loading()" (click)="disconnect()">Déconnecter Google Agenda</button>
+        @for (item of account.follows; track item.troupeId) {
+          <div class="calendar-follow">
+            <strong><img src="/google-calendar.png" width="24" height="24" alt="" />{{ item.name }} · Google Agenda</strong>
+            <div role="status">
+              @switch (item.state) {
+                @case ('available') {
+                  <p>Événements publiés de toutes les saisons, même passées. Si tu quittes la troupe, HatCast demande le retrait de ton accès.</p>
+                  <p>Un ajout manuel peut créer un doublon.</p>
+                }
+                @case ('reader') {
+                  <p>Accès en lecture accordé. Vérifie que le calendrier apparaît dans Google Agenda.</p>
+                  <a mat-button [href]="'https://calendar.google.com/calendar/u/0/r?cid=' + calendarLink(item.calendarId)" target="_blank" rel="noopener noreferrer">Ajouter dans Google Agenda</a>
+                }
+                @case ('pending') { <p>Accès à vérifier.</p> }
+                @case ('removal-pending') { <p>Retrait à confirmer.</p> }
+              }
+            </div>
+            @if (item.state === 'available' || item.state === 'pending') {
+              <button mat-button [disabled]="loading()" (click)="changeFollow(item, true)">{{ item.state === 'available' ? 'Suivre le calendrier' : 'Réessayer' }}</button>
+            }
+            @if (item.state !== 'available') {
+              <button mat-button [disabled]="loading()" (click)="changeFollow(item, false)">{{ item.state === 'removal-pending' ? 'Réessayer le retrait' : 'Ne plus suivre' }}</button>
+            }
+          </div>
+        }
       } @else {
         <p>HatCast lit les horaires et les titres des rendez-vous en conflit dans ton agenda Google principal. Seul ton compte les voit.</p>
         <button mat-button [disabled]="loading()" (click)="connect()">{{ account.expired ? 'Reconnecter' : 'Connecter' }} Google Agenda</button>

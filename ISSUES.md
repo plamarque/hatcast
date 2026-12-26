@@ -10,6 +10,16 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-297 — Réglages Google Agenda affichés dans la navigation
+
+- **Statut** Correctif local. **Sévérité** Faible. **Zone** Paramètres de la troupe.
+- **Observation** Pendant la recette 5.11a, le consentement et les actions occupaient la colonne de navigation gauche.
+- **Attendu** Interrupteur à gauche et réglages dans le panneau de droite. Sur mobile, une rubrique dédiée ouvre les réglages.
+
+### BUG-296 — Détails du spectacle masqués aux lecteurs Google Agenda
+
+Correctif local avant recette. Le calendrier partagé utilisait la visibilité `private` pour chaque événement. Selon [Google](https://developers.google.com/workspace/calendar/api/concepts/sharing), cette valeur réserve les détails aux personnes autorisées à écrire. Le calendrier de troupe doit conserver ses lecteurs et les événements doivent hériter de ses droits. Détecté avant la recette réelle de 5.11a.
+
 ### BUG-295 — Icône et libellé décalés dans le bouton Google Agenda
 
 - **Status:** Correctif local vérifié. **Severity:** Low. **Affected area:** Vérification personnelle Google Agenda.
@@ -1981,6 +1991,10 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Observed behavior:** La simulation copie les entrées de la racine, dont `.git`, puis manipule Git dans la copie. Si le dépôt source est un worktree lié, `.git` est un fichier qui désigne le gitdir du worktree source ; une copie de ce fichier peut manipuler les mêmes références Git.
 - **Expected behavior:** La simulation conserve l'arbre et les références Git du dépôt de release intacts.
 - **Notes/context:** Le test de préparation A1 copie le gitfile d'un worktree fictif et confirme qu'une branche créée depuis la copie apparaît dans le dépôt fictif source. Aucune exécution de la simulation opérationnelle n'a été effectuée dans le worktree réel. La simulation A1 utilise un clone temporaire doté de références indépendantes.
+
+### LIMIT-016 — Retrait Google Agenda en attente après une indisponibilité
+
+Le retrait d’un lecteur peut rester en attente si Google est indisponible ou si le compte de l’admin doit être reconnecté. Le suivi local conserve la demande et permet une reprise par l’admin. Sans nouvelle interaction, le délai de retrait est indéterminé. Le partage expérimental reste désactivé par défaut.
 
 ### LIMIT-015 — La simulation peut ignorer les notes locales sur macOS
 

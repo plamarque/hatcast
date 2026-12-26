@@ -54,6 +54,27 @@ class GoogleCalendarOAuthTest {
     }
 
     @Test
+    fun sharingRequiresExplicitAclScopeAndRejectsPartialConsent() {
+        val builder = RestClient.builder()
+        val server = MockRestServiceServer.bindTo(builder).build()
+        val module = mock<TroupeCalendarModule>()
+        val flow = GoogleCalendarOAuth("client", "secret", "https://example.test/callback", store, crypto, builder.build(), module)
+        val session = MockHttpSession()
+        val user = UUID.randomUUID()
+        val target = CalendarWriterTarget(UUID.randomUUID(), 1L, "test", sharing = true)
+        val url = flow.start(session, user, target)
+        val query = UriComponentsBuilder.fromUriString(url).build().queryParams
+        val scopes = java.net.URLDecoder.decode(query.getFirst("scope")!!, Charsets.UTF_8).split(" ")
+        assertTrue("https://www.googleapis.com/auth/calendar.acls" in scopes)
+        assertFalse("https://www.googleapis.com/auth/calendar" in scopes)
+        server.expect(requestTo("https://oauth2.googleapis.com/token")).andRespond(withSuccess(
+            """{"access_token":"access","refresh_token":"refresh","scope":"https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/userinfo.email"}""", MediaType.APPLICATION_JSON))
+        assertFalse(flow.complete(session, user, query.getFirst("state"), "code"))
+        org.mockito.kotlin.verifyNoInteractions(module)
+        server.verify()
+    }
+
+    @Test
     fun writerConsentUsesOnlyAppCreatedCalendars() {
         val session = MockHttpSession()
         val user = UUID.randomUUID()
@@ -61,6 +82,7 @@ class GoogleCalendarOAuthTest {
         val url = oauth.start(session, user, target)
         val scopes = java.net.URLDecoder.decode(url, Charsets.UTF_8)
         assertTrue(scopes.contains("calendar.app.created"))
+        assertFalse(scopes.contains("calendar.acls"))
         assertFalse(scopes.contains("calendar.events.owned"))
         assertFalse(scopes.contains("calendar.freebusy"))
         org.mockito.kotlin.verifyNoInteractions(store)

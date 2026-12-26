@@ -51,3 +51,11 @@ p { margin: 0.25rem 0; font: var(--mat-sys-body-medium); }
 .calendar-date__footer button { min-height: 48px; }
 @keyframes calendar-reveal { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .calendar-date__detail { animation: none; } }
+
+.calendar-follow {
+  padding-block: .75rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  overflow-wrap: anywhere;
+  strong { display: flex; align-items: center; gap: .5rem; }
+  button, a { min-height: 48px; }
+}

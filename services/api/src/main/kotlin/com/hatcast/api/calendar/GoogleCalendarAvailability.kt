@@ -48,23 +48,27 @@ class GoogleCalendarAvailability(
         } catch (_: RestClientException) {
             throw ResponseStatusException(HttpStatus.BAD_GATEWAY, "Vérification Google Agenda indisponible")
         }
-        val state = availabilityState(result, start, end)
-        val conflicts = if (state == "busy") readConflicts(token, start, end) else emptyList()
+        var state = availabilityState(result, start, end)
+        val meetings = if (state == "busy") readConflicts(token, start, end, eventId) else emptyList()
+        val conflicts = meetings.filterNot { it.ownCopy }.map { it.conflict }
+        if (meetings.any { it.ownCopy } && conflicts.isEmpty()) state = "unknown"
         module.requireEnabled(troupeId)
         if (grants.find(userId) != grant) return mapOf("state" to "unknown")
         return mapOf("state" to state, "conflicts" to conflicts, "start" to start, "end" to end,
             "estimated" to (schedule?.endTime == null))
     }
 
-    private fun readConflicts(token: String, start: Instant, end: Instant): List<CalendarConflict> {
-        val meetings = mutableListOf<CalendarConflict>()
+    private data class Meeting(val conflict: CalendarConflict, val ownCopy: Boolean)
+
+    private fun readConflicts(token: String, start: Instant, end: Instant, eventId: UUID): List<Meeting> {
+        val meetings = mutableListOf<Meeting>()
         var page: String? = null
         val pages = mutableSetOf<String>()
         do {
             val url = UriComponentsBuilder.fromUriString("https://www.googleapis.com/calendar/v3/calendars/primary/events")
                 .queryParam("timeMin", start.toString()).queryParam("timeMax", end.toString())
                 .queryParam("singleEvents", true).queryParam("orderBy", "startTime")
-                .queryParam("fields", "nextPageToken,timeZone,items(summary,start,end,status,transparency,attendees(self,responseStatus))")
+                .queryParam("fields", "nextPageToken,timeZone,items(summary,start,end,status,transparency,attendees(self,responseStatus),extendedProperties(private))")
             if (page != null) url.queryParam("pageToken", page)
             val result = try {
                 client.get().uri(url.build().encode().toUri()).headers { it.setBearerAuth(token) }
@@ -85,7 +89,9 @@ class GoogleCalendarAvailability(
                 if (from >= until) return emptyList()
                 if (from >= end || until <= start) continue
                 val title = (event["summary"] as? String)?.trim()?.takeIf { it.isNotBlank() }
-                meetings += CalendarConflict(title, from, until, maxOf(start, from), minOf(end, until))
+                val properties = event["extendedProperties"] as? Map<*, *>
+                val ownCopy = (properties?.get("private") as? Map<*, *>)?.get("hatcastEvent") == eventId.toString()
+                meetings += Meeting(CalendarConflict(title, from, until, maxOf(start, from), minOf(end, until)), ownCopy)
             }
             page = result["nextPageToken"] as? String
             if (page != null && (!pages.add(page) || pages.size > 10)) return emptyList()
