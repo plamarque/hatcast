@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-289 — Fichier de session Kotlin pendant la préparation du RC
+
+- **Status:** Correctif local. **Severity:** Medium. **Affected area:** Préparation de la 2.13.1-rc.1.
+- **Observed behavior:** Après les tests locaux, Git a détecté un fichier temporaire du compilateur Kotlin et la publication s’est arrêtée. Le fichier a disparu à la fin du processus.
+- **Fix:** Ignorer uniquement les marqueurs `kotlin-compiler-*.salive` du répertoire `services/api/.kotlin/sessions/`. Les autres fichiers restent soumis au contrôle de propreté.
+
 ### BUG-288 — Diagnostic de migration pendant la préparation du profil A0
 
 - **Status:** Correctif local. **Severity:** Low. **Affected area:** A0.
