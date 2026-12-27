@@ -574,3 +574,12 @@ description = "Retrouver les quiz par visage après Noël."
 verify = "Dès le 26 à Paris, portraits des quiz quotidiens joués ou disponibles. Cadeau de secours, 25 et bonus accessibles. Confidentialité avant révélation. M3, FRONTEND_UI, DESIGN, EXPERIENCE, AD-7, clavier, mobile et isolation HatCast."
 risk = "low"
 done_checkpoint = true
+
+[[entry]]
+id = 46
+type = "story"
+title = "Bonus libres après Noël"
+description = "Dès le 26 décembre, ouvrir directement les quiz bonus dans le calendrier sans surprise ni obligation de jouer le quiz du jour."
+verify = "Accès indépendant, résultat et réponse tardive sans points, confidentialité avant Noël, parcours mobile et clavier, M3, DESIGN, EXPERIENCE et AD-7."
+risk = "medium"
+done_checkpoint = true
