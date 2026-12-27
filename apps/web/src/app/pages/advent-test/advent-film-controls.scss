@@ -13,5 +13,6 @@
 .advent__film-entry { min-height: 48px; margin: .75rem auto; display: flex; }
 
 .advent--film .advent__shell { height: 100dvh; display: flex; flex-direction: column; }
+.advent--film .advent__shell:has(app-advent-personal-film) { height: calc(100dvh - var(--about-banner-height, 0px)); }
 .advent--film .advent__content { display: none; }
-.advent--film app-advent-awards-film { flex: 1 1 0; min-height: 0; }
+.advent--film :is(app-advent-awards-film, app-advent-personal-film) { flex: 1 1 0; min-height: 0; }

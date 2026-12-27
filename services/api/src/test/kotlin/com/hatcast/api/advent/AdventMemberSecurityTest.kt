@@ -28,7 +28,10 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 
-@SpringBootTest(properties = ["hatcast.advent.troupe-id=a0000001-0000-4000-8000-000000000001"])
+@SpringBootTest(properties = [
+    "hatcast.advent.troupe-id=a0000001-0000-4000-8000-000000000001",
+    "hatcast.advent.race-portraits=fd475817-6237-4833-b7e7-17b7855eceac=film-owner.png",
+])
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AdventMemberSecurityTest {
@@ -43,6 +46,68 @@ class AdventMemberSecurityTest {
     @Autowired lateinit var jdbc: JdbcTemplate
     @Autowired lateinit var json: ObjectMapper
     @Autowired lateinit var environment: ConfigurableEnvironment
+
+    @Test fun `personal film requires current account session date membership and matching bonus portrait`() {
+        val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
+        val user = UUID.fromString("fd475817-6237-4833-b7e7-17b7855eceac")
+        jdbc.update("""INSERT INTO troupes (id, name, slug, created_at)
+            SELECT ?, 'Fictif', 'film-members', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)""", troupe, troupe)
+        jdbc.update("""INSERT INTO users (id, google_sub, slug, created_at, updated_at)
+            VALUES (?, 'film-owner', 'film-owner', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", user)
+        val owner = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "film-owner")
+        val other = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "film-other")
+        val stranger = jdbc.queryForObject("SELECT id FROM users WHERE google_sub = 'film-other'", UUID::class.java)!!
+        for (id in listOf(user, stranger)) {
+            jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
+                VALUES (?, ?, ?, 'ACTIVE', 'MEMBER', 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""", UUID.randomUUID(), troupe, id)
+        }
+        val instant = Instant.parse("2026-12-28T08:00:00Z")
+        val occupied = jdbc.queryForList("SELECT quiz_day FROM advent_bonus_quizzes", Int::class.java)
+        val day = (1..24).first { it !in occupied }
+        val video = "0000ftypisom".toByteArray()
+        val path = "/v1/advent/personal-film"
+        `when`(clock.instant()).thenReturn(instant.minusSeconds(1))
+        val session = json.readTree(mvc.perform(get("/v1/advent/session").cookie(owner)).andExpect(status().isOk)
+            .andReturn().response.contentAsString)["sessionId"].asText()
+        fun read(suffix: String = "", cookie: jakarta.servlet.http.Cookie = owner, id: UUID = user, token: String = session) =
+            get(path + suffix).cookie(cookie).header("X-Advent-Test-Session", token).header("X-Advent-User", id)
+        try {
+            jdbc.update("""INSERT INTO advent_bonus_quizzes
+                (quiz_day, character_key, display_name, portrait_ref, statement_0, statement_1, statement_2, false_choice)
+                VALUES (?, 'film-bonus', 'Lutin', 'film-owner.png', 'A', 'B', 'C', 0)""", day)
+            jdbc.update("""INSERT INTO advent_personal_films (user_id, quiz_day, bonus, display_name, publish_at, content)
+                VALUES (?, ?, TRUE, 'Lutin', ?, ?)""", user, day, java.sql.Timestamp.from(instant), video)
+            mvc.perform(read()).andExpect(status().isNoContent)
+            mvc.perform(read("/video")).andExpect(status().isNotFound)
+            mvc.perform(read("/video").header("X-Advent-Simulated-Date", "2027-01-03")).andExpect(status().isNotFound)
+            `when`(clock.instant()).thenReturn(instant)
+            mvc.perform(read()).andExpect(status().isOk).andExpect(header().string("Cache-Control", "private, no-store"))
+                .andExpect(jsonPath("$.day").value(day)).andExpect(jsonPath("$.bonus").value(true))
+                .andExpect(jsonPath("$.name").value("Lutin")).andExpect(jsonPath("$.content").doesNotExist())
+            mvc.perform(read("/video")).andExpect(status().isOk).andExpect(content().contentType("video/mp4"))
+                .andExpect(header().string("Cache-Control", "private, no-store")).andExpect(content().bytes(video))
+            mvc.perform(read("/video").header("Range", "bytes=4-7")).andExpect(status().isPartialContent)
+                .andExpect(content().bytes("ftyp".toByteArray()))
+            mvc.perform(read("/video", other)).andExpect(status().isConflict)
+            mvc.perform(read("/video", token = UUID.randomUUID().toString())).andExpect(status().isConflict)
+            mvc.perform(read("", other, stranger)).andExpect(status().isNoContent)
+            mvc.perform(read("/video", other, stranger)).andExpect(status().isNotFound)
+            `when`(clock.instant()).thenReturn(Instant.parse("2027-01-15T23:00:00Z"))
+            mvc.perform(read("/video")).andExpect(status().isNotFound)
+            `when`(clock.instant()).thenReturn(instant)
+            jdbc.update("UPDATE advent_bonus_quizzes SET portrait_ref = 'other.png' WHERE character_key = 'film-bonus'")
+            mvc.perform(read()).andExpect(status().isNoContent)
+            mvc.perform(read("/video")).andExpect(status().isNotFound)
+            jdbc.update("DELETE FROM troupe_memberships WHERE user_id = ?", user)
+            mvc.perform(read()).andExpect(status().isForbidden)
+            mvc.perform(read("/video")).andExpect(status().isForbidden)
+        } finally {
+            jdbc.update("DELETE FROM advent_personal_films WHERE user_id = ?", user)
+            jdbc.update("DELETE FROM advent_bonus_quizzes WHERE character_key = 'film-bonus'")
+            jdbc.update("DELETE FROM troupe_memberships WHERE user_id IN (?, ?)", user, stranger)
+        }
+    }
+
     @Test fun `guest Advent access needs accepted invitation and persisted membership in the configured troupe`() {
         val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
         val foreignTroupe = UUID.randomUUID()
@@ -74,6 +139,8 @@ class AdventMemberSecurityTest {
         jdbc.update("UPDATE seasons SET troupe_id = ? WHERE id = ?", troupe, season)
         read("entry").andExpect(status().isForbidden) // Synthetic hub access is insufficient.
         jdbc.update("UPDATE troupe_memberships SET troupe_id = ? WHERE user_id = ?", troupe, user)
+        read("personal-film").andExpect(status().isForbidden)
+        read("personal-film/video").andExpect(status().isForbidden)
         jdbc.update("UPDATE season_participants SET user_id = NULL WHERE id = ?", participant)
         read("entry").andExpect(status().isForbidden)
         jdbc.update("UPDATE season_participants SET user_id = ? WHERE id = ?", user, participant)

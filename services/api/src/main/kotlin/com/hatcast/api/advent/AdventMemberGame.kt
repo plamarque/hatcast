@@ -537,6 +537,30 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             final = final)
     }
 
+    data class PersonalFilm(val day: Int, val bonus: Boolean, val name: String)
+
+    @Transactional
+    fun personalFilm(user: UUID, expected: UUID? = null): PersonalFilm? = personalFilmAt(user, now(expected))
+
+    private fun personalFilmAt(user: UUID, time: Instant): PersonalFilm? {
+        val film = jdbc.query(
+            "SELECT quiz_day, bonus, display_name FROM advent_personal_films WHERE user_id = ? AND publish_at <= ?",
+            { rs, _ -> PersonalFilm(rs.getInt(1), rs.getBoolean(2), rs.getString(3)) }, user, Timestamp.from(time)
+        ).singleOrNull() ?: return null
+        val portrait = memberQuiz(film.day, film.bonus)?.portraitRef ?: return null
+        return film.takeIf { ownsElfPortrait(user, portrait) && racePortraitBindings.values.count { it == portrait } == 1 }
+    }
+
+    @Transactional
+    fun personalFilmVideo(user: UUID, expected: UUID): ByteArray {
+        val time = now(expected)
+        val film = personalFilmAt(user, time) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return jdbc.query(
+            "SELECT content FROM advent_personal_films WHERE user_id = ? AND quiz_day = ? AND bonus = ? AND publish_at <= ?",
+            { rs, _ -> rs.getBytes(1) }, user, film.day, film.bonus, Timestamp.from(time)
+        ).singleOrNull() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+    }
+
     @Transactional
     fun awardsPublished(): Boolean =
         jdbc.queryForObject("SELECT awards_published FROM advent_member_lock WHERE id = 1", Boolean::class.java) == true
