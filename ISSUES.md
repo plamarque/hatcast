@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-303 — Test de navigation des paramètres après ajout de Google Agenda
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Playwright 19-20-E2E-01.
+- **Observation** Le candidat 2.14.0-rc.1 échoue sur le nombre de boutons attendu (six). La navigation admin inclut aussi Google Agenda expérimental.
+- **Attendu** Vérifier les sept boutons, le module Google Agenda désactivé par défaut et l’absence de l’ancien onglet Politiques.
+
 ### BUG-300 — Visages coupés dans la correction du quiz du 25 décembre
 
 - **Statut** Correctif local. **Sévérité** Faible. **Zone** Avent, résultat des associations.

@@ -29,7 +29,9 @@ test.describe('Recette 19.20 — Appliquée à (E2E)', () => {
     await expectSystemFormulaReadOnly(page)
     const navigation = page.getByRole('navigation', { name: 'Rubriques des paramètres' })
     await expect(navigation.getByRole('button', { name: /^Politiques/ })).toHaveCount(0)
-    await expect(navigation.getByRole('button')).toHaveCount(6)
+    await expect(navigation.getByRole('button')).toHaveCount(7)
+    await expect(navigation.getByRole('button', { name: /^Google Agenda Expérimental/ })).toBeDisabled()
+    await expect(navigation.getByRole('switch', { name: /^Google Agenda/ })).not.toBeChecked()
     for (const name of [/^Général/, /^Types d’événements/, /^Catégories/, /^Formats de spectacle/, /^Rôles de spectacle/, /^Compositions et tirage/]) {
       await expect(navigation.getByRole('button', { name })).toBeVisible()
     }
