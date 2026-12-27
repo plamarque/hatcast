@@ -7,6 +7,8 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync 2.15.0-rc.1 release metadata
+- test(auth): Load all cloud profile documents
 - chore(v2): Sync v2.14.0-rc.3 to v2
 
 ---
