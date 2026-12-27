@@ -2219,6 +2219,52 @@ describe('AdventTest', () => {
     expect(component.result()?.responsePoints).toBe(0)
   })
 
+  it('shows the bonus portrait before play and offers the daily quiz first', async () => {
+    const component = fixture.componentInstance
+    component.calendarOpen.set(true)
+    const day = { day: 7, state: 'past-unplayed' as const, portraitName: 'Lou', bonusPortraitName: 'Camille' }
+    component.calendarDays.set([day])
+    fixture.detectChanges()
+    const bonus = fixture.nativeElement.querySelector('.advent__bonus-portrait')
+    expect(bonus.getAttribute('aria-label')).toContain('Camille')
+    expect(bonus.querySelector('img').getAttribute('src')).toBe('/v1/advent/calendar/portrait/7?bonus=true')
+    bonus.click()
+    fixture.detectChanges()
+    expect(component.selectedBonus()).toBe(false)
+    expect(component.bonusPrerequisite()).toEqual(day)
+    const daily = vi.spyOn(component, 'openCalendarDay').mockResolvedValue(undefined)
+    fixture.nativeElement.querySelector('.advent__bonus-continue').click()
+    expect(daily).toHaveBeenCalledWith(day)
+  })
+
+  it('opens the available bonus directly from its portrait', async () => {
+    const component = fixture.componentInstance
+    const play = vi.spyOn(component, 'playBonus').mockResolvedValue(undefined)
+    await component.openCalendarBonus({day: 7, state: 'played', bonusState: 'available', bonusPortraitName: 'Camille'})
+    expect(play).toHaveBeenCalledOnce()
+    expect(component.selectedDay()).toBe(7)
+  })
+
+  it('identifies the daily elf and restores the gift if its portrait fails', () => {
+    const component = fixture.componentInstance
+    component.calendarOpen.set(true)
+    component.calendarDays.set([
+      { day: 1, state: 'past-unplayed', portraitName: 'Camille' },
+      { day: 2, state: 'played', outcome: 'correct', portraitName: 'Lou' },
+      { day: 25, state: 'christmas' },
+    ])
+    fixture.detectChanges()
+    const doors = fixture.nativeElement.querySelectorAll('.advent__calendar-door')
+    expect(doors[0].getAttribute('aria-label')).toContain('Camille, Quiz à jouer')
+    const portrait = doors[0].querySelector('.advent__calendar-portrait')
+    expect(portrait.getAttribute('src')).toBe('/v1/advent/calendar/portrait/1')
+    expect(doors[1].querySelector('.advent__calendar-portrait')).toBeTruthy()
+    expect(doors[2].querySelector('.advent__calendar-portrait')).toBeNull()
+    portrait.dispatchEvent(new Event('error'))
+    expect(portrait.hidden).toBe(true)
+    expect(doors[0].querySelector('.advent__gift-art')).toBeTruthy()
+  })
+
   it('uses open artwork only for recorded answers and keeps a fallback on image failure', () => {
     const component = fixture.componentInstance
     component.calendarOpen.set(true)

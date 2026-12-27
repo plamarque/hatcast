@@ -315,6 +315,36 @@ class AdventMemberGameTest {
         assertTrue(game.result(member,6,bonus=true)!!.late)
         assertEquals(0,game.ranking(member,troupe,excluded).ranking!!.score)
     }
+    @Test fun `bonus portrait appears at Christmas without unlocking the quiz before the daily answer`() {
+        jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = 1")
+        jdbc.update("""INSERT INTO advent_bonus_quizzes
+            (quiz_day, character_key, display_name, portrait_ref, statement_0, statement_1, statement_2, false_choice)
+            VALUES (1, 'fictional-bonus', 'Bonus fictif', 'bonus.png', 'A', 'B', 'C', 0)""")
+        at("2026-12-25T22:59:59Z")
+        assertNull(game.calendar(member).days!!.first().bonusPortraitName)
+        assertNull(game.calendarPortrait(1, bonus = true))
+        at("2026-12-25T23:00:00Z")
+        val day = game.calendar(member).days!!.first()
+        assertEquals("Bonus fictif", day.bonusPortraitName)
+        assertNull(day.bonusState)
+        assertEquals("bonus.png", game.calendarPortrait(1, bonus = true))
+        assertThrows(ResponseStatusException::class.java) { game.quiz(1, bonus = true, user = member) }
+    }
+
+    @Test fun `daily portraits are available even without playing only from midnight in Paris`() {
+        jdbc.update("UPDATE advent_quizzes SET portrait_ref = 'fixture.png' WHERE quiz_day = 1")
+        at("2026-12-25T22:59:59Z")
+        assertNull(game.calendar(member).days!!.first().portraitName)
+        assertNull(game.calendarPortrait(1))
+
+        at("2026-12-25T23:00:00Z")
+        val days = game.calendar(member).days!!
+        assertEquals("past-unplayed", days.first().state)
+        assertEquals("Personnage fictif", days.first().portraitName)
+        assertEquals("fixture.png", game.calendarPortrait(1))
+        assertNull(days.last().portraitName)
+    }
+
     @Test fun `early Christmas is available in private preview but locked for ordinary members`() {
         assertEquals("christmas", game.calendar(member, preview = true).days!![24].state)
         assertEquals("locked", game.calendar(member).days!![24].state)

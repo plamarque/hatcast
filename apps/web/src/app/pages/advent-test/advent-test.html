@@ -117,7 +117,11 @@
       </section>
     } @else if (bonusOffer()) {
       <section class="advent__recorded advent__bonus-offer" aria-labelledby="bonus-title">
-        @if (bonusGift(); as gift) {
+        @if (bonusPrerequisite(); as daily) {
+          <h1 id="bonus-title" tabindex="-1">Le bonus {{ owner(daily.bonusPortraitName!) }}</h1>
+          <p class="advent__bonus-invitation">Réponds d’abord au quiz du {{ daily.day }} décembre pour jouer au bonus.</p>
+          <button mat-flat-button type="button" class="advent__bonus-continue" (click)="openCalendarDay(daily)" [disabled]="loading()">Jouer au quiz du jour</button>
+        } @else if (bonusGift(); as gift) {
           <h1 id="bonus-title" tabindex="-1">Cadeau surprise !</h1>
           <img class="advent__bonus-present" src="/advent/gifts/gift-open-v2.png" alt="">
           <p class="advent__bonus-invitation ph-no-replay">
@@ -195,12 +199,25 @@
         <p [class.advent__visually-hidden]="!calendarActionMessage()" [class.advent__feedback]="calendarActionMessage()" role="status" aria-live="polite">{{ calendarActionMessage() }}</p>
         <div class="advent__calendar">
           @for (day of calendarDays(); track day.day) {
-            <div class="advent__calendar-cell" [class.ph-no-replay]="!!day.outcome">
-            <button mat-button class="advent__calendar-door" type="button" [attr.data-day]="day.day" [attr.data-state]="day.state" [attr.data-outcome]="day.outcome || null" [attr.data-today]="isCalendarToday(day)" [attr.data-future]="futureGiftAppearance(day)" [disabled]="day.state === 'locked' || closingDay() !== null" (click)="openCalendarDay(day)" [attr.aria-label]="day.day + ' décembre : ' + calendarLabel(day) + (isCalendarToday(day) && day.state !== 'today' ? ', aujourd’hui' : '')">
+            <div class="advent__calendar-cell" [class.ph-no-replay]="!!day.outcome || !!day.portraitName || !!day.bonusPortraitName">
+            <button mat-button class="advent__calendar-door" type="button" [attr.data-day]="day.day" [attr.data-state]="day.state" [attr.data-outcome]="day.outcome || null" [attr.data-today]="isCalendarToday(day)" [attr.data-future]="futureGiftAppearance(day)" [disabled]="day.state === 'locked' || closingDay() !== null" (click)="openCalendarDay(day)" [attr.aria-label]="day.day + ' décembre : ' + (day.portraitName ? owner(day.portraitName) + ', ' : '') + calendarLabel(day) + (isCalendarToday(day) && day.state !== 'today' ? ', aujourd’hui' : '')">
+              @if (day.portraitName) {
+                <img class="advent__calendar-portrait" [src]="'/v1/advent/calendar/portrait/' + day.day"
+                     alt="" hidden (error)="$any($event.target).hidden = true" (load)="$any($event.target).hidden = false">
+              }
               <span class="advent__gift-box" aria-hidden="true"><img class="advent__gift-art" [src]="day.state === 'played' ? '/advent/gifts/gift-open-v2.png' : '/advent/gifts/gift-closed-v1.png'" alt="" (error)="$any($event.target).hidden = true" (load)="$any($event.target).hidden = false"><span class="advent__gift-lid"><span class="advent__gift-snow"></span></span><span class="advent__gift-body"></span></span>
               <span class="advent__gift-caption" aria-hidden="true"><strong>{{ day.day }}</strong></span>
             </button>
-            @if (day.bonusState) { <button mat-button type="button" class="advent__bonus-calendar" (click)="openCalendarBonus(day)" [attr.aria-label]="'Quiz bonus du ' + day.day + ' décembre'">Bonus</button> }
+            @if (day.bonusPortraitName) {
+              <button mat-icon-button type="button" class="advent__bonus-portrait" [disabled]="loading() || closingDay() !== null"
+                      (click)="openCalendarBonus(day)" [attr.aria-label]="'Bonus ' + owner(day.bonusPortraitName) + ', ' + day.day + ' décembre'">
+                <img [src]="'/v1/advent/calendar/portrait/' + day.day + '?bonus=true'" alt="" hidden
+                     (error)="$any($event.target).hidden = true" (load)="$any($event.target).hidden = false">
+                <mat-icon aria-hidden="true">star</mat-icon>
+              </button>
+            } @else if (day.bonusState) {
+              <button mat-button type="button" class="advent__bonus-calendar" (click)="openCalendarBonus(day)" [attr.aria-label]="'Quiz bonus du ' + day.day + ' décembre'">Bonus</button>
+            }
             @if (day.bonusElfDownload) {
               <a mat-icon-button class="advent__bonus-elf-download ph-no-replay" [href]="'/v1/advent/doors/' + day.day + '/bonus-elf-download'"
                  download="mon-lutin.png" [attr.aria-label]="'Télécharger mon lutin du ' + day.day + ' décembre'" title="Télécharger mon lutin">
@@ -526,7 +543,7 @@
           <p class="advent__date">{{ character.day }} décembre</p>
           <h1 class="advent__title"><span class="advent__name">{{ character.name }}</span> a un défi pour toi</h1>
         </div>
-        <button class="advent__gift" type="button" (click)="openDoor()" [attr.aria-label]="'Ouvrir le cadeau du jour ' + character.day">
+        <button #giftButton class="advent__gift" type="button" (click)="openDoor()" [attr.aria-label]="'Ouvrir le cadeau du jour ' + character.day">
           <span class="advent__scene" aria-hidden="true">
             <span class="advent__decoration advent__decoration--one">✦</span>
             <span class="advent__decoration advent__decoration--two">❄</span>
