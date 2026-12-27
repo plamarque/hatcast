@@ -1,5 +1,53 @@
 # Changelog
 
+## [2.14.0] - 2026-12-27
+
+### ✨ New Features
+- feat(story): merge 25-46-bonus-libres-apres-noel
+- feat(advent): Open bonuses freely after Christmas
+- feat(story): merge 25-45-portraits-du-calendrier
+- feat(advent): Show calendar elf portraits
+- feat(composition): Reconfirm roles after a move
+- feat(calendar): Integrate troupe calendar sharing
+- feat(calendar): Share private troupe calendars
+- feat(calendar): Check conflicts by troupe
+- feat(bmad): Migrate HatCast tickets to v7
+- feat(bmad): Check release risks before closure
+
+### 🐛 Bug Fixes
+- fix(advent): Integrate Christmas carousel
+- fix(advent): Show full portraits and stories
+- fix(troupes): Restore portraits and expand people
+- fix(bmad): Read only story metadata for baselines
+- fix(troupes): Merge logos and resolve BUG-293
+- fix(troupes): Persist logos and follow the theme
+- fix(stats): Merge season draft exclusion
+- fix(stats): Exclude drafts from season reports
+- fix(events): Archive and restore draft messages
+- fix(api): Ignore Kotlin session markers
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- docs(release): Prepare 2.14.0 notes
+- chore(bmad): Bind ticket for 25-46-bonus-libres-apres-noel
+- docs(bmad): Track independent Advent bonuses
+- chore(bmad): Bind ticket for 25-45-portraits-du-calendrier
+- docs(bmad): Track calendar portraits
+- chore(bmad): Bind ticket for 25-44-carrousel-des-lutins-du-25
+- docs(bmad): Bind criteria to bug ticket
+- docs(bmad): Refine carousel acceptance criteria
+- docs(bmad): Track Christmas carousel
+- chore(bmad): Bind ticket for 5-11b-redemander-confirmation-apres-un-changement-de-debut
+- chore(bmad): Bind ticket for 5-11a-suivre-le-calendrier-prive-de-sa-troupe-dans-google-agenda
+- chore(bmad): Prepare pinned v7 runtime
+- docs(bmad): Close story 3.30
+- docs(bmad): Close story 3.31
+- chore(bmad): Sync sprint status for 3-31-archiver-un-message-en-brouillon
+- docs(bmad): Record draft statistics and archive issues
+- chore(v2): Sync v2.13.1-rc.1 to v2
+
+---
+
 ## [2.13.1] - 2026-12-26
 
 ### ✨ New Features
