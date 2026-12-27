@@ -53,8 +53,9 @@ is specific to the candidate and separate from authority to deploy.
 1. Run `./scripts/v2/release-context.sh [--patch|--minor|--major] [--json]`.
 2. In apply modes, halt on a dirty tree. In preview, report dirt without
    altering it.
-3. Apply the test scope review. Read the commit range and matching story
-   artifacts. Inspect the diff when subjects are too technical.
+3. Apply the test scope review. Read the commit range and matching BMad 7 ticket plans or results.
+   Use the ticket reference and verified baseline to select relevant evidence.
+   Read historical story artifacts when applicable. Inspect the diff when subjects are too technical.
 4. Draft `changes` in French and `changes_en` in English, each with at most
    five customer-visible bullets. Read `argil-editorial.md`,
    `argil-editorial-en.md`, and `examples.md` before drafting.

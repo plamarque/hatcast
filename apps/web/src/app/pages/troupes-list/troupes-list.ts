@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
@@ -34,6 +35,7 @@ import { CreateTroupeDialog } from './create-troupe-dialog'
   styleUrl: './troupes-list.scss',
 })
 export class TroupesList implements OnInit {
+  protected readonly themedLogo = themedLogo
   private readonly auth = inject(AuthApiService)
   private readonly troupeApi = inject(TroupeApiService)
   private readonly demoJoin = inject(DemoTroupeJoinService)

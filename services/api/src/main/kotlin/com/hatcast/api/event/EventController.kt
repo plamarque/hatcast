@@ -122,14 +122,16 @@ class EventController(
         @PathVariable seasonId: UUID,
         @PathVariable eventId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): EventResponseDto = eventService.archive(seasonId, eventId, principal)
+        @RequestParam(defaultValue = "false") informationDraft: Boolean,
+    ): EventResponseDto = eventService.archive(seasonId, eventId, principal, informationDraft)
 
     @PostMapping("/{eventId}/actions/unarchive")
     fun unarchive(
         @PathVariable seasonId: UUID,
         @PathVariable eventId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
-    ): EventResponseDto = eventService.unarchive(seasonId, eventId, principal)
+        @RequestParam(defaultValue = "false") informationDraft: Boolean,
+    ): EventResponseDto = eventService.unarchive(seasonId, eventId, principal, informationDraft)
 
     @PostMapping("/{eventId}/actions/open-availability")
     fun openAvailability(

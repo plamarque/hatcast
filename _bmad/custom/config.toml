@@ -7,4 +7,5 @@
 # description = "Prefers short, bulleted PRDs over narrative drafts."
 
 [core]
-communication_language = "French"
+
+active_initiative = "initiative-hatcast"

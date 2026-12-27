@@ -1,0 +1,25 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Installabilité PWA (raccourci / ajouter à l’écran d’accueil)"
+description = "En tant qu’utilisateur,  \nje veux installer ou ajouter l’application web pour un accès rapide sur les plateformes supportées,  \nafin d’ouvrir HatCast comme une app."
+verify = "**Acceptance Criteria**\n\n- **Given** un manifest et service worker conformes au périmètre produit, **when** l’utilisateur suit le flux d’installation du navigateur/plateforme, **then** le raccourci est créé et ouvre l’app (FR40).\n- **Couverture :** FR40.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "10-1-installabilité-pwa-raccourci-ajouter-à-l-écran-d-accueil"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Détection de mise à jour client + action utilisateur (rechargement au clic)"
+description = "En tant qu’utilisateur,  \nje veux être **informé clairement** lorsqu’une **nouvelle version** du client est disponible après déploiement, avec un **bouton bien visible** pour appliquer la mise à jour,  \nafin de **passer au nouveau comportement** sans devoir vider le cache manuellement ni subir un rechargement surprise au milieu d’une action."
+verify = "**Acceptance Criteria**\n\n- **Given** un nouveau bundle client déployé (service worker / stratégie PWA conforme à **@angular/pwa** ou à la config retenue), **when** l’app détecte automatiquement qu’une mise à jour est prête, **then** une **zone ou bannière visible** (non discrète : contraste, placement fixe ou pattern **Material** équivalent) indique qu’une mise à jour est disponible (FR41).\n- **Given** cette indication affichée, **when** l’utilisateur **clique sur le bouton** dédié (libellé explicite du type « Mettre à jour » / « Charger la nouvelle version »), **then** **seulement à ce moment** la page (ou l’app PWA) **se recharge** pour activer le nouveau client — pas de rechargement forcé avant le clic, sauf règle produit exceptionnelle documentée.\n- **Given** aucune nouvelle version en attente, **when** l’utilisateur utilise l’app, **then** aucune bannière de mise à jour intrusive n’apparaît.\n- **And** le déploiement du client reste **aligné** avec le pipeline **couplé** front/API décrit pour NFR-R1 (voir `architecture.md`) : pas de divergence volontaire entre bundle déployé et API sur un même environnement.\n- **Couverture :** FR41 ; NFR-R1 (gouvernance release) ; accessibilité : bouton utilisable clavier + libellé clair (NFR-A1).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "10-2-détection-de-mise-à-jour-client-action-utilisateur-rechargem"

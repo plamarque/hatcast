@@ -9,6 +9,7 @@ import {
 
 import { HatcastDialogDismiss } from '../dialog-chrome/hatcast-dialog-dismiss'
 import { AGENDA_TIME_ZONE } from '../../pages/season-home/season-events.utils'
+import { GoogleCalendarIndicator } from '../google-calendar/google-calendar-indicator'
 import { AvailabilityForm, type AvailabilityFormSavedPayload } from './availability-form'
 import type { AvailabilityDialogData, AvailabilityDialogResult } from './availability-dialog.types'
 
@@ -16,7 +17,7 @@ export type { AvailabilityDialogData, AvailabilityDialogResult } from './availab
 
 @Component({
   selector: 'app-availability-dialog',
-  imports: [A11yModule, HatcastDialogDismiss, MatButtonModule, MatDialogModule, AvailabilityForm],
+  imports: [A11yModule, HatcastDialogDismiss, MatButtonModule, MatDialogModule, AvailabilityForm, GoogleCalendarIndicator],
   templateUrl: './availability-dialog.html',
   styleUrl: './availability-dialog.scss',
 })
@@ -29,7 +30,8 @@ export class AvailabilityDialog {
     effect(() => { this.dialogRef.disableClose = this.form()?.saving() ?? false })
   }
 
-  protected readonly formattedDate = formatEventDate(this.data.eventStartsAt)
+  protected readonly formattedDate = formatEventDate(this.data.eventStartsAt, this.data.startTimeKnown)
+  protected readonly compactDate = formatEventDate(this.data.eventStartsAt, this.data.startTimeKnown, true)
 
   protected close(): void {
     if (!this.form()?.saving()) this.dialogRef.close()
@@ -42,15 +44,14 @@ export class AvailabilityDialog {
 
 }
 
-function formatEventDate(iso: string): string {
+function formatEventDate(iso: string, startTimeKnown = true, compact = false): string {
   const d = new Date(iso)
   return new Intl.DateTimeFormat('fr-FR', {
-    weekday: 'long',
+    weekday: compact ? 'short' : 'long',
     day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    month: compact ? 'short' : 'long',
+    ...(!compact ? { year: 'numeric' } : {}),
+    ...(startTimeKnown ? { hour: '2-digit', minute: '2-digit' } : {}),
     timeZone: AGENDA_TIME_ZONE,
   }).format(d)
 }

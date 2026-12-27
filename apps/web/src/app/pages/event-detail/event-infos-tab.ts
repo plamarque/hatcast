@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common'
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core'
 import { DOCUMENT } from '@angular/common'
 import { Router, RouterLink } from '@angular/router'
@@ -6,6 +7,7 @@ import { CompositionStatusBadge } from '../../shared/composition/composition-sta
 import { MatButtonModule } from '@angular/material/button'
 import { MatChipsModule } from '@angular/material/chips'
 import { MatDialog, MatDialogModule } from '@angular/material/dialog'
+import { GoogleCalendarIndicator } from '../../shared/google-calendar/google-calendar-indicator'
 import { MatIconModule } from '@angular/material/icon'
 import { MatMenuModule } from '@angular/material/menu'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
@@ -79,6 +81,8 @@ import { ORGANIZERS_HELP } from './event-organizers-dialog'
     MatChipsModule,
     MatDialogModule,
     MatIconModule,
+    GoogleCalendarIndicator,
+    NgTemplateOutlet,
     MatMenuModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
@@ -98,6 +102,7 @@ export class EventInfosTab {
   private readonly doc = inject(DOCUMENT)
 
   readonly event = input.required<EventResponse>()
+  readonly personalCalendar = input(false)
   readonly seasonId = input.required<string>()
   readonly troupeId = input.required<string>()
   readonly troupeSlug = input.required<string>()
@@ -106,6 +111,9 @@ export class EventInfosTab {
   readonly seasonTitle = input<string | null>(null)
   readonly canEdit = input(false)
   readonly edit = output<void>()
+  readonly canArchiveDraft = input(false)
+  readonly changingDraftArchive = input(false)
+  readonly changeDraftArchive = output<void>()
   readonly canManageEvents = input(false)
   readonly canManageComposition = input(false)
   readonly detailedStatus = input<CompositionEquipeStatus | null>(null)

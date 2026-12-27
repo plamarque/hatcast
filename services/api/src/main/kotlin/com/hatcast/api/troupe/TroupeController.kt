@@ -1,6 +1,10 @@
 package com.hatcast.api.troupe
 
 import com.hatcast.api.auth.SessionUserPrincipal
+import com.hatcast.api.calendar.TroupeCalendarModule
+import com.hatcast.api.calendar.CalendarModuleRequest
+import com.hatcast.api.calendar.GoogleCalendarOAuth
+import jakarta.servlet.http.HttpSession
 import com.hatcast.api.troupe.dto.AddTroupeExterneRequest
 import com.hatcast.api.troupe.dto.AddTroupeMemberRequest
 import com.hatcast.api.troupe.dto.CreateTroupeRequest
@@ -59,6 +63,9 @@ class TroupeController(
     private val roleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
     private val spectaclesModuleService: SpectaclesModuleService,
     private val pollsModuleService: PollsModuleService,
+    private val calendarModule: TroupeCalendarModule,
+    private val calendarSync: com.hatcast.api.calendar.TroupeCalendarSync,
+    private val calendarOAuth: GoogleCalendarOAuth,
 ) {
     /** Troupe(s) où l'utilisateur courant a une adhésion active. */
     @GetMapping
@@ -105,6 +112,32 @@ class TroupeController(
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): SpectaclesModuleResponse = spectaclesModuleService.update(troupeId, body, principal)
 
+    @PutMapping("/{troupeId}/google-calendar-module")
+    fun updateCalendarModule(
+        @PathVariable troupeId: UUID,
+        @RequestBody body: CalendarModuleRequest,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = calendarModule.update(troupeId, principal, body.enabled)
+
+    @GetMapping("/{troupeId}/google-calendar-module")
+    fun calendarModuleStatus(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ) = calendarModule.status(troupeId, principal)
+
+    @PostMapping("/{troupeId}/google-calendar-module/retry")
+    fun retryCalendar(@PathVariable troupeId: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal) =
+        calendarSync.retry(principal, troupeId)
+
+    @PostMapping("/{troupeId}/google-calendar-module/connect")
+    fun authorizeCalendarWriter(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        session: HttpSession,
+    ) = synchronized(session) {
+        mapOf("url" to calendarOAuth.start(session, principal.userId, calendarModule.writerTarget(troupeId, principal)))
+    }
+
     @PutMapping("/{troupeId}/polls-module")
     fun updatePollsModule(
         @PathVariable troupeId: UUID,
@@ -115,12 +148,13 @@ class TroupeController(
     /** Logo bytes for active troupe members (includes troupes hidden from public directory). */
     @GetMapping("/{troupeId}/logo")
     fun getLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): ResponseEntity<ByteArray> {
         troupeAccess.requireActiveMember(principal, troupeId)
         val content =
-            troupeLogoService.readTroupeLogo(troupeId)
+            troupeLogoService.readTroupeLogo(troupeId, theme == LogoTheme.dark)
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return ResponseEntity
             .ok()
@@ -131,6 +165,7 @@ class TroupeController(
 
     @PostMapping("/{troupeId}/logo", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
         @RequestParam("file") file: MultipartFile,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
@@ -139,17 +174,18 @@ class TroupeController(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Format non pris en charge.")
         }
         troupeAccess.requireCanManageTroupe(principal, troupeId)
-        val troupe = troupeLogoService.uploadLogo(troupeId, file.bytes, file.contentType)
+        val troupe = troupeLogoService.uploadLogo(troupeId, file.bytes, file.contentType, theme == LogoTheme.dark)
         return membershipService.buildTroupeListItemForViewer(principal, troupe)
     }
 
     @DeleteMapping("/{troupeId}/logo")
     fun deleteLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): TroupeListItemDto {
         troupeAccess.requireCanManageTroupe(principal, troupeId)
-        val troupe = troupeLogoService.deleteLogo(troupeId)
+        val troupe = troupeLogoService.deleteLogo(troupeId, theme == LogoTheme.dark)
         return membershipService.buildTroupeListItemForViewer(principal, troupe)
     }
 

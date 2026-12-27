@@ -70,7 +70,7 @@
       [attr.aria-current]="isTroupeTabActive() ? 'page' : null"
     >
       <span class="member-nav__rail-item">
-        <span class="member-nav__rail-icon-wrap">
+        <span class="member-nav__rail-icon-wrap" [class.member-nav__rail-icon-wrap--logo]="!!troupeLogoUrl()">
           @if (troupeLogoUrl(); as url) {
             <img class="member-nav__group-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
           } @else {
@@ -178,7 +178,13 @@
     routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
     ariaCurrentWhenActive="page"
     [disabled]="!troupeMenu.troupeReady()" [attr.aria-label]="troupeMenu.troupeLabel()">
-    <mat-icon aria-hidden="true">groups</mat-icon>
+    <span matMenuItemIcon class="member-nav__menu-icon" aria-hidden="true">
+      @if (troupeLogoUrl(); as url) {
+        <img class="member-nav__menu-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
+      } @else {
+        <mat-icon>groups</mat-icon>
+      }
+    </span>
     <span>{{ troupeMenu.troupeLabel() }}</span>
   </a>
   @if (troupeMenu.troupe(); as troupe) {

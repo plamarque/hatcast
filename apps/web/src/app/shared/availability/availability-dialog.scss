@@ -43,3 +43,10 @@ mat-dialog-actions button { min-height: 3rem; }
   margin: 0 0 0.5rem;
   color: var(--mat-sys-error);
 }
+
+.availability-dialog__date-short { display: none; }
+app-google-calendar-indicator:has(.calendar-date) {
+  .availability-dialog__event-date { margin: 0; }
+  .availability-dialog__date-long { display: none; }
+  .availability-dialog__date-short { display: inline; }
+}

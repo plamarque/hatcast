@@ -280,14 +280,27 @@ describe('MemberNav', () => {
     return Array.from(document.querySelectorAll('a.mat-mdc-menu-item'))
   }
 
+  it('uses the troupe logo in the menu and falls back when it cannot load', async () => {
+    await renderAt('/agenda')
+    const links = await openMenu()
+    const logo = links[0].querySelector('img')
+    expect(logo?.getAttribute('src')).toBe('/logo.png')
+    expect(logo?.getAttribute('alt')).toBe('')
+    logo?.dispatchEvent(new Event('error'))
+    fixture.detectChanges()
+    expect(links[0].querySelector('img')).toBeNull()
+    expect(links[0].querySelector('mat-icon')?.textContent).toContain('groups')
+  })
+
   it.each(['.member-nav__bottom', '.member-nav__rail'])('opens four coherent destinations from %s', async (surface) => {
     await renderAt('/accueil')
     expect(menu.refresh).toHaveBeenCalledOnce()
     menu.refresh.mockClear()
     const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
     expect(menu.refresh).toHaveBeenCalledOnce()
-    expect(links.map((link) => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
-    expect(links.map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['groups', 'poll', 'calendar_month', 'bar_chart'])
+    expect(links.map((link) => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
+    expect(links[0].querySelector('img')?.getAttribute('src')).toBe('/logo.png')
+    expect(links.slice(1).map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['poll', 'calendar_month', 'bar_chart'])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/troupes/malice', '/troupes/malice/sondages', '/saison/malice/2026-27?view=agenda', '/saison/malice/2026-27?view=stats',
     ])
@@ -351,8 +364,9 @@ describe('MemberNav', () => {
     expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(
       [0, 1, 2, 3].map((index) => index === activeIndex ? 'page' : null),
     )
-    expect(links.map((link) => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
-    expect(links.map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['groups', 'poll', 'calendar_month', 'bar_chart'])
+    expect(links.map((link) => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
+    expect(links[0].querySelector('img')?.getAttribute('src')).toBe('/logo.png')
+    expect(links.slice(1).map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['poll', 'calendar_month', 'bar_chart'])
   })
 
   it('keeps the list reachable with exactly three empty-state entries', async () => {
@@ -374,7 +388,7 @@ describe('MemberNav', () => {
     menu.statisticsReady.set(false)
     await renderAt('/accueil')
     const links = await openMenu()
-    expect(links[1].querySelector('span')?.textContent?.trim()).toBe('Sondages')
+    expect(links[1].querySelector('.mat-mdc-menu-item-text')?.textContent?.trim()).toBe('Sondages')
     expect(links[1].getAttribute('href')).toBe('/troupes/malice/sondages')
     expect(links.slice(2).map(link => link.getAttribute('aria-disabled'))).toEqual(['true', 'true'])
   })
@@ -386,14 +400,14 @@ describe('MemberNav', () => {
     })
     await renderAt('/accueil')
     const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
-    expect(links.map(link => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+    expect(links.map(link => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
   })
 
   it('omits standalone polls for an external guest', async () => {
     menu.troupe.set({ ...menu.troupe(), membership: { ...membership, baselineRole: 'EXTERNE' } })
     await renderAt('/accueil')
     const links = await openMenu()
-    expect(links.map(link => link.querySelector('span')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
+    expect(links.map(link => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
   })
 
   it('keeps Sondages available for a platform administrator with an external membership', async () => {

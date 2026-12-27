@@ -326,7 +326,15 @@
               </span>
             </span>
             <mat-datepicker #pickerEnd [startAt]="form.controls.endDate.value ?? form.controls.startDate.value" />
-            <mat-hint>Par défaut, le jour du début.</mat-hint>
+            <mat-hint>
+              @if (!form.controls.startTime.value) {
+                Sans heure de début, l’export couvre la journée entière.
+              } @else if (!form.controls.endTime.value) {
+                Sans heure de fin, l’export estime la durée à 4 h.
+              } @else {
+                Par défaut, le jour du début.
+              }
+            </mat-hint>
             <mat-error>Date invalide</mat-error>
           </mat-form-field>
           @if (form.controls.endTime.touched && form.controls.endTime.invalid) {

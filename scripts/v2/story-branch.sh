@@ -57,11 +57,12 @@ persist_creation_baseline() {
 read_creation_baseline() {
   local branch="$1" dev_ref="$2" baseline path metadata
   while IFS= read -r path; do
+    [[ "${path}" == *.md ]] || continue
     metadata="$(git show "${branch}:${path}" 2>/dev/null || true)"
     baseline="$(awk -v expected="${branch}" '
       /^---$/ { delimiters++; next }
       delimiters == 1 && $0 == "feature_branch: " expected { matched = 1 }
-      delimiters == 1 && /^baseline_commit: / { baseline = $2 }
+      delimiters == 1 && /^baseline_(commit|revision): / { baseline = $2 }
       delimiters == 2 && matched && baseline != "" { print baseline; exit }
     ' <<<"${metadata}")"
     baseline="${baseline#\'}"
@@ -72,7 +73,9 @@ read_creation_baseline() {
       printf '%s\n' "${baseline}"
       return
     fi
-  done < <(git ls-tree -r --name-only "${branch}" -- _bmad-output/implementation-artifacts)
+  done < <(git grep -l -F "feature_branch: ${branch}" "${branch}" -- \
+    '_bmad-output/initiative-hatcast/tickets/**/*.md' '_bmad-output/implementation-artifacts/**/*.md' |
+    sed "s|^${branch}:||")
   baseline="$(git config --local --get "$(baseline_config_key "${branch}")" 2>/dev/null || true)"
   if [[ -n "${baseline}" ]]; then
     printf '%s\n' "${baseline}"
@@ -125,7 +128,7 @@ print_metadata() {
 }
 
 sync_story_status() {
-  local story_key="$1" unit_path="$2" sync_output tracking pre_status changed_paths
+  local story_key="$1" unit_path="$2" sync_output tracking pre_status changed_paths tracking_path
 
   pre_status="$(git -C "${unit_path}" status --porcelain)"
   if [[ -n "${pre_status}" ]]; then
@@ -144,17 +147,20 @@ sync_story_status() {
       return 0
       ;;
     added)
-      changed_paths="$(git -C "${unit_path}" diff --name-only)"
-      if [[ "${changed_paths}" != "_bmad-output/implementation-artifacts/sprint-status.yaml" ]] || ! git -C "${unit_path}" diff --cached --quiet; then
+      tracking_path="$(sed -n 's/^TRACKING_PATH=//p' <<<"${sync_output}")"
+      changed_paths="$(git -C "${unit_path}" status --porcelain --untracked-files=all)"
+      if [[ ! "${tracking_path}" =~ ^_bmad-output/initiative-hatcast/tickets/epic-[0-9]+/tickets/story-[0-9a-z]+-plan\.md$ ]] ||
+         [[ "${changed_paths}" != "?? ${tracking_path}" && "${changed_paths}" != " M ${tracking_path}" ]] ||
+         ! git -C "${unit_path}" diff --cached --quiet; then
         echo "ERROR: tracking changed but the unit is not otherwise clean; no metadata commit was created." >&2
         exit 1
       fi
-      git -C "${unit_path}" add _bmad-output/implementation-artifacts/sprint-status.yaml
-      if ! git -C "${unit_path}" commit -m "chore(bmad): Sync sprint status for ${story_key}"; then
+      git -C "${unit_path}" add -- "${tracking_path}"
+      if ! git -C "${unit_path}" commit -m "chore(bmad): Bind ticket for ${story_key}"; then
         echo "ERROR: BMad tracking metadata commit failed; the unit was preserved." >&2
         exit 1
       fi
-      if [[ -n "$(git -C "${unit_path}" status --porcelain)" ]] || [[ "$(git -C "${unit_path}" log -1 --format=%s)" != "chore(bmad): Sync sprint status for ${story_key}" ]]; then
+      if [[ -n "$(git -C "${unit_path}" status --porcelain)" ]] || [[ "$(git -C "${unit_path}" log -1 --format=%s)" != "chore(bmad): Bind ticket for ${story_key}" ]]; then
         echo "ERROR: BMad tracking metadata commit verification failed; the unit was preserved." >&2
         exit 1
       fi
@@ -179,6 +185,12 @@ start_story_branch() {
   branch="$(hatcast_v2_story_branch_name "${story_key}")"
   unit_path="$(unit_path_for "${integration_root}" "${story_key}")"
   assert_integration_worktree "${dev}"
+  if ! git merge-base --is-ancestor "${dev_ref}" HEAD; then
+    echo "ERROR: integration is behind or diverged from ${dev_ref}." >&2
+    exit 1
+  fi
+  dev_ref="refs/heads/${dev}"
+  python3 "${_script_dir}/story-status-sync.py" --project-root "${integration_root}" --check-key "${story_key}"
 
   existing_path="$(worktree_path_for_branch "${branch}")"
   if [[ -e "${unit_path}" && "${existing_path}" != "${unit_path}" ]]; then

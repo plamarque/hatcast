@@ -24,7 +24,7 @@ Animation intégrée à HatCast, mobile-first et utilisable sur desktop ; Angula
 | Confirmation | Accusé sans résultat ni points, invitation à revenir demain et action vers le classement. |
 | Classement | Dans la story 25.4, l’accusé après réponse donne accès par « Voir le classement » au score personnel, à la position et à la liste, sous réserve de la révélation prioritaire. En production les scores sont révélés ; en test isolé ils incluent toutes les réponses notées enregistrées, y compris celles en attente. |
 | Calendrier | Grille ordonnée des 24 cadeaux et du 25, avec accès indépendant au bonus lorsqu’il existe ; accès aux contenus passés et au quiz du jour disponible. Cases futures bloquées en parcours ordinaire. |
-| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de sept associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
+| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de huit associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
 | Mode test | Développement isolé, indication visible ; rejeu personnel de sa propre réponse et remise à zéro ciblée. Date simulée propre à l’onglet opérateur, validée côté serveur : le numéro du jour simulé est visible et annoncé entre les flèches ; les flèches avancent ou reculent d’un jour sans effacer les réponses ni modifier la date des autres membres ; le résultat est révélé le lendemain simulé. Le classement affiche le score actuel de toutes les réponses notées enregistrées, indépendamment de la date simulée ; il peut donc donner un indice sur les points en attente. Le parcours et le CTA restent les mêmes. Un reset ciblé redémarre la partie. |
 
 L’icône cadeau près de Mon compte donne accès du 1er décembre au 15 janvier inclus. Une visite sans quiz disponible ne consomme pas l’ouverture automatique ; la fermeture de l’expérience ce jour-là empêche une ouverture automatique ultérieure. Si le quiz manque, l’icône affiche « Il n’y a rien ici. Reviens plus tard ! » et permet d’accéder au classement ; la révélation prioritaire précède cet état. Après réponse normale encore en attente, l’icône ouvre la scène de décompte, sous réserve de la révélation prioritaire. Le quiz du 25 se joue depuis son cadeau. Le classement reste provisoire jusqu’au 26 décembre à minuit, heure de Paris. Le classement et le calendrier restent accessibles jusqu’au 15 janvier inclus.
@@ -54,7 +54,7 @@ Français, tutoiement, ton festif et encourageant. Après confirmation : accusé
 | Case future | Case numérotée et verrouillée ; contenu inaccessible. Le 25 futur reste sombre et verrouillé malgré son caractère distinctif. |
 | Case sans contenu | Après ouverture, message d’absence ; une publication tardive pendant le jour rend le quiz jouable jusqu’à minuit. |
 | Confirmation reçue à partir de minuit Paris | Réponse refusée ; expliquer que le quiz est terminé et permettre l’accès au calendrier et au classement. |
-| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de sept associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
+| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de huit associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
 | 26 décembre–15 janvier inclus | Classement final et calendrier accessibles ; une case passée non jouée reste jouable une fois sans point. |
 
 La représentation du 25 et le traitement des cases manquées restent à préciser ci-dessous. Les états sont compréhensibles sans la couleur seule.
@@ -118,7 +118,7 @@ La [planche](imports/advent-quiz-design-system-reference.png) et la [confirmatio
 | Confirmation | Composition de la référence dédiée ; accusé neutre et aucun choix, résultat ou point en attente. Classement lorsque disponible. |
 | Résultat | Variantes bonne et mauvaise réponse et détails, exclusivement après révélation ; points et contenu selon le contrat. |
 | Calendrier et classement | Planche calendrier ; décliner le classement dans la même identité, même s'il n'y figure pas. |
-| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de sept associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
+| 25 décembre | Après l’éventuelle révélation du 24, le cadeau ouvre le quiz de huit associations. Le bilan de Noël reste accessible si le contenu manque. Le résultat et le podium final se révèlent le 26 décembre à minuit, heure de Paris. |
 | Absence, fermeture, chargement, erreur | Déclinaisons cohérentes ; ne pas ajouter de compte à rebours ou d'action de partage sur la seule foi des maquettes. |
 | Commandes de test | Visibles uniquement en mode test autorisé ; leurs limites et disponibilités suivent les stories effectives. |
 
@@ -229,7 +229,9 @@ Un lien vers une case verrouillée, absente ou indisponible ouvre le calendrier 
 
 ### Quiz bonus Avent
 
-Un quiz bonus affecté suit la réponse quotidienne, avec reprise multi-appareils. Les résultats sont présentés quotidien puis bonus ; si le bonus a été laissé sans réponse, le résultat quotidien précède sa proposition tardive. Le calendrier conserve un cadeau et offre des accès distincts aux quiz disponibles.
+Jusqu’au 25 décembre inclus à Paris, un quiz bonus affecté suit la réponse quotidienne, avec reprise multi-appareils. Les résultats sont présentés quotidien puis bonus ; si le bonus a été laissé sans réponse, le résultat quotidien précède sa proposition tardive. Le calendrier conserve un cadeau et offre des accès distincts aux quiz disponibles.
+
+Dès le 26 décembre à Paris, le portrait du lutin bonus ouvre directement son quiz ou son résultat, indépendamment du quiz quotidien.
 
 The surprise invitation uses a large actionable gift, with a short prompt and a clear late-play notice when applicable. The gift opens the bonus quiz, supports keyboard interaction and respects reduced-motion settings.
 

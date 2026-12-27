@@ -45,6 +45,7 @@ class NotificationRecipientResolverTest {
     private val troupeMembershipRepository: TroupeMembershipRepository = mock()
     private val eventRepository: EventRepository = mock()
 
+    private val compositions = mock<com.hatcast.api.composition.EventCompositionRepository>()
     private val resolver =
         NotificationRecipientResolver(
             eventRosterService = eventRosterService,
@@ -57,7 +58,7 @@ class NotificationRecipientResolverTest {
             seasonOrganizerRepository = seasonOrganizerRepository,
             troupeMembershipRepository = troupeMembershipRepository,
             eventRepository = eventRepository,
-            compositionRepository = mock(),
+            compositionRepository = compositions,
         )
 
     private fun eventWithRoleSlots(eventId: UUID, roleSlots: Map<String, Int>) =
@@ -377,6 +378,12 @@ class NotificationRecipientResolverTest {
         whenever(eventParticipantRepository.findAllById(emptyList())).thenReturn(emptyList())
         whenever(declineRepository.findByEventIdOrderByDeclinedAtDesc(eventId)).thenReturn(emptyList())
 
+        val draft = com.hatcast.api.composition.EventCompositionEntity(eventId)
+        whenever(compositions.findById(eventId)).thenReturn(java.util.Optional.of(draft))
+        assertEquals(listOf(answeredUserId), resolver.resolveEngagedEventRosterRecipients(seasonId, eventId).map { it.userId })
+        assertTrue(resolver.resolveReconfirmationRecipients(eventId, listOf(pendingParticipantId)).isEmpty())
+        draft.validatedAt = java.time.Instant.now()
+        assertEquals(listOf(pendingUserId), resolver.resolveReconfirmationRecipients(eventId, listOf(pendingParticipantId)).map { it.userId })
         val recipients = resolver.resolveEngagedEventRosterRecipients(seasonId, eventId)
 
         assertEquals(2, recipients.size)

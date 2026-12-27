@@ -1,15 +1,15 @@
 ---
 feature_branch: feat/{story-key}
-baseline_commit:
+baseline_revision:
 ---
 
 # Story {EPIC}.{NUM} : {Titre court}
 
 Status: backlog
 
-<!-- frontmatter: `feature_branch` + `baseline_commit` are supplied by create-story via `./scripts/v2/story-branch.sh start {story-key}` from clean v2. Never add the derived machine-local worktree path. -->
+<!-- frontmatter: `feature_branch` + `baseline_revision` are supplied by the worktree controller via `./scripts/v2/story-branch.sh start {story-key}` from clean v2. Never add the derived machine-local worktree path. -->
 
-<!-- Copier ce fichier pour une nouvelle story. Commande BMad : /bmad-create-story — inclure ce template si le skill ne le charge pas automatiquement. -->
+<!-- Copier ce fichier pour une nouvelle story. Commande BMad : /bmad-agent-po — inclure ce template si le skill ne le charge pas automatiquement. -->
 
 ## Story
 

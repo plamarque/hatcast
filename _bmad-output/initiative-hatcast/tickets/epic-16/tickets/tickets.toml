@@ -1,0 +1,25 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Route `/membre/:userSlug` + filtres"
+description = "En tant que **membre**,  \nje veux ouvrir ma **saison en un clin d'œil** (cartes récap, grille mensuelle, rôles favoris) depuis l'espace membre et via les avatars, avec filtres optionnels,  \nafin de suivre ma participation et consulter celle des autres membres autorisés (FR58–FR59)."
+verify = "**Acceptance Criteria**\n\n- **Given** un utilisateur connecté, **when** il ouvre `/membre/:userSlug`, **then** l'écran affiche avatar, nom, trois cartes Disponibilités / Sélections / Désistements (% + tooltips V1), grille mensuelle *Ma saison en un clin d'œil*, rôles favoris, CTA **Planning** vers agenda filtré si supporté (UX-DR8, `PlayerModal.vue`).\n- **Given** plusieurs troupes ou ligues, **when** l'écran charge, **then** filtres troupe/ligue visibles ; **masqués** si un seul contexte (FR55, RES-001).\n- **Given** un autre participant visible dans la ligue, **when** un membre autorisé ouvre `/membre/{autreSlug}`, **then** le même écran s'affiche pour ce participant (FR59).\n- **Given** un avatar en workspace ligue, **when** clic, **then** navigation vers `/membre/:userSlug` (query troupe/ligue optionnelle).\n- **Given** agrégation stats, **when** filtres ligue appliqués, **then** compteurs cohérents avec ligues sélectionnées ; ligue déplacements incluse si sélectionnée (FR60 — cartes récap).\n- **Couverture :** FR55, FR58–FR59 ; UX-DR8.\n\n**Story file:** [_bmad-output/implementation-artifacts/16-1-route-membre-saison-clin-oeil-filtres.md](../implementation-artifacts/16-1-route-membre-saison-clin-oeil-filtres.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "16-1-route-membre-userslug-filtres"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Statistiques de parité de genre (saison, rôle player) *(P2 — SCP 2026-06-05 G-011)*"
+description = "En tant que **membre ou organisateur**,  \nje veux voir des **statistiques agrégées de parité F/H** sur les participations **Comédien·ne** validées dans la saison,  \nafin de **suivre l’équilibre** de la troupe sans identifier les individus."
+verify = "**Acceptance Criteria**\n\n1. **Given** compositions validées, **when** stats saison sont calculées, **then** l’API retourne effectifs F/M et part F sur rôle `player` (genres connus seulement).\n2. **Given** affichage UI (surface PO : Statistiques ligue ou profil), **when** rendu, **then** agrégat clairement libellé ; pas de fiche individuelle par genre.\n3. **Couverture :** extension FR60. **Priorité :** P2. **Depends :** **2.12**, infra stats **3.6** (done). **SCP :** [sprint-change-proposal-2026-06-05-member-gender-parity.md](sprint-change-proposal-2026-06-05-member-gender-parity.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "16-3-statistiques-de-parité-de-genre-saison-rôle-player-p2-scp-20"

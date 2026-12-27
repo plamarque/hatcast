@@ -1,0 +1,585 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Open an Advent door in isolated development"
+description = "As an eligible member testing the calendar, I want to open an available test door so that I can explore the discovery experience."
+verify = "**Acceptance Criteria:**\n\n1. In isolated development, active members of the configured troupe can open available future cases before their simulated day; the interface visibly identifies test mode. Test statements are fictional; actual names or portraits require consent.\n2. The API enforces active troupe membership, the dedicated test-user allowlist and environment restrictions on each read. Platform administrators outside the troupe are not exempt. Production offers no test mode; future content, revealing portraits and answers are inaccessible through API, bundles, assets or direct URLs.\n3. Opening the full-page decorated door reveals only the selected permitted portrait and quiz content; reduced motion gives equivalent immediate access. Answering is not yet available and is explicitly identified as unfinished in the demonstration.\n4. Before a human demonstration, verify development data, notifications and analytics are isolated from production. Keyboard access, focus, accessible state, responsive layout, HatCast Material 3 tokens and touch targets follow the UX contract.\n\n**References:** FR-1, FR-10, FR-13; AD-1, AD-2; UX-DR1, UX-DR2, UX-DR6, UX-DR9–UX-DR11.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-1-open-an-advent-door-in-isolated-development"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Answer the quiz after opening a door"
+description = "As an eligible member, I want to select and confirm a single statement so that my answer is saved for the next day's reveal."
+verify = "**Clarification after completion:** Production answers remain final. The isolated test preview additionally allows a tester to erase and replay their own answer under the existing 25.2 safeguards, without changing other answers or rewinding the shared clock. **Later clarification in 25.5:** The no-catch-up rule in criterion 4 records the original delivery; an explicitly opened past unplayed quiz now accepts one late answer for zero points, immediately revealed and excluded from participation points, streak and ranking. A normal attempt still closes at Paris midnight.\n\n**Acceptance Criteria:**\n\n1. Display the portrait and three single-choice statements; allow selection changes until explicit confirmation. One immutable answer per member and quiz is enforced in the database under concurrent requests and retries.\n2. At the next Paris midnight, confirmations still waiting for the lock close even if received earlier; result reads wait for an already-running transaction. An uncertain response is resolved by checking stored state, with retry only while admissible.\n3. Persist the selection and stable result data and calculate 10 points for a correct answer or 0 for incorrect, plus 1 participation point and 2 for each non-overlapping group of three consecutive correct responses. A wrong answer resets the sequence; a missed day does not. Concurrent writes cannot corrupt the sequence or duplicate scores.\n4. Before reveal return only a neutral recorded acknowledgment and return-tomorrow message; identify Ranking as unavailable in the partial demonstration until its action becomes operational in 25.4. API responses, errors, metadata, scores and client state must not disclose correctness, answer, points or other clues. No past quiz accepts a catch-up answer.\n5. In isolated test mode, confirming a future case advances the shared simulated server clock to its day; normal scoring applies and the result is revealed the following simulated day. The initially forward-only clock has since been superseded by the authorized one-day test controls in either direction; targeted reset still restarts the game. Actual production date boundaries are verified separately.\n6. Verify single-choice semantics, portrait alternatives, keyboard, focus, announcements, contrast, small screens and enlarged text; use HatCast Material 3 and never truncate the content.\n\n**References:** FR-4–FR-7, FR-13; AD-1–AD-3; UX-DR1, UX-DR3, UX-DR9–UX-DR11.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-2-answer-the-quiz-after-opening-a-door"
+
+[[entry]]
+id = "2a"
+type = "story"
+title = "Restart an isolated test session"
+description = "As an organizer, I want to reset the test game so that I can replay its dates and results safely."
+verify = "**Acceptance Criteria:**\n\n1. A documented targeted reset in verified isolated development clears test answers, scores, shared per-member journey state and the simulated clock for the intended scope while preserving test content and unrelated data; the clock can then start earlier.\n2. Production and any environment whose isolation cannot be established reject reset and clock control on the server. The procedure cannot affect production data, notifications or analytics.\n3. Replaying after reset computes results and series solely from new answers. Document target, prerequisites, effects and verification; no general administration interface is required.\n\n**References:** FR-13; AD-2–AD-4; UX-DR11.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-2a-restart-an-isolated-test-session"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Discover and recover the quiz result"
+description = "As a member who answered, I want to discover my saved result after its reveal so that I can enjoy it even after interruption or on another device."
+verify = "**Acceptance Criteria:**\n\n1. Starting at the following 00:00 Paris, show correctness, the false statement, the selected statement when different, the points earned that day including participation and any streak bonus, and the optional anecdote; before that instant none is available through API or interface.\n2. On return present the most recent revealable unseen answer first, even when a newer answer is pending. No Calendar action is offered on this priority screen; afterwards offer today's quiz if available, or the relevant missing-content or 25 December path.\n3. Persist seen state by member and answer across devices only after the reveal screen is actually displayed and the client acknowledges it; HTTP delivery alone does not mark it seen. A lost acknowledgment can cause a repeat and simultaneous devices can both show it; acknowledgments are idempotent. Older unseen results remain accessible through their calendar cases without special markers or automatic chaining; verify that calendar access when 25.5 is available.\n4. Celebrate correct answers only on initial reveal, with an equivalent reduced-motion result; revisiting does not replay celebration. A failed or uncertain submission is checked before offering a retry; after closure explain that the quiz is closed.\n5. Verify focus, announcements, accessible error handling, no truncated text and navigation on narrow screens with Material 3 components.\n\n**Visual contract:** Apply the Advent visual foundation to the correct, incorrect and detailed reveal states; keep the reveal priority and secrecy rules. Use the Advent DESIGN and EXPERIENCE contracts and architecture AD-7; test keyboard, accessible states, responsive rendering and isolation from HatCast.\n\n**References:** FR-5–FR-7, FR-9–FR-10; AD-1–AD-3; UX-DR4, UX-DR8–UX-DR10.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-3-discover-and-recover-the-quiz-result"
+
+[[entry]]
+id = "3a"
+type = "story"
+title = "Prepare and play validated quizzes"
+description = "As an organizer, I want to prepare validated quizzes in the database and test them in the calendar, so that members can play with the intended contributions."
+verify = "**Acceptance Criteria:**\n\n1. **Given** a validated quiz prepared in the database, **when** an authorized member opens it, answers and reaches its reveal, **then** the existing journey uses its portrait, three ordered statements and false-answer designation for normal scoring and revelation while its content remains unchanged. [FR-4–FR-7, FR-11; AD-3]\n2. **Given** private or unrevealed content, **when** it is requested before authorization or revelation, **then** membership, date and mode checks, private portrait access, no-store and non-disclosure of future content, false answers and pending points remain effective. [AD-1]\n3. **Given** distinct development and production databases, **when** test simulation, personal replay or reset is requested, **then** these operations are available only in verified isolated development; reset preserves quiz content and unrelated data, and production or an ambiguous environment rejects test controls. [FR-13; AD-2]\n4. **Given** validated development quizzes, **when** an operator prepares their promotion from this workspace by agent or script, **then** a documented procedure identifies and verifies both target environments, selects only quiz content and private portrait references, excludes answers and test state, and checks the result without exposing private content. The mechanism and treatment of existing production quizzes are determined during implementation; this story does not execute a real production transfer. [FR-11]\n5. **Given** a contribution used during play, **when** Patrice follows the operational rule not to change it, **then** the normal quiz and reveal use that unchanged content. Patrice accepts the risk of inconsistency if an exceptional change occurs; no versioning, snapshots, stale-content rejection or edit lock is required solely for that risk. [FR-11; AD-3]\n6. **Given** the implementation, **when** it is verified, **then** meaningful tests cover database-backed quiz, answer and reveal, privacy and authorization, environment isolation, test-control denial in production and reset scope. No deployment or real production data operation is implied. [NFR-1, NFR-2, NFR-5]\n\n**UI:** Preserve the existing interface and accessibility. If a visible UI change is necessary, apply [DESIGN.md](ux-designs/ux-hatcast-avent-2026-10-28/DESIGN.md), [EXPERIENCE.md](ux-designs/ux-hatcast-avent-2026-10-28/EXPERIENCE.md), AD-7 and the Advent visual isolation test strategy; verify Material 3 behavior, responsive and accessible states and no impact on HatCast. If there is no UI change, record **UI: N/A** in the implementation story.\n\n**Dependencies:** 25.1, 25.2, 25.2a and 25.3; precedes 25.4–25.7 and 25.9 where they rely on real quiz content and environment boundaries. Preserve completed story history and existing uncommitted catalogue work as evidence, not as an approved implementation.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-3a-prepare-and-play-validated-quizzes"
+
+[[entry]]
+id = "3b"
+type = "story"
+title = "Manage and synchronize the private Advent catalogue"
+description = "As an organizer, I want a canonical private catalogue of validated quizzes and portraits and a reliable operator workflow to maintain and synchronize them, so that the intended contributions can be prepared for an explicitly selected environment."
+verify = "**Acceptance Criteria:**\n\n1. **Given** a private catalogue, **when** an authorized operator adds or modifies a contribution, **then** its ordered statements, false choice and portrait reference can be validated and maintained privately; fictional placeholders remain distinguishable and are never treated as validated contributions.\n2. **Given** explicitly selected validated contributions, **when** an operator prepares or compares a synchronization from their workstation, **then** the source, target environment, effective identity and permissions are verified, and the operator can identify additions, unchanged entries and conflicts without exposing private content.\n3. **Given** a verified local, development, staging or production target, **when** an authorized synchronization is performed, **then** only selected validated quiz content and corresponding private portraits are synchronized; answers and game state remain intact. Production writes require separate explicit authorization and are not part of this request.\n4. **Given** existing or concurrently modified target content, **when** a conflict or uncertain identity, access or state is detected, **then** the operation stops safely without silently overwriting changes, and the operator receives a private, actionable resolution path.\n5. **Given** implementation and documentation, **when** verified with disposable data, **then** tests cover selection, placeholders, target and permission checks, privacy, conflicts, failure recovery and preservation of answers and game state. Evaluate an operator tool and API against these requirements before selecting the mechanism.\n\n**UI:** N/A for the member interface; preserve existing privacy and reveal guarantees.\n\n**Dependencies:** Story 25.3a and the private catalogue procedure. Preserve existing worktrees and contributions; no production data operation or deployment is authorized by this story request.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-3b-manage-and-synchronize-the-private-advent-catalogue"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "See the friendly ranking"
+description = "As a member, I want to see the revealed ranking and my own score so that I can share the fun without learning today's result early."
+verify = "**Acceptance Criteria:**\n\n1. Include all classable members by name from zero; show the connected member's position and revealed score. Patrice and Toinou see their own scores without rank and are excluded from the list.\n2. Derive scores and ranks using one server reference time and only answers already revealable; no pending correctness, points, subtotal or derived clue is returned. Ties receive the lowest position of the group: 1, 3, 3, 4; all N tied receive rank N.\n3. At 00:00 Paris on 25 December the result of the 24th is revealable and the ranking is final. The ranking is available to all eligible members through 15 January, even without answers; verify calendar availability with 25.5. Member access ends on 16 January; results remain retained. No special membership-change mechanism is added.\n4. Verify ranking against correct, incorrect, missed and third/sixth correct answers, including exclusion, cross-account requests and before/after-midnight snapshots. Test simulated time and actual date boundaries separately.\n5. Names, position and scores remain readable and accessible on small screens and with keyboard, assistive technology and text enlargement; use Material 3.\n\n**Visual contract:** Apply the Advent visual foundation to ranking and personal score states; retain the existing accessible data and pending-score protections. Use the Advent DESIGN and EXPERIENCE contracts and architecture AD-7; test keyboard, accessible states, responsive rendering and isolation from HatCast.\n\n**References:** FR-5, FR-6, FR-8–FR-9; AD-1, AD-3, AD-4; UX-DR1, UX-DR5, UX-DR9–UX-DR10.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-4-see-the-friendly-ranking"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Browse the calendar and past content"
+description = "As a member, I want to browse the calendar and revisit permitted content so that I can enjoy the discoveries at my own pace."
+verify = "**Acceptance Criteria:**\n\n1. Show 24 numbered quiz cases and a 25 December case in a four-column ordered grid. Distinguish played, past unplayed, today, future locked and missing states accessibly, without exposing future content or relying on color alone.\n2. A played case before revelation provides only the neutral pending state. After revelation it opens the same personal result screen with the choice, false statement and points, without another ordinary answer or replaying celebration. An unplayed past quiz opens the gift and quiz; the member is informed before confirming that the explicit late answer earns zero points.\n3. An unplayed past quiz accepts one explicit late answer, gives an immediate personal result, and persists it across devices; later openings show that result directly. The answer does not affect score, participation points, ranking or streak. Normal attempts waiting at Paris midnight remain closed; late play requires a distinct action and reservation. Future production cases remain locked at both UI and API. An absent case shows “Il n’y a rien ici. Reviens plus tard !”; content published during its day is playable normally until midnight, and content published later is playable once for zero points.\n4. From 25 December through 15 January, eligible members can consult calendar and final ranking, even without playing. The 25 displays the Christmas message, personal score and decorative Santa and box according to UX; no quiz for day 25 or automatic quiz opening occurs; earlier unanswered quizzes remain playable once for zero points.\n5. Verify case states and content permissions through direct API, URLs, cache and two accounts; meet keyboard, screen-reader, responsive, reduced-motion and Material 3 requirements.\n\n**Visual contract:** Apply the Advent visual foundation to calendar states, past content, missing content and the 25 December presentation; distinguish states without relying on color. Use the Advent DESIGN and EXPERIENCE contracts and architecture AD-7; test keyboard, accessible states, responsive rendering and isolation from HatCast.\n\n**References:** FR-6, FR-9–FR-11, FR-13; AD-1–AD-4; UX-DR1–UX-DR6, UX-DR9–UX-DR11.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-5-browse-the-calendar-and-past-content"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Enter the Advent experience from HatCast"
+description = "As an eligible member, I want to discover and reopen the experience without repeated automatic interruptions."
+verify = "**Acceptance Criteria:**\n\n1. In production show the gift icon near My Account from 1 December to 15 January inclusive Paris time; hide it outside that window and enforce the same server access. Its discreet motion lasts less than five seconds, once on opening, and respects reduced motion.\n2. From 1–24 December, automatically open an available unanswered daily quiz on the first eligible visit after any priority reveal. Persist dismissal by member and day across devices; a recorded answer also prevents opening. Visiting without available content does not consume the opening; closing the experience does.\n3. With no quiz, no automatic opening occurs; the icon offers the absence message and Calendar and Ranking after the priority reveal. When content appears later that day, it may auto-open on a later eligible visit unless already closed.\n4. After today's answer, the icon opens Ranking subject to reveal priority. On 25 December show the Christmas journey after any priority reveal; thereafter and through 15 January provide final Ranking and Calendar without new answers or automatic quiz opening.\n5. Test mode is development-only and visibly identified. Verify cross-device state, active membership, focus entry and restoration, keyboard and accessible labels.\n\n**Visual contract:** Apply the Advent visual foundation to Advent entry and missing-content surfaces; keep HatCast navigation chrome and design system unaffected. Use the Advent DESIGN and EXPERIENCE contracts and architecture AD-7; test keyboard, accessible states, responsive rendering and isolation from HatCast.\n\n**References:** FR-1, FR-2, FR-7, FR-9, FR-12, FR-13; AD-1–AD-3; UX-DR1, UX-DR5, UX-DR7–UX-DR11.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-6-enter-the-advent-experience-from-hatcast"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Invite members to the daily quiz"
+description = "Preview must not cause a premature invitation or change invitations to other members."
+verify = "As an eligible member, I want the usual invitation to the day's quiz so that I can take part when notifications are enabled.\n\n**Acceptance Criteria:**\n\n1. Schedule an attempt with existing Spring reminders at 10:00 Europe/Paris on 1–24 December. At actual execution check the day's available quiz, active troupe membership, no recorded answer and ordinary notification preferences. The link follows the priority reveal before the daily path.\n2. If the quiz is unavailable or the job does not run, no invitation is sent. A late execution may invite a quiz published after 10:00; late or missed delivery is acceptable. No dedicated publication timestamp, recovery, delivery guarantee or fictitious show is added.\n3. Adapt existing notification dispatch and deduplication to a quiz and recipient without a fictitious event; ensure repeated or concurrent processing does not intentionally send duplicate invitations. Respect normal eligibility checks and test both answered and disabled-preference cases.\n4. Test with isolated development data and notifications without production effects; verify Paris time boundaries and real dates separately.\n\n**References:** FR-3, FR-12, FR-13; AD-1, AD-2, AD-5.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-7-invite-members-to-the-daily-quiz"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Refine the Advent art direction"
+description = "As a member, I want the Advent experience to reflect its approved illustrated Christmas atmosphere so that each screen feels warm, expressive and cohesive."
+verify = "**Acceptance Criteria:**\n\n1. Compare the existing discovery, question, confirmation, reveal, ranking, calendar, Christmas and available error and empty states against the approved Advent board and confirmation reference; record the actual visual gaps.\n2. Bring the existing screens closer to the references using a cohesive Advent-only visual foundation: snowy red buttons, illustrated winter backgrounds and decorations, warm panels, expressive typography and character moods suited to each state. Preserve the identity and privacy of member portraits.\n3. Preserve the existing flows, answer secrecy, reveal timing, scoring, calendar permissions and test-mode isolation. Do not infer additional functionality from the illustrations.\n4. Keep Advent styles, resources and adaptations isolated in accordance with AD-7; verify that an unrelated HatCast screen is unaffected.\n5. Verify readable large text and generous touch targets on mobile, tablet and desktop, including long real content. Screen-reader testing and a numerical contrast threshold are not mandatory acceptance gates for this visual work, as directed by Patrice; retain existing accessible behavior where compatible.\n6. Update the Advent design and experience contracts with the implemented visual language and this testing decision. Demonstrate the real journey and compare representative screenshots with both approved references; identify any remaining gaps.\n\n**Dependencies:** Stories 25.1–25.6; preserve their completed history. Coordinate shared Advent components with subsequent stories.\n\n**References:** Advent DESIGN and EXPERIENCE, approved visual board and confirmation reference, AD-7.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-8-refine-the-advent-art-direction"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Measure actual participation"
+description = "As the organizer, I want a private dashboard of real Advent participation, scores and observed journeys, without exposing quiz content or pending results to members."
+verify = "**Acceptance Criteria:**\n\n1. Show daily distinct respondents against the active La Malice membership in the latest received snapshot, and identify the denominator and freshness. Membership changes can alter historical percentages; missed publications leave stale data.\n2. Show current scores, least-solved revealed quizzes and assiduity by distinct days and longest consecutive-day streak. Preserve scoring, exclusions, bonus ordering, late-play rules and Paris dates. Production answers are authoritative.\n3. Restrict pending-score visibility to the sole authorized analytics operator under AD-1; no member-facing reveal changes. Exclude isolated tests and never transmit quiz content, choices or pending correctness in client events.\n4. Capture bounded screen transitions and explicitly marked reminder arrivals; show subscribers and distinguish observed arrivals from delivery. Do not invent missing historical telemetry or attribution.\n5. Identify missing or stale data; verify the direct publication, permissions and queries on the actual target only after production authorization, before relying on the results; no retry or delivery guarantee is provided.\n\n**References:** AD-1, AD-2, AD-6; PRD success signal.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-9-measure-actual-participation"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Découvrir le calendrier de l’Avent"
+description = "En tant que membre découvrant le Quiz de l’Avent, je veux être accueilli dans un univers chaleureux avant d’ouvrir mon calendrier, afin de comprendre l’invitation et d’entrer dans l’expérience avec plaisir."
+verify = "**Critères d’acceptation :**\n\n1. **Première entrée :** à la première ouverture de l’expérience Avent par un membre, afficher l’accueil à la place de l’ouverture directe du quiz du jour. Le bouton « Découvrir mon calendrier de l’Avent » ouvre le calendrier personnel.\n2. **Découverte et interruption :** considérer l’accueil comme découvert lorsque le membre appuie sur ce bouton ; une fermeture avant cette action permet de revoir l’accueil. Associer cet état au membre pour le retrouver sur ses appareils.\n3. **Visites suivantes :** après découverte, ne plus afficher cet accueil. Appliquer les règles existantes : présenter en priorité le résultat révélable non vu, puis proposer le parcours du jour selon son état et sa disponibilité.\n4. **Direction artistique :** reprendre l’ambiance de la référence validée : lutin souriant, cadeau, village enneigé, lumières et panneau chaleureux. Conserver la barre supérieure de l’expérience Avent ; ne pas reprendre les petites cases numérotées de la référence.\n5. **Texte et bouton :** utiliser de vrais textes nets et adaptables, légèrement inclinés dans l’esprit de la référence. Le CTA est une commande accessible. Coordonner avec la story 25.8 et réutiliser le composant de bouton enneigé disponible s’il convient. L’image pour le décor est une piste, à vérifier pour la fidélité souhaitée.\n6. **Accessibilité et adaptation :** conserver texte et bouton lisibles et utilisables sur mobile, tablette et ordinateur, y compris avec agrandissement du texte. Prévoir clavier, focus visible, libellé explicite et expérience utilisable en mouvement réduit ; l’illustration décorative ne gêne pas la lecture.\n7. **Contrats et protections :** préserver accès, modes de test, confidentialité des quiz et résultats ainsi que l’identité de HatCast hors Avent. Réconcilier les contrats fonctionnels, UX et d’architecture concernés avec la nouvelle première visite, sans altérer l’historique des stories terminées.\n8. **Démonstration :** montrer le parcours réel première entrée → accueil → calendrier → cadeau du jour, puis un retour ultérieur avec révélation disponible. Comparer à la référence et signaler les écarts ; vérifier aussi interruption, appareils, états accessibles, responsive et isolation visuelle.\n\n**Dépendances :** calendrier et entrée Avent existants ; coordination avec la story 25.8 en cours pour les ressources et le bouton partagé.\n\n**Références :** contrats Avent DESIGN et EXPERIENCE, architecture AD-7, référence visuelle `imports/advent-quiz-design-system-reference.png`, story 25.8."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-10-decouvrir-le-calendrier-de-lavent"
+
+[[entry]]
+id = "11"
+type = "story"
+title = "Générer un classement fictif pour les tests"
+description = "En tant que testeur, je veux une icône dans la barre de l’écran de classement pour générer des valeurs aléatoires, afin de pouvoir observer différents classements fictifs."
+verify = "**Critères d’acceptation :**\n\n1. En mode test isolé, une icône accessible dans la barre de l’écran de classement permet de générer un classement fictif ; son libellé explique son action.\n2. Chaque activation génère de nouvelles valeurs et actualise le classement affiché, avec des positions cohérentes avec les scores et les règles existantes d’ex æquo.\n3. L’action est réservée aux testeurs autorisés en environnement de test isolé et ne modifie pas les données de production. Le caractère fictif des valeurs est identifiable.\n4. Préserver les données et parcours réels du quiz ; préciser lors de la préparation de la story la portée et la durée des valeurs fictives ainsi que le retour au classement calculé.\n5. Appliquer les contrats visuels Advent DESIGN et EXPERIENCE, l’architecture AD-7 et la checklist Material 3 ; vérifier clavier, libellé accessible, adaptation mobile et absence d’effet sur HatCast.\n\n**Dépendances :** classement de la story 25.4 et contrôles du mode test existants."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-11-generer-un-classement-fictif-pour-les-tests"
+
+[[entry]]
+id = "12"
+type = "story"
+title = "Retrouver le lutin endormi après avoir joué"
+description = "En tant que membre ayant déjà répondu au quiz du jour, je veux retrouver une scène chaleureuse avec un décompte jusqu’à minuit, afin de savoir quand découvrir mon résultat."
+verify = "**Critères d’acceptation :**\n\n1. Lorsqu’un membre revient consulter, notamment depuis le calendrier, le quiz du jour auquel il a déjà répondu et dont le résultat attend la révélation, afficher la scène du lutin endormi de la vignette 9 de la planche. La confirmation immédiatement après l’enregistrement reste distincte. Les règles d’entrée existantes et la priorité d’une révélation non vue sont conservées.\n2. Reprendre fidèlement l’illustration appréciée : lutin endormi dans la neige, bonnet vert, clochette et décor nocturne enneigé et lumineux. Le texte « Reviens demain ! » et un décompte heures, minutes, secondes sont des éléments réels, lisibles et adaptables. Le message annonce la disponibilité du **résultat**, sans promettre un prochain quiz : le 25 décembre est un bilan sans quiz.\n3. Le décompte vise le prochain minuit du jour civil Europe/Paris associé à la réponse, avec une référence temporelle cohérente avec le serveur. À l’échéance, ne jamais révéler sur la seule horloge du navigateur : actualiser l’état autorisé auprès du serveur et gérer proprement attente, échec, reprise et onglet suspendu. Ne pas afficher de durée négative.\n4. Préserver confidentialité, résultat prioritaire, accès au calendrier et au classement, fermeture et rejeu de test existants. Ne pas appliquer cet état aux quiz passés joués tardivement, aux jours sans contenu, ni aux réponses déjà révélées. En mode test, respecter la date simulée propre à l’onglet et rendre le décompte cohérent sans prétendre qu’une date simulée est une heure réelle ; vérifier séparément les limites réelles.\n5. Appliquer les contrats Advent DESIGN, EXPERIENCE et AD-7, les critères Material 3 et la stratégie de tests visuels : interface accessible, texte et commandes réels, cibles adaptées, clavier, focus, contraste, mouvement réduit, mobile dès 320 px, zoom, tablette et ordinateur ; aucun effet sur HatCast hors Avent.\n6. Vérifier le parcours réel : réponse, confirmation, sortie et retour par le calendrier, décompte, passage de minuit et révélation autorisée ; vérifier le 24 décembre, changement de compte, mode test et reprise après suspension. Fournir une démonstration et comparer visuellement la scène à la référence. Mettre à jour les contrats UX et fonctionnels concernés lors de l’implémentation.\n\n**Dépendances :** stories 25.2, 25.3, 25.5, 25.6 et 25.8 ; respecter le fonctionnement de 25.10.\n\n**Référence :** vignette 9 de `ux-designs/ux-hatcast-avent-2026-10-28/imports/advent-quiz-design-system-reference.png` ; intention précisée par Patrice le 1er novembre 2026."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-12-retrouver-le-lutin-endormi-apres-avoir-joue"
+
+[[entry]]
+id = "13"
+type = "story"
+title = "Run Advent regression tests in CI"
+description = "As the HatCast maintainer, I want the existing Advent regression tests to run with visible results in CI, so that failures cannot silently escape detection before delivery."
+verify = "**Acceptance Criteria:**\n\n1. Given a relevant change, when CI runs, then the existing Angular Advent tests and the Advent PostgreSQL integration tests run on the candidate revision, unless an existing equivalent job is demonstrated. PostgreSQL uses a disposable local service and fictional data; no production or shared development data is used.\n2. Given a test run, when its results are inspected, then the revision, selected suites and executed, skipped and failed test counts are visible. An empty required selection, a missing required PostgreSQL configuration, or a failing test cannot be reported as a successful required check.\n3. Given a regression in a selected test, when the relevant job runs, then that job fails. Do not disable existing tests or remove existing API or Playwright coverage. Verify the actual selection of Advent isolation, motion and service-worker checks and document any execution gaps.\n4. Given the Advent feature may be removed after the event, when test commands, fixtures and jobs are organized, then Advent-specific coverage and its dependencies remain identifiable and independently removable. Shared HatCast tests remain independent of Advent data and clocks; relevant changes continue to trigger the necessary checks.\n5. Document commands, triggers, measured execution time, reports and the limitations of existing mocked browser tests. Inspect existing CI and branch protection before asserting that a job is a required gate; this story does not authorize weakening release gates.\n\n**UI:** N/A — no user-visible interface change.\n\n**Scope:** Step A of the Advent regression plan in `PLAN.md`. New end-to-end member journeys and the controlled server clock belong to later steps, not this story.\n\n**References:** `PLAN.md`, `_bmad-output/test-artifacts/cartographie-risques-avent-2026-11-01.md`, `.github/workflows/api-test.yml`, `.github/workflows/apps-web.yml`, `.github/workflows/e2e-smoke.yml`."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-13-run-advent-regression-tests-in-ci"
+
+[[entry]]
+id = "14"
+type = "story"
+title = "Give Advent CTA snow realistic volume"
+description = "As an Advent participant, I want the snow on primary action buttons to look like small accumulated mounds, so that the buttons match the approved illustrated Christmas world."
+verify = "**Acceptance Criteria:**\n\n1. Given an enabled Advent primary CTA, when displayed, then its snow resembles irregular accumulated mounds with shaded relief inspired by the approved reference, without obscuring its label or arrow.\n2. Given the welcome and other Advent primary CTAs, when displayed at mobile and desktop widths, then the treatment is consistent and adapts to button size, including long labels and disabled states.\n3. Given keyboard, touch, forced colors or reduced motion, when using these buttons, then their existing accessible name, focus, target size, state and behavior remain usable. Decorative snow conveys no information and does not intercept input.\n4. Given the change, when viewing HatCast outside Advent, then its styles are unaffected. Verify the actual Advent interface visually against the reference and provide a recorded demonstration.\n\n**References:** Advent DESIGN and EXPERIENCE contracts, architecture AD-7, `docs/v2/technical/FRONTEND_UI.md`, `test-design-advent-visual-isolation.md`, `ux-designs/ux-hatcast-avent-2026-10-28/imports/advent-quiz-design-system-reference.png`."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+unknown = "Quel état de livraison confirmer pour cette story absente du suivi v6 ?"
+
+[[entry]]
+id = "15"
+type = "story"
+title = "Preserve the Advent surprise and preview production content"
+description = "As an organizer, I want a private production preview while ordinary navigation stays silent before opening, so that the surprise and real content can both be checked safely."
+verify = "**Acceptance criteria:** Verify active membership and both privileged identities server-side; restrict future portraits and quiz content and immediately reveal only each organizer’s own final, persistent answer. Preserve ordinary time gates, ranking, privacy, production control denials, cache isolation and analytics secrecy. Cover the Paris opening boundary, failures, account switches, accessibility and the release gates with nonempty regression suites. No deployment or production data operation is authorized.\n\n**Material 3 and Advent UI:** Apply DESIGN, EXPERIENCE, AD-7 and the frontend checklist; verify responsive, keyboard, focus, reduced motion and HatCast isolation, recording gaps.\n\n**References:** approved sprint change proposal and `spec-avent-surprise-production-preview.md`.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-15-preserve-the-advent-surprise-and-preview-production-content"
+
+[[entry]]
+id = "16"
+type = "story"
+title = "Test Advent reminders on a real device"
+description = "As an authorized tester, I want to send myself the normal Advent push immediately from the test toolbar, so I can check its appearance and destination on my own device without waiting for 10 a.m."
+verify = "**Acceptance criteria:** Restrict the action server-side to an authorized operator, isolated development, and their own registered device; never send to other accounts or devices. Send immediately without normal eligibility or daily reservation, using the simulated date for the destination and the same payload and delivery path as the scheduled reminder. Use Advent-specific notification artwork without changing other HatCast notifications. Opening it leads to the permitted day's elf, or the calendar with an explanation when unavailable, preserving discovery and reveal priority. Verify the real device journey separately from automated eligibility, isolation and non-regression checks. No deployment or real notification is authorized by this story alone.\n\n**Material 3 and Advent UI:** Apply DESIGN, EXPERIENCE, AD-7 and the frontend checklist; check mobile presentation, keyboard behavior and HatCast isolation. Screen-reader testing is not a required gate.\n\n**References:** `hatcast-avent/proposition-recette-push-reelle.md`; Story 25.7.\n\nVoir aussi _bmad-output/planning-artifacts/hatcast-avent/epics.md."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-16-test-advent-reminders-on-a-real-device"
+
+[[entry]]
+id = "17"
+type = "story"
+title = "Dynamiser les écrans de résultat de l’Avent"
+description = "En tant que membre, je veux découvrir mes résultats dans des scènes expressives inspirées de la planche de l’Avent, afin que les écrans « Bravo » et « Bien tenté » soient aussi vivants que la confirmation de réponse."
+verify = "**Critères :** Rapprocher les deux compositions des vignettes 4 et 5 et de la confirmation existante : lutins génériques expressifs, mise en scène festive et titre dynamique en texte accessible. Conserver portrait personnel, données, score, parcours, confidentialité et règles de révélation, y compris pour les résultats historiques et tardifs. Comparer les deux écrans réels aux références et vérifier accessibilité, responsive et isolation visuelle HatCast.\n\n**Références :** story 25.17, DESIGN, EXPERIENCE, AD-7 et planche de référence Avent."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-17-dynamiser-les-ecrans-de-resultat-de-lavent"
+
+[[entry]]
+id = "18"
+type = "story"
+title = "Open the private Advent preview from the account menu"
+description = "As an authorized organizer using the installed PWA, I want to open the private Advent preview from my account menu, so I can review it without typing a URL."
+verify = "**Acceptance criteria:** Show “Prévisualiser l’Avent” only when the server confirms the existing production-preview authorization, including active membership and verified identity. Open the existing `/avent?preview=1` journey. Hide the entry silently on denial or failure and clear it on account changes; never expose the surprise to ordinary members. Keep authorization on every sensitive API request and preserve the existing personal-only preview rules. Verify mobile and desktop menus, access control, account changes, failures and keyboard accessibility.\n\n**Material 3 and references:** Reuse the existing account menu and Material components; apply `docs/v2/technical/FRONTEND_UI.md`, Advent DESIGN, EXPERIENCE and AD-7. Story 25.15 defines production preview."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-18-open-the-private-advent-preview-from-the-account-menu"
+
+[[entry]]
+id = "19"
+type = "story"
+title = "Open future Advent gifts in development test mode"
+description = "As an authorized development tester, I want to open future quiz gifts directly, so I can inspect and play them without changing the simulated date."
+verify = "**Acceptance criteria:** For authorized isolated development testers, without requiring test mode, allow eligible future quiz gifts to be opened and played, with a neutral confirmation and the personal result revealed at Paris midnight after the gift’s day. Preserve the simulated and shared clocks, isolated test data, privacy, replay rules and missing-content handling; authorized testers can open the day 25 review early. Ordinary members and production retain their existing authorization and date restrictions; test controls still require explicit activation. Verify server authorization, keyboard and mobile use, and Advent visual isolation.\n\n**Material 3 and references:** Apply `docs/v2/technical/FRONTEND_UI.md`, Advent DESIGN, EXPERIENCE and AD-7; see `spec-25-19-open-future-advent-gifts-in-development-test-mode.md` for the approved scope."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-19-open-future-advent-gifts-in-development-test-mode"
+
+[[entry]]
+id = "20"
+type = "story"
+title = "Record the complete Advent member journey"
+description = "As a member, I want the Advent journey checked day by day from December 1 through December 26, so that the screens, timing, scores and navigation can be reviewed in a recorded Playwright session."
+verify = "**Acceptance criteria:** Use a normal member account and fictional content in an isolated local environment, exercising the ordinary application paths without the Advent test mode or API clock override. Advance the system clock day by day and restore its previous automatic-time setting and actual time after the run, including on failure. Check correct and incorrect answers, same-day return before revelation, ranking, calendar, previously played and missed days, locked future gifts, Christmas and the following day. Retain a reviewable video and report failures and coverage limitations. Verify notification preference where possible and distinguish it from actual push delivery; do not send notifications to real members or use production data.\n\n**References:** `spec-avent-recette-25-jours-video.md`; Advent DESIGN, EXPERIENCE and AD-7."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-20-record-the-complete-advent-member-journey"
+
+[[entry]]
+id = "21"
+type = "story"
+title = "Célébrer le bilan de Noël"
+description = "En tant que membre, je veux découvrir mon bilan de Noël et ma place au classement, afin de célébrer le parcours et la victoire avec les lutins."
+verify = "**Critères :** Après la révélation prioritaire, distinguer victoire seule ou ex æquo, place individuelle ou ex æquo, compte hors classement et score nul ; utiliser le classement final autorisé et conserver score, navigation et confidentialité. Présenter le Père Noël et la direction artistique validée ; permettre aux opérateurs isolés de visualiser ces variantes avec le même écran et des données fictives.\n\n**Material 3 et références :** réutiliser les commandes Material et appliquer DESIGN, EXPERIENCE, AD-7, la checklist FRONTEND_UI et la stratégie de tests visuels Avent. Vérifier mobile, clavier, mouvement réduit et isolation HatCast."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-21-celebrer-le-bilan-de-noel"
+
+[[entry]]
+id = "22"
+type = "story"
+title = "Discover full Advent stories"
+description = "As a member, I want to read complete stories after discovering a quiz result, so that concise mobile choices preserve the contributor's full account."
+verify = "**Acceptance criteria:** Keep short choices and existing results unchanged; optionally associate complete ordered narratives with a quiz and disclose them only through authorized result projections after the applicable reveal. Preserve existing explanations, scoring, privacy, preview and compatibility. Synchronize optional stories through guarded private catalogue and local/cloud operators without deleting game data or silently dropping existing narratives. Verify source completeness and make the existing Advent contribution skill support the workflow. Use fictional fixtures in Git and review real content only in a private isolated local target.\n\n**Material 3 and references:** Apply Advent DESIGN, EXPERIENCE and AD-7, FRONTEND_UI.md and the visual isolation test strategy; verify mobile, enlarged text, keyboard, focus and isolation. See `spec-25-22-advent-long-stories.md` and BUG-096."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-22-discover-full-advent-stories"
+
+[[entry]]
+id = "23"
+type = "story"
+title = "Ouvrir un quiz Avent par son URL"
+description = "En tant qu’organisateur, je veux accéder à une case Avent par un lien contenant son jour, afin de vérifier facilement un lutin ou son quiz après modification."
+verify = "**Critères :** `/avent?jour=N` cible le quiz correspondant (1 à 24), y compris avec `preview=1` pour un compte autorisé. Le lien respecte les autorisations serveur, la découverte initiale, la priorité des révélations, l’état personnel et les règles de chaque environnement ; il ne déverrouille rien par lui-même. Après connexion ou une étape prioritaire, reprendre la destination si elle reste autorisée. Pour un jour invalide, indisponible ou interdit, revenir à un parcours autorisé sans divulguer de contenu. Vérifier les parcours et l’isolation avec des données fictives.\n\n**Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE, AD-7 et la stratégie de tests visuels ; voir la story détaillée 25.23. Dépend des parcours et droits existants des stories 25.5, 25.15, 25.18 et 25.19."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-23-ouvrir-un-quiz-avent-par-son-url"
+
+[[entry]]
+id = "24"
+type = "story"
+title = "Célébrer le podium final"
+description = "En tant que membre, je veux découvrir le podium final de l’Avent et comprendre tout départage décisif, afin de célébrer les joueurs et notre participation."
+verify = "**Critères :** Le 25 décembre, après toute révélation prioritaire, présenter les trois premières personnes classables et leurs points, avec les vœux et remerciements adaptés ; s’il n’y a aucun score positif, ne pas afficher de podium. Accéder au classement final et au calendrier. En cas d’égalité de points, départager successivement par nombre de bonnes réponses, nombre de réponses à temps, plus longue série de bonnes réponses, instant où le score final est atteint, nom puis identifiant stable. Appliquer le même ordre au classement final ; ne mentionner sur le podium que le critère effectivement décisif, dans une courte phrase. Préserver confidentialité, exclusions, révélation et parcours de test.\n\n**Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE, AD-7 et la stratégie de tests visuels ; vérifier mobile, agrandissement du texte, clavier et isolation HatCast."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-24-celebrer-le-podium-final"
+
+[[entry]]
+id = "25"
+type = "story"
+title = "Lire les anecdotes complètes avant de choisir"
+description = "En tant que membre, je veux pouvoir lire le récit complet associé à chaque proposition avant de répondre, afin de choisir en disposant des informations fournies par les contributeurs."
+verify = "**Critères :** Présenter les trois propositions courtes sélectionnables et permettre d’ouvrir indépendamment chaque récit disponible, sans modifier le choix. Si un récit manque, conserver la proposition courte sans commande vide. Préserver les récits et paragraphes, leur association aux propositions, le rappel au résultat, les règles d’accès aux jours et la révélation différée de la réponse et des points. Adapter les projections serveur, les contrats documentaires et les tests de confidentialité à cette divulgation volontaire des récits pendant le quiz.\n\n**Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE, AD-7 et la stratégie de tests visuels ; voir la story détaillée 25.25. Cette décision fait évoluer le contrat « récits uniquement après révélation » de la story 25.22."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-25-lire-les-anecdotes-completes-avant-de-choisir"
+
+[[entry]]
+id = "26"
+type = "story"
+title = "Modifier un quiz Avent avant son jour"
+description = "En tant que responsable du contenu Avent, je veux corriger les textes d’un quiz existant avant son jour, afin de publier les ajustements sans redéployer l’application."
+verify = "**Critères :** Patrice et Antoine disposent d’un formulaire privé pour modifier les propositions, récits facultatifs, réponse fausse et phrase de résultat d’un quiz existant. Le serveur refuse toute modification dès le début de son jour à Paris. Aucun changement de jour, personne ou portrait, ni création de quiz. La base de chaque environnement devient la référence du contenu publié ; adapter les outils et procédures de contribution pour éviter tout écrasement silencieux. Préserver les droits, secrets et règles de révélation ; vérifier la concurrence et les limites temporelles.\n\n**Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE, AD-7 et la stratégie de tests visuels ; voir la story détaillée 25.26."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-26-modifier-un-quiz-avent-avant-son-jour"
+
+[[entry]]
+id = "27"
+type = "story"
+title = "Capturer les contributions Avent supplémentaires"
+description = "En tant que responsable du contenu Avent, je veux conserver des contributions supplémentaires dans le catalogue privé, même sans case jouable attribuée, afin de pouvoir décider plus tard de leur utilisation."
+verify = "**Critères :** Conserver les 24 cases existantes et permettre de préparer plusieurs contributions supplémentaires avec identité stable, portrait, propositions, récits et révélation, ainsi qu’une date souhaitée facultative. Valider et relire les contenus privés sans perte, avec protection contre les écritures concurrentes. Empêcher toute synchronisation accidentelle des contributions supplémentaires vers les bases de jeu. Aucun affichage, classement ni changement du parcours membre n’est décidé par cette story.\n\n**UI :** N/A — outils et catalogue privés uniquement."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-27-capturer-les-contributions-avent-supplementaires"
+
+[[entry]]
+id = "28"
+type = "story"
+title = "Quiz bonus Avent"
+description = "En tant que membre, je veux découvrir certains jours un quiz bonus après le quiz habituel, afin de jouer une anecdote supplémentaire et gagner des points."
+verify = "**Critères :** Au plus un bonus par jour, affecté à partir de la réserve privée lors de la préparation du déploiement. Après la réponse au quiz habituel, proposer une surprise avec « Jouer », puis le quiz bonus et l'accusé habituel. Le bonus peut être repris avant minuit sur un autre appareil ; après son jour, il reste jouable sans points ni effet sur la série. Appliquer à chaque quiz le barème existant, y compris un point de participation et la série dans l'ordre quiz habituel puis bonus. Révéler les résultats à partir du lendemain, dans cet ordre, en préservant les règles de confidentialité et de reprise. Si le bonus a été laissé sans réponse, révéler le quiz habituel avant de proposer le bonus tardif. Le calendrier conserve un cadeau par jour, coloré selon le quiz habituel, et donne accès aux deux quiz et résultats. Préserver les données existantes lors de l'évolution du modèle, vérifier les frontières Paris, la concurrence, les modes test et les cibles de synchronisation. Voir la proposition approuvée `sprint-change-proposal-2026-11-18-avent-bonus-quiz.md`.\n\n**Material 3 et références :** appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; concevoir et vérifier visuellement l'écran surprise, l'accessibilité et l'absence d'effet sur HatCast."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-28-quiz-bonus-avent"
+
+[[entry]]
+id = "30"
+type = "story"
+title = "Rejouer la course des traîneaux"
+description = "En tant que membre, je veux rejouer la progression du classement de l’Avent sur une piste enneigée."
+verify = "**Critères.** Les traîneaux avancent ensemble dans six couloirs fixes et les gains de points les accélèrent. Les prénoms visibles ne se chevauchent pas. Les membres, points et portraits suivent les droits et règles de révélation de l’Avent. La course fonctionne sur téléphone et permet de suspendre la lecture ou de naviguer par jour.\n\n**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-30-rejouer-la-course-des-traineaux"
+
+[[entry]]
+id = "31"
+type = "story"
+title = "Utiliser son lutin comme avatar"
+description = "En tant que membre ayant contribué au quiz de l’Avent, je veux utiliser ou télécharger le portrait de mon lutin depuis son quiz ou le résultat de sa case dans le calendrier."
+verify = "**Critères.** Une association privée permet de reconnaître le compte sur les contributions à venir et déjà passées. Le portrait du membre offre le même halo doré et les mêmes actions dans les deux scènes, à son emplacement dans chacune. Le changement d’avatar demande une confirmation explicite. Les règles d’accès et de révélation restent applicables.\n\n**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-31-utiliser-son-lutin-comme-avatar"
+
+[[entry]]
+id = "32"
+type = "story"
+title = "Attribuer des lutins bonus"
+description = "**Critères.** Les joueurs bonus peuvent avoir une date et un portrait privés même si leur quiz est en préparation. À cette date, leur lutin offre cinq points après une réponse à temps au quiz quotidien, sous forme de cadeau surprise. Leur lutin est associé à leur compte pour la course de traîneaux et le téléchargement après révélation. Un quiz finalisé peut rejoindre la même affectation en préservant les résultats existants."
+verify = "**Critères.** Les joueurs bonus peuvent avoir une date et un portrait privés même si leur quiz est en préparation. À cette date, leur lutin offre cinq points après une réponse à temps au quiz quotidien, sous forme de cadeau surprise. Leur lutin est associé à leur compte pour la course de traîneaux et le téléchargement après révélation. Un quiz finalisé peut rejoindre la même affectation en préservant les résultats existants."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-32-attribuer-des-lutins-bonus"
+
+[[entry]]
+id = "33"
+type = "story"
+title = "Voir les votes par cadeau"
+description = "En tant que membre de la troupe, je veux retrouver la répartition des votes dans les résultats complets d’un cadeau révélé."
+verify = "**Critères.** Afficher le total, les votes et pourcentages par choix dans « Les résultats complets ». Identifier le panneau de la solution par « Anecdote fausse » dès son en-tête. Afficher la conclusion rédigée, si elle existe, sous le score et avant les panneaux. Présenter les noms sous le récit uniquement selon la règle de visibilité validée. Respecter les contrôles d’accès et de révélation de l’Avent.\n\n**Material 3 et références.** Réutiliser les panneaux dépliants et appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-33-voir-les-votes-par-cadeau"
+
+[[entry]]
+id = "34"
+type = "story"
+title = "Chronologie des points"
+description = "En tant que membre du quiz de l’Avent, je veux ouvrir le détail d’une ligne du classement pour comprendre la progression du score affiché."
+verify = "**Critères.** Toute ligne du classement membre ouvre une chronologie des quiz révélés. Chaque étape détaille les bonnes et mauvaises réponses, les points de participation, les séries, les quiz bonus et le total cumulé. Le choix exact et les horaires de réponse restent privés. Le dernier total correspond au classement pour le même instant serveur.\n\n**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-34-chronologie-des-points"
+
+[[entry]]
+id = "35"
+type = "story"
+title = "Associer les sept lutins de Noël"
+description = "Le 25 décembre, les joueurs associent sept anecdotes à sept nouveaux lutins de l’entourage de La Malice. Le barème progressif rapporte jusqu’à 25 points pour sept bonnes associations. Les réponses et le podium final sont révélés le 26 décembre à 00 h, heure de Paris. Les égalités de score donnent un rang partagé."
+verify = "**Cadrage et critères.** [Story 25.35](../implementation-artifacts/25-35-associer-les-sept-lutins-de-noel.md)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-35-associer-les-sept-lutins-de-noel"
+
+[[entry]]
+id = "38"
+type = "story"
+title = "Révéler le palmarès final de l'Avent"
+description = "Le 25 décembre, Foletto remercie le joueur après la confirmation du dernier quiz et lui donne rendez-vous le lendemain. Dès le 26 décembre à 00 h, heure de Paris, une cinématique dévoile les palmarès, puis le podium du classement général. Les distinctions restent consultables sous le podium."
+verify = "**Cadrage et critères.** [Story 25.38](../implementation-artifacts/25-38-reveler-le-palmares-final-de-l-avent.md)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-38-reveler-le-palmares-final-de-l-avent"
+
+[[entry]]
+id = "39"
+type = "story"
+title = "Admirer le lutin d'un résultat passé"
+description = "Depuis une case passée déjà jouée, le membre peut ouvrir le portrait en pied du lutin affiché. La consultation est gratuite et ne rapporte aucun point."
+verify = "**Cadrage et critères.** [Story 25.39](../implementation-artifacts/25-39-admirer-le-lutin-d-un-resultat-passe.md)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-39-admirer-le-lutin-d-un-resultat-passe"
+
+[[entry]]
+id = "36"
+type = "story"
+title = "Bonus portrait lutin"
+description = "En tant que membre de l’Avent, je veux gagner 10 points en choisissant mon propre lutin comme portrait du cast, afin de voir ce choix récompensé dans mon score. Le gain est affiché après confirmation et enregistrement du portrait."
+verify = "En tant que membre de l’Avent, je veux gagner 10 points en choisissant mon propre lutin comme portrait du cast, afin de voir ce choix récompensé dans mon score. Le gain est affiché après confirmation et enregistrement du portrait."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-36-bonus-portrait-lutin"
+
+[[entry]]
+id = "37"
+type = "story"
+title = "Jouer à l'Avent hors classement comme Externe"
+description = "Les invités actifs de La Malice peuvent répondre aux quiz de l’Avent et consulter leurs résultats personnels selon les règles de révélation habituelles. Ils gardent leur rôle Externe et leurs réponses ne comptent pas au classement."
+verify = "Voir les [critères de la story](../implementation-artifacts/25-37-jouer-a-l-avent-hors-classement-comme-externe.md)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-37-jouer-a-l-avent-hors-classement-comme-externe"
+
+[[entry]]
+id = "42"
+type = "story"
+title = "Afficher les portraits des lutins dans l'Avent"
+description = "En tant que membre, je veux reconnaître les lutins dans le classement, la course et les résultats, et distinguer l'adoption du portrait du téléchargement du lutin entier."
+verify = "**Critères.** Utiliser les variantes privées des portraits déjà révélés, conserver le lutin en pied et les droits existants, proposer les deux actions séparément et permettre d'agrandir les portraits de la course. Une variante absente conserve le comportement de repli existant. Les images privées ne sont ni ajoutées au dépôt ni publiées implicitement.\n\n**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; vérifier le rendu mobile, les contrôles accessibles et l'isolation HatCast."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-42-afficher-les-portraits-des-lutins-dans-l-avent"
+
+[[entry]]
+id = "43"
+type = "story"
+title = "Compenser un accès tardif au classement Avent"
+description = "En tant que membre du classement, je veux voir une compensation exceptionnelle de points et son motif dans la chronologie, afin que le score reflète équitablement un accès tardif sans inventer de réponse ni modifier une série. La compensation approuvée pour Victor est de 14 points, calculés à partir de la médiane des autres joueurs sur les quatre premiers jours."
+verify = "**Critères.** Le classement et ses détails présentent le même total, incluant la compensation et son motif. Les réponses et séries existantes restent inchangées ; les règles de confidentialité et de révélation sont préservées. L'attribution de production et le déploiement restent des opérations explicitement autorisées et vérifiées.\n\n**Material 3 et références.** Appliquer FRONTEND_UI, Advent DESIGN, EXPERIENCE et AD-7 ; vérifier le rendu mobile, l'accessibilité et l'isolation HatCast."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "25-43-compenser-un-acces-tardif-au-classement-avent"
+
+[[entry]]
+id = 44
+type = "bug"
+title = "Carrousel des lutins du 25"
+description = "BUG-300. En correction, je veux lire chaque récit sous le portrait entier du lutin associé."
+verify = "1. Huit associations dans l’ordre des titres, récit disponible ouvert, score et choix affichés selon les droits. 2. Balayage, flèches et clavier, portrait privé et erreur. 3. Recette mobile privée. M3-1 boutons Material, M3-2 tokens Avent, M3-3 cibles 48 px et libellés, M3-4 hors périmètre, M3-5 revue FRONTEND_UI, UX-DR11, DESIGN, EXPERIENCE et AD-7."
+after = [35, 42]
+done_checkpoint = true
+
+[[entry]]
+id = 45
+type = "story"
+title = "Portraits du calendrier"
+description = "Retrouver les quiz par visage après Noël."
+verify = "Dès le 26 à Paris, portraits des quiz quotidiens joués ou disponibles. Cadeau de secours, 25 et bonus accessibles. Confidentialité avant révélation. M3, FRONTEND_UI, DESIGN, EXPERIENCE, AD-7, clavier, mobile et isolation HatCast."
+risk = "low"
+done_checkpoint = true
+
+[[entry]]
+id = 46
+type = "story"
+title = "Bonus libres après Noël"
+description = "Dès le 26 décembre, ouvrir directement les quiz bonus dans le calendrier sans surprise ni obligation de jouer le quiz du jour."
+verify = "Accès indépendant, résultat et réponse tardive sans points, confidentialité avant Noël, parcours mobile et clavier, M3, DESIGN, EXPERIENCE et AD-7."
+risk = "medium"
+done_checkpoint = true

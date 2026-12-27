@@ -1,0 +1,194 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Choisir de partager son anniversaire"
+description = "En tant que membre, je veux choisir ma visibilité par groupe pour rester maître de mon anniversaire. **FR1, FR11 · M3 commun.**"
+verify = "1. Sans accord, aucune date ne sort du profil. En saisissant jour et mois, je peux autoriser la date seule ou la fête dans A et rester invisible dans B. Aucune année, aucun âge ni import.\n2. Avant validation, je vois qui pourra regarder et télécharger. Une date impossible est refusée. Le 29 février est accepté et suit la proposition de recette ci-dessous.\n3. Quand je retire le partage ou quitte le groupe, les lectures et traitements futurs concernés sont refusés, y compris via un ancien lien. Le choix reste indépendant dans les autres groupes.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-1-choisir-de-partager-son-anniversaire"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Retrouver un anniversaire dans Mon agenda"
+description = "En tant que membre, je veux repérer les anniversaires partagés sans alourdir la grille. **FR2 · M3 commun.**"
+verify = "1. À plage et filtres identiques, seuls les anniversaires visibles figurent dans la timeline, avec prénom et groupe, sans heure ni action de disponibilité. La grille de 23.20 garde ses points neutres.\n2. Deux anniversaires et un atelier le même jour restent distincts. Changer de mois, replier puis revenir conserve filtre et position sans doublon.\n3. Le retrait supprime aussi le repère correspondant. Aucun événement de saison, export public, tirage ou statistique de spectacle n’est créé.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [1, "23.20"]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-2-retrouver-un-anniversaire-dans-mon-agenda"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Recevoir une attention et ouvrir sa loge"
+description = "En tant que personne fêtée, je veux recevoir un signe du groupe dès le matin et lire mes mots en privé. **FR3, FR11 · M3 commun.**"
+verify = "1. Le jour venu, même sans réponse, une attention du chapeau existe sans promesse de participation, jauge ni noms. La date seule ne déclenche aucune surprise.\n2. Un membre peut réagir en un geste ou envoyer un mot signé sans jouer. Seul le destinataire peut consulter sa loge, y compris après 20 h. Les autres membres et organisateurs ne lisent pas les messages.\n3. Une nouvelle tentative réseau ne double pas le mot. Vérifier que les notes sont absentes des données collectives, exports, notifications et entrées IA.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [1]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-3-recevoir-une-attention-et-ouvrir-sa-loge"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Participer sans relance"
+description = "En tant que membre occupé, je veux pouvoir passer mon tour ou être prévenu discrètement. **FR3 · M3 commun.**"
+verify = "1. Sans notification activée, l’accueil suffit. Passer masque la sollicitation pour cette occasion et le détail reste accessible. N’afficher aucune demande secrète au destinataire.\n2. Avec accord, envoyer au plus une invitation discrète par jour et par membre, même pour deux fêtes, sans contenu de contribution ni identité sur écran verrouillé. Vérifier les droits juste avant envoi.\n3. Un redémarrage ne relance personne. Aucun envoi réel en test, aucune interaction WhatsApp, aucun rappel de non-participation.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [3]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-4-participer-sans-relance"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Découvrir la catégorie du jour"
+description = "En tant que camarade, je veux découvrir une question immédiatement jouable. **FR1, FR4, FR12 · M3 commun.**"
+verify = "1. Pour une fête autorisée, toute la troupe invitée retrouve le même tirage après reconnexion. Avec seulement le Malice Matin actif, le tirage fonctionne sans boucle.\n2. Si plusieurs catégories sont possibles, éviter les répétitions pour la troupe et la personne quand le catalogue le permet. Deux fêtes du même jour ont des espaces séparés.\n3. Le masque au chapeau peut annoncer brièvement le tirage. Sans animation, la question est lisible directement. Aucun dialogue obligatoire. Aucun accès du rôle principal aux préparatifs, même par URL.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [1, 3]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-5-découvrir-la-catégorie-du-jour"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Donner une idée en trente secondes"
+description = "En tant que contributeur, je veux choisir, inventer ou changer de question et rejouer librement. **FR5, FR11 · M3 commun.**"
+verify = "1. Depuis l’accueil, chronométrer le premier envoi sur téléphone. Une suggestion suffit, une réponse libre accepte absurde et clin d’œil. Changer la question ne soumet rien.\n2. Avant envoi, expliciter usage IA, attribution et téléchargement collectif. Conserver le texte original et distinguer choix et invention. Une nouvelle intention ajoute une idée, un double tap n’en ajoute qu’une.\n3. Avant clôture, retirer une idée la rend indisponible au montage. À partir de la clôture, un envoi tardif est refusé avec accès à la loge, sans transformation automatique en mot privé.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [5]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-6-donner-une-idée-en-trente-secondes"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Lever le rideau à 20 h même sans IA"
+description = "En tant que membre, je veux rejoindre la même première que la personne fêtée et la revoir plus tard. **FR6, FR7, FR11 · M3 commun.**"
+verify = "1. Sur horloge serveur Paris, figer les réponses à la clôture proposée de 19 h 30. À 19 h 59 min 59 s, aucune lecture du cadeau ou des auteurs. À 20 h, servir une édition stable à tout membre autorisé, contributeur ou non.\n2. Sans IA, produire un bulletin lisible. Zéro idée donne une création signée du chapeau, une idée donne un flash, trois idées donnent des rubriques. Aucune fausse attribution ni mesure de popularité.\n3. Si aucun travailleur ne tourne ou si deux lecteurs arrivent ensemble, servir la même édition de secours. Une production tardive ne la remplace pas. Une révocation avant ouverture interdit toute diffusion concernée.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [6]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-7-lever-le-rideau-à-20-h-même-sans-ia"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Deviner qui a inventé quoi"
+description = "En tant que spectateur, je veux retrouver la patte de mes camarades après le spectacle. **FR8, FR11 · M3 commun.**"
+verify = "1. Pour chaque idée humaine retenue, montrer la formulation originale et proposer de deviner ou révéler directement. Distinguer « choisi » et « inventé ». Aucun classement.\n2. Les leurres sont des membres autorisés ayant accepté ce rôle. Sans assez de choix, proposer la révélation directe. Avec zéro idée, omettre le jeu.\n3. Un auteur peut apparaître plusieurs fois. Aucun indice de correction dans le chargement initial, les médias ou la fiche. Une réponse du chapeau ne devient jamais celle d’un membre.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [7]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-8-deviner-qui-a-inventé-quoi"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Emporter le film et la fiche d’impro"
+description = "En tant que membre, je veux télécharger les deux formats pour conserver le cadeau et lancer une scène. **FR6, FR9, FR11 · M3 commun.**"
+verify = "1. Pour le même récit publié, produire un court bulletin vidéo illustré avec sous-titres, pause et son sur demande, et un texte autonome copiable et téléchargeable. Aucun portrait réel. Tester sans son et avec réduction des mouvements.\n2. La fiche comporte transcription, prémisse, rôles, contrainte, réplique et départ jouable. Un coach peut lancer la scène en la lisant seule. Aucun corrigé ni mot de loge.\n3. Un non-contributeur autorisé peut télécharger les deux. Si le rendu manque, proposer la lecture et la fiche immédiatement, expliquer l’attente et achever la vidéo du même récit sans régénérer le texte. Réessayer une lecture ne crée aucun nouveau montage.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [7]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-9-emporter-le-film-et-la-fiche-d-impro"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Signaler et retirer un cadeau"
+description = "En tant que membre concerné, je veux signaler un contenu gênant et couper sa diffusion dans HatCast. **FR7, FR9, FR11 · M3 commun.**"
+verify = "1. Avant publication, exclure tout contenu douteux de la sélection, du secours et des crédits. Si rien ne reste, montrer l’édition du chapeau. Vérifier cette règle dès la collecte de 26.6.\n2. Depuis le lecteur, signaler un extrait et masquer la version concernée en attendant examen par un responsable habilité. Une révocation invalide aussi les liens directs, miniatures, flux partiels, fiche et files de travail. Ne pas exposer les notes privées au responsable.\n3. Après expiration ou retrait, refuser aussi la relecture depuis un autre compte sur le même appareil. Prévenir avant téléchargement que les copies déjà enregistrées échappent au rappel. Tester nettoyage et reprise après interruption.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [8, 9]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-10-signaler-et-retirer-un-cadeau"
+
+[[entry]]
+id = "11"
+type = "story"
+title = "Garantir un cadeau dans les limites du budget"
+description = "En tant que responsable de La Malice, je veux que les fêtes restent possibles sans dépasser l’enveloppe IA commune. **FR10 · UI : N/A** — politique serveur et compteurs agrégés."
+verify = "1. Si le plafond annuel global, la part anniversaire, le prix maximal ou l’autorisation du fournisseur manque, aucune dépense. Le rendu local reste disponible.\n2. Avec deux productions concurrentes, réserver atomiquement le pire coût autorisé sur les deux enveloppes avant chaque appel, y compris les reprises. Avec 1 € restant et deux demandes de 0,70 €, au plus une part.\n3. Un résultat de facturation incertain conserve sa réserve jusqu’au rapprochement. Rejouer la même opération ne double pas la charge. Vérifier changement d’année et relevé sans contenu personnel.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [10]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-11-garantir-un-cadeau-dans-les-limites-du-budget"
+
+[[entry]]
+id = "12"
+type = "story"
+title = "Renouveler les questions sans attendre"
+description = "En tant que joueur, je veux des questions surprenantes même si je connais peu la personne. **FR4, FR10 · UI : N/A** — alimente les écrans de 26.5 et 26.6."
+verify = "1. Préparer en lot des questions courtes en français et des suggestions liées à la catégorie. Le fournisseur reçoit les contraintes créatives sans données de membre. Écarter doublons, humiliations et demandes de secrets.\n2. Si la réponse est invalide, tardive ou hors budget, le jeu fonctionne avec la réserve éditoriale. Changer de question n’appelle aucun fournisseur.\n3. Tester un faux fournisseur et une horloge simulée. La même édition retrouve son lot. Aucun accès externe activé par défaut.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [11]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-12-renouveler-les-questions-sans-attendre"
+
+[[entry]]
+id = "13"
+type = "story"
+title = "Relier les idées sans trahir leurs auteurs"
+description = "En tant que spectateur, je veux reconnaître les apports humains dans une histoire cohérente. **FR6, FR10, FR11 · M3 commun.**"
+verify = "1. Sur autorisation et budget, demander une mise en scène structurée des seules idées éligibles, avec références opaques. Exclure notes, auteurs, dates, anecdotes de l’Avent et photos. Si la transmission est refusée, composer localement.\n2. Refuser les références inconnues, citations déformées et sorties sensibles. Tester une instruction parasite dans une réponse. Une sortie invalide, trop chère ou tardive laisse place au secours.\n3. Indiquer l’assistance IA, conserver le texte exact pour le jeu et distinguer raccords fictifs et contributions. Le film et la fiche partagent les mêmes choix. Vérifier le retrait pendant le montage.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [11]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-13-relier-les-idées-sans-trahir-leurs-auteurs"
+
+[[entry]]
+id = "14"
+type = "story"
+title = "Changer de spectacle à chaque tirage"
+description = "En tant que membre, je veux découvrir des univers qui changent au fil des anniversaires. **FR4, FR12 · M3 commun.**"
+verify = "1. Ajouter au bulletin le spectacle de théâtre et la bande-annonce. Pour un titre seul, monter une affiche animée. Pour une menace seule, produire un teaser. Avec plusieurs idées, ajouter distribution ou rebondissement.\n2. Pour chaque famille, fournir une version autonome du chapeau, un film court, une fiche jouable et des questions de réserve. Le tirage ignore les familles incomplètes.\n3. À histoire différente, faire varier illustration et rythme. Comparer les trois rendus sur téléphone sans déplacer les commandes. Les médias facultatifs restent plafonnés et remplaçables localement.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [12, 13]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-14-changer-de-spectacle-à-chaque-tirage"
+
+[[entry]]
+id = "15"
+type = "story"
+title = "Découvrir un documentaire, une prédiction ou une cérémonie"
+description = "En tant que membre, je veux retrouver aussi la tendresse et l’absurde dans les cadeaux. **FR12 · M3 commun.**"
+verify = "1. Décliner le documentaire animalier, le tirage de prédictions et les Malice Awards. Avec une idée, montrer respectivement une observation, une carte ou un diplôme. Ne jamais présenter la fiction comme un fait personnel.\n2. Pour chaque catégorie, jouer zéro, une et plusieurs idées dont deux du même auteur. Vérifier le secours local, l’export des deux formats et le jeu facultatif.\n3. La voix éventuelle est facultative et sans imitation d’un membre. L’expérience reste compréhensible en mode silencieux. Le masque et le chapeau restent ponctuels.\n\nAppliquer aussi les critères Material 3 et les vérifications transversales de la source."
+context = ["_bmad-output/planning-artifacts/birthdays/epics.md"]
+after = [14]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "26-15-découvrir-un-documentaire-une-prédiction-ou-une-cérémonie"

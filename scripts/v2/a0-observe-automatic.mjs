@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { buildPostgresConnectionUrl } from '../migrate-malice-load.mjs'
 import { completedRun, combinedObservationFailure } from './a0-review-automatic.mjs'
 import { liveSource, proposeProfiles, inputsDigest, preflight } from './a0-preflight.mjs'
-import { checkAutomaticCoverage, discoveredPlaywright } from './a0-auto-coverage.mjs'
+import { checkAutomaticCoverage, discoveredPlaywright, discoverCoverage, discover as listTests } from './a0-auto-coverage.mjs'
 
 const env = process.env
 const replay = process.argv[2] === '--replay'
@@ -37,16 +37,7 @@ const checkout = replay ? join(tmp, 'candidate') : process.cwd()
 const workflow = '.github/workflows/deploy-v2-cloud-run.yml'
 const runUrl = `https://github.com/${repo}/actions/runs/${runId}/attempts/${attemptNumber}`
 
-function discover(args, variables = {}) {
-  const commandEnv = { ...(replay ? { PATH: env.PATH, HOME: env.HOME } : env), CI: 'true', ...variables }
-  delete commandEnv.PLAYWRIGHT_JSON_OUTPUT_FILE
-  for (const secret of ['GH_TOKEN', 'A0_CLOUD_RUN_TOKEN', 'A0_E1_DATABASE_URL',
-    'HATCAST_DATASOURCE_URL', 'HATCAST_DATASOURCE_USERNAME', 'HATCAST_DATASOURCE_PASSWORD']) delete commandEnv[secret]
-  return JSON.parse(execFileSync('../../node_modules/.bin/playwright', ['test', '--list', '--reporter=json', ...args], {
-    cwd: join(checkout, 'apps/web'), env: commandEnv, encoding: 'utf8', timeout: 90000, maxBuffer: 16 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }))
-}
+const discover = (args, variables) => listTests(args, variables, checkout, replay ? {} : env)
 
 async function observe() {
   if (replay) {
@@ -76,18 +67,7 @@ async function observe() {
       cwd: checkout, env: { PATH: env.PATH, HOME: env.HOME }, stdio: 'ignore',
     })
   }
-  const t1Env = { PLAYWRIGHT_STAGING_E2E: '', PLAYWRIGHT_SAFE_REMINDER_E2E: '' }
-  const discoveries = {
-    t1: {
-      playwright: discover([], t1Env),
-      multiseason: discover(['--config', 'playwright.local-multiseason.config.ts', '--project', 'local-mobile-multiseason'], t1Env),
-      reminders: discover(['story-5-10-organizer.spec.ts', '--grep', 'isolated reminder confirmation names only unanswered recipients', '--workers=1'],
-        { ...t1Env, PLAYWRIGHT_SAFE_REMINDER_E2E: '1', HATCAST_E2E_SIMULATED_NOTIFICATION_SUCCESS: 'true',
-          PLAYWRIGHT_BASE_URL: 'https://localhost:4200', PLAYWRIGHT_API_PORT: '8080', PLAYWRIGHT_PROXY_CONFIG: 'proxy.conf.json' }),
-    },
-    e1: { playwright: discover(['--project=e1-mobile-member', '--project=e1-mobile-orga', '--project=e1-desktop-orga',
-      '--project=e1-desktop-reminder-organizer'], { PLAYWRIGHT_STAGING_E2E: '1' }) },
-  }
+  const discoveries = discoverCoverage(discover)
   for (const id of ['t1', 'e1']) {
     const profile = profiles[id]
     if (profile.unresolved.length) throw new Error(`${id}: unresolved inputs: ${profile.unresolved.join(', ')}`)

@@ -31,6 +31,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -74,6 +75,9 @@ class CompositionValidateUnlockIntegrationTest {
 
     @Autowired
     private lateinit var slotRepository: EventCompositionSlotRepository
+
+    @Autowired
+    private lateinit var audit: com.hatcast.api.audit.AuditEventRepository
 
     private val seedTroupeId: UUID = UUID.fromString("a0000001-0000-4000-8000-000000000001")
     private val mapper = ObjectMapper()
@@ -233,6 +237,95 @@ class CompositionValidateUnlockIntegrationTest {
                 seasonParticipantId = participantId,
                 participationStatus = participationStatus,
             ),
+        )
+    }
+
+    @Test
+    fun `concurrent identical moves produce one reset and one request after an end only edit`() {
+        val admin = memberCookie("move-concurrent-admin", admin = true)
+        val other = memberCookie("move-concurrent-other", admin = true)
+        val season = createSeason(admin)
+        val event = createEvent(admin, season, "Déplacement simultané", playerCount = 1)
+        val alice = createSeasonParticipant(season, "Alice")
+        seedDraftComposition(event, alice)
+        val url = "/v1/seasons/$season/events/$event"
+        mockMvc.perform(post("$url/composition/validate").cookie(admin).with(csrf())).andExpect(status().isOk)
+        fun edit(cookie: jakarta.servlet.http.Cookie, schedule: String) {
+            mockMvc.perform(patch(url).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"schedule":$schedule}""")).andExpect(status().isOk)
+        }
+        edit(admin, """{"startDate":"2031-03-01","startTime":"20:00","endTime":"23:00"}""")
+        assertEquals(SlotParticipationStatus.CONFIRMED, slotRepository.findByEventId(event).single().participationStatus)
+        val barrier = java.util.concurrent.CyclicBarrier(2)
+        val edits = listOf(admin, other).map { cookie ->
+            java.util.concurrent.CompletableFuture.runAsync {
+                barrier.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                edit(cookie, """{"startDate":"2031-03-01","startTime":"21:00","endTime":"23:00"}""")
+            }
+        }
+        edits.forEach { it.get(20, java.util.concurrent.TimeUnit.SECONDS) }
+        assertEquals(SlotParticipationStatus.PENDING, slotRepository.findByEventId(event).single().participationStatus)
+        assertEquals(1, audit.findByEventIdOrderByOccurredAtDesc(event).count {
+            it.actionType == com.hatcast.api.audit.AuditActionType.PARTICIPATION_RESET
+        })
+        verify(notificationPort).notifyReconfirmationForAssignees(eq(event), eq(season), eq(listOf(alice)), any())
+    }
+
+    @Test
+    fun `moving the start reopens confirmed roles once and defers draft requests`() {
+        val admin = memberCookie("move-start-admin", admin = true)
+        val season = createSeason(admin)
+        val event = createEvent(admin, season, "Déplacement", playerCount = 3)
+        val alice = createSeasonParticipant(season, "Alice")
+        val bob = createSeasonParticipant(season, "Bob")
+        seedDraftComposition(event, alice)
+        slotRepository.save(EventCompositionSlotEntity(eventId = event, roleKey = "player", slotIndex = 1,
+            seasonParticipantId = alice, participationStatus = SlotParticipationStatus.CONFIRMED))
+        slotRepository.save(EventCompositionSlotEntity(eventId = event, roleKey = "player", slotIndex = 2,
+            seasonParticipantId = bob, waived = true))
+        val url = "/v1/seasons/$season/events/$event"
+        fun composition(action: String) {
+            mockMvc.perform(post("$url/composition/$action").cookie(admin).with(csrf())).andExpect(status().isOk)
+        }
+        fun edit(body: String) {
+            mockMvc.perform(patch(url)
+                .cookie(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk)
+        }
+        composition("validate")
+        edit("""{"title":"Nouveau titre","location":"Salle","description":"Détails","startsAt":"2031-03-01T19:00:00Z"}""")
+        check(slotRepository.findByEventId(event).count { it.participationStatus == SlotParticipationStatus.CONFIRMED } == 2)
+        edit("""{"startsAt":"2031-03-01T20:00:00Z"}""")
+        edit("""{"startsAt":"2031-03-01T20:00:00Z"}""")
+        check(slotRepository.findByEventId(event).all { it.participationStatus == SlotParticipationStatus.PENDING })
+        verify(notificationPort).notifyReconfirmationForAssignees(
+            eq(event), eq(season), eq(listOf(alice)), any(),
+        )
+        val resets = audit.findByEventIdOrderByOccurredAtDesc(event).filter {
+            it.actionType == com.hatcast.api.audit.AuditActionType.PARTICIPATION_RESET
+        }
+        assertEquals(2, resets.size)
+        resets.forEach {
+            assertEquals(alice, it.subjectSeasonParticipantId)
+            assertEquals(userRepository.findByGoogleSub("move-start-admin")!!.id, it.actorUserId)
+            assertEquals("2031-03-01T19:00:00Z", it.metadataJson?.get("previousStart"))
+            assertEquals("2031-03-01T20:00:00Z", it.metadataJson?.get("newStart"))
+        }
+        composition("unlock")
+        val slot = slotRepository.findByEventId(event).first { it.slotIndex == 0 }
+        slot.participationStatus = SlotParticipationStatus.CONFIRMED
+        slotRepository.save(slot)
+        edit("""{"startsAt":"2031-03-01T21:00:00Z"}""")
+        check(slotRepository.findByEventId(event).all { it.participationStatus == SlotParticipationStatus.PENDING })
+        verify(notificationPort).notifyReconfirmationForAssignees(
+            eq(event), eq(season), eq(listOf(alice)), any(),
+        )
+        val removed = slotRepository.findByEventId(event).first { it.slotIndex == 1 }
+        removed.seasonParticipantId = null
+        slotRepository.save(removed)
+        composition("validate")
+        verify(notificationPort, times(2)).notifyReconfirmationForAssignees(
+            eq(event), eq(season), eq(listOf(alice)), any(),
         )
     }
 

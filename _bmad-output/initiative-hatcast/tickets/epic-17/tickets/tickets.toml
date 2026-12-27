@@ -1,0 +1,454 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Breadcrumb contexte (responsive)"
+description = "En tant qu’**utilisateur connecté**,  \nje veux voir **à quelle troupe et quelle saison** j’appartiens sur les écrans saison et spectacle,  \nafin de naviguer sans repasser par `/seasons`."
+verify = "**Acceptance Criteria**\n\n- **Given** desktop, **when** écran saison ou spectacle, **then** fil d’Ariane : logo + nom troupe (lien hub) › titre saison › titre spectacle (feuille non cliquable).\n- **Given** mobile, **when** même écrans, **then** seul le **logo troupe** est dans la barre supérieure (lien hub) ; titres saison/spectacle sous le header.\n- **Given** header global (fil d’Ariane + compte), **when** any screen, **then** pas d’icône ⚙ dans cette ligne (admin via menu engrenage dans la toolbar de la vue — 17.2).\n- **Couverture :** ADR 0013 §2 ; design-thinking wireframes P2–P3."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-1-breadcrumb-contexte-responsive"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Menu administration par scope (icône engrenage)"
+description = "En tant qu’**organisateur ou admin**,  \nje veux accéder aux actions d’administration **du niveau courant** (troupe, saison, spectacle) via une **icône engrenage** et un **menu déroulant**,  \nafin de ne pas confondre avec la navigation contextuelle ni consommer une ligne dédiée sous le header."
+verify = "**Acceptance Criteria**\n\n- **Given** hub `/troupes/:slug`, **when** `TROUPE_ADMIN`, **then** icône engrenage (menu) avec au moins **Membres** vers admin troupe ; pas de bandeau pleine largeur.\n- **Given** `/saison/:slug`, **when** droits saison, **then** engrenage **dans la toolbar** (à droite des vues Agenda | Historique) ouvrant un menu (Participants, Organisateur·ices, …).\n- **Given** détail spectacle, **when** droits événement, **then** engrenage unique sur l’onglet **Infos** (haut droite), menu fusionnant admin scope + Modifier/Archiver ; pas sur Dispos/Équipe.\n- **Given** fil d’Ariane + compte, **when** écran saison ou spectacle, **then** **pas** d’engrenage dans cette ligne header (17.1).\n- **Given** membre sans droit, **when** page chargée, **then** contrôle admin absent."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-2-menu-administration-par-scope-icône-engrenage"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Page `/troupes` (Mes troupes + Découvrir)"
+description = "En tant qu’**membre**,  \nje veux lister mes troupes en **cartes** puis découvrir d’autres troupes,  \nafin de ne plus utiliser `/seasons` comme hub."
+verify = "**Acceptance Criteria**\n\n- **Given** utilisateur avec adhésions, **when** `/troupes`, **then** section **Mes troupes** : cards logo, nb membres, nb spectacles à venir, CTA Ouvrir.\n- **Given** même page, **when** scroll, **then** section **Découvrir** (autres troupes, même layout) — actions non-membre **OPEN** (placeholder OK).\n- **Given** breadcrumb, **when** page chargée, **then** parent cohérent (`/agenda` › Troupes).\n- **Given** API, **when** liste, **then** compteurs spectacles à venir par troupe (agrégation documentée)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-3-page-troupes-mes-troupes-découvrir"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Hub `/troupes/:slug`"
+description = "En tant qu’**membre d’une troupe**,  \nje veux une **page d’accueil troupe** (logo, saisons, admin, préférences),  \nafin de centraliser la vie de la troupe hors liste des saisons globale."
+verify = "**Acceptance Criteria**\n\n- **Given** membre, **when** `/troupes/:slug`, **then** logo + nom, liste saisons actives/archivées, CTA nouvelle saison si admin.\n- **Given** membre, **when** clic préférences (icône secondaire), **then** pseudo troupe + rôles préférés (FR9, AC10).\n- **Given** lien depuis spectacle, **when** clic nom/logo troupe, **then** arrive sur ce hub (pas admin membres direct).\n- **Route :** `/troupes/:slug` ; admin membres `/troupes/:slug/admin/membres`."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-4-hub-troupes-slug"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Redirects et fin de `/seasons` comme hub"
+description = "**Acceptance Criteria**"
+verify = "- **Given** `/seasons`, **when** GET, **then** redirect `/troupes` (query `scope=mine` si utile).\n- **Given** `/ligue/:slug`, **when** GET, **then** redirect `/saison/:slug` (et event paths).\n- **Given** agenda membre, **when** lien « Mes troupes », **then** `/troupes`.\n- **Given** `event-context-strip` retiré ou simplifié, **when** breadcrumb actif, **then** pas de duplication troupe·saison."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-5-redirects-et-fin-de-seasons-comme-hub"
+
+[[entry]]
+id = "11"
+type = "story"
+title = "Fil d’Ariane sur pages admin back-office"
+description = "En tant qu’**organisateur ou admin** sur les écrans **Participants** (saison ou spectacle) ou **Membres** (troupe),  \nje veux le **même fil d’Ariane** que sur les écrans membre (sans chevron retour legacy),  \nafin d’**aligner la navigation** avec l’Epic 17 (ADR 0013)."
+verify = "**Acceptance Criteria**\n\n- **Given** `/saison/:slug/admin/participants`, **when** contexte résolu, **then** fil d’Ariane troupe › saison › Participants (feuille) ; **pas** de chevron retour agenda.\n- **Given** admin participants **spectacle**, **when** chargé, **then** fil d’Ariane troupe › saison › spectacle › Participants ; **pas** de chevron retour.\n- **Given** `/troupes/:slug/admin/membres` (ou alias `/troupe/...`), **when** page admin membres, **then** fil d’Ariane cohérent avec le hub troupe ; **pas** de chevron vers `/seasons`.\n- **Given** mobile, **when** ces écrans, **then** règles responsive **17.1** (logo troupe dans le header).\n- **Given** implémentation terminée, **when** recette, **then** **LIMIT-002** peut être clôturé. [Source: ISSUES.md]\n\n**Story file:** [_bmad-output/implementation-artifacts/17-11-breadcrumb-pages-admin-back-office.md](../implementation-artifacts/17-11-breadcrumb-pages-admin-back-office.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-11-fil-d-ariane-sur-pages-admin-back-office"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Slug événement dans les URLs"
+description = "**Acceptance Criteria**"
+verify = "- **Given** migration Flyway, **when** appliquée, **then** `events.slug` unique par `(season_id, slug)`.\n- **Given** création spectacle, **when** titre saisi, **then** slug alloué côté API (déduplication `-2`, …) ; **non éditable** dans le formulaire web (17.12).\n- **Given** URL UUID legacy, **when** slug existe, **then** redirect 301 vers `/saison/:slug/event/:eventSlug`.\n- **Given** OpenAPI, **when** publié, **then** routes documentées."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-6-slug-événement-dans-les-urls"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "API tag d’équité et glossaire troupe"
+description = "**Acceptance Criteria**"
+verify = "- **Given** événement, **when** PATCH/POST, **then** `equity_tag` nullable, **une seule** valeur ; validation rejet multi-tags.\n- **Given** troupe, **when** admin liste tags, **then** glossaire (ex. `deplacements`, `aperock`) extensible.\n- **Given** tag inconnu à la saisie, **when** politique produit activée, **then** création entrée glossaire troupe (ou normalisation slug).\n- **Given** champ vide, **when** lecture API, **then** équité **principale** (null)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-7-api-tag-d-équité-et-glossaire-troupe"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "UI onglet Infos — tag d’équité optionnel"
+description = "> **2026-05-25 (SCP event-form UX) :** Tag saisi sur l’**onglet Infos** du détail spectacle, **pas** dans `EventFormDialog`. Voir [sprint-change-proposal-2026-05-25-epic17-event-form-ux.md](sprint-change-proposal-2026-05-25-epic17-event-form-ux.md).  \n> **2026-06-08 (UX amend.) :** libellé **Catégorie** ; help inline ; chip **Spectacle ordinaire** par défaut — spec normative à jour : [ux-design-journey-league-agenda.md](ux-design-journey-league-agenda.md) § Screen 6b (remplace CTA « Mettre dans un groupe » / « Choisir une catégorie » ci-dessous)."
+verify = "**Acceptance Criteria**\n\n- **Given** onglet **Infos** et droit de gestion du spectacle, **when** affichage, **then** section **Groupe de spectacles** : chip du tag (si présent) ou CTA **« Mettre dans un groupe »** (lien primaire) → modale autocomplete + aide ; `×` sur le chip efface le tag.\n- **Given** `EventFormDialog` (création ou édition), **when** ouvert, **then** **pas** de champ tag d’équité / groupe de spectacles.\n- **Given** aucun tag, **when** affichage, **then** pas de mention « principal » ; un seul groupe possible par spectacle.\n- **Given** tag saisi, **when** sauvegarde, **then** persisté via API 17.7 (PATCH événement).\n- **Given** liste agenda saison, **when** tag présent, **then** badge discret sur la ligne (optionnel MVP).\n\n**Story file:** [_bmad-output/implementation-artifacts/17-8-ui-onglet-infos-tag-equite.md](../implementation-artifacts/17-8-ui-onglet-infos-tag-equite.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-8-ui-onglet-infos-tag-d-équité-optionnel"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Tirage et chances par tag *(durcissement → Epic 19.8)*"
+description = "> **2026-06-04 (SCP Epic 19) :** **Implémentation livrée** (compartiment `category` / `SpectacleCategory` dans `CompositionSelectionHistoryService`). **19.8** = extraction en facteur pipeline + tests golden de non-régression — ne pas re-dev **17.9** en parallèle."
+verify = "**Acceptance Criteria**\n\n- **Given** tirage auto sur événement taggé, **when** calcul chances, **then** historique filtré `(season_id, equity_tag)` aligné sur le tag (null = principal).\n- **Given** événement principal, **when** tirage, **then** n’inclut pas participations des seuls événements taggés autres.\n- **Given** tests d’intégration, **when** scénario Malice déplacement, **then** régression couverte.\n\n**Story file (implementation) :** voir **19.8** dans § Epic 19."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-9-tirage-et-chances-par-tag-durcissement-epic-19-8"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Statistiques — filtre par groupes de spectacles (compartiments)"
+description = "> **2026-05-25 (PO + UX) :** Pas de bandeau colonnes DEPLACEMENT. Les compartiments (`equity_tag`, dont principal = null) sont un **filtre multi** sur les événements inclus dans la grille et l’export. Backfill `template_type = deplacement` → tag : **MIG-4** (phase import V1→V2), pas cette story."
+verify = "**Acceptance Criteria**\n\n- **Given** vue Statistiques (3.6), **when** affichage, **then** grille **JEU / DECORUM / BÉNÉVOLE** uniquement (pas de bandeau DEPLACEMENT / `deplacementJeu` exposé).\n- **Given** filtre **Groupes de spectacles**, **when** l’utilisateur coche un ou plusieurs compartiments (**Spectacles ordinaires** + tags du glossaire troupe **17.7**), **then** seuls les événements dont `equity_tag` correspond (null = spectacles ordinaires) entrent dans l’agrégat et les colonnes mensuelles.\n- **Given** option **Tous les spectacles** (défaut), **when** sélectionnée, **then** tous les compartiments sont inclus (équivalent à tout cocher).\n- **Given** seul le tag `deplacements` coché, **when** stats calculées, **then** les totaux reflètent uniquement les spectacles de ce groupe (mêmes colonnes JEU/DECORUM que pour les spectacles ordinaires).\n- **Given** export CSV, **when** déclenché, **then** même périmètre d’événements que le filtre groupes actif (+ filtres Membres / Spectacle existants).\n- **Given** événement legacy `template_type = deplacement` sans `equity_tag`, **when** agrégation avant **MIG-4**, **then** traité comme compartiment `deplacements` pour le filtre uniquement (règle de lecture documentée).\n- **Given** aucun groupe coché (hors « Tous »), **when** affichage, **then** état vide explicite invitant à sélectionner au moins un groupe.\n- **Given** Story **13.6**, **when** planification, **then** reste **deferred/cancelled** (ligue déplacements remplacée par tags + filtre).\n- **Hors scope :** migration DB / import prod `deplacement` → tag (**MIG-4**) ; tirage partitionné (**17.9**).\n- **Couverture :** ADR 0013 §5 ; UX [ux-design-stats-equity-compartment-filter-17-10.md](ux-design-stats-equity-compartment-filter-17-10.md). Libellé UI compartiment null : **Spectacles ordinaires**.\n\n**Story file:** [_bmad-output/implementation-artifacts/17-10-statistiques-filtre-groupes-spectacles.md](../implementation-artifacts/17-10-statistiques-filtre-groupes-spectacles.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-10-statistiques-filtre-par-groupes-de-spectacles-compartiments"
+
+[[entry]]
+id = "12"
+type = "story"
+title = "Slug spectacle — sans saisie dans le formulaire"
+description = "> **2026-05-25 (SCP event-form UX) :** Retrait du champ slug UI ; allocation auto à la création (API 17.6)."
+verify = "**Acceptance Criteria**\n\n- **Given** `EventFormDialog`, **when** création ou édition, **then** **pas** de champ « Identifiant URL » éditable.\n- **Given** création, **when** titre saisi, **then** slug alloué côté API (dédoublonnage `-2`, …).\n- **Given** édition, **when** titre modifié, **then** slug stable (comportement 17.6).\n\n**Story file:** [_bmad-output/implementation-artifacts/17-12-slug-spectacle-sans-saisie-formulaire.md](../implementation-artifacts/17-12-slug-spectacle-sans-saisie-formulaire.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-12-slug-spectacle-sans-saisie-dans-le-formulaire"
+
+[[entry]]
+id = "13"
+type = "story"
+title = "Formulaire spectacle — date et heure Material"
+description = "**Acceptance Criteria**"
+verify = "- **Given** `EventFormDialog`, **when** saisie de la date/heure de début, **then** datepicker Material + sélecteur heure/minute (plus `datetime-local`).\n- **Given** enregistrement, **when** soumis, **then** même sémantique `startsAt` qu’aujourd’hui.\n\n**Story file:** [_bmad-output/implementation-artifacts/17-13-formulaire-spectacle-datepicker-heure.md](../implementation-artifacts/17-13-formulaire-spectacle-datepicker-heure.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-13-formulaire-spectacle-date-et-heure-material"
+
+[[entry]]
+id = "14"
+type = "story"
+title = "Onglet Infos — type de spectacle et rôles (modales)"
+description = "> **Amended 2026-10-14 — Epic 22:** the completed extraction from `EventFormDialog` remains valid. Its placement decision is superseded: Infos becomes a read-only summary and Équipe owns format/template and role-slot editing."
+verify = "**Acceptance Criteria**\n\n- **Given** onglet Infos, **when** chargé, **then** type et résumé des rôles visibles en lecture seule ; l'édition est dans Équipe (Epic 22).\n- **Given** `EventFormDialog`, **when** création/édition, **then** type, confirmation changement de modèle et grille rôles **retirés** (noyau : titre, date/heure, lieu, description).\n\n**Story file:** [_bmad-output/implementation-artifacts/17-14-onglet-infos-type-roles-modales.md](../implementation-artifacts/17-14-onglet-infos-type-roles-modales.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-14-onglet-infos-type-de-spectacle-et-rôles-modales"
+
+[[entry]]
+id = "15"
+type = "story"
+title = "Onglet Infos — organisateur·ices ; retrait participants du formulaire"
+description = "**Acceptance Criteria**"
+verify = "- **Given** onglet Infos et droits, **when** gestion organisateur·ices, **then** résumé + modale dédiée (hors `EventFormDialog`).\n- **Given** `EventFormDialog` édition, **when** ouvert, **then** **pas** de sections organisateur·ices ni participants du spectacle (parcours menu admin inchangé).\n\n**Story file:** [_bmad-output/implementation-artifacts/17-15-onglet-infos-organisateurs-retrait-participants-formulaire.md](../implementation-artifacts/17-15-onglet-infos-organisateurs-retrait-participants-formulaire.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-15-onglet-infos-organisateur-ices-retrait-participants-du-formu"
+
+[[entry]]
+id = "18"
+type = "story"
+title = "Raccourcis croisés agenda ↔ saison (app bar)"
+description = "En tant que **membre**,  \nje veux accéder en **un tap** à **Mon agenda** depuis l’espace saison/spectacle et à **ma saison** depuis l’agenda,  \nafin de ne plus passer par le menu compte pour ces deux destinations."
+verify = "**Acceptance Criteria**\n\n- **Given** `/saison/:slug` ou détail spectacle, **when** header membre affiché, **then** action **Mon agenda** visible (bouton texte ou icône + label) → `/agenda`.\n- **Given** `/agenda`, **when** `lastVisitedSeason` valide, **then** chip ou bouton **Ma saison · {titre}** → `/saison/:slug` ; si slug absent ou invalide, **Choisir une saison** → `/troupes` (ou liste saisons selon UX).\n- **Given** `/membre/:userSlug` (self), **when** écran chargé, **then** liens **Mon agenda** et **Ma saison** (même règles que ci-dessus) en surface, pas seulement menu compte.\n- **Given** post-login, **when** connexion réussie, **then** **aucun changement** : remember last visit inchangé (Story 2.9 / 12.5).\n- **Couverture :** [ux-hub-a-faire.md](./ux-hub-a-faire.md) phase 1 ; UX-DR13 (complément discoverability).\n\n**Priorité :** P1 — livrable isolé.  \n**Depends :** 17.1 (chrome header), 12.2 (`/agenda`).  \n**Story file:** [_bmad-output/implementation-artifacts/17-18-raccourcis-croises-agenda-saison.md](../implementation-artifacts/17-18-raccourcis-croises-agenda-saison.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-18-raccourcis-croisés-agenda-saison-app-bar"
+
+[[entry]]
+id = "19"
+type = "story"
+title = "Hub membre `/accueil` — À faire (MVP)"
+description = "En tant que **membre**,  \nje veux un écran **À faire** listant mes **actions urgentes**, mon **prochain spectacle** et des **accès rapides**,  \nafin de savoir quoi traiter sans parcourir tout l’agenda."
+verify = "**Acceptance Criteria**\n\n- **Given** utilisateur connecté, **when** `/accueil`, **then** écran réel (plus redirect `HomeSignedIn` vers post-login) : titre **À faire**, menu compte, sections **Actions requises** (si ≥1), **Prochain spectacle**, **Accès rapides**.\n- **Given** `GET /me/agenda`, **when** chargement, **then** actions **dispo à renseigner** = événements à venir avec `myAvailabilityStatus === unknown` (fenêtre **30 jours** ; badge **Bientôt** si ≤7 jours) ; tap → détail spectacle (onglet Dispos ou flux dispo existant).\n- **Given** agenda, **when** prochain événement existe, **then** carte **Prochain spectacle** (réutiliser style `agenda-card`) ; sinon empty section dédié.\n- **Given** accès rapides, **when** affichés, **then** liens distincts : **Mon agenda** → `/agenda` ; **Ma saison** → `lastVisitedSeason` ou fallback ; **Saison en un clin d’œil** → `/membre/:slug` ; **Mes troupes** → `/troupes`.\n- **Given** 0 action et 0 événement à venir, **when** affichage, **then** empty « Tout est à jour » + CTAs cohérents (spec hub).\n- **Given** `/agenda`, **when** hub livré, **then** **pas** de duplication du bloc actions sur l’agenda (liste chronologique seule).\n- **Given** post-login, **when** connexion, **then** **pas** de défaut forcé vers `/accueil` (remember last visit — 2.9 / 12.5).\n- **Couverture :** [ux-hub-a-faire.md](./ux-hub-a-faire.md) ; FR15 (rappel dispo), FR48–FR49 (navigation membre, partiel).\n\n**Priorité :** P1.  \n**Depends :** 12.2, 17.18 recommandé (raccourcis déjà en place sur agenda/saison).  \n**Story file:** [_bmad-output/implementation-artifacts/17-19-hub-accueil-a-faire-mvp.md](../implementation-artifacts/17-19-hub-accueil-a-faire-mvp.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-19-hub-membre-accueil-à-faire-mvp"
+
+[[entry]]
+id = "20"
+type = "story"
+title = "Remember last visit — `lastMemberEntryPath` *(optionnel)*"
+description = "En tant que **membre**,  \nje veux revenir après connexion sur **le dernier écran membre** visité (agenda, accueil, saison),  \nafin que le remember last visit couvre tout mon usage quotidien, pas seulement la saison."
+verify = "**Acceptance Criteria**\n\n- **Given** navigation vers `/agenda`, `/accueil`, ou `/saison/:slug` (workspace), **when** sortie de l’écran, **then** persistance `lastMemberEntryPath` (localStorage, même famille que `lastVisitedSeason`).\n- **Given** post-login sans deep link, **when** `lastMemberEntryPath` valide et revalidé, **then** navigation vers cette route ; sinon fallback actuel (`lastVisitedSeason` → saison, puis `/agenda`).\n- **Given** deep link en attente, **when** connexion, **then** priorité inchangée sur `lastMemberEntryPath`.\n- **Couverture :** [ux-hub-a-faire.md](./ux-hub-a-faire.md) ; UX-DR13.\n\n**Priorité :** P2 — peut attendre **17.22** si la nav bar est prioritaire.  \n**Depends :** 17.19 (route `/accueil` réelle).  \n**Story file:** [_bmad-output/implementation-artifacts/17-20-remember-last-member-entry-path.md](../implementation-artifacts/17-20-remember-last-member-entry-path.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-20-remember-last-visit-lastmemberentrypath-optionnel"
+
+[[entry]]
+id = "21"
+type = "story"
+title = "API `GET /me/inbox` — confirmations et résumé hub"
+description = "En tant que **membre**,  \nje veux que le hub **À faire** inclue les **compositions à confirmer** sans charger chaque événement,  \nafin de compléter la file d’actions (FR25)."
+verify = "**Acceptance Criteria**\n\n- **Given** `GET /me/inbox` (ou nom retenu), **when** membre authentifié, **then** payload : `actions[]` (types `availability_unknown` | `composition_confirm_pending`), `nextEvent` (nullable), métadonnées raccourcis (`lastSeasonSlug`, filtres clin d’œil optionnels).\n- **Given** slot assigné au viewer, compo **validée**, `participationStatus === pending`, **when** agrégation, **then** action `composition_confirm_pending` avec `deepLink` incluant `showConfirm=true` si applicable.\n- **Given** hub `/accueil`, **when** chargement, **then** utilise **inbox** pour actions (remplace dérivation client-only dispo) ; agenda API reste pour carte prochain spectacle ou délégué à `nextEvent` inbox.\n- **Given** OpenAPI, **when** publié, **then** fragment documenté ; tests intégration scénarios pending + unknown dispo.\n- **Couverture :** FR25, FR28 (état awaiting confirmations) ; [ux-hub-a-faire.md](./ux-hub-a-faire.md) phase 3.\n\n**Priorité :** P1 pour valeur hub complète ; **peut suivre 17.19** (MVP dispo-only d’abord).  \n**Depends :** 6.7 (participation membre), 17.19.  \n**Story file:** [_bmad-output/implementation-artifacts/17-21-api-me-inbox-hub-membre.md](../implementation-artifacts/17-21-api-me-inbox-hub-membre.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-21-api-get-me-inbox-confirmations-et-résumé-hub"
+
+[[entry]]
+id = "22"
+type = "story"
+title = "Shell navigation bar M3 (À faire · Agenda · Saison)"
+description = "En tant que **membre**,  \nje veux une **navigation bar** persistante sur les écrans membre principaux,  \nafin d’alterner entre **À faire**, **Agenda** et **Saison** sans menu caché."
+verify = "**Acceptance Criteria**\n\n- **Given** mobile, **when** routes shell (`/accueil`, `/agenda`, `/saison/:slug` — pas admin, pas `/connexion`), **then** **navigation bar** M3 en bas : **À faire**, **Agenda**, **Saison** (dernière saison mémorisée ; tap long ou fallback si absente documenté).\n- **Given** desktop (breakpoint documenté, ex. ≥840px), **when** mêmes routes, **then** **navigation rail** à gauche (mêmes 3 destinations).\n- **Given** actions en attente sur inbox, **when** ≥1, **then** badge sur onglet **À faire** (cap affichage « 9+ »).\n- **Given** tokens Material, **when** rendu, **then** styles via `--mat-sys-*` ; pas de bottom app bar M2.\n- **Given** event detail ou routes admin, **when** navigation, **then** bar **masquée** ou réduite (décision documentée dans story file — défaut : masquée hors shell).\n- **Couverture :** [ux-hub-a-faire.md](./ux-hub-a-faire.md) phase 4 ; [FRONTEND_UI.md](../../docs/v2/technical/FRONTEND_UI.md).\n\n**Priorité :** P2 — après hub + idéalement inbox.  \n**Depends :** 17.19 ; 17.21 recommandé (badge utile) ; 17.20 optionnel.  \n**Story file:** [_bmad-output/implementation-artifacts/17-22-navigation-bar-m3-membre.md](../implementation-artifacts/17-22-navigation-bar-m3-membre.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-22-shell-navigation-bar-m3-à-faire-agenda-saison"
+
+[[entry]]
+id = "23"
+type = "story"
+title = "Sélecteur de contexte troupe · saison (fil + menu)"
+description = "En tant qu’**organisateur ou membre actif** multi-troupes ou multi-saisons,  \nje veux **changer de troupe ou de saison en un ou deux taps** depuis le workspace saison ou le détail spectacle,  \nafin de **compléter le fil d’Ariane** sans repasser systématiquement par le hub troupe."
+verify = "**Acceptance Criteria**\n\n- **Given** desktop sur `/saison/:slug` ou détail spectacle, **when** au moins deux troupes ou deux saisons listables, **then** segment saison = bouton **{titre} ▾** (`mat-menu`) ; fil conserve logo + troupe (lien hub) › sélecteur › spectacle (feuille).\n- **Given** menu ouvert, **when** affiché, **then** sections Troupes + Saisons (troupe courante) + liens `/troupes` et hub troupe.\n- **Given** choix autre saison, **when** sélection, **then** navigation `/saison/:slug` + mémorisation `lastVisitedSeason`.\n- **Given** choix autre troupe, **when** sélection, **then** dernière saison mémorisée de cette troupe si valide, sinon hub `/troupes/:slug`.\n- **Given** une troupe et une saison seules, **when** header, **then** pas de sélecteur (comportement 17.1).\n- **Given** mobile, **when** sélecteur requis, **then** ligne titre ▾ à côté du logo ; pas de H1 saison dupliqué.\n- **Given** header contextuel, **when** rendu, **then** pas d’engrenage admin ; raccourcis 17.18 conservés.\n- **Couverture :** ADR 0013 §2 (complément) ; wireframes UX 2026-05-27.\n\n**Priorité :** P2 — après 17.18 ; utile orga multi-saisons.  \n**Depends :** 17.1, 17.3, 17.4.  \n**Story file:** [_bmad-output/implementation-artifacts/17-23-selecteur-contexte-troupe-saison.md](../implementation-artifacts/17-23-selecteur-contexte-troupe-saison.md)"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-23-sélecteur-de-contexte-troupe-saison-fil-menu"
+
+[[entry]]
+id = "25"
+type = "story"
+title = "Menu compte — rail footer (desktop) · avatar shell (mobile)"
+description = "En tant que **membre connecté**,  \nje veux accéder à **Mon compte**, **Installer l'app** et **Se déconnecter** depuis un **emplacement stable** sans encombrer les titres de page,  \nafin de **libérer l’en-tête** tout en gardant le compte accessible."
+verify = "**Acceptance Criteria**\n\n- **Given** `shouldShowMemberNav(url)` et viewport **≥ 840 px**, **when** le shell s’affiche, **then** trigger **Menu compte** en **bas du rail** (avatar + nom tronqué + chevron) ; **pas** de menu compte dupliqué dans les headers de page concernés.\n- **Given** mêmes routes et viewport **< 840 px**, **when** le shell s’affiche, **then** trigger **avatar seul** en haut à droite du **shell** ; headers sans doublon.\n- **Given** ouverture du menu, **when** affiché, **then** entrées [`app-user-account-menu-items`](../../apps/web/src/app/shared/user-account-menu/user-account-menu-items.ts) (Mon compte, Installer l'app, Déconnexion) — comportement inchangé.\n- **Given** `/compte`, **when** navigation, **then** **aucun** trigger shell/rail (déconnexion dans la page — [ux-design-mon-compte.md](./ux-design-mon-compte.md)).\n- **Given** routes sans nav globale, **when** header local existait, **then** pas de régression.\n- **Given** tokens Material, **when** styles, **then** `--mat-sys-*` uniquement.\n- **Couverture :** [ux-hub-a-faire.md](./ux-hub-a-faire.md) § Menu compte (2026-05-28) ; complète **17.22**.\n\n**Priorité :** P2 — après **17.22** ; compatible **17.24** (page compte).  \n**Depends :** 17.22, 2.6 (avatar).  \n**Story file:** [_bmad-output/implementation-artifacts/17-25-menu-compte-rail-desktop-avatar-mobile.md](../implementation-artifacts/17-25-menu-compte-rail-desktop-avatar-mobile.md)\n\n**UX spec hub :** [ux-hub-a-faire.md](./ux-hub-a-faire.md) (décisions 2026-05-27 : route `/accueil` dédiée, post-login = remember last visit ; 2026-05-28 : menu compte rail / avatar shell)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-25-menu-compte-rail-footer-desktop-avatar-shell-mobile"
+
+[[entry]]
+id = "27"
+type = "story"
+title = "Panneau de filtres unifié (icône + chips)"
+description = "> **2026-05-31 (PO + UX) :** Remplace les barres de filtres inline (`mat-stroked-button` + menus) par un **trigger `filter_list`**, un **panneau** (bottom sheet mobile / dialog desktop) et une **rangée de chips** pour le feedback actif. **RES-001** inchangé ; **pas de `matBadge`** sur l’icône en MVP (phase 2 optionnelle)."
+verify = "En tant que **membre** multi-troupes, multi-saisons ou avec vues saison filtrables,  \nje veux **une icône filtre discrète** ouvrant toutes les dimensions de filtre de l’écran, avec **des chips** sous la barre d’outils quand un filtre est actif,  \nafin de **garder le filtrage accessible sans rangées permanentes de pulldowns** pour les utilisateurs mono-contexte.\n\n**Acceptance Criteria**\n\n- **Given** exactement **1 troupe + 1 saison** sur `/agenda` ou `/membre/:userSlug`, **when** API `filterBarVisible: false`, **then** **aucune** icône filtre, chip ni barre sticky (RES-001 inchangé).\n- **Given** `filterBarVisible: true` sur agenda ou glance, **when** page chargée, **then** seul un **`mat-icon-button`** `filter_list` (pas de pulldowns inline, **pas de badge** MVP).\n- **Given** filtre troupe ou saison actif (surfaces cross-troupe), **when** affichage, **then** rangée de **chips** amovibles + **Tout effacer** sous le header ; icône sans badge.\n- **Given** workspace saison Agenda/Historique avec **>1** option participant ou spectacle, **when** toolbar, **then** pulldowns inline retirés ; trigger + chips ; toggles de vue et engrenage admin inchangés.\n- **Given** vue Statistiques, **when** toolbar, **then** **Détails/Masquer** **hors** panneau ; filtre groupes (17.10) **dans** le panneau (checkboxes, **Tous les spectacles**) ; export CSV **Exporter** dans le menu admin saison (17.32, FR54).\n- **Given** viewport **≤ 480px**, **when** tap sur l’icône, **then** **`MatBottomSheet`** titre **Filtres**, sections par dimension, footer **Réinitialiser** + **Appliquer**.\n- **Given** viewport **≥ 481px**, **when** tap, **then** **`MatDialog`** même contenu ; single-select appliqué immédiatement ; multi-select catégories via footer **Appliquer** si besoin.\n- **Given** tout chrome filtre, **when** styles, **then** checklist M3 (`--mat-sys-*`, `aria-label` FR, cible tactile ≥ 48 dp sur le trigger).\n- **Given** catégories stats `{ kind: 'none' }`, **when** Statistiques, **then** contour d’erreur sur le trigger (`--mat-sys-error`) ; message vide stats inchangé (17.10 F9).\n- **Given** changement de filtre, **when** navigation, **then** persistance inchangée (`user-agenda-filters-storage`, `member-glance-filters-storage`, état toolbar saison) — **chrome seul**, pas de changement API.\n- **Hors scope :** badge numérique sur l’icône (phase 2) ; déplacer Exporter, Détails, toggles ou gear dans le panneau.\n- **Couverture :** **UX-DR22** — [ux-design-unified-filter-panel.md](./ux-design-unified-filter-panel.md) (2026-05-31) ; remplace wireframes inline dans journey, historique/stats, hatcast-v2 et placement 17.10.\n\n**Priorité :** P2 — après **12.1/12.3** (RES-001), **16.1** (glance), **17.10** (catégories stats), **17.22/17.25** (chrome header).  \n**Depends :** 12.1, 12.3, 16.1, 17.10, 17.22, 17.25.  \n**Story file:** [_bmad-output/implementation-artifacts/17-27-panneau-filtres-unifie.md](../implementation-artifacts/17-27-panneau-filtres-unifie.md)\n\n**Amendment (2026-05-31):** Field feedback → **UX-DR22.1** hub + individual pickers, filter right, gear in breadcrumb. Corrective story **17.28** — [_17-28-filtres-hub-pickers.md_](../implementation-artifacts/17-28-filtres-hub-pickers.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-27-panneau-de-filtres-unifié-icône-chips"
+
+[[entry]]
+id = "28"
+type = "story"
+title = "Filtres hub + pickers individuels (correctif UX-DR22.1)"
+description = "En tant que **membre ou organisateur** sur une saison avec de nombreux participants et spectacles,  \nje veux un **hub filtre léger** ouvrant des **pickers searchable multi-sélection** par critère, avec **chips à côté du bouton filtre**,  \nafin que **le filtrage scale** sans mega-dialog et retrouve **l’ergonomie V1**."
+verify = "**Acceptance Criteria**\n\n- **Given** workspace saison avec **>1** participant ou spectacle, **when** ouverture filtre, **then** **hub** avec lignes résumé uniquement (pas de listes dépliées).\n- **Given** tap **Membre**, **when** picker ouvert, **then** **Filtrer les participants** : recherche + cases multi-sélection (V1).\n- **Given** tap **Spectacle**, **when** picker ouvert, **then** **Filtrer les événements** : recherche + multi-sélection + toggles **Passés** / **Archivés**.\n- **Given** filtres actifs, **when** toolbar, **then** chips **colonne droite** (adjacentes au trigger), pas row isolée à gauche.\n- **Given** desktop saison, **when** chrome, **then** gear dans **breadcrumb row** ; filtre **à droite** des toggles de vue.\n- **Given** Statistiques, **when** catégories, **then** picker **17.10** isolé depuis hub (inchangé sémantiquement).\n- **Given** `/agenda` / glance multi-contexte, **when** hub, **then** Troupe + Saison en pickers **single-select** compacts.\n- **Given** implémentation, **when** tests + build web, **then** OK.\n- **Couverture :** **UX-DR22.1** — [ux-design-unified-filter-panel.md](./ux-design-unified-filter-panel.md) (2026-05-31).\n\n**Priorité :** P2 — correctif post-**17.27**.  \n**Depends :** 17.27, 17.10, 17.2.  \n**Story file:** [_bmad-output/implementation-artifacts/17-28-filtres-hub-pickers.md](../implementation-artifacts/17-28-filtres-hub-pickers.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-28-filtres-hub-pickers-individuels-correctif-ux-dr22-1"
+
+[[entry]]
+id = "31"
+type = "story"
+title = "Modifier la saison — gear workspace *(FR11 gap post-17.5)*"
+description = "En tant qu’**administrateur de troupe**,  \nje veux **modifier la saison courante** depuis le menu engrenage du workspace `/saison/:slug`,  \nafin de **éditer titre, description et dates** sans l’ancienne liste `/seasons`."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** `canManageSeasons`, **when** workspace saison, **then** gear inclut **Modifier** → `SeasonFormDialog` edit (mêmes champs que création).\n- **Given** save OK, **when** titre change le slug, **then** redirect `/saison/:newSlug` (`replaceUrl`) + snack *Saison mise à jour*.\n- **Given** sans `canManageSeasons`, **then** pas d’entrée **Modifier** (organisateur·ice saison exclus).\n- **Given** ordre menu, **then** **Modifier** → **Nouveau spectacle** → **Participants** → **Organisateur·ices**.\n- **Couverture :** **FR11** ; amendement [ux-design-scope-admin-menu-epic17.md](./ux-design-scope-admin-menu-epic17.md) Screen 1 ; ferme gap [17-5](../implementation-artifacts/17-5-redirects-fin-seasons-hub-troupe.md).\n\n**Priorité :** P2 — correctif discoverability admin.  \n**Depends :** 3.1, 17.2, 17.28.  \n**Hors scope :** archiver / supprimer saison (G-007 / hub cartes).  \n**Story file:** [_17-31-modifier-saison-gear-workspace.md_](../implementation-artifacts/17-31-modifier-saison-gear-workspace.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-31-modifier-la-saison-gear-workspace-fr11-gap-post-17-5"
+
+[[entry]]
+id = "32"
+type = "story"
+title = "Exporter statistiques — menu admin saison *(FR54 Correct Course 2026-06-01)*"
+description = "En tant qu’**organisateur ou administrateur de saison**,  \nje veux **Exporter** les statistiques complètes depuis le menu administration,  \nafin d’obtenir le CSV sans bouton dans la toolbar membre."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** accès menu admin saison, **when** **Exporter**, **then** CSV saison complète (`statistiques-{slug}-{date}.csv`).\n- **Given** toolbar Historique ou Statistiques, **then** pas de bouton **Exporter** ; **Détails** reste sur Stats.\n- **Given** export Historique, **then** supprimé.\n- **Couverture :** **FR54** ; [sprint-change-proposal-2026-06-01-season-stats-export-admin-menu.md](./sprint-change-proposal-2026-06-01-season-stats-export-admin-menu.md).\n\n**Story file:** [_17-32-season-stats-export-admin-menu.md_](../implementation-artifacts/17-32-season-stats-export-admin-menu.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-32-exporter-statistiques-menu-admin-saison-fr54-correct-course"
+unknown = "Vérifier la fiche existante et son périmètre avant reprise."
+
+[[entry]]
+id = "37"
+type = "story"
+title = "Détail spectacle — rangée titre + statut *(UX polish 2026-06-06)*"
+description = "En tant que **membre ou organisateur**,  \nje veux **le titre du spectacle lisible à côté du statut de composition**, hors fil d'Ariane,  \nafin de **ne pas perdre le contexte** sur mobile et desktop."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** détail spectacle, **then** breadcrumb = troupe + saison seulement ; titre + badge au-dessus des onglets (`event-detail__context-row`).\n- **Given** onglet Infos, **then** pas de champ Titre ; description sans label si renseignée.\n- **Couverture :** [ux-design-event-detail-title-row-2026-06-06.md](./ux-design-event-detail-title-row-2026-06-06.md) E7–E11 ; amendement partiel chrome alignment E4–E6.\n\n**Story file:** [_17-37-event-detail-title-row.md_](../implementation-artifacts/17-37-event-detail-title-row.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-37-détail-spectacle-rangée-titre-statut-ux-polish-2026-06-06"
+
+[[entry]]
+id = "41"
+type = "story"
+title = "Nav shell — onglet Ma troupe + `lastVisitedTroupeSlug` *(UX 2026-06-10)*"
+description = "En tant que **membre**,  \nje veux un onglet **Ma troupe** dans la navigation globale,  \nafin d’**accéder en un tap** au hub de ma troupe (dernière visitée)."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** shell membre, **when** nav affichée, **then** **4 onglets** : Accueil · **Mon agenda** · **Ma troupe** · Mes stats (icône `groups` → `/troupes/{lastVisitedTroupeSlug}` ou `/troupes`).\n- **Given** visite hub troupe ou workspace saison canonique, **when** chargement OK, **then** persistance `lastVisitedTroupeSlug`.\n- **Given** post-login, **then** pas de défaut forcé vers Ma troupe.\n- **Couverture :** [ux-design-ma-troupe-hub.md](./ux-design-ma-troupe-hub.md) MT1–MT3 ; amendement ux-hub 4ᵉ onglet.\n\n**Priorité :** P1 — prérequis **17.42** (dashboard hub).  \n**Depends :** 17.22, 17.4.  \n**Statut :** done (2026-06-12).  \n**Hors scope :** contenu hub, chrome événement.  \n**Story file:** [_17-41-nav-shell-ma-troupe.md_](../implementation-artifacts/17-41-nav-shell-ma-troupe.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-41-nav-shell-onglet-ma-troupe-lastvisitedtroupeslug-ux-2026-06"
+
+[[entry]]
+id = "42"
+type = "story"
+title = "Hub troupe — dashboard collectif *(UX 2026-06-10)*"
+description = "En tant que **membre**,  \nje veux un **hub troupe** centré sur la **saison en cours** (métriques, participants, prochains spectacles),  \nafin de **voir « chez nous »** sans dupliquer Mon agenda."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** `/troupes/:slug`, **when** chargé, **then** première section titrée `{season.title}` ; tuiles **Spectacles · Compos · Personnes** (sans CTA carte — amend. 2026-06-12) ; switcher si >1 saison active.\n- **Given** sections suivantes, **then** **Personnes** (avatars wrap + **+N**) ; **Prochains spectacles** (max 3 + **Voir tous les spectacles** centré).\n- **Given** ≥2 troupes, **then** lien **Voir les autres troupes** → `/troupes` ; absent en mono-troupe.\n- **Given** saisons archivées, **then** lien discret **Saisons archivées (N)** sous la carte — pas de grille saisons active en page principale.\n- **Couverture :** [ux-design-ma-troupe-hub.md](./ux-design-ma-troupe-hub.md) MT6–MT14.\n\n**Priorité :** P1.  \n**Depends :** 17.41 (done).  \n**Hors scope :** mini-chart mois (**17.44**), chrome événement (**17.43**).  \n**Story file :** [_17-42-hub-troupe-dashboard-collectif.md_](../implementation-artifacts/17-42-hub-troupe-dashboard-collectif.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-42-hub-troupe-dashboard-collectif-ux-2026-06-10"
+
+[[entry]]
+id = "43"
+type = "story"
+title = "Détail spectacle — contexte Infos + retrait breadcrumb *(UX 2026-06-10)*"
+description = "En tant que **membre**,  \nje veux le **titre du spectacle** en premier plan et le contexte troupe/saison dans **Infos**,  \nafin de **ne pas perdre de place** au breadcrumb sur mobile."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** détail spectacle, **then** **pas** de `app-context-breadcrumb` ; chevron **Retour** (`history.back()` + fallback `lastMemberEntryPath` / `/agenda`, incl. `/troupes/:slug`) ; titre **inline** dans le header (même ligne que chevron, ellipsis mobile) — **pas** de badge statut dans le header.\n- **Given** onglet **Infos**, **then** section **Saison** (**dernier** bloc) : chips cliquables `{troupeName}` + `{seasonTitle}` → hub / workspace (centrés).\n- **Given** onglet **Équipe**, **then** badge statut composition + aide **`?`** en tête du tab (ED5) — absent des autres onglets et du header.\n- **Couverture :** [ux-design-ma-troupe-hub.md](./ux-design-ma-troupe-hub.md) ED1–ED5 ; amendement [ux-design-event-detail-title-row-2026-06-06.md](./ux-design-event-detail-title-row-2026-06-06.md) (2026-06-12).\n\n**Priorité :** P1.  \n**Depends :** 17.41.  \n**Story file :** [_17-43-event-detail-contexte-infos.md_](../implementation-artifacts/17-43-event-detail-contexte-infos.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-43-détail-spectacle-contexte-infos-retrait-breadcrumb-ux-2026-0"
+
+[[entry]]
+id = "44"
+type = "story"
+title = "Hub troupe — mini-chart mois saison *(UX phase 2)*"
+description = "En tant que **membre**,\nje veux un **aperçu visuel de l'année** dans la carte saison du hub,\nafin de **voir la densité des spectacles** comme sur Mes Stats."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** hub troupe carte saison, **when** ≥3 spectacles passés, **then** bandeau mois par mois (grammaire `member-profile-panel`) sous les tuiles métriques ; blocs colorés par **statut Équipe agenda** (`teamStatusBadge`).\n- **Given** <3 spectacles passés, **then** tuiles chiffrées seules (comportement 17.42).\n- **Given** bandeau visible, **then** tooltip = titre + statut Équipe + nb participations ; CTA **Voir toutes les stats** → workspace saison `?view=stats`.\n- **Couverture :** [ux-design-ma-troupe-hub.md](./ux-design-ma-troupe-hub.md) MT15 ; spec détaillée [ux-design-hub-mini-chart-17-44.md](./ux-design-hub-mini-chart-17-44.md) (MC1–MC16).\n\n**Priorité :** P2.\n**Depends :** 17.42.\n**Story file :** [_17-44-hub-troupe-mini-chart-saison.md_](../implementation-artifacts/17-44-hub-troupe-mini-chart-saison.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-44-hub-troupe-mini-chart-mois-saison-ux-phase-2"
+
+[[entry]]
+id = "45"
+type = "story"
+title = "Nav shell — Mes stats avant Ma troupe *(PO 2026-07-12)*"
+description = "En tant que **membre**,  \nje veux **Mes stats** placé **avant Ma troupe** dans la navigation globale,  \nafin de **retrouver plus naturellement** ma vue perso avant l’espace collectif."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** shell membre, **when** nav affichée (rail + bottom), **then** ordre : Accueil · Mon agenda · **Mes stats** · **Ma troupe** (amendement ex-17.41).\n- **Given** liens et états actifs, **then** inchangés — seul l’ordre DOM.\n- **Couverture :** amendement [ux-design-ma-troupe-hub.md](./ux-design-ma-troupe-hub.md) MT3.\n\n**Priorité :** P2 — patch **v2.4.3**.  \n**Depends :** 17.41 (done).  \n**Story file :** [_17-45-nav-stats-before-troupe.md_](../implementation-artifacts/17-45-nav-stats-before-troupe.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-45-nav-shell-mes-stats-avant-ma-troupe-po-2026-07-12"
+
+[[entry]]
+id = "47"
+type = "story"
+title = "Page À propos — menu utilisateur"
+description = "En tant que **membre connecté**, je veux ouvrir **À propos** depuis le menu utilisateur afin de consulter les informations de l’application dans une page dédiée."
+verify = "**Critères :** entrée dans le menu utilisateur ; page autonome conservant version, informations de build, nouveautés et vérification des mises à jour ; retrait de l’onglet Mon compte ; redirection de `/compte/a-propos` vers la nouvelle adresse ; navigation et accessibilité mobile et desktop préservées.\n\n**Dépendances :** 17.25, 10.2, 10.3b. **UX :** Material 3 et navigation membre existante."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-47-page-a-propos-menu-utilisateur"
+
+[[entry]]
+id = "46"
+type = "story"
+title = "Détail spectacle — remplacer Infos par un bandeau"
+description = "En tant que membre ou organisateur·ice, je veux accéder aux trois autres onglets du spectacle avec un bandeau d’en-tête au-dessus, afin de simplifier la consultation du spectacle."
+verify = "**Acceptance Criteria (résumé)**\n\n- **Given** le détail d’un spectacle, **when** il est affiché, **then** l’onglet Infos est supprimé et un bandeau d’en-tête est présenté au-dessus des autres onglets, dans l’esprit de celui de l’agenda.\n- **Given** les autres onglets et les droits existants, **when** la navigation est utilisée, **then** ils restent accessibles selon les mêmes autorisations.\n- **Given** les informations et actions actuellement présentes dans Infos, **when** le spectacle est consulté, **then** elles restent accessibles selon leurs autorisations.\n- Le bandeau présente date, lieu, statut et aide, format et catégorie non principale ; le formulaire unifié respecte les droits de chaque champ. Vérifications mobile, accessibilité et Material 3.\n\n**Depends :** 17.43 ; 17.8 ; 17.14 ; 17.15.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "17-46-detail-spectacle-remplacer-infos-par-un-bandeau"
+
+[[entry]]
+id = "48"
+type = "story"
+title = "Portraits et liste des personnes de la troupe"
+description = "En tant que membre, je veux voir les portraits de toute la saison depuis le hub."
+verify = "BUG-298 et BUG-299. Portraits durables et récupération des lutins vérifiés après contrôle d’accès. +N déplie la liste et − la réduit. UX-DR11 et FRONTEND_UI.md, M3-1 à M3-5 adaptés au bouton existant, tokens, taille, focus, libellé et état accessibles."
+context = ["docs/v2/technical/FRONTEND_UI.md", "ISSUES.md"]
+after = ["17.42", "25.31"]
+hitl = false
+risk = "medium"
+v6_key = "17-48-portraits-troupe"

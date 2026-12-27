@@ -1,0 +1,167 @@
+[[epic]]
+id = 1
+slug = "epic-1"
+title = "Compte et authentification"
+description = "Compte et authentification"
+
+[[epic]]
+id = 2
+slug = "epic-2"
+title = "story addition (Wave 0)"
+description = "story addition (Wave 0)"
+
+[[epic]]
+id = 3
+slug = "epic-3"
+title = "Saisons, spectacles et gouvernance organisateur"
+description = "Saisons, spectacles et gouvernance organisateur"
+
+[[epic]]
+id = 4
+slug = "epic-4"
+title = "Découverte publique (annuaire et pages visiteur)"
+description = "Découverte publique (annuaire et pages visiteur)"
+
+[[epic]]
+id = 5
+slug = "epic-5"
+title = "Disponibilités (participants et organisations)"
+description = "Disponibilités (participants et organisations)"
+
+[[epic]]
+id = 6
+slug = "epic-6"
+title = "Tirage, composition et cycle de vie des confirmations"
+description = "Tirage, composition et cycle de vie des confirmations"
+
+[[epic]]
+id = 7
+slug = "epic-7"
+title = "Invitations self-service et contributeurs externes (post-MVP)"
+description = "Invitations self-service et contributeurs externes (post-MVP)"
+
+[[epic]]
+id = 8
+slug = "epic-8"
+title = "Notifications (push, email, préférences)"
+description = "Notifications (push, email, préférences)"
+
+[[epic]]
+id = 9
+slug = "epic-9"
+title = "Audit et historique des changements significatifs"
+description = "Audit et historique des changements significatifs"
+
+[[epic]]
+id = 10
+slug = "epic-10"
+title = "PWA et déploiement sans friction côté client"
+description = "PWA et déploiement sans friction côté client"
+
+[[epic]]
+id = 11
+slug = "epic-11"
+title = "Analytics workflow (opérateurs produit)"
+description = "Analytics workflow (opérateurs produit)"
+
+[[epic]]
+id = 12
+slug = "epic-12"
+title = "Parcours membre & agenda utilisateur"
+description = "Parcours membre & agenda utilisateur"
+
+[[epic]]
+id = 13
+slug = "epic-13"
+title = "Modèle League (multi-active & roster)"
+description = "Modèle League (multi-active & roster)"
+
+[[epic]]
+id = 14
+slug = "epic-14"
+title = "Hub troupe & découverte *(SUPERSEDED — Epic 17, 2026-06-01)*"
+description = "Hub troupe & découverte *(SUPERSEDED — Epic 17, 2026-06-01)*"
+
+[[epic]]
+id = 15
+slug = "epic-15"
+title = "Rencontres liées *(post-MVP)*"
+description = "Rencontres liées *(post-MVP)*"
+
+[[epic]]
+id = 16
+slug = "epic-16"
+title = "Profil membre & saison en un clin d'œil"
+description = "Profil membre & saison en un clin d'œil"
+
+[[epic]]
+id = 17
+slug = "epic-17"
+title = "Navigation troupe-first, tags d’équité, slugs événements"
+description = "Navigation troupe-first, tags d’équité, slugs événements"
+
+[[epic]]
+id = 18
+slug = "epic-18"
+title = "Troupe Démo & politique d’adhésion (onboarding prod V2)"
+description = "Troupe Démo & politique d’adhésion (onboarding prod V2)"
+
+[[epic]]
+id = 19
+slug = "epic-19"
+title = "Moteur de tirage pondéré (parité V1, facteurs, formules & politiques)"
+description = "Moteur de tirage pondéré (parité V1, facteurs, formules & politiques)"
+
+[[epic]]
+id = 20
+slug = "epic-20"
+title = "Prestige des spectacles (étoiles, stats, lien tirage)"
+description = "Prestige des spectacles (étoiles, stats, lien tirage)"
+
+[[epic]]
+id = 21
+slug = "epic-21"
+title = "Worktree delivery readiness"
+description = "Worktree delivery readiness"
+
+[[epic]]
+id = 22
+slug = "epic-22"
+title = "Composition flexible pilotée par slots"
+description = "Composition flexible pilotée par slots"
+
+[[epic]]
+id = 23
+slug = "epic-23"
+title = "Organiser les activités de son association avec HatCast"
+description = "Organiser les activités de son association avec HatCast"
+
+[[epic]]
+id = 24
+slug = "epic-24"
+title = "Livrer les évolutions V2 avec une vérification adaptée"
+description = "Livrer les évolutions V2 avec une vérification adaptée"
+
+[[epic]]
+id = 25
+slug = "epic-25"
+title = "Discover La Malice through an Advent calendar"
+description = "Discover La Malice through an Advent calendar"
+
+[[epic]]
+id = 26
+slug = "epic-26"
+title = "Offrir une création improvisée pour chaque anniversaire"
+description = "Offrir une création improvisée pour chaque anniversaire"
+
+[[epic]]
+id = 27
+slug = "epic-27"
+title = "Sécurité des changements de composition"
+description = "Sécurité des changements de composition"
+
+[[epic]]
+id = 28
+slug = "epic-28"
+title = "Cycle des worktrees externes"
+description = "Cycle des worktrees externes"

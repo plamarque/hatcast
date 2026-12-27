@@ -13,6 +13,12 @@ import java.time.Instant
 import java.util.UUID
 
 interface EventRepository : JpaRepository<EventEntity, UUID> {
+    @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false")
+    fun publishedForCalendar(troupeId: UUID): List<EventEntity>
+
+    @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.id = :eventId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false")
+    fun publishedForCalendar(troupeId: UUID, eventId: UUID): List<EventEntity>
+
     @Query(
         """
         SELECT e FROM EventEntity e

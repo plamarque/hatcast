@@ -106,6 +106,18 @@ class AvailabilityService(
         return toResponse(findRowForUser(event.id, principal.userId))
     }
 
+    @Transactional(readOnly = true)
+    fun eventForPersonalCalendar(seasonId: UUID, eventId: UUID, principal: SessionUserPrincipal): EventEntity {
+        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        guestInvitationAccess.requireParticipationAccess(seasonId, principal)
+        requireEditableEvent(event)
+        if (!event.isAvailabilityOpen() || loadEligibleParticipants(seasonId, eventId, includePresentation = false)
+                .none { it.userId == principal.userId }) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        }
+        return event
+    }
+
     @Transactional
     fun setMyStatus(
         seasonId: UUID,

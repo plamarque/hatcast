@@ -78,6 +78,8 @@ export class AdventChristmasMatching {
   private portraitBatch?: { request: AbortController; images: Map<string, Promise<Blob>> }
   private readonly phaseHeading = viewChild<ElementRef<HTMLElement>>('phaseHeading')
 
+  private readonly correction = viewChild<ElementRef<HTMLElement>>('correction')
+
   readonly view = input.required<ChristmasMatchingView>()
   readonly guestPlay = input(false)
   readonly pairCount = computed(() => this.view().anecdotes?.length ?? 0)
@@ -153,7 +155,7 @@ export class AdventChristmasMatching {
   constructor() {
     effect(onCleanup => {
       const view = this.view()
-      if (view.status !== 'play' || !this.loadPortrait()) return
+      if (!['play', 'result'].includes(view.status) || !this.loadPortrait()) return
       const request = new AbortController()
       this.portraitBatch = { request, images: new Map() }
       onCleanup(() => {
@@ -170,6 +172,7 @@ export class AdventChristmasMatching {
       if (this.view().status !== 'play') {
         this.dialogRef?.close()
         this.matches.set(new Map())
+        this.index.set(0)
       }
     })
     effect(onCleanup => {
@@ -218,8 +221,13 @@ export class AdventChristmasMatching {
   }
 
   step(delta: number): void {
-    const count = this.view().portraits?.length ?? 0
-    if (count) this.index.update(index => (index + delta + count) % count)
+    const correction = this.correction()?.nativeElement
+    const count = correction ? this.resultRows().length : this.view().portraits?.length ?? 0
+    if (!count) return
+    this.index.update(index => (index + delta + count) % count)
+    if (correction && correction.getBoundingClientRect().top < 0) {
+      correction.scrollIntoView({ block: 'start' })
+    }
   }
 
   startSwipe(event: PointerEvent): void {

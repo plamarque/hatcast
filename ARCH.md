@@ -1,5 +1,8 @@
 # Architecture (HatCast)
 
+Les avatars V2 utilisent le disque local en développement et Google Cloud Storage sous le préfixe privé `avatars/` sur Cloud Run. Le bucket est configurable par `HATCAST_AVATAR_BUCKET` et utilise par défaut le bucket privé de l’Avent. Après contrôle d’accès, si le fichier manque, le serveur peut rendre le lutin associé au compte lorsque la photo correspond au premier bonus ou à une clé de réadoption vérifiée dans `HATCAST_AVATAR_VERIFIED_REPEAT_KEYS` (liste séparée par des virgules). La lecture ne modifie ni le compte ni les points.
+
+
 **Location:** Repository root. Architecture is project-wide; root keeps it discoverable for onboarding and evolution decisions.
 
 Describes the system architecture **as-is** and principles for evolving safely. For "why" decisions, see `docs/adr/`.
@@ -21,6 +24,23 @@ Migration V113 adds `troupes.draw_enabled_default` (true) and `draw_role_priorit
 Transition verification: run V113 on an isolated copy, compare counts and effective flags before/after, verify new enabled and disabled shows and existing show behavior. Keep the additive columns and event flags during rollback. Before reverting to a binary predating V113, pause event creation and draw operations for affected groups until a compatible binary is available (older binaries ignore the disabled default and custom priority). A compatible rollback build must also recognize the new audit action to read existing audit rows. Do not rewrite historical events or snapshots.
 
 ## Architecture V2 et déploiement
+
+### Vérification personnelle Google Agenda (V2)
+
+La migration additive V127 crée les tables de consentement et de verrouillage. Le jeton de renouvellement est chiffré. Une déconnexion supprime le consentement local et invalide les retours d’autorisation en attente. L’identité Google et l’accès en lecture aux créneaux occupés sont demandés séparément de la connexion HatCast. Le serveur interroge uniquement l’agenda principal du participant. Il ne conserve ni les créneaux ni le contenu des rendez-vous.
+
+V128 ajoute l’activation par troupe, la génération d’autorisation et un consentement d’écriture distinct par troupe. Les anciens accès personnels doivent être renouvelés pour lire les titres. Le contrôle utilise freeBusy, puis une lecture limitée aux événements de l’agenda principal sur le créneau occupé. Les titres restent en mémoire le temps de la réponse. Le compte du membre demande les droits calendar.freebusy et calendar.events.owned.readonly. L’admin autorise séparément calendar.app.created. Les autorisations d’écriture ne sont pas utilisées par le contrôle personnel.
+
+Les propriétés Spring `client-id`, `client-secret`, `redirect-uri` et `encryption-key` sous `hatcast.calendar` configurent le client, le retour vers `/v1/me/google-calendar/callback` et la clé de 32 octets encodée en base64. Les secrets sont injectés côté serveur. Les opérations utilisent la session HatCast et les mutations exigent le jeton CSRF.
+
+V129 ajoute les associations troupe, événements et lecteurs. Le partage est désactivé par défaut via `hatcast.calendar.sharing-enabled`. Le consentement d’écriture inclut alors `calendar.acls` et exige une nouvelle autorisation. Le serveur limite ses appels au calendrier de la troupe lié au propriétaire Google. Les transitions publiées après validation de la transaction déclenchent la synchronisation, avec verrou par troupe, vérification des droits courants et reprise manuelle par l’admin. Un résultat de création inconnu interdit une seconde création automatique. Les demandes de retrait restent enregistrées jusqu’à confirmation. Les vérifications personnelles distinguent les copies portant l’identifiant privé HatCast et les autres rendez-vous.
+
+### Logos de troupe
+
+La migration additive V126 ajoute les références et dates de la variante sombre dans troupes. Les routes de logo utilisent le paramètre theme=dark pour cette variante. Le logo historique reste la variante claire. Les deux fichiers utilisent le stockage V125 et les mêmes contrôles d’accès. Les réponses publiques et membres exposent darkLogoUrl en complément de logoUrl.
+
+
+**Logos de troupe V2 :** V125 ajoute `troupe_logo_files` pour conserver les octets des nouveaux logos dans PostgreSQL. Le fichier et sa référence sont écrits dans la même transaction sous verrou de troupe. Les lectures essaient encore le disque local pour les anciennes références. Un ancien fichier absent doit être téléversé à nouveau. Les contrôles d’accès des routes publiques et membres restent inchangés. La transparence du fichier fourni est conservée.
 
 La V2 utilise Angular sous [`apps/web/`](apps/web/), une API Kotlin/Spring sous [`services/api/`](services/api/), PostgreSQL sur **Neon** et Cloud Run. La chaîne existante cible development depuis `v2`, staging depuis `staging-v2` et la production depuis un tag `vX.Y.Z` ; voir le [workflow de déploiement V2](docs/v2/technical/DEPLOYMENT_WORKFLOW.md) et la [configuration Cloud Run](docs/v2/technical/DEPLOY_V2_CLOUD_RUN.md). Persistance V2 : **ADR-0009** ([docs/adr/0009-neon-postgres-environments.md](docs/adr/0009-neon-postgres-environments.md)). Authentification V2 :
 

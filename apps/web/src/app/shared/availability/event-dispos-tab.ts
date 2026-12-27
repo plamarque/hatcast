@@ -72,6 +72,12 @@ export class EventDisposTab implements OnDestroy {
     return s.participants.find((p) => p.participantId === id) ?? null
   })
 
+  readonly personalCalendarVisible = computed(() => {
+    const subject = this.subjectParticipant()
+    return !!subject && subject.userId === this.currentUserId() && !this.summary()?.participationReadOnly
+      && !this.event().archived && !!this.event().availabilityOpenedAt && !this.noRequiredRoles()
+  })
+
   protected readonly subjectReadOnly = computed(() => {
     const subject = this.subjectParticipant()
     if (!subject) return true

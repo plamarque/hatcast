@@ -1,3 +1,6 @@
+import { NgTemplateOutlet } from '@angular/common'
+import { GoogleCalendarApiService } from '../../core/calendar/google-calendar-api.service'
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal, TemplateRef, viewChild } from '@angular/core'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
@@ -38,12 +41,13 @@ const FORMULAS_TAB = 'formulas'
 const FORMATS_TAB = 'formats'
 const GENERAL_TAB = 'general'
 const HOME_TAB = 'home'
-const SECTIONS = [HOME_TAB, GENERAL_TAB, TYPES_TAB, CATEGORIES_TAB, FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
+const SECTIONS = ['calendar', HOME_TAB, GENERAL_TAB, TYPES_TAB, CATEGORIES_TAB, FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 const SHOW_SECTIONS = [FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 
 @Component({
   selector: 'app-troupe-settings',
   imports: [
+    NgTemplateOutlet,
     MatProgressSpinnerModule,
     MatSnackBarModule,
     MatButtonModule, MatIconModule, MatListModule, MatSlideToggleModule, MatDialogModule,
@@ -76,15 +80,26 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly troupeId = signal<string | null>(null)
   protected readonly troupeName = signal<string | null>(null)
   protected readonly troupeSlug = signal<string | null>(null)
-  protected readonly troupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly troupeLogoUrl = () => themedLogo(this.logoSource())
   protected readonly isTroupeAdmin = signal(false)
   protected readonly platformAdmin = signal(false)
   protected readonly activeTab = signal(HOME_TAB)
   protected readonly spectaclesEnabled = signal(true)
+  private readonly calendarApi = inject(GoogleCalendarApiService)
+  protected readonly calendarEnabled = signal(false)
+  protected readonly sharingEnabled = signal(false)
+  protected readonly sharingReady = signal(false)
+  protected readonly syncState = signal<string | undefined>(undefined)
+  protected readonly calendarWriter = signal<string | null>(null)
   protected readonly pollsEnabled = signal(true)
   protected readonly moduleSaving = signal(false)
   protected readonly isAssociation = signal(false)
-  protected readonly currentSection = computed(() => !this.spectaclesEnabled() && SHOW_SECTIONS.includes(this.activeTab()) ? HOME_TAB : this.activeTab())
+  protected readonly currentSection = computed(() => {
+    const section = this.activeTab()
+    if (section === 'calendar' && (!this.isTroupeAdmin() || !this.calendarEnabled())) return HOME_TAB
+    return !this.spectaclesEnabled() && SHOW_SECTIONS.includes(section) ? HOME_TAB : section
+  })
 
   protected readonly canManageTroupe = computed(
     () => this.isTroupeAdmin() || this.platformAdmin(),
@@ -120,7 +135,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.routeSubscription.add(
       this.route.queryParamMap
         .pipe(
-          map((q) => q.get('tab')?.trim() || HOME_TAB),
+          map((q) => q.get('tab')?.trim() || (q.has('calendar') ? 'calendar' : HOME_TAB)),
           distinctUntilChanged(),
         )
         .subscribe((tab) => {
@@ -137,7 +152,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.activeTab.set(section)
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: section === HOME_TAB ? null : section },
+      queryParams: { tab: section === HOME_TAB ? null : section, calendar: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     })
@@ -151,7 +166,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
         if (!updated || updated.id !== this.troupeId()) return
         this.loadedTroupe.set(updated)
         this.troupeName.set(updated.name)
-        this.troupeLogoUrl.set(updated.logoUrl ?? null)
+        this.logoSource.set(updated)
         void this.troupeContext.reloadAndSelect(updated.id)
       })
   }
@@ -178,6 +193,46 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.troupeContext.updateSpectaclesState(id, result.data.enabled)
     if (!result.data.enabled && SHOW_SECTIONS.includes(this.activeTab())) this.openSection(HOME_TAB)
     this.snack.open(result.data.enabled ? 'Spectacles activé' : 'Spectacles désactivé', 'OK', { duration: 3000 })
+  }
+
+  protected async changeCalendar(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    toggle.checked = this.calendarEnabled()
+    const id = this.troupeId()
+    if (!id || this.moduleSaving() || !this.canManageTroupe()) return
+    this.moduleSaving.set(true)
+    const result = await this.api.googleCalendarModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier le module Google Agenda.', 'OK', { duration: 5000 })
+      return
+    }
+    this.calendarEnabled.set(result.data.enabled)
+    this.calendarWriter.set(result.data.writerAccount ?? null)
+    this.sharingEnabled.set(result.data.sharingEnabled === true)
+    this.sharingReady.set(result.data.sharingReady === true)
+    this.syncState.set(result.data.syncState)
+    toggle.checked = result.data.enabled
+    this.openSection(result.data.enabled ? 'calendar' : HOME_TAB)
+  }
+
+  protected async retryCalendar(): Promise<void> {
+    const id = this.troupeId()
+    if (!id || this.moduleSaving()) return
+    this.moduleSaving.set(true)
+    const state = await this.calendarApi.retry(id)
+    this.moduleSaving.set(false)
+    if (id === this.troupeId()) this.syncState.set(state)
+  }
+
+  protected async authorizeCalendar(): Promise<void> {
+    const id = this.troupeId()
+    if (!id || this.moduleSaving()) return
+    this.moduleSaving.set(true)
+    if (!await this.calendarApi.connect(id, true)) {
+      this.moduleSaving.set(false)
+      this.snack.open('Autorisation Google Agenda indisponible.', 'OK', { duration: 5000 })
+    }
   }
 
   protected async changePolls(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
@@ -243,10 +298,25 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.troupeId.set(troupe.id)
     this.troupeName.set(troupe.name)
     this.troupeSlug.set(troupe.slug)
-    this.troupeLogoUrl.set(troupe.logoUrl ?? null)
+    this.logoSource.set(troupe)
     this.isTroupeAdmin.set(isTroupeAdmin)
     this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
     this.pollsEnabled.set(troupe.pollsEnabled !== false)
+    this.calendarEnabled.set(troupe.googleCalendarEnabled === true)
+    this.calendarWriter.set(null)
+    this.sharingEnabled.set(false)
+    this.sharingReady.set(false)
+    this.syncState.set(undefined)
+    if (this.calendarEnabled() && isTroupeAdmin) {
+      const status = await this.api.googleCalendarModule(troupe.id)
+      if (this.troupeId() === troupe.id && status.ok && status.data) {
+        this.calendarEnabled.set(status.data.enabled)
+        this.calendarWriter.set(status.data.writerAccount ?? null)
+        this.sharingEnabled.set(status.data.sharingEnabled === true)
+        this.sharingReady.set(status.data.sharingReady === true)
+        this.syncState.set(status.data.syncState)
+      }
+    }
     this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')
     this.loading.set(false)
 

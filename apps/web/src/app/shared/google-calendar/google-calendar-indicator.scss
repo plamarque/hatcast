@@ -1,0 +1,61 @@
+:host { display: block; min-width: 0; }
+section { overflow-wrap: anywhere; }
+p { margin: 0.25rem 0; font: var(--mat-sys-body-medium); }
+.calendar-date__line, .calendar-date__heading, .calendar-date__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.35rem;
+}
+.calendar-date__check.mat-mdc-button {
+  border-radius: 2rem;
+  padding-inline: 0.65rem;
+  min-height: 48px;
+  color: var(--mat-sys-on-primary-container);
+  background: var(--mat-sys-primary-container);
+}
+.calendar-date__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  vertical-align: middle;
+  line-height: 1.25rem;
+}
+.calendar-date__label mat-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.calendar-date__check.busy { color: var(--mat-sys-on-error-container); background: var(--mat-sys-error-container); }
+.calendar-date__check.free { color: var(--mat-sys-on-tertiary-container); background: var(--mat-sys-tertiary-container); }
+.calendar-date__detail {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.75rem;
+  margin-top: 0.5rem;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  animation: calendar-reveal 180ms ease-out;
+}
+.calendar-date__heading { flex-wrap: nowrap; font: var(--mat-sys-label-medium); }
+.calendar-date__heading strong { min-width: 0; }
+.calendar-date__meeting {
+  border-inline-start: 3px solid var(--mat-sys-error);
+  padding-inline-start: 0.65rem;
+  margin-bottom: 0.5rem;
+  font: var(--mat-sys-title-small);
+}
+.calendar-date__meeting p, .calendar-date__footer { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+.calendar-date__footer button { min-height: 48px; }
+@keyframes calendar-reveal { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .calendar-date__detail { animation: none; } }
+
+.calendar-follow {
+  padding-block: .75rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  overflow-wrap: anywhere;
+  strong { display: flex; align-items: center; gap: .5rem; }
+  button, a { min-height: 48px; }
+}

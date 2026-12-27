@@ -27,17 +27,20 @@ It merges locally, pushes `v2`, fetches and verifies that `origin/v2` contains
 the integrated HEAD, then removes this clean local unit worktree and its local
 `feat/{story-key}` branch. It never deletes `origin/feat/{story-key}`.
 
-## Tracking BMad additive
+## Suivi BMad 7
 
-`start` validates the requested key against the canonical Epic/Story headings,
-then invokes the versioned project controller `story-status-sync.py` in the
-new or reopened unit. The controller only adds an absent key as `backlog` to
-`development_status`; it preserves existing entries, comments, metadata and
-`action_items`, including historical keys absent from `epics.md`. A first
-addition is committed in the unit as `chore(bmad): Sync sprint status for
-{story-key}` before Build. A retry reports the already-present entry and makes
-no commit. It never runs full Sprint Planning or modifies the ignored BMad
-runtime. An unknown or ambiguous key fails before any tracking write.
+La source de suivi est `_bmad-output/initiative-hatcast/tickets/`. Les fichiers
+`tickets.toml` définissent les stories et leurs dépendances. Le plan associé
+porte le statut. Utiliser `uv run _bmad/method/scripts/tickets.py --project-root . status`,
+`next` ou `find 23.26` pour lire le tableau.
+
+Le démarrage vérifie la clé, la disponibilité et les dépendances avant de créer
+le worktree. Il associe le ticket à la branche, au commit de départ et au chemin
+de preuve E2E dans un plan individuel. Une réouverture conserve cette identité.
+La référence est le `v2` local propre lorsqu’il contient `origin/v2`. Une divergence
+ou un retard bloque la création. Utiliser la clé historique `v6_key` normalisée
+sans accents lorsqu’elle existe. Pour un nouveau ticket, utiliser le numéro
+d’epic, le numéro de story et le titre normalisé.
 
 ## Runtime readiness (Epic 21)
 
@@ -164,119 +167,23 @@ propre et à jour, la commande inchangée :
 ./scripts/v2/story-branch.sh integrate STORY_KEY
 ```
 
-## BMad Loop preflight (Epic 21)
+## Agents et décisions
 
-Before any Loop command, operate from the clean `v2` integration checkout. This
-also applies to a dry-run: it is not an exception to the worktree contract.
-The following shell is intentionally strict; a failed command stops the
-preflight.
-
-```bash
-set -euo pipefail
-
-test "$(git branch --show-current)" = "v2"
-git diff --quiet
-git diff --cached --quiet
-
-bmad-loop init --project . --cli codex
-python3 - <<'PY'
-from pathlib import Path
-import re
-
-path = Path(".bmad-loop/policy.toml")
-text = path.read_text()
-adapter, separator, remainder = text.partition("[adapter]\n")
-if not separator:
-    raise SystemExit("missing [adapter] policy section")
-body, next_section, tail = remainder.partition("\n[")
-body, substitutions = re.subn(r'(?m)^name\s*=\s*"[^"]*"', 'name = "codex"', body, count=1)
-if substitutions != 1:
-    raise SystemExit("missing adapter name in policy")
-path.write_text(adapter + separator + body + next_section + tail)
-PY
-
-test -f .bmad-loop/policy.toml
-git check-ignore -q .bmad-loop/policy.toml
-if git ls-files --error-unmatch .bmad-loop/policy.toml >/dev/null 2>&1; then
-  echo "policy.toml must not be tracked" >&2
-  exit 1
-fi
-git diff --quiet
-git diff --cached --quiet
-
-validation_json="$(bmad-loop validate --project . --json)"
-jq -e '
-  .ok == true
-  and any(.findings[]; .check == "policy" and .severity == "ok"
-    and .detail.adapters.dev == "codex"
-    and .detail.adapters.review == "codex"
-    and .detail.adapters.triage == "codex")
-  and any(.findings[]; .check == "hooks.registered" and .severity == "ok"
-    and .detail.profile == "codex")
-  and any(.findings[]; .check == "skills.base" and .severity == "ok")
-' <<<"$validation_json" >/dev/null
-```
-
-`init` creates or updates the ignored local policy. It may default to Claude,
-so the command above forces `[adapter] name = "codex"` before validation. Never
-place a secret in this policy. Do not put the queue into execution if any check
-fails.
-
-When `21-1-loop-readiness-contract` is the only Epic 21 story in
-`ready-for-dev` (later stories remain `backlog`), run this deterministic
-selection check:
-
-```bash
-set -euo pipefail
-
-worktrees_before="$(git worktree list --porcelain)"
-tmux_sessions_before="$(tmux list-sessions -F '#{session_name}' 2>/dev/null || true)"
-dry_run_output="$(bmad-loop run --project . --dry-run --epic 21 --max-stories 1)"
-selected_story_keys="$(printf '%s\n' "$dry_run_output" | sed -nE 's/^[[:space:]]+([0-9]+-[^[:space:]]+) \(epic [0-9]+, status [^)]+\)$/\1/p')"
-
-test "$(printf '%s\n' "$selected_story_keys" | sed '/^$/d' | wc -l | tr -d ' ')" -eq 1
-test "$selected_story_keys" = "21-1-loop-readiness-contract"
-test "$(git worktree list --porcelain)" = "$worktrees_before"
-test "$(tmux list-sessions -F '#{session_name}' 2>/dev/null || true)" = "$tmux_sessions_before"
-```
-
-The comparison of Git worktrees and tmux sessions before and after the command
-is the explicit no-new-worktree and no-session proof. Never replace `--dry-run`
-with a real run in this preflight. The command does not bypass `story-branch.sh`
-and is neither human review nor integration approval: the `assert`, `merge`, and
-`integrate` guards remain mandatory.
-
-## Gates par skill BMad
-
-### `bmad-create-story` (CS)
-
-1. **Après l’étape 1** (quand `story_key` est connu), **avant l’étape 2** :
-   - Depuis le checkout d’intégration propre `v2`, exécuter `./scripts/v2/story-branch.sh start {{story_key}}`.
-  - **HALT** si le script échoue (arbre sale, clé non sûre, conflit de chemin, remote absent ou bootstrap incomplet). Le téléchargement du runtime BMad épinglé est automatique lors de ce démarrage.
-  - Le bootstrap matérialise aussi la source versionnée `skills/hatcast-story-lifecycle/SKILL.md` dans `.agents/skills/hatcast-story-lifecycle/`. Seule cette copie runtime est ignorée; les commandes qu’elle appelle restent sous `scripts/v2/` et sont versionnées.
-   - Continuer uniquement dans le worktree indiqué par `WORKTREE_PATH`; ne jamais changer le checkout d’intégration.
-2. **À l’étape 5** (création du fichier story), inclure dans le **frontmatter YAML** :
-   ```yaml
-   feature_branch: feat/{{story_key}}
-   baseline_commit: <BASELINE_COMMIT du script>
-   ```
-3. Ne **jamais** créer le fichier story ni modifier le code sur `v2` directement. Ne pas enregistrer `WORKTREE_PATH` dans le frontmatter : le dériver localement.
-
-### `bmad-dev-story` (DS)
-
-1. **Avant l’étape 4** (passage `in-progress`), depuis le worktree unité :
-   - Lire `feature_branch` dans le frontmatter de la story
-   - Exécuter `./scripts/v2/story-branch.sh assert {{story_key}}`
-   - Si `baseline_commit` absent et status `ready-for-dev`, capturer la valeur `BASELINE_COMMIT` du script, jamais un chemin local.
-2. Tous les commits de la story restent sur `feat/{story-key}`.
-3. Ne **pas** merger vers `v2` dans ce workflow, ne pas pousser, et ne pas supprimer le worktree unité.
-
-### `bmad-code-review` (CR)
-
-1. Vérifier `./scripts/v2/story-branch.sh assert {{story_key}}` dans le worktree unité, ou signaler si review hors unité.
-2. Diff de review : `git diff {{baseline_commit}}..HEAD` (ou merge-base avec `v2` si baseline absent).
-3. Résoudre exactement une PR ouverte vers `v2`, puis rapporter son URL et son SHA de tête. La décision explicite de Patrice doit avoir exactement un label `delivery:batch` ou `delivery:release-now` et un commentaire de Patrice `HatCast delivery decision: lane=<lane> head_sha=<SHA courant>`. Refuser un SHA devenu stale, un `Request changes` ou un thread de review non résolu : chaque thread non résolu est bloquant pour ce contrôleur. Ne jamais soumettre une review GitHub `APPROVED`.
-4. Après une préflight valide et une demande explicite d'intégration : recommander `./scripts/v2/story-branch.sh integrate {{story_key}}` depuis le checkout `v2` propre et à jour. Cette invocation explicite pousse `v2`, vérifie le remote, puis supprime sans confirmation supplémentaire l’unité locale et sa branche locale. Ne jamais supprimer la branche distante de story automatiquement.
+- Sofia (`bmad-agent-po`) prépare les tickets, vérifie les dépendances et explique
+  ce qui est prêt. L’initiative est `initiative-hatcast`. Les documents historiques
+  restent consultables comme sources. Les tickets marqués `unknown` demandent
+  une décision avant reprise.
+- Amelia (`bmad-agent-dev`) utilise le plan lié à la branche après
+  `./scripts/v2/story-branch.sh assert STORY_KEY`. Conserver les champs
+  `feature_branch`, `baseline_revision` et `prior_e2e_evidence`. Écrire les
+  preuves par critère dans ce plan, puis s’arrêter à `built`. Le commit automatique
+  est désactivé. Revue légère par défaut, revue approfondie pour les changements
+  transversaux. Les vérifications réelles et les limites sont explicites.
+- La revue indépendante (`bmad-code-review`) utilise la référence de départ et
+  le code courant. Une demande de clôture locale suit `AGENTS.md`. Une livraison
+  GitHub nécessite la décision explicite et la validation du SHA de la PR.
+- BMad Loop reste réservé à un essai isolé de compatibilité. Le contrat v6 est
+  conservé dans l’historique Git.
 
 ## Parallélisme
 
@@ -286,6 +193,25 @@ Plusieurs stories en parallèle = plusieurs worktrees adjacents `feat/*` depuis 
 git fetch origin
 git rebase origin/v2
 ```
+
+## Vérifications avant clôture
+
+Dans le worktree de la story, passer le ticket à `done` avec
+`python3 scripts/v2/story-status-sync.py --set-status CLE=done`.
+Après validation de la recette et de la revue, le contrôleur lance `python3 scripts/v2/story-checks.py` avant d'écrire le statut.
+Cette commande peut aussi être lancée seule. Elle compare la branche à son
+ancêtre commun avec `v2`, y compris les changements locaux et fichiers non suivis.
+
+- Interface ou configuration de build : compilation Angular de production.
+- Migration SQL ou test PostgreSQL : cinq suites PostgreSQL Avent de la CI.
+  Docker doit être disponible. La base PostgreSQL 16 temporaire utilise
+  un port local dynamique et est supprimée après le test.
+- Tests Playwright, configuration ou référence A0 : inventaire T1 et E1.
+  Examiner les ajouts signalés. Si un test approuvé disparaît, faire valider
+  le remplacement avant de modifier la référence A0 et de relancer.
+
+Un échec conserve le statut précédent. Ces contrôles complètent les tests
+de la story et la recette de release.
 
 ## Exceptions
 

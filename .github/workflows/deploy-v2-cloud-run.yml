@@ -343,6 +343,7 @@ jobs:
           TARGET_ENV: ${{ needs.classify-ref.outputs.target_env }}
           ADVENT_TROUPE_ID: ${{ vars.HATCAST_ADVENT_TROUPE_ID }}
           ADVENT_EXCLUDED_USER_IDS: ${{ vars.HATCAST_ADVENT_EXCLUDED_USER_IDS }}
+          AVATAR_REPEAT_KEYS: ${{ secrets.HATCAST_AVATAR_VERIFIED_REPEAT_KEYS }}
           ADVENT_RACE_PORTRAITS: ${{ secrets.HATCAST_ADVENT_RACE_PORTRAITS }}
           ADVENT_GIFT_ILLUSTRATIONS: ${{ secrets.HATCAST_ADVENT_GIFT_ILLUSTRATIONS }}
           ADVENT_PREVIEW_ALLOWED_EMAILS: ${{ vars.HATCAST_ADVENT_PREVIEW_ALLOWED_EMAILS }}
@@ -435,6 +436,9 @@ jobs:
           for key in ADVENT_TROUPE_ID ADVENT_EXCLUDED_USER_IDS; do
             append_env "HATCAST_${key}" "${!key}"
           done
+          if [ "${TARGET_ENV}" = "production" ] && [ -n "${AVATAR_REPEAT_KEYS:-}" ]; then
+            append_env HATCAST_AVATAR_VERIFIED_REPEAT_KEYS "${AVATAR_REPEAT_KEYS}"
+          fi
           if [ -n "${ADVENT_RACE_PORTRAITS}" ]; then
             append_env HATCAST_ADVENT_RACE_PORTRAITS "${ADVENT_RACE_PORTRAITS}"
           fi

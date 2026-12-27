@@ -142,6 +142,54 @@ class CompositionService(
         return buildResponse(event, principal, canManage = true, includeSlotExplainability = false)
     }
 
+    /** The caller holds the event lock. Serialize with participation, unlock and validation. */
+    @Transactional
+    fun reopenAfterStartChange(event: EventEntity, previousStart: Instant, actorId: UUID) {
+        val composition = compositionRepository.findByEventIdForUpdate(event.id).orElse(null) ?: return
+        val affected = slotRepository.findByEventId(event.id).filter {
+            it.hasAssignee() && !it.waived &&
+                it.participationStatus == SlotParticipationStatus.CONFIRMED
+        }
+        if (affected.isEmpty()) return
+        val seasonId = event.season.id
+        val before = lifecycleAuditRecorder.captureRawLifecycle(event.id, event.roleSlots, event.manualSelection)
+        val now = Instant.now()
+        affected.forEach { slot ->
+            slot.participationStatus = SlotParticipationStatus.PENDING
+            slot.updatedAt = now
+            val role = mapOf("roleKey" to slot.roleKey, "slotIndex" to slot.slotIndex)
+            auditRecorder.record(
+                AuditRecordRequest(
+                    actionType = AuditActionType.PARTICIPATION_RESET,
+                    actorUserId = actorId,
+                    subjectSeasonParticipantId = slot.seasonParticipantId,
+                    subjectEventParticipantId = slot.eventParticipantId,
+                    troupeId = event.season.troupe.id,
+                    seasonId = seasonId,
+                    eventId = event.id,
+                    before = AuditSnapshots.participationStatus(SlotParticipationStatus.CONFIRMED) + role,
+                    after = AuditSnapshots.participationStatus(SlotParticipationStatus.PENDING) + role,
+                    metadata = mapOf(
+                        "assigneeParticipantId" to slot.assignedParticipantId().toString(),
+                        "previousStart" to previousStart.toString(),
+                        "newStart" to event.startsAt.toString(),
+                    ),
+                ),
+            )
+        }
+        slotRepository.saveAll(affected)
+        composition.updatedAt = now
+        compositionRepository.save(composition)
+        if (composition.validatedAt != null) {
+            lifecycleAuditRecorder.recordIfChanged(event, seasonId, before)
+            eventPublisher.publishEvent(
+                CompositionReconfirmationRequestedEvent(
+                    event.id, seasonId, actorId, affected.mapNotNull { it.assignedParticipantId() }.distinct(),
+                ),
+            )
+        }
+    }
+
     @Transactional
     fun validateComposition(
         seasonId: UUID,
@@ -188,20 +236,14 @@ class CompositionService(
                 } else {
                     emptyList()
                 }
-            val assigneesNeedingConfirm =
-                slots
-                    .filter { it.hasAssignee() && it.participationStatus != SlotParticipationStatus.CONFIRMED }
-                    .mapNotNull { it.assignedParticipantId() }
-                    .distinct()
-            val slotsToReset =
-                slots
-                    .filter { it.hasAssignee() && it.participationStatus != SlotParticipationStatus.CONFIRMED }
-                    .onEach {
-                        it.participationStatus = SlotParticipationStatus.PENDING
-                        it.updatedAt = Instant.now()
-                    }
-            if (slotsToReset.isNotEmpty()) {
-                slotRepository.saveAll(slotsToReset)
+            val pendingSlots = slots.filter {
+                it.hasAssignee() && !it.waived &&
+                    it.participationStatus == SlotParticipationStatus.PENDING
+            }
+            val assigneesNeedingConfirm = pendingSlots.mapNotNull { it.assignedParticipantId() }.distinct()
+            pendingSlots.forEach { it.updatedAt = now }
+            if (pendingSlots.isNotEmpty()) {
+                slotRepository.saveAll(pendingSlots)
             }
             if (assigneesNeedingConfirm.isNotEmpty()) {
                 if (isRevalidation) {

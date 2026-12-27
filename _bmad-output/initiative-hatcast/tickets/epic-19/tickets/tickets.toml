@@ -1,0 +1,376 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Spécification normative V1 et ADR 0019"
+description = "En tant que **équipe produit / dev**,  \nje veux une **spécification normative** du tirage V1 et un **ADR**,  \nafin que **toute évolution** (facteurs, partition tag) parte d’un contrat clair et auditable."
+verify = "**Acceptance Criteria**\n\n1. **Given** le comportement V1 observé (`chancesService.js`, `drawMultiRoles`), **when** la spec est rédigée, **then** elle couvre : formule de poids, comptage `pastSelectionCount` (validé, non archivé, non décliné, même saison, même `role_key`), tirage sans remise intra-rôle, exclusion cross-rôle, sémantique full vs partial redraw, calcul des **% affichés** (`exactSelectionProbability` + approximation documentée).\n2. **Given** la spec, **when** comparée à V2 **6.4**, **then** écarts listés explicitement (ex. partition `templateType` déplacement — report **19.8** / **MIG-4**).\n3. **Given** ADR **0019** (`docs/adr/0019-draw-weight-engine.md`), **when** publié, **then** décrit objectif pipeline facteurs, invariant **« % = tirage »**, stratégie de non-régression, lien **6.14** snapshots, et **esquisse Wave D** (formules + politiques — détail **19.15**).\n4. **Given** DOMAIN/SPEC, **when** mis à jour, **then** renvoient vers ADR 0019 sans dupliquer la formule complète.\n5. **Couverture :** FR19, FR20, FR24 ; NFR-Q1. **UI :** N/A. **Priorité :** P1. **Depends :** 6.4, 6.14.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-1-spécification-normative-v1-et-adr-0019"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Suite golden V1 JS ↔ Kotlin"
+description = "En tant que **développeur**,  \nje veux des **tests golden** comparant V1 et V2 sur poids, % et tirage,  \nafin de **détecter toute dérive** lors des refactors."
+verify = "**Acceptance Criteria**\n\n1. **Given** fixtures JSON (`services/api/src/test/resources/draw/golden/`), **when** `./gradlew test`, **then** tests Kotlin valident poids et `chancePercent` vs valeurs de référence générées depuis la logique V1 (`chancesLogic.js` ou export script documenté).\n2. **Given** `performWeightedDraw` avec **`Random` seedé**, **when** scénarios à candidat unique ou poids dominants, **then** sélection **déterministe** assertée.\n3. **Given** cas multi-places (ex. 5 places / 8 candidats, poids égaux), **when** `exactSelectionProbability`, **then** % alignés V1 à **±1 point** (tolérance documentée dans ADR 0019).\n4. **Given** CI, **when** PR touche `AvailabilityChanceCalculator` ou `CompositionDrawService`, **then** suite golden exécutée (module API).\n5. **Couverture :** NFR-Q1. **UI :** N/A. **Priorité :** P1. **Depends :** 19.1.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-2-suite-golden-v1-js-kotlin"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Fixtures d’orchestration (draw complet)"
+description = "En tant que **développeur**,  \nje veux des scénarios de test pour **l’orchestration** du tirage multi-rôles,  \nafin de verrouiller les règles **6.4** au-delà du calcul de poids isolé."
+verify = "**Acceptance Criteria**\n\n1. **Given** scénarios seedés (intégration ou tests service), **when** full redraw, **then** slots existants du rôle entièrement remplacés ; partial redraw conserve assignés et remplit indices vides.\n2. **Given** un participant assigné au rôle A, **when** tirage continue sur rôle B, **then** il est **exclu** du pool B (cross-role).\n3. **Given** historique validé sur d’autres événements, **when** draw + summary, **then** poids draw = % summary (même `pastSelectionCount`).\n4. **Given** draw réussi, **when** snapshot **6.14** lu, **then** `chancePercent` snapshot = valeur calculée au tirage.\n5. **Couverture :** FR20, FR24. **Priorité :** P1. **Depends :** 19.2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-3-fixtures-d-orchestration-draw-complet"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Documentation orga / membre — comprendre les cotes"
+description = "En tant qu **organisateur ou membre**,  \nje veux une **explication lisible** de ce que signifient les pourcentages,  \nafin de **faire confiance** au tirage sans lire le code."
+verify = "**Acceptance Criteria**\n\n1. **Given** doc produit (`docs/v2/` ou section help in-app — choix en dev notes), **when** publiée, **then** explique en français : rôle des participations passées, multi-places, différence brouillon / publié / validé pour la visibilité des % (**6.4** / **6.14**).\n2. **Given** doc, **when** relue par PO, **then** **aucune promesse** sur facteurs non livrés (Wave C).\n3. **Given** lien depuis UI explainability (optionnel minimal), **when** implémenté, **then** ouvre la doc ou panneau aide — sinon lien doc seul acceptable MVP story.\n4. **Couverture :** FR24. **Priorité :** P1. **Depends :** 19.1.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-4-documentation-orga-membre-comprendre-les-cotes"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Pipeline `DrawWeightFactor` (sans nouveau facteur)"
+description = "En tant que **développeur**,  \nje veux un **pipeline de facteurs** composant le poids final,  \nafin d’**activer des règles** une par une sans toucher au cœur du tirage."
+verify = "**Acceptance Criteria**\n\n1. **Given** interface `DrawWeightFactor` (contexte : événement, rôle, candidat, historique), **when** pipeline exécuté, **then** `finalWeight = base × Π factorMultiplier` (ou somme log documentée dans ADR) avec **facteurs configurables**.\n2. **Given** config troupe/événement par défaut, **when** aucun facteur Wave C activé, **then** comportement **identique** aux golden tests **19.2** (régression 0).\n3. **Given** `performWeightedDraw` et `scoreCandidates`, **when** refactor, **then** **un seul** chemin de calcul des poids.\n4. **Couverture :** NFR-Q1. **UI :** N/A. **Priorité :** P1. **Depends :** 19.3.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-5-pipeline-drawweightfactor-sans-nouveau-facteur"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Facteur `PastParticipationFactor` (= V1)"
+description = "En tant que **développeur**,  \nje veux migrer le malus **participations passées** vers le pipeline,  \nafin que le **seul facteur actif par défaut** reste strictement V1."
+verify = "**Acceptance Criteria**\n\n1. **Given** `PastParticipationFactor`, **when** activé (défaut), **then** multiplicateur = `1/(1+pastSelectionCount)` ; `requiredCount` appliqué comme aujourd’hui.\n2. **Given** règles d’exclusion historique **6.4** / `CompositionSelectionHistoryService`, **when** comptage, **then** inchangé sauf extension explicite **19.8**.\n3. **Given** golden suite **19.2**, **when** exécutée, **then** **100 % green** sans modification des fixtures.\n4. **Couverture :** FR19, FR20. **Priorité :** P1. **Depends :** 19.5.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-6-facteur-pastparticipationfactor-v1"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Breakdown explicabilité par facteur *(optionnel MVP pipeline)*"
+description = "En tant qu **organisateur**,  \nje veux voir **comment chaque facteur** influence les cotes *(si produit l’active)*,  \nafin d’**expliquer** des écarts entre candidats."
+verify = "**Acceptance Criteria**\n\n1. **Given** pipeline actif, **when** API composition/summary expose explainability, **then** champs optionnels `factorBreakdown[]` : `{ factorId, multiplier, label }` par candidat/rôle.\n2. **Given** seul `PastParticipationFactor` actif, **when** affichage, **then** breakdown cohérent avec `pastSelectionCount`.\n3. **Given** les **deux portes** explainability (Dispos vs Équipe, story **5.9**), **when** un utilisateur **sans** droit sur la surface appelée, **then** pas de fuite de breakdown (**403** ou champs absents).\n4. **Given** orga avec `canManageComposition`, **when** GET breakdown depuis **Équipe** ou **Dispos**, **then** accès autorisé. **Given** membre et spectacle **publié**, **when** GET breakdown / `includeChances` depuis **Dispos**, **then** autorisé **sans** composition. **Given** membre, **when** composition non publiée (slots masqués FR22), **then** pas de breakdown **Équipe**. **Given** membre, **when** composition publiée ou validée, **then** breakdown **Équipe** autorisé sur slots visibles.\n5. **Couverture :** FR24. **Priorité :** P2. **Depends :** 19.6, **5.9** (gates). **UI :** panneau détail cotes (Material 3) ou extension popup Dispos — waivable si API seule.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-7-breakdown-explicabilité-par-facteur-optionnel-mvp-pipeline"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Facteur historique partitionné par `category` *(durcissement ex-17.9)*"
+description = "En tant que **développeur**,  \nje veux que la **partition par compartiment** (`category`, ex-`equity_tag`) soit un **facteur explicite** du pipeline avec tests golden,  \nafin de **préserver** le comportement **17.9** lors des refactors Epic 19."
+verify = "**Acceptance Criteria**\n\n1. **Given** comportement actuel `CompositionSelectionHistoryService` + `SpectacleCategory`, **when** **19.8** livré, **then** partition `(season_id, category)` **identique** (golden **19.2** / **19.3**).\n2. **Given** événement principal (`category` null), **when** tirage, **then** participations sur catégories exclusives **non** comptées (AC **17.9**).\n3. **Given** scénario régression Malice/déplacements, **when** tests intégration, **then** couvert.\n4. **Given** facteur mappé dans le pipeline, **when** seul facteur historique + partition actifs, **then** poids = V1/V2 actuel.\n5. **Couverture :** ADR 0013 §5 ; FR20. **Priorité :** P2. **Depends :** 19.6 (**17.9** done). **Ne pas** réécrire la requête SQL sans golden vert.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-8-facteur-historique-partitionné-par-category-durcissement-ex"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Facteur « rejouer immédiatement »"
+description = "En tant qu **organisateur**,  \nje veux **pénaliser ou interdire** de retirer quelqu’un qui vient de jouer au spectacle précédent,  \nafin de **rotations** plus équitables."
+verify = "**Note (SCP 2026-06-05):** même définition de « spectacle précédent » / compartiment que **6.20** (avertissement UX informatif) — réutiliser le resolver SQL ; **6.20** ne pénalise pas le tirage.\n\n**Acceptance Criteria**\n\n1. **Given** config troupe (seuil / ban), **when** candidat a joué l’événement chronologiquement précédent (même saison, même compartiment si **19.8**), **then** multiplicateur malus ou **exclusion** du pool.\n2. **Given** facteur **off**, **when** tirage, **then** golden **19.2** inchangé.\n3. **Given** SPEC/DOMAIN mis à jour **avant dev**, **when** livré, **then** règle métier approuvée PO.\n4. **Priorité :** P2 backlog. **Depends :** 19.6.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-9-facteur-rejouer-immédiatement"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Facteur nombre de demandes de rôle *(bonus aspiration)*"
+description = "En tant qu **organisateur**,  \nje veux un **bonus au tirage** pour les membres qui ont **souvent demandé** un rôle (dispo déclarée) **sans jamais (ou rarement) l’obtenir** sur des spectacles passés validés,  \nafin d’**honorer les aspirations** et d’augmenter significativement leurs chances lorsqu’ils continuent de se proposer."
+verify = "**Exemple PO :** Boubou a demandé **7** fois à faire **DJ** sans jamais être sélectionnée — au prochain match, ses cotes DJ doivent refléter un **boost substantiel** vs une paire sans cet historique.\n\n**Acceptance Criteria**\n\n1. **Given** métrique **`unfulfilledRoleRequestCount`** définie en SPEC/DOMAIN (dispo pour `roleKey` + composition validée + non assignée sur ce rôle ; même compartiment **19.8** ; même `SelectionHistoryMode` que `pastSelectionCount`), **when** facteur activé, **then** multiplicateur **bonus** documenté appliqué : `min(1 + n × k, cap)` avec constantes nommées (interim : `k = 1`, cap `10` — ex. `n = 7` → ×8).\n2. **Given** facteur **off** (absent de `DrawWeightPipelines.DEFAULT`), **when** tirage, **then** pas d’impact ; golden **19.2** inchangé.\n3. **Given** explainability (**19.7**) et facteur actif, **when** breakdown, **then** ligne `role_request` avec delta **positif** et libellé FR aspiration.\n4. **Couverture :** FR19, FR20. **Priorité :** P2 backlog. **Depends :** **19.6**, **19.8**, données dispo/rôle (**5.2**). **UI :** N/A. **Story file :** [`19-10-facteur-nombre-demandes-role.md`](../implementation-artifacts/19-10-facteur-nombre-demandes-role.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-10-facteur-nombre-de-demandes-de-rôle-bonus-aspiration"
+
+[[entry]]
+id = "11"
+type = "story"
+title = "Facteur parité de genre"
+description = "En tant qu **organisateur**,  \nje veux un **bonus/malus** pour tendre vers la parité de genre sur le rôle ou l’équipe,  \nafin d’**équilibrer** la composition."
+verify = "**Acceptance Criteria**\n\n1. **Given** genre membre disponible (`gender` / non spécifié), **when** facteur activé avec cible PO, **then** multiplicateur appliqué sans exclure « non spécifié » sauf règle SPEC.\n2. **Given** facteur off, **when** tirage, **then** V1 strict.\n3. **Priorité :** P2 backlog. **Depends :** 19.6, **2.12** (genre profil membre).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-11-facteur-parité-de-genre"
+
+[[entry]]
+id = "12"
+type = "story"
+title = "Facteur mix équipe (éviter mêmes co-équipiers)"
+description = "En tant qu **organisateur**,  \nje veux **diversifier** les binômes/trio récurrents,  \nafin de **renouveler** les dynamiques de jeu."
+verify = "**Acceptance Criteria**\n\n1. **Given** historique co-sélections sur N événements, **when** facteur activé, **then** malus si candidat partage trop de co-équipiers déjà assignés sur le spectacle courant ou récents (règle SPEC).\n2. **Given** facteur off, **when** tirage, **then** V1 strict.\n3. **Priorité :** P2 backlog. **Depends :** 19.6.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-12-facteur-mix-équipe-éviter-mêmes-co-équipiers"
+
+[[entry]]
+id = "13"
+type = "story"
+title = "Facteur historique prestige (`PrestigeHistoryFactor`)"
+description = "En tant qu **organisateur**,  \nje veux un **malus au tirage** basé sur le **total de points de prestige** accumulés par un membre sur la saison,  \nafin de **répartir** les spectacles prestigieux (2ᵉ critère d’équité, après le nb de sélections)."
+verify = "**Acceptance Criteria**\n\n1. **Given** données **20.6** (`prestigePointsTotal` par participant, règles crédit PO : JEU 100 %, DECORUM 50 %, bénévole 0, événement sans étoiles → 0), **when** facteur activé dans une formule, **then** multiplicateur **malus** appliqué au poids du candidat selon son total prestige passé (même saison ; même compartiment `category` que l’historique tirage si **19.8** actif).\n2. **Given** facteur **off** (défaut), **when** tirage, **then** golden **19.2** inchangé (seul `PastParticipationFactor` actif = V1).\n3. **Given** implémentation, **when** spec formule rédigée dans la story, **then** courbe de malus documentée + fixtures golden (calibration PO — recherche à l’implémentation ; pas de formule figée dans Epic 20).\n4. **Given** explainability (**19.7**), **when** facteur actif, **then** `factorBreakdown` inclut `PrestigeHistoryFactor` avec total prestige et multiplicateur.\n5. **Couverture :** FR20 ; croissance équité. **Priorité :** P2 backlog. **Depends :** **19.6**, **20.6**. **UI :** N/A (comportement via % Dispos / tirage).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-13-facteur-historique-prestige-prestigehistoryfactor"
+
+[[entry]]
+id = "14"
+type = "story"
+title = "Facteur bonus/malus bénévole"
+description = "En tant qu **organisateur**,  \nje veux **récompenser** (ou ajuster) les membres selon leur engagement **bénévole** hors jeu,  \nafin d’**inciter** l’aide logistique."
+verify = "**Acceptance Criteria**\n\n1. **Given** statistiques bénévolat définies en SPEC (rôle `volunteer`, validations, …), **when** facteur activé, **then** multiplicateur appliqué au tirage ou rôle bénévole uniquement (cadrage PO).\n2. **Given** facteur off, **when** tirage, **then** V1 strict.\n3. **Priorité :** P2 backlog. **Depends :** 19.6, stats **3.6** / dispos bénévole.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-14-facteur-bonus-malus-bénévole"
+
+[[entry]]
+id = "15"
+type = "story"
+title = "Spécification formules de tirage et politiques (SPEC + ADR)"
+description = "En tant que **PO / architecte**,  \nje veux un **modèle normatif** des formules et politiques de tirage,  \nafin que **admins et orgas** sachent qui configure quoi et comment la formule effective est résolue."
+verify = "**Acceptance Criteria**\n\n1. **Given** extension SPEC/DOMAIN (approuvée PO), **when** publiée, **then** définit : `DrawFormula` (catalogue multi-formules troupe), `DrawPolicy` avec **`defaultRule`** + **`categoryRules[]`** (`category` slug \\| null, `mode`, `mandatoryFormulaId?`, `allowedFormulaIds[]`), résolution **saison > troupe > système V1**, et moment du **choix opérateur** (au tirage sur l’événement, pas de politique persistée par événement en MVP).\n2. **Given** ADR 0019 amendé, **when** lu, **then** décrit persistance, versioning formule, validation (facteur inconnu, formule hors liste politique, catégorie inconnue → règle défaut), et lien **`event.category`** (**17.7** / **17.8**).\n3. **Given** droits, **when** documentés, **then** troupe admin = formules + politique troupe ; admin saison = politique saison ; orga spectacle = **choix formule au tirage** si règle résolue = `CHOICE` avec **≥2** formules.\n4. **Given** exemple métier documenté, **when** catégorie `match`, **then** politique peut imposer formule incluant facteur parité genre (**19.11**) — sans mélanger exigence politique et implémentation facteur.\n5. **Given** formule modifiée après coup, **when** tirage passé relu, **then** snapshot **19.22** reste source de vérité.\n6. **Couverture :** croissance FR20/FR24. **Priorité :** P2. **Depends :** 19.1, 19.5, **17.7**. **UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-15-spécification-formules-de-tirage-et-politiques-spec-adr"
+
+[[entry]]
+id = "16"
+type = "story"
+title = "Persistance formules + formule système V1"
+description = "En tant que **développeur**,  \nje veux persister les **formules de tirage** et une **formule système par défaut**,  \nafin de **materialiser** le catalogue troupe."
+verify = "**Acceptance Criteria**\n\n1. **Given** migration Flyway, **when** appliquée, **then** tables `draw_formulas` (…) et `draw_policies` (scope troupe \\| saison, `default_rule` JSON, `category_rules` JSON array) ; seed formule système V1.\n2. **Given** `category_rules`, **when** validé, **then** chaque entrée référence `category` du glossaire troupe (**17.7**) ou `null` ; formules référencées ∈ catalogue même troupe.\n3. **Given** troupe sans politique explicite, **when** résolution, **then** formule système V1 via règle défaut implicite.\n4. **Couverture :** NFR-Q1. **UI :** N/A. **Priorité :** P2. **Depends :** 19.15, 19.6, **17.7**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-16-persistance-formules-formule-système-v1"
+
+[[entry]]
+id = "17"
+type = "story"
+title = "API admin — CRUD formules de tirage"
+description = "En tant qu **admin troupe**,  \nje veux **créer, éditer, archiver** des formules dans le catalogue de ma troupe,  \nafin de **proposer** des recettes de tirage aux saisons."
+verify = "**Acceptance Criteria**\n\n1. **Given** `TROUPE_ADMIN`, **when** `GET/POST/PATCH/DELETE /v1/troupes/{id}/draw-formulas`, **then** CRUD avec validation factor_config ; **403** pour non-admin.\n2. **Given** formule référencée par une politique active, **when** DELETE, **then** **409** ou archivage soft-only (choix documenté OpenAPI).\n3. **Given** preview optionnel `POST …/draw-formulas/{id}/preview`, **when** body événement/candidats fixture, **then** retourne poids/% sans persister tirage (facultatif MVP — waivable en **19.19** UI seule).\n4. **Couverture :** NFR-S2. **Priorité :** P2. **Depends :** 19.16.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-17-api-admin-crud-formules-de-tirage"
+
+[[entry]]
+id = "18"
+type = "story"
+title = "API admin — politiques de tirage (troupe / saison)"
+description = "En tant qu **admin troupe ou saison**,  \nje veux définir une **politique** qui impose ou restreint le choix de formule,  \nafin d’**aligner** les spectacles sur la politique d’équité de la troupe."
+verify = "**Acceptance Criteria**\n\n1. **Given** politique **troupe**, **when** `PUT /v1/troupes/{id}/draw-policy`, **then** persist `{ defaultRule, categoryRules[] }` (shape **19.15**).\n2. **Given** politique **saison**, **when** `PUT /v1/seasons/{id}/draw-policy`, **then** même shape ; **prime** sur troupe pour résolution événement.\n3. **Given** `GET /v1/seasons/{seasonId}/events/{eventId}/draw-policy/effective`, **when** appelé par orga autorisé, **then** retourne règle résolue pour `event.category` (mode, formules autorisées ou formule imposée, libellés).\n4. **Given** règle `MANDATORY`, **when** `POST …/composition/draw`, **then** serveur applique `mandatoryFormulaId` ; `formulaId` client ignoré ou doit matcher (**400** si mismatch — choix documenté).\n5. **Given** règle `CHOICE` avec **≥2** formules, **when** draw sans `formulaId`, **then** **400** ; avec id hors liste, **403**.\n6. **Given** règle `CHOICE` avec **exactement 1** formule, **when** draw sans `formulaId`, **then** formule unique appliquée (pas de sélecteur UI requis).\n7. **Given** membre sans droit admin, **when** mutation politique, **then** **403**.\n8. **Couverture :** NFR-S2. **Priorité :** P2. **Depends :** 19.17, **3.5**, **17.7**, **17.8**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-18-api-admin-politiques-de-tirage-troupe-saison"
+
+[[entry]]
+id = "19"
+type = "story"
+title = "UI admin — éditeur de formules de tirage"
+description = "> **SUPERSEDED** by [Sprint Change Proposal 2026-06-16](sprint-change-proposal-2026-06-16-draw-formula-factor-params.md) — split into **19.19a** (spec), **19.19b** (runtime), **19.19c** (UI). Do not implement."
+verify = "En tant qu **admin troupe**,  \nje veux une **interface** pour composer une formule (facteurs + paramètres),  \nafin de **configurer** le tirage sans toucher au code.\n\n**Acceptance Criteria** *(historical — see **19.19c**)*\n\n1. **Given** route admin troupe (menu **17.2** ou hub troupe), **when** « Formules de tirage », **then** liste + création/édition Material 3 (**UX-DR11**).\n2. **Given** éditeur, **when** facteurs affichés, **then** toggles + champs paramètres (seuils, coefficients) avec aide contextuelle ; facteurs non implémentés (**19.8+** backlog) **masqués** ou désactivés avec libellé « bientôt ».\n3. **Given** sauvegarde, **when** config invalide, **then** erreurs inline ; succès → snackbar.\n4. **Given** archivage, **when** formule utilisée par politique, **then** message blocage cohérent API **19.17**.\n5. **Couverture :** UX-DR11. **Priorité :** P2. **Depends :** 19.17, **17.2** recommandé.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-19-ui-admin-éditeur-de-formules-de-tirage"
+
+[[entry]]
+id = "19a"
+type = "story"
+title = "Spec — factor params & malus/bonus catalogue"
+description = "En tant que **PO / architecte**,  \nje veux un **catalogue normatif des params par facteur** (malus/bonus, défauts parité V1),  \nafin que **19.19b** (runtime + golden) et **19.19c** (UI admin) implémentent les coefficients sans réinventer les schémas."
+verify = "**Acceptance Criteria**\n\n1. **Given** [`draw-formulas-policies-spec.md`](../../docs/v2/technical/draw-formulas-policies-spec.md) amendé, **when** § **Factor catalogue** est lu, **then** chaque facteur implémenté documente `direction`, schéma `params`, parité V1 à défauts, facteurs réservés **19.11–19.14** en stub « Bientôt ».\n2. **Given** table catalogue verrouillée (**19.19a**), **when** docs mergées, **then** copiée dans la spec + lien ADR 0019.\n3. **Given** § **Validation matrix**, **when** étendu, **then** règles **REF-P01..P05** documentées (enforcement **19.19b**).\n4. **Couverture :** Wave D S4a. **Priorité :** P2. **Depends :** **19.15**, **19.17**. **Blocks :** **19.19b**. **UI : N/A**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-19a-spec-factor-params-malus-bonus-catalogue"
+
+[[entry]]
+id = "19b"
+type = "story"
+title = "Runtime — parameterized factors + golden tests"
+description = "En tant que **développeur**,  \nje veux que les facteurs lisent **`params`**, que le validateur applique **REF-P***, et que les golden prouvent la parité V1 à défauts,  \nafin de **débloquer** l'éditeur admin coefficients (**19.19c**)."
+verify = "**Acceptance Criteria**\n\n1. **Given** formule avec `params` valides, **when** pipeline assemblée, **then** multiplicateurs = formules catalogue à défauts = constants Kotlin baseline `81d2b5f8`.\n2. **Given** `params` invalides (REF-P*), **when** save/publish, **then** **400** avec messages FR cohérents.\n3. **Given** golden `pipelines.json` / `validation.json`, **when** étendus (**REF-F09+**, **REF-P***), **then** **REF-F01..F08** inchangés à défauts ; `./gradlew test` vert.\n4. **Couverture :** Wave D S4b. **Priorité :** P2. **Depends :** **19.19a**, **19.17**. **Blocks :** **19.19c**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-19b-runtime-parameterized-factors-golden-tests"
+
+[[entry]]
+id = "19c"
+type = "story"
+title = "UI admin — éditeur de formules (coefficients)"
+description = "En tant qu **admin troupe**,  \nje veux une **interface** pour composer une formule (facteurs + **coefficients** malus/bonus),  \nafin de **configurer** l'intensité du tirage sans toucher au code."
+verify = "**Acceptance Criteria**\n\n1. **Given** route admin troupe (menu **17.2** ou hub troupe), **when** « Formules de tirage », **then** liste + création/édition Material 3 (**UX-DR11**).\n2. **Given** éditeur, **when** facteurs affichés, **then** badges direction (Malus/Bonus/Neutre) + champs paramètres numériques/enum avec aide contextuelle catalogue ; facteurs réservés **19.11+** « bientôt ».\n3. **Given** sauvegarde, **when** config invalide (API **400** REF-P*), **then** erreurs inline ; succès → snackbar.\n4. **Given** archivage, **when** formule utilisée par politique, **then** message blocage cohérent API **19.17**.\n5. **Couverture :** UX-DR11. **Priorité :** P2. **Depends :** **19.19b**, **17.2** recommandé. **Demo 1 gate** Wave D.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-19c-ui-admin-éditeur-de-formules-coefficients"
+
+[[entry]]
+id = "20"
+type = "story"
+title = "UI admin — politiques de tirage (troupe / saison)"
+description = "En tant qu **admin troupe ou saison**,  \nje veux **définir la politique** (imposée vs choix) et les formules autorisées,  \nafin que **les orgas** sachent quelles règles s’appliquent."
+verify = "**Acceptance Criteria**\n\n1. **Given** écran politique troupe ou saison, **when** édition, **then** section **Règle par défaut** + tableau **Règles par catégorie** (autocomplete catégories glossaire **17.7**, mode, formule(s)).\n2. **Given** ajout règle catégorie `match`, **when** mode `MANDATORY`, **then** sélecteur **une** formule (ex. « Parité genre — match ») ; aide contextuelle PO.\n3. **Given** mode `CHOICE`, **when** ≥2 formules cochées, **then** copy « l’organisateur choisira au tirage » ; preview liste formules autorisées pour un spectacle exemple (optionnel).\n4. **Given** admin saison, **when** écran, **then** surcharge troupe + bandeau héritage ; conflit catégorie saison **remplace** entrée troupe pour cette catégorie.\n5. **Given** politique `MANDATORY` pour catégorie courante, **when** orga ouvre Équipe, **then** **aucune** UI formule sur Équipe (**19.21** — formule appliquée silencieusement ; admin **19.20** pour config).\n6. **Couverture :** UX-DR11. **Priorité :** P2. **Depends :** 19.18, **19.19c**, **17.7**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-20-ui-admin-politiques-de-tirage-troupe-saison"
+
+[[entry]]
+id = "21"
+type = "story"
+title = "UI orga — formule de tirage discrète (overflow Équipe)"
+description = "En tant qu **organisateur** avec `canManageComposition`,  \nje veux que la **bonne formule** s’applique **sans interrompre** mon tirage, avec un changement **optionnel et discret** si plusieurs formules sont autorisées,  \nafin de **garder le flux Équipe** tout en permettant un cas rare (ex. parité sur un **match**)."
+verify = "**UX (normatif, PO 2026-06-19) :** [_ux-design-orga-formula-choice-19-21.md](./ux-design-orga-formula-choice-19-21.md)\n\n**Acceptance Criteria**\n\n1. **Given** ouverture onglet Équipe, **when** politique effective chargée (`GET …/draw-policy/effective`), **then** init `selectedFormulaId` depuis `effectiveFormulaId` — **pas** de bandeau, **pas** de chip, **pas** de ligne hint formule.\n2. **Given** `selectorVisible === false` (MANDATORY, CHOICE 1 formule), **when** toolbar affichée, **then** **aucune** UI formule.\n3. **Given** `selectorVisible === true` (CHOICE ≥2), **when** toolbar affichée, **then** section « Formule de tirage » **uniquement** dans le menu overflow **`more_vert`** (`mat-menu-item` par formule, check sur sélection courante).\n4. **Given** CHOICE ≥2, **when** orga clique **Tirer au sort**, **then** **pas** de modale ; tirage immédiat avec `formulaId` session (**6.4** inchangé).\n5. **Given** changement via menu overflow, **when** autre formule choisie, **then** `%` opérationnels recalculés — sans persister politique.\n6. **Given** `POST …/composition/draw` avec `formulaId`, **when** serveur valide, **then** cohérence FR19 / REF-R12 (**19.18**).\n7. **Given** spectacle sans catégorie (`null`), **when** résolution, **then** règle **défaut** serveur — pas d’affichage catégorie orga.\n8. **Given** `prefers-reduced-motion`, **when** tirage, **then** **6.4** inchangé.\n9. **Couverture :** FR19, FR20, UX-DR6. **Priorité :** P2. **Depends :** **19.18**, **6.4**, **17.8**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-21-ui-orga-formule-de-tirage-discrète-overflow-équipe"
+
+[[entry]]
+id = "22"
+type = "story"
+title = "Snapshot formule au tirage (audit & explainability)"
+description = "En tant qu **membre ou orga**,  \nje veux que le tirage **enregistre quelle formule** a produit les % snapshotés,  \nafin que **l’explicabilité** reste cohérente si les politiques changent plus tard."
+verify = "**Acceptance Criteria**\n\n1. **Given** draw réussi, **when** snapshot **6.14** écrit, **then** stocke `drawFormulaId`, version/hash config, `policyScope`, `policyMode`, **`eventCategory`**, **`resolvedRuleSource`** (default \\| category), `chosenByOrganizer` (bool).\n2. **Given** événement passé, **when** Dispos/Équipe lit snapshot, **then** % depuis snapshot ; libellé formule + catégorie visible orga (membre post-publish si FR24).\n3. **Given** full redraw, **when** snapshot remplacé, **then** métadonnées formule mises à jour (nouvelle formule si choix différent).\n4. **Couverture :** FR24, FR35 (hook audit optionnel). **Priorité :** P2. **Depends :** 19.21, **6.14**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-22-snapshot-formule-au-tirage-audit-explainability"
+
+[[entry]]
+id = "23"
+type = "story"
+title = "Expliquer les variations de chances dues au groupe"
+description = "En tant que membre, je veux une explication exacte de mes chances afin de comprendre l’effet des critères de tirage."
+verify = "**Acceptance Criteria**\n\n1. Lorsqu’un facteur augmente la chance d’une personne en modifiant les poids d’autres candidats, le libellé ne prétend pas que cette personne a joué au spectacle précédent.\n2. Les formules personnalisées et les effets positifs ou négatifs restent expliqués fidèlement ; la précision du calcul demeure celle du contrat existant.\n3. Vérifier les exemples concernés et l’affichage accessible sur mobile. **UI :** critères Material 3 adaptés dans la story.\n4. **Source :** BUG-117 et [Correct Course 2026-11-14](sprint-change-proposal-2026-11-14-draw-equity.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-23-expliquer-les-variations-de-chances-dues-au-groupe"
+
+[[entry]]
+id = "24"
+type = "story"
+title = "Regrouper les historiques de tirage par troupe"
+description = "En tant que troupe, je veux définir les catégories qui partagent un historique de tirage afin de refléter nos règles d’équité sans modifier les catégories des spectacles."
+verify = "**Acceptance Criteria**\n\n1. Pour la configuration approuvée, ordinaires et Apérocs partagent un historique par rôle ; CCAS et déplacements restent dans leurs historiques respectifs.\n2. Le comportement des autres troupes et catégories reste inchangé par défaut ; statistiques, compositions et snapshots historiques sont préservés.\n3. Les poids, pourcentages, explications et tirage utilisent le même périmètre et la même formule résolue ; la formule standard est la seule à appliquer aux ordinaires et Apérocs de la troupe concernée.\n4. La représentation des groupes et la migration ou configuration sont définies avant réalisation ; toute opération sur la production nécessite une autorisation distincte. **UI :** critères Material 3 adaptés si une interface est modifiée, sinon N/A explicite.\n5. **Source :** [Correct Course 2026-11-14](sprint-change-proposal-2026-11-14-draw-equity.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-24-regrouper-les-historiques-de-tirage-par-troupe"
+
+[[entry]]
+id = "25"
+type = "story"
+title = "Masquer les chances après sélection"
+description = "En tant que membre, je veux distinguer les chances simulées des chances enregistrées lors d’une sélection publiée."
+verify = "**Acceptance Criteria**\n\n1. Avant publication, les chances et leurs détails restent disponibles selon les droits existants, y compris pendant le tirage.\n2. Après publication, pour une personne sélectionnée à un rôle et dont l’attribution est visible, Équipe et Dispos affichent la date et le pourcentage enregistrés lors de sa sélection, manuelle ou par tirage, lorsqu’ils existent, sans accès au détail de chances.\n3. La règle est évaluée par rôle ; les candidats non sélectionnés conservent leurs chances et détails. Les données absentes ne sont pas inventées, les calculs et les droits de visibilité restent inchangés.\n4. **Source :** précision produit du 19 novembre 2026. **UI :** critères Material 3 adaptés dans la story.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-25-masquer-les-chances-apres-selection"
+
+[[entry]]
+id = "26"
+type = "story"
+title = "Reconstituer les photographies de chances manquantes"
+description = "En tant que membre, je veux retrouver des chances comparables pour les compositions déjà préparées afin de bénéficier de cette information dès l'activation de la fonctionnalité."
+verify = "**Acceptance Criteria**\n\n1. Examiner les données et journaux de production en lecture seule pour établir les possibilités et limites d'un replay des sélections, disponibilités, compositions et formules.\n2. Sauvegarder et vérifier la restauration de la préproduction avant de la synchroniser depuis la production ; vérifier la compatibilité des migrations et le redémarrage de l'application.\n3. Reconstituer les photographies manquantes en préproduction avec un replay chronologique fondé sur les preuves disponibles ; expliciter les hypothèses et les cas non reconstituables, conserver les véritables captures et les chances individuelles existantes.\n4. Présenter les écarts et vérifier la cohérence des résultats, la reprise après incident et l'absence de modification des compositions et de notifications. Recette humaine sur les spectacles concernés, dont Match Cambo.\n5. Toute application à la production exige une autorisation distincte. **UI :** N/A si les écrans ne changent pas ; sinon critères Material 3 adaptés dans la story.\n6. **Source :** décision produit du 21 novembre 2026 ; complément à la story 19.25. Les valeurs reconstituées et leurs limites ne doivent pas être présentées comme des preuves historiques observées.\n\n---\n\n### Couverture FR19–FR24 / Epic 19 (contrôle croisé)\n\n| FR | Story(s) principale(s) |\n|----|-------------------------|\n| FR19 | 5.3, 6.14, **19.2**, **19.3**, **19.6**, **19.21** |\n| FR20 | 6.4, **19.3**, **19.6**, **19.8+**, **19.18**, **19.21** |\n| FR24 | 6.4, **19.4**, **19.7**, **19.22** |\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "19-26-reconstituer-les-photographies-de-chances-manquantes"

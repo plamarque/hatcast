@@ -1,0 +1,52 @@
+[[entry]]
+id = "4"
+type = "story"
+title = "Human smoke handoff"
+description = "En tant que **propriétaire de la livraison HatCast**,\nje veux **démarrer une unité de story prête pour une vérification humaine et\nl’arrêter de façon bornée**,\nafin de **recevoir une URL, un guide non sensible et une preuve de nettoyage\nsans confondre ce smoke avec une approbation d’intégration**."
+verify = "**Acceptance Criteria**\n\n1. **Given** une unité `feat/{story-key}` prête et une preuve E2E ciblée valide,\n   **when** un handoff smoke est demandé avec un guide non sensible, **then** il\n   démarre la stack normale de cette unité et fournit l’URL locale et la commande\n   d’arrêt explicite.\n2. **Given** un smoke terminé ou échoué, **when** son arrêt est demandé, **then**\n   seuls les processus possédés par ce handoff sont arrêtés et la libération des\n   ports est vérifiée.\n3. **Given** un prérequis, guide, port ou état de propriété invalide, **when** le\n   handoff est demandé, **then** il échoue avant de démarrer ou d’arrêter un\n   processus.\n4. **Couverture :** workflow développeur V2. **Priorité :** P1. **Depends :**\n   21.2, 21.3. **UI :** N/A."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "21-4-human-smoke-handoff"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Delivery gates integration"
+description = "En tant que **propriétaire de la livraison HatCast**,\nje veux **enchaîner les preuves de readiness, E2E et smoke avant une demande de\nrevue humaine**,\nafin de **refuser les livraisons incomplètes sans prendre la responsabilité du\nmerge ou de l’approbation GitHub**."
+verify = "**Acceptance Criteria**\n\n1. **Given** une story sans readiness, preuve E2E ou disposition de couverture\n   valide, **when** un smoke humain est demandé, **then** le contrôleur refuse\n   sans action externe.\n2. **Given** un smoke terminé et vérifiable, **when** l’opérateur le confirme,\n   **then** le contrôleur revalide les preuves sans affirmer une approbation Git.\n3. **Given** une revue humaine valide, **when** l’intégration est demandée,\n   **then** seul `story-branch.sh integrate` conserve les gardes de push,\n   vérification distante et nettoyage local.\n4. **Couverture :** workflow développeur V2. **Priorité :** P1. **Depends :**\n   21.1–21.4. **UI :** N/A."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "21-5-delivery-gates-integration"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "GitHub review decision controller"
+description = "En tant que **propriétaire de la livraison HatCast**,\nje veux **relier chaque worktree de story à une PR GitHub, à sa révision exacte et à ma décision de revue**,\nafin que **l’intégration vers `v2` soit traçable, contrôlée et sûre**."
+verify = "**Acceptance Criteria**\n\n1. **Given** un worktree `feat/{story-key}` propre et enregistré, **when** la review est préparée, **then** le contrôleur crée ou met à jour une seule PR vers `v2`, publie son URL et son SHA de tête, et assure exactement un label `delivery:batch` ou `delivery:release-now`.\n2. **Given** une approbation GitHub directe de Patrice ou son approbation explicite en conversation, **when** le contrôleur lit ou enregistre cette décision, **then** il lie approbation, lane et commentaire d’attestation au SHA actuel et refuse tout SHA devenu différent.\n3. **Given** une demande de changements, des commentaires bloquants non résolus, une PR invalide, ou une approbation manquante, **when** une intégration est demandée, **then** le contrôleur échoue sans effet de bord et conserve l’unité pour correction.\n4. **Given** une décision courante et valide, **when** l’intégration est explicitement demandée, **then** le contrôleur délègue uniquement à `scripts/v2/story-branch.sh integrate`; cette commande conserve seule les responsabilités de push, vérification distante et suppression locale.\n5. **Given** un état ambigu, stale ou échoué, **when** une opération mutante est demandée, **then** elle est refusée avant toute approbation, label, commentaire, merge, push, déploiement, release ou suppression.\n6. **Couverture :** workflow développeur V2. **Priorité :** P1. **Depends :** contrat `story-branch.sh integrate`. **UI :** N/A.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = [4, 5]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "21-6-github-review-decision-controller"
+unknown = "La fiche est terminée et le tracker indique backlog. Confirmer la clôture avant toute reprise."
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Pilote Nx local"
+description = "En tant que **développeur HatCast**, je veux **réutiliser les résultats de tests encore valides quand je change de worktree**, afin de **réduire mon temps d’attente sans masquer une régression**."
+verify = "**Acceptance Criteria**\n\n1. **Given** deux worktrees sur le même Mac, **when** les deux tâches Nx 24 sont configurées, **then** elles partagent le cache local et conservent les commandes Angular et Node existantes.\n2. **Given** des entrées identiques, **when** le second worktree réutilise le résultat du premier, **then** le rapport concorde avec l’exécution directe et une trace hors cache prouve l’absence de relance.\n3. **Given** un succès en cache, **when** une source, un test, une configuration ou une dépendance pertinente change, **then** la suite concernée repart, y compris pour un workflow lu par Node. Un échec provoqué reste visible.\n4. **Given** les deux suites, **when** les trois scénarios sont mesurés trois fois chacun, **then** le bilan donne les médianes et le gain net sur une semaine représentative.\n5. **Given** un bilan complet, **when** la poursuite est évaluée, **then** elle exige les trois capacités vérifiées, zéro résultat périmé et 60 minutes nettes gagnées par semaine au minimum. Un bilan incomplet reste indéterminé.\n\n**Couverture :** NX-CAP-1 à 3, NX-NFR-1 et 2, AD-1 à 4. **UI : N/A.** [Story validée](21-7-pilote-nx-local.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "21-7-pilote-nx-local"

@@ -109,7 +109,7 @@ class NotificationEmailBodyBuilder(
                 NotificationIntent.CONFIRMATION_REQUEST ->
                     confirmationRequestParagraphs(eventTitle, eventDate, roleLabel, recipientGender, words)
                 NotificationIntent.RECONFIRMATION_REQUEST ->
-                    reconfirmationRequestParagraphs(eventTitle, eventDate, roleLabel, words)
+                    reconfirmationRequestParagraphs(eventTitle, eventDate, roleLabel)
                 NotificationIntent.REMOVED_FROM_COMPOSITION ->
                     removedFromCompositionParagraphs(eventTitle, eventDate, roleLabel, words)
                 NotificationIntent.ASSIGNEE_PRESENCE_REMINDER ->
@@ -331,13 +331,12 @@ class NotificationEmailBodyBuilder(
         eventTitle: String,
         eventDate: String,
         roleLabel: String?,
-        words: EventVocabulary,
     ): List<String> {
         val rolePart = roleLabel?.let { NotificationEmailHtml.bold(it) } ?: "assigné·e"
         return listOf(
             NotificationEmailHtml.paragraphHtml(
-                "La ${words.selection} de ${NotificationEmailHtml.bold(eventTitle)} le " +
-                    "${NotificationEmailHtml.bold(eventDate)} a été modifiée après validation.",
+                "Tu es attendu·e pour ${NotificationEmailHtml.bold(eventTitle)} le " +
+                    "${NotificationEmailHtml.bold(eventDate)}.",
             ),
             NotificationEmailHtml.paragraphHtml(
                 "Tu es toujours $rolePart, mais ta confirmation doit être renouvelée.",

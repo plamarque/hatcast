@@ -89,23 +89,23 @@
           }
           <p><strong>{{ result.correctCount }} sur {{ pairCount() }}</strong> @if (!guestPlay()) { · {{ result.points }} {{ result.points === 1 ? 'point' : 'points' }} }</p>
         </div>
-        <ol class="matching__cards matching__results">
-          @for (row of resultRows(); track row.title) {
-            <li class="matching__result">
-              <span class="matching__thumb"><img [class.matching__thumb-face]="row.answer" [adventMatchingPortrait]="row.answer?.url" [loader]="loadPortrait()" alt=""></span>
-              <span class="matching__title">{{ row.title }}
-                <small>{{ row.answer?.name }} · {{ row.correct ? 'Bien associé' : 'Ton choix : ' + (row.chosen?.name ?? 'aucun') }}</small>
-              </span>
-              <mat-icon aria-hidden="true">{{ row.correct ? 'check' : 'close' }}</mat-icon>
-              @if (row.story) {
-                <details class="matching__story">
-                  <summary>Lire l’anecdote complète</summary>
-                  <p>{{ row.story }}</p>
-                </details>
-              }
-            </li>
-          }
-        </ol>
+        @if (resultRows()[index()]; as row) {
+          <section class="matching__result" #correction role="region" aria-label="Correction des associations"
+            (keydown.arrowleft)="step(-1)" (keydown.arrowright)="step(1)">
+            <ng-container *ngTemplateOutlet="carousel; context: { person: row.answer, correction: true }" />
+            <div aria-live="polite" aria-atomic="true">
+              <h2>{{ row.answer?.name }}</h2>
+              <p class="matching__verdict">
+                <mat-icon aria-hidden="true">{{ row.correct ? 'check' : 'close' }}</mat-icon>
+                {{ row.correct ? 'Bien associé' : 'Ton choix : ' + (row.chosen?.name ?? 'aucun') }}
+              </p>
+            </div>
+            <article>
+              <h3>{{ row.title }}</h3>
+              @if (row.story) { <p>{{ row.story }}</p> }
+            </article>
+          </section>
+        }
         <div class="matching__panel">
           <button mat-flat-button type="button" (click)="continueToSummary.emit()">Continuer</button>
         </div>
@@ -129,21 +129,7 @@
     </div>
     <mat-dialog-content>
       <p class="matching-picker__title">{{ pickerTitle() }}</p>
-      <div class="matching-picker__carousel" (pointerdown)="startSwipe($event)" (pointerup)="endSwipe($event)" (pointercancel)="cancelSwipe($event)" (lostpointercapture)="cancelSwipe($event)">
-        <button mat-icon-button type="button" (click)="step(-1)" aria-label="Portrait précédent"><mat-icon aria-hidden="true">chevron_left</mat-icon></button>
-        @if (portrait(); as person) {
-          <span class="matching-picker__frame">
-            <img class="matching-picker__portrait" #display="matchingPortrait" draggable="false"
-              [adventMatchingPortrait]="person.url" [loader]="loadGamePortrait" [class.matching-picker__portrait--pending]="display.state() !== 'ready'" alt="">
-            @if (display.state() === 'loading') {
-              <span class="matching-picker__portrait-state" role="status">Chargement du portrait…</span>
-            } @else if (display.state() === 'unavailable') {
-              <span class="matching-picker__portrait-state" role="status">Portrait indisponible</span>
-            }
-          </span>
-        }
-        <button mat-icon-button type="button" (click)="step(1)" aria-label="Portrait suivant"><mat-icon aria-hidden="true">chevron_right</mat-icon></button>
-      </div>
+      <ng-container *ngTemplateOutlet="carousel; context: { person: portrait() }" />
       <p class="matching-picker__name" aria-live="polite">{{ portrait()?.name }}</p>
       <p class="matching-picker__hint">Balaye le portrait pour faire défiler les lutins.</p>
       <p class="matching-picker__count">{{ index() + 1 }} sur {{ view().portraits?.length }} @if (selectedElsewhere()) { · déjà associé }</p>
@@ -154,5 +140,26 @@
       </button>
       @if (matches().has(active() ?? '')) { <button mat-button type="button" (click)="remove()">Retirer ce lutin</button> }
     </mat-dialog-actions>
+  </div>
+</ng-template>
+
+<ng-template #carousel let-person="person" let-correction="correction">
+  <div class="matching-picker__carousel" (pointerdown)="startSwipe($event)" (pointerup)="endSwipe($event)" (pointercancel)="cancelSwipe($event)" (lostpointercapture)="cancelSwipe($event)">
+    <button mat-icon-button type="button" (click)="step(-1)" aria-label="Portrait précédent"><mat-icon aria-hidden="true">chevron_left</mat-icon></button>
+    @if (correction) {
+      <strong aria-live="polite">{{ index() + 1 }} / {{ resultRows().length }}</strong>
+    }
+    @if (person) {
+      <span class="matching-picker__frame">
+        <img class="matching-picker__portrait" #display="matchingPortrait" draggable="false"
+          [adventMatchingPortrait]="person.url" [loader]="loadGamePortrait" [class.matching-picker__portrait--pending]="display.state() !== 'ready'" alt="">
+        @if (display.state() === 'loading') {
+          <span class="matching-picker__portrait-state" role="status">Chargement du portrait…</span>
+        } @else if (display.state() === 'unavailable') {
+          <span class="matching-picker__portrait-state" role="status">Portrait indisponible</span>
+        }
+      </span>
+    }
+    <button mat-icon-button type="button" (click)="step(1)" aria-label="Portrait suivant"><mat-icon aria-hidden="true">chevron_right</mat-icon></button>
   </div>
 </ng-template>

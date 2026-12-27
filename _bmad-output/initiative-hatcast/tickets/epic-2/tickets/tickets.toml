@@ -1,0 +1,207 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Adhésion à une troupe et profil membre minimal"
+description = "En tant qu’utilisateur authentifié,  \nje veux appartenir à une troupe avec un profil membre pour cette troupe,  \nafin de participer aux saisons et spectacles."
+verify = "**Acceptance Criteria**\n\n- **Given** une invitation ou un flux d’ajout conforme au modèle de permissions, **when** l’utilisateur rejoint une troupe, **then** un enregistrement de membership actif existe et le contexte troupe est accessible.\n- **And** les données exposées respectent le modèle de permissions (NFR-S2).\n- **Couverture :** FR6 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-1-adhésion-à-une-troupe-et-profil-membre-minimal"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Administration des membres et rôles de base"
+description = "En tant qu’administrateur de troupe,  \nje veux gérer la liste des membres et leurs rôles de base dans les limites du modèle de permissions,  \nafin de contrôler qui accède à quoi au sein de la troupe."
+verify = "**Acceptance Criteria**\n\n- **Given** des droits administrateur sur la troupe, **when** l’admin ajoute, retire ou ajuste un rôle de base autorisé, **then** l’état persisté reflète le changement et l’UI des membres est à jour.\n- **And** retirer un membre exige une confirmation explicite et ne supprime jamais le compte utilisateur HatCast ; seule l’adhésion troupe est désactivée / retirée.\n- **Given** une action non autorisée, **when** elle est tentée, **then** elle est refusée avec retour API/UI cohérent (NFR-S2).\n- **Note :** cette story couvre **uniquement l’adhésion troupe** (`troupe_memberships`), pas les rosters participants saison/événement (Story 3.8).\n- **Couverture :** FR7 ; UX-DR10 (surfaces admin membres troupe) ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-2-administration-des-membres-et-rôles-de-base"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Import/export CSV des membres de troupe"
+description = "En tant qu’administrateur de troupe,  \nje veux exporter et importer la liste des membres au format CSV documenté,  \nafin de migrer depuis HatCast V1, initialiser rapidement une nouvelle troupe, ou déplacer des membres entre troupes."
+verify = "**Acceptance Criteria**\n\n- **Given** des droits administrateur sur la troupe, **when** l’admin lance un export, **then** un fichier CSV est produit avec **uniquement** les champs documentés (contrat CSV — voir story) et sans données accessibles aux non-admins (NFR-S4).\n- **Given** un fichier CSV conforme au contrat, **when** l’admin lance un import, **then** les lignes valides créent ou mettent à jour les memberships selon les règles documentées ; les lignes invalides sont rejetées **sans** persister de données partielles incohérentes.\n- **Given** un import terminé, **when** l’admin consulte le résultat, **then** un rapport actionnable par ligne (succès, ignoré, erreur + motif) est affiché ; aucune fuite de données personnelles vers des utilisateurs non autorisés (NFR-S4).\n- **Given** une tentative par un utilisateur sans droits admin troupe, **when** export ou import est demandé, **then** l’action est refusée (403) avec retour API/UI cohérent (NFR-S2).\n- **Couverture :** FR42 ; UX-DR10 (surfaces admin membres) ; NFR-S2, NFR-S4.\n\n**Dépendances :** Story 2.1 (membership PostgreSQL) ; Story 2.2 recommandée (rôles de base et UI admin membres) avant livraison UI complète.\n\n**Notes :** Distinct de la story 3.6 (export CSV historique de participation). Le contrat CSV (colonnes, encodage, mapping V1) est documenté dans cette story et référencé depuis l’architecture.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-3-import-export-csv-des-membres-de-troupe"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Route admin Membres (UX-DR10)"
+description = "En tant qu’administrateur de troupe ou organisateur·ice de saison autorisé·e,  \nje veux gérer membres de troupe et organisateur·ices de saison depuis une route admin unique,  \nafin de suivre l’expérience approuvée (liste compacte, recherche, CSV en barre d’outils) sans modales séparées."
+verify = "**Acceptance Criteria**\n\n- **Given** des droits `canManageMembers` et/ou `canManageSeasonOrganizers`, **when** l’utilisateur ouvre `/saison/:slug/admin/membres`, **then** l’écran conforme à [ux-design-specification.md](./ux-design-specification.md) s’affiche (onglets, toolbar, liste compacte, modales d’ajout uniquement).\n- **Given** aucun droit admin people, **when** la route est accédée, **then** redirection agenda + message (NFR-S2).\n- **Given** les API Stories 2.2 / 2.3 existantes, **when** l’UI est utilisée, **then** aucune régression sur CRUD membres ni import/export CSV ; la liste Membres expose une action **Retirer** avec confirmation, qui retire uniquement l’adhésion troupe sans supprimer l’utilisateur.\n- **Couverture :** FR7, FR42 (UI) ; UX-DR10 ; NFR-S2.\n\n**Dépendances :** Stories 2.2, 2.3, 3.5 (organisateurs).\n\n**Notes :** Remplace l’UI modale livrée en 2.2/2.3 ; backend inchangé. Voir [sprint-change-proposal-2026-05-23-ux-dr10.md](./sprint-change-proposal-2026-05-23-ux-dr10.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-8-route-admin-membres-ux-dr10"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Navigation entre troupes"
+description = "En tant que membre de plusieurs troupes,  \nje veux basculer de troupe en troupe,  \nafin de gérer chaque contexte séparément."
+verify = "**Acceptance Criteria**\n\n- **Given** au moins deux adhésions actives, **when** l’utilisateur sélectionne une autre troupe, **then** le contexte courant (données, navigation) correspond à la troupe choisie.\n- **Couverture :** FR8.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-4-navigation-entre-troupes"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Pseudo affiché par troupe"
+description = "En tant que membre,  \nje veux définir un pseudo visible dans cette troupe,  \nafin d’être reconnu avec le nom d’usage de la troupe."
+verify = "**Acceptance Criteria**\n\n- **Given** un membre authentifié dans une troupe, **when** il enregistre un pseudo conforme aux règles (longueur/caractères), **then** ce pseudo est utilisé pour l’affichage intra-troupe (DOMAIN/SPEC).\n- **Couverture :** FR9 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-5-pseudo-affiché-par-troupe"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Avatar et option image de profil Google"
+description = "En tant qu’utilisateur,  \nje veux définir ou mettre à jour mon avatar, y compris utiliser la photo du compte Google si je me connecte ainsi,  \nafin d’être visuellement identifié dans l’interface."
+verify = "**Acceptance Criteria**\n\n- **Given** un fichier ou source d’avatar valide, **when** l’utilisateur enregistre son choix, **then** l’avatar s’affiche aux endroits prévus.\n- **Given** une connexion Google avec photo disponible, **when** l’utilisateur choisit d’utiliser cette photo, **then** elle devient l’avatar affiché (ou les règles produit prime sur préférence custom — documenté dans l’UI).\n- **Couverture :** FR10 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-6-avatar-et-option-image-de-profil-google"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Popover profil membre (stats saison, grille mensuelle, rôles favoris)"
+description = "**Note (ADR 0012) :** le *clin d'œil* complet migre vers **Story 16.1** (`/membre/:userSlug`). Story 2.7 **done** couvre la popover V1 ; les avatars doivent **lier** vers 16.1 quand implémenté."
+verify = "En tant que membre,  \nje veux ouvrir un aperçu profil depuis un avatar avec statistiques de saison, grille mensuelle et rôles favoris, avec un accès rapide au planning,  \nafin de comprendre mon activité dans la saison.\n\n**Acceptance Criteria**\n\n- **Given** un avatar cliquable dans le contexte saison (SPEC), **when** l’utilisateur ouvre le popover, **then** les blocs prévus (stats, grille, rôles favoris) s’affichent avec données cohérentes avec le domaine.\n- **Given** le périmètre produit pour les rôles favoris troupe, **when** le membre configure ses rôles favoris depuis le popover ou l’écran associé, **then** ces préférences sont persistées et utilisées pour la pré-sélection en Story 5.2 (FR46).\n- **Given** le CTA « Planning » (ou libellé équivalent), **when** l’utilisateur l’active, **then** il est conduit au flux agenda/liste prévu.\n- **Couverture :** UX-DR8 (interim popover) ; **FR58–FR59 → Story 16.1** ; FR46 ; FR9/FR10.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-7-popover-profil-membre-stats-saison-grille-mensuelle-rôles-fa"
+
+[[entry]]
+id = "12"
+type = "story"
+title = "Genre optionnel — profil membre, API, Mon compte *(P1 — SCP 2026-06-05 G-011)*"
+description = "En tant que **membre**,  \nje veux **déclarer optionnellement mon genre** sur mon profil compte,  \nafin que l’application puisse **personnaliser libellés et avatars** tout en laissant **Non précisé** pour la notation inclusive."
+verify = "**Acceptance Criteria**\n\n1. **Given** un utilisateur connecté, **when** il ouvre **Mon compte → Mon profil**, **then** un contrôle **Genre** propose **Homme**, **Femme**, **Non précisé** (défaut).\n2. **Given** un enregistrement, **when** l’API persiste, **then** `users.gender` vaut `male` | `female` | `non_specified`.\n3. **Given** genre absent ou `non_specified`, **when** un libellé de rôle est affiché, **then** la forme inclusive actuelle est conservée.\n4. **Given** import V1, **when** backfill s’exécute, **then** mapping V1 → V2 documenté dans la story (voir SCP G-011).\n5. **Couverture :** FR9/FR10 ; parité V1. **Priorité :** P1. **Depends :** **17.36** (done). **Blocks :** **2.12b**, **19.11**. **UX :** [ux-design-member-gender-parity.md](ux-design-member-gender-parity.md). **SCP :** [sprint-change-proposal-2026-06-05-member-gender-parity.md](sprint-change-proposal-2026-06-05-member-gender-parity.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-12-genre-optionnel-profil-membre-api-mon-compte-p1-scp-2026-06"
+
+[[entry]]
+id = "12b"
+type = "story"
+title = "Libellés de rôles adaptés au genre *(P1 — SCP 2026-06-05)*"
+description = "En tant que **membre ou organisateur**,  \nje veux des **libellés de rôles accordés au genre déclaré** (ex. Comédienne),  \nafin d’éviter la notation avec point médian quand le genre est connu."
+verify = "**Acceptance Criteria**\n\n1. **Given** les tables V1 portées côté web, **when** `getRoleLabel(role, gender)` est appelé, **then** le résultat correspond à V1 `storage.js` pour tous les `RoleKeys.ALL`.\n2. **Given** dispos, équipe, confirmations, **when** le genre participant est connu, **then** les libellés utilisent ce genre.\n3. **Given** `non_specified`, **when** affichage, **then** libellés inclusifs inchangés.\n4. **Couverture :** parité V1. **Priorité :** P1. **Depends :** **2.12**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-12b-libellés-de-rôles-adaptés-au-genre-p1-scp-2026-06-05"
+
+[[entry]]
+id = "12c"
+type = "story"
+title = "Avatars de repli selon le genre *(P1 — SCP 2026-06-05)*"
+description = "En tant que **membre**,  \nje veux un **avatar par défaut distinct** selon mon genre quand je n’ai pas de photo,  \nafin d’être identifiable visuellement (parité V1)."
+verify = "**Acceptance Criteria**\n\n1. **Given** pas d’avatar custom ni Google, **when** rendu, **then** initiale du nom sur teinte selon genre (violet / orange / gris — `app-user-avatar` + `--hatcast-member-gender-*` ; parité d’intention V1, pas les emoji `playerAvatars.js`).\n2. **Given** photo custom ou Google, **when** affichage, **then** photo affichée — pas de teinte genre sur l’image.\n3. **Couverture :** FR10. **Priorité :** P1. **Depends :** **2.12**, **2.6** (done).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-12c-avatars-de-repli-selon-le-genre-p1-scp-2026-06-05"
+
+[[entry]]
+id = "12d"
+type = "story"
+title = "Genre participant — saisie orga et cascade Mon compte *(P2 — SCP 2026-06-06)*"
+description = "En tant qu’**organisateur**,  \nje veux **renseigner le genre** sur une ligne participant (ajout ou édition) lorsque le compte lié n’a pas M/F,  \nafin que la **mixité** (**6.21**) et les libellés genrés fonctionnent pour les invités et les membres sans genre Mon compte."
+verify = "**Acceptance Criteria**\n\n1. **Given** ajout manuel **non reconnu** (name-only), **when** l’orga choisit **Féminin** et enregistre, **then** `participant.gender = female` et le genre effectif est `female` sur roster, composition et dispos.\n2. **Given** utilisateur **reconnu avec M/F** sur Mon compte, **when** ajout ou édition participant, **then** genre affiché depuis le compte (lecture seule) ; PATCH participant n’accepte pas d’override.\n3. **Given** utilisateur reconnu **sans M/F** (Non spéc. / unset), **when** ajout au roster, **then** l’orga peut renseigner le genre sur la ligne participant.\n4. **Given** participant name-only `female` sur un slot `player` rempli et tous les autres slots `player` ont un genre effectif connu, **when** onglet Équipe, **then** pill mixité visible (**6.21**).\n5. **Given** membre PATCH Mon compte **M ↔ F**, **when** sauvegardé, **then** toutes les lignes participant liées synchronisées au nouveau genre compte.\n6. **Given** membre PATCH Mon compte vers **Non spéc.**, **when** sauvegardé, **then** lignes participant liées effacées (`non_specified`) ; l’orga peut re-saisir sur le roster (Option B).\n7. **Couverture :** extension parité genre / mixité. **Priorité :** P2. **Depends :** **2.12** (done), **6.21** (done), **3.8** (done). **Blocks :** —. **UX :** toggle Mon compte réutilisé ([ux-design-member-gender-parity.md](ux-design-member-gender-parity.md) Screen 1). **SCP :** [sprint-change-proposal-2026-06-06-participant-gender-lot-b.md](sprint-change-proposal-2026-06-06-participant-gender-lot-b.md). **ADR :** [0020](../../docs/adr/0020-participant-gender-organizer-operational.md). **Plan :** Lot B phase 1 — [plan-participant-roster-ux-enhancements.md](plan-participant-roster-ux-enhancements.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-12d-genre-participant-saisie-orga-et-cascade-mon-compte-p2-scp-2"
+
+[[entry]]
+id = "21"
+type = "story"
+title = "Troupe externes — carnet `EXTERNE` *(P1 — ADR-0021, SCP 2026-06-06)*"
+description = "En tant qu’**administrateur de troupe**,  \nje veux gérer des **Externes** dans la même UI Membres (name-only autorisé, email optionnel),  \nafin de conserver un **carnet de contacts** réutilisable sans accorder l’accès membre complet."
+verify = "**Acceptance Criteria**\n\n1. **Given** le modèle troupe, **when** `TroupeBaselineRole` est étendu, **then** `EXTERNE` est persisté (Flyway + OpenAPI).\n2. **Given** Membres admin, **when** l’admin ajoute un externe, **then** nom affiché requis, email optionnel ; chip/filtre **Externe** visible.\n3. **Given** retrait du carnet, **when** confirmé, **then** `troupe_memberships.status = INACTIVE` ; historique saison/événement conservé.\n4. **Given** sync membership → saison, **when** `ensureMembershipParticipants` s’exécute, **then** les lignes `EXTERNE` ne sont **pas** auto-ajoutées comme les `MEMBER`.\n5. **Given** un compte lié `EXTERNE` seul, **when** accès membre, **then** pas de hub troupe / lecture membre équivalente `MEMBER`.\n6. **Couverture :** ADR-0021 P1. **Priorité :** P1. **Depends :** **2.2**, **2.8** (done). **Blocks :** **3.23**, **3.8d**. **SCP :** [sprint-change-proposal-2026-06-06-troupe-externes-adr-0021.md](sprint-change-proposal-2026-06-06-troupe-externes-adr-0021.md). **ADR :** [0021](../../docs/adr/0021-troupe-externes-carnet-invitations.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-21-troupe-externes-carnet-externe-p1-adr-0021-scp-2026-06-06"
+
+[[entry]]
+id = "26"
+type = "story"
+title = "Mode de participation saison et lifecycle membre ↔ externe *(P1 — ADR-0022, LIMIT-005)*"
+description = "En tant qu’**administrateur de troupe**,  \nje veux **convertir un membre en externe (et inversement) tout en conservant le mode de participation de chaque saison**,  \nafin de gérer les transitions réelles (ex. ancien membre invité MC ; Laetitia post-import V1) **sans SQL manuel**."
+verify = "**Acceptance Criteria**\n\n1. **Given** le schéma participant, **when** migré, **then** `season_participants.participation_mode` (`MEMBER_SYNC` | `GUEST_SEASON` | `GUEST_EVENT`) est exposé (Flyway + OpenAPI).\n2. **Given** Membres admin, **when** l’admin **passe en externe** un `MEMBER`, **then** même ligne `troupe_memberships` ; saisons actives choisies → `GUEST_SEASON` ou retrait ; saisons passées → `MEMBER_SYNC` préservé ; compte HatCast optionnel conservé.\n3. **Given** conversion en externe, **when** nouvelle saison, **then** pas d’auto-sync (**2.21**).\n4. **Given** Membres admin, **when** **réintégration comme membre** d’un externe, **then** sync membership sur saisons actives ; `MEMBER_SYNC`.\n5. **Given** accès dispos/agenda, **when** évalué, **then** guards utilisent le **mode saison** ; invité ≠ membre troupe.\n6. **Couverture :** ADR-0022, LIMIT-005, FR7, FR43–FR45. **Priorité :** P1. **Depends :** **2.21**, **3.23**, **3.25** (done). **ADR :** [0022](../../docs/adr/0022-season-participation-mode-role-lifecycle.md). **Story file :** [2-26-participation-mode-role-lifecycle.md](../implementation-artifacts/2-26-participation-mode-role-lifecycle.md)."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-26-mode-de-participation-saison-et-lifecycle-membre-externe-p1"
+
+[[entry]]
+id = "27"
+type = "story"
+title = "Identifier les membres sur mobile"
+description = "As a troupe administrator, I want to read each member’s full name and email and see whether a HatCast account is linked, so I can distinguish people with the same name before managing their membership."
+verify = "- **Given** two entries with the same name, **when** an administrator views the list, **then** each entry shows its email when present, and entries without a linked account say so.\n- **Given** a narrow viewport, **when** a long name or email is displayed, **then** it wraps alongside a single actions menu.\n- **Given** a removal request, **when** the confirmation opens, **then** it identifies the selected entry by name and email when available.\n\n**Dependencies** 2.8 and 2.26. **UI** UX-DR11."
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-27-identifier-les-membres-sur-mobile"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Post-login et dernière ligue visitée (V1 parity)"
+description = "En tant que **membre connecté**, je veux **reprendre ma dernière ligue** après connexion, afin d’éviter un écran d’accueil inutile."
+verify = "**Acceptance Criteria**\n\n- **Given** connexion, **when** slug mémorisé valide, **then** `/saison/:slug` (puis `/ligue/:slug`).\n- **Given** `/accueil`, **when** accédé connecté, **then** redirect.\n- **Couverture :** FR49 (partiel), UX-DR13. Finalisé en Story 12.5.\n\n---\n\n### Couverture UX-DR (contrôle croisé)\n\n| UX-DR | Story(s) principale(s) |\n|-------|-------------------------|\n| UX-DR1 | 3.1 |\n| UX-DR2, UX-DR12 | 3.3 |\n| UX-DR3 | 5.1 |\n| UX-DR4 | 6.1, 6.2 |\n| UX-DR5 | 5.2, 5.3 |\n| UX-DR6 | 6.3–6.7 |\n| UX-DR7 | 6.10 |\n| UX-DR8 | 16.1 (ex-2.7 popover → route) |\n| UX-DR9 | 3.6 |\n| UX-DR19 | 3.6b |\n| UX-DR20 | 13.6 |\n| UX-DR10 | 2.2, 2.3, **2.8**, 3.4, 3.5, **3.8** |\n| UX-DR11 | (critères transverses NFR-A1 + Angular Material + tokens — intégrer en revue/recette par epic UI) |\n| UX-DR13 | 2.9, 12.5 |\n| UX-DR14 | 12.2, 12.3 |\n| UX-DR15 | 12.4 |\n| UX-DR16 | 17.4 *(was 14.1)* |\n| UX-DR17 | 13.3, 13.4 |\n| UX-DR18 | 13.4, 17.4 *(was 14.2)* |\n| UX-DR20 | 13.6 |\n\n---\n\n### Couverture FR53–FR60 (contrôle croisé — ADR 0012)\n\n| FR | Story(s) principale(s) |\n|----|-------------------------|\n| FR53 | 3.3 (switcher), 3.6, 3.6b |\n| FR54 | 3.6, 3.6b |\n| FR55 | 12.3, 16.1 |\n| FR56–FR57 | 13.6 ; Epic 6 draw ; partition tag → **19.8** (ex-17.9) |\n| FR19/FR20/FR24 (draw hardening) | **19.1–19.7** (V1 lock + pipeline) ; facteurs **19.8–19.14** ; formules & politiques **19.15–19.22** |\n| FR58–FR59 | 16.1 |\n| FR60 | 3.6, 13.6 |\n\n### Couverture FR61–FR64 (contrôle croisé — Demo onboarding)\n\n| FR | Story(s) principale(s) |\n|----|-------------------------|\n| FR61 | 18.2, 18.4, 18.5 |\n| FR62 | 18.1, 18.2 |\n| FR63 | 18.2 |\n| FR64 | 18.3, 18.5 |\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "2-9-post-login-et-dernière-ligue-visitée-v1-parity"

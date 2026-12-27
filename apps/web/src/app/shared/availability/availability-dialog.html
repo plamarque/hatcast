@@ -5,7 +5,16 @@
 <mat-dialog-content class="availability-dialog">
   <div class="availability-dialog__context">
     <p class="availability-dialog__event-title">{{ data.eventTitle }}</p>
-    <p class="availability-dialog__event-date">{{ formattedDate }}</p>
+    @if (data.availabilityOpenedAt && !data.noRequiredRoles) {
+      <app-google-calendar-indicator [seasonId]="data.seasonId" [eventId]="data.eventId" [troupeId]="data.troupeId">
+        <p class="availability-dialog__event-date">
+          <span class="availability-dialog__date-long">{{ formattedDate }}</span>
+          <span class="availability-dialog__date-short">{{ compactDate }}</span>
+        </p>
+      </app-google-calendar-indicator>
+    } @else {
+      <p class="availability-dialog__event-date">{{ formattedDate }}</p>
+    }
   </div>
 
   @if (data.noRequiredRoles) {

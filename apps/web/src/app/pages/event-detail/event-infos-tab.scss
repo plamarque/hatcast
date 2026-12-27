@@ -446,3 +446,7 @@
   border-radius: 999px;
   font: var(--mat-sys-label-medium);
 }
+
+.event-infos__date:has(.calendar-date) { flex: 1; }
+.event-infos__thumbnail { align-self: flex-start; }
+.event-infos__date .event-infos__time { margin: 0; }

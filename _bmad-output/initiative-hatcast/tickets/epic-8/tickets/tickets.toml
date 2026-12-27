@@ -1,0 +1,77 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Opt-in global aux notifications push navigateur"
+description = "En tant qu’utilisateur,  \nje veux activer ou désactiver les **notifications push du navigateur globalement**,  \nafin d’être informé des événements importants (MVP : pas de préférences par catégorie)."
+verify = "**Acceptance Criteria**\n\n- **Given** un navigateur supporté, **when** l’utilisateur accepte les permissions push, **then** l’inscription push est enregistrée côté serveur et l’état UI reflète l’opt-in global (FR29).\n- **Given** l’utilisateur refuse ou révoque les permissions, **then** aucune notification push n’est envoyée (FR29/FR30).\n- **Couverture :** FR29, FR30 ; NFR-R2 (gestion erreurs livraison).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "8-1-opt-in-global-aux-notifications-push-navigateur"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Préférences de notification *(post-MVP pour catégories)*"
+description = "En tant qu’utilisateur,  \nje veux gérer mes préférences pour les types de notifications lorsque le produit les expose au-delà de l’opt-in global,  \nafin de réduire le bruit *(catégories différées post-MVP — FR30)*."
+verify = "**Acceptance Criteria**\n\n- **Given** les types exposés par le produit (post-MVP catégories), **when** l’utilisateur modifie ses préférences, **then** seuls les canaux/types autorisés sont modifiés et appliqués aux envois futurs (FR30).\n- **MVP :** l’opt-in global (Story 8.1) gouverne tous les types push ; catégories activées en **P1** avec **8.5** (FYI opt-out, rappels) — voir SCP 2026-06-01.\n- **Couverture :** FR30 *(post-MVP catégories)*.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "8-2-préférences-de-notification-post-mvp-pour-catégories"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Notifications MEP — ouverture dispos et confirmation assignés *(SCP 2026-06-01 — P0 MEP)*"
+description = "En tant que **membre concerné**,  \nje veux **recevoir des notifications** à l’**ouverture des disponibilités** (publication événement) et à la **demande de confirmation** lorsque je suis **assigné** à une composition validée,  \nafin de **ne pas rater une étape** sans dépendre uniquement du passage dans l’app."
+verify = "**Acceptance Criteria**\n\n- **Given** publication / ouverture dispos (Story **3.21**), **when** le jalon se produit, **then** les participants roster concernés **éligibles** reçoivent **AVAILABILITY_OPENED** sur push (FR29/8.1) et/ou email (politique troupe) ; pas de notif à la création brouillon.\n- **Given** validate composition (FR23), **when** le jalon se produit, **then** **seuls les assignés** reçoivent **CONFIRMATION_REQUEST** — pas le roster entier en MEP.\n- **Given** brouillon compo partagé ou transition **complete**, **when** 8.3 MEP, **then** **aucune** notif membre (intents orga → **8.4** P2 ; FYI roster → **8.5** P1).\n- **Given** éligibilité (opt-in push, email, prefs globales), **when** canal indisponible, **then** pas d’erreur domaine ; échec async observable (NFR-R2).\n- **Given** inbox membre (17.21), **when** push émis, **then** inbox **≠** log d’envoi — actions dérivées de l’état métier uniquement.\n- **Couverture :** FR31 MEP ; NFR-R2 ; **Depends:** **8.1**, **3.21** ; manuel 6.10 / 6.10b séparé.\n\n**Priorité :** **P0 MEP**. **Out of MEP scope:** intents orga (**8.4**), extensions membre (**8.5**), catégories 8.2 (sauf global 8.1).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "8-3-notifications-mep-ouverture-dispos-et-confirmation-assignés"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Notifications ops organisateurs *(post-MEP P2 — SCP 2026-06-01)*"
+description = "En tant qu’**organisateur ou admin saison**,  \nje veux recevoir des **signaux ops automatiques** (brouillon créé, brouillon compo, SLA dispos, compo incomplète, équipe bouclée),  \nafin de piloter la troupe sans tout surveiller manuellement."
+verify = "**Acceptance Criteria**\n\n- **Given** les intents **FR31b** (catalogue SCP), **when** le jalon se produit, **then** destinataires via cascade : orga événement → admin saison → admin troupe si orga événement absent.\n- **Given** brouillon compo partagé, **when** notif émise, **then** **orga only** — pas roster ni assignés.\n- **Given** transition **complete**, **when** notif émise, **then** **orga only** — pas assignés confirmés ni roster.\n- **Couverture :** FR31b ; NFR-R2.\n\n**Priorité :** **P2** post-MEP. **Depends:** **8.3** dispatcher, **3.21**.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "8-4-notifications-ops-organisateurs-post-mep-p2-scp-2026-06-01"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Extensions notifications membre *(P1 — SCP 2026-06-01)*"
+description = "En tant que **membre**,  \nje veux des notifications **complémentaires** (FYI équipe validée opt-out, rappels J-7/J-1, retrait compo, re-confirmation),  \nafin d’être informé sans spam."
+verify = "**Acceptance Criteria**\n\n- **Given** validate, **when** FYI roster activé, **then** non-assignés reçoivent listing équipe — **opt-out** catégorie (**8.2**).\n- **Given** assigné confirmé, **when** J-7 / J-1, **then** rappels présence avec infos compo + CTA décliner.\n- **Given** retrait slot / remodel, **when** règles produit (removal alert, re-confirm), **then** intents correspondants émis.\n- **Couverture :** FR31 P1 ; croise **8.2**.\n\n**Priorité :** **P1** post-MEP initial. **Depends:** **8.3**, **8.2** (catégories).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "8-5-extensions-notifications-membre-p1-scp-2026-06-01"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Notifications proxy — confirmation au membre concerné *(P1 — SCP 2026-06-01)*"
+description = "En tant que **membre dont la disponibilité ou la participation a été saisie par un organisateur en mon nom** (proxy **5.5** / **6.8**),  \nje veux **recevoir une notification indiquant qu’un administrateur a enregistré ma dispo ou ma décision de confirmation**,  \nafin de **valider que l’app reflète mon intention réelle** (ex. réponse WhatsApp) et **détecter une erreur de saisie** sans devoir ouvrir l’app régulièrement."
+verify = "**Acceptance Criteria**\n\n- **Given** une mise à jour de disponibilité **proxy** (`actor ≠ subject`, Story **5.5**), **when** la transaction réussit, **then** le **sujet** (participant lié à un `user_id`) reçoit l’intent **`PROXY_AVAILABILITY_RECORDED`** sur push (FR29) et/ou email — **pas** le roster entier, **pas** l’acteur proxy.\n- **Given** une confirmation ou déclinaison **proxy** (Story **6.8**), **when** la transaction réussit, **then** le **sujet** reçoit **`PROXY_CONFIRMATION_RECORDED`** avec la décision enregistrée (confirmé / décliné) — **distinct** de **`CONFIRMATION_REQUEST`** (8.3) qui **demande** une action, pas un **accusé** d’enregistrement proxy.\n- **Given** une action **non proxy** (`actor = subject` ou membre agit pour lui-même), **when** la mutation réussit, **then** **aucune** notif proxy n’est émise.\n- **Given** un participant **sans compte lié** (name-only), **when** proxy réussit, **then** pas de notif (skip silencieux) ; l’audit **9.0** reste la trace pour l’orga.\n- **Given** le payload, **when** la notif est construite, **then** elle inclut **nom de l’acteur** (orga), **titre + date événement**, **résumé du changement** (ex. statut dispo avant→après, rôle concerné, confirmé/décliné) et **deep link** vers l’onglet dispos ou équipe de l’événement.\n- **Given** éligibilité (**8.1**, email, **8.2** si catégories), **when** canal indisponible, **then** pas d’erreur domaine ; échec async loggé (NFR-R2).\n- **Given** journal audit (**9.0** / UI **9.2**), **when** 8.6 est livré, **then** la notif **complète** la piste d’audit (signal proactif) — **ne remplace pas** la consultation « changements me concernant ».\n- **Couverture :** FR31 P1 ; prolonge FR17, FR26 ; croise FR35 (audit déjà en place).\n\n**Priorité :** **P1** post-MEP initial (même vague que **8.5** — workflow WhatsApp → proxy orga très fréquent). **Depends:** **8.3** (dispatcher), **5.5**, **6.8**, **9.0**. **Out of scope:** notif à l’orga (→ **8.4**), rappels J-7/J-1 (→ **8.5**).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "8-6-notifications-proxy-confirmation-au-membre-concerné-p1-scp-2"

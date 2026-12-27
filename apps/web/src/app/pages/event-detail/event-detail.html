@@ -20,8 +20,12 @@
     </div>
   } @else if (event(); as ev) {
             <app-event-infos-tab
+              [personalCalendar]="activeTab() === 'dispos' && !!disposTab()?.personalCalendarVisible()"
               [event]="ev"
               [canEdit]="canOpenEdit()"
+              [canArchiveDraft]="canArchiveInformationDraft()"
+              [changingDraftArchive]="changingDraftArchive()"
+              (changeDraftArchive)="confirmDraftArchive()"
               (edit)="openEdit()"
               [seasonId]="seasonId()"
               [troupeId]="troupeId()"

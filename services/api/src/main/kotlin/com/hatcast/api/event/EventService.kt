@@ -1,5 +1,6 @@
 package com.hatcast.api.event
 
+import com.hatcast.api.calendar.CalendarChanged
 import com.hatcast.api.audit.AuditActionType
 import com.hatcast.api.audit.AuditEventRecorder
 import com.hatcast.api.audit.AuditRecordRequest
@@ -54,6 +55,7 @@ class EventService(
     private val eventPublisher: ApplicationEventPublisher,
     private val guestInvitationAccess: GuestInvitationAccessService,
     private val groupRoleCatalogService: com.hatcast.api.role.GroupRoleCatalogService,
+    private val compositionService: com.hatcast.api.composition.CompositionService,
     private val spectaclesModuleService: com.hatcast.api.troupe.SpectaclesModuleService,
 ) {
     companion object {
@@ -346,6 +348,7 @@ class EventService(
         entity.drawEnabled = EventDrawEligibility.allowsDraw(entity)
         body.schedule?.storeOn(entity)
         val saved = eventRepository.save(entity)
+        if (saved.isPublished()) eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
         season.eventCount += 1
         season.updatedAt = now
         seasonRepository.save(season)
@@ -615,6 +618,11 @@ class EventService(
         }
         e.updatedAt = Instant.now()
         val saved = eventRepository.save(e)
+        if (body.title.isPresent || body.startsAt.isPresent || body.schedule.isPresent ||
+            body.description.isPresent || body.location.isPresent || body.slug.isPresent
+        ) {
+            eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
+        }
         val afterSnapshot = AuditSnapshots.event(saved)
         val (beforeDiff, afterDiff) = AuditSnapshots.mapDiff(beforeSnapshot, afterSnapshot)
         if (beforeDiff != null && afterDiff != null) {
@@ -629,6 +637,11 @@ class EventService(
                     after = afterDiff,
                 ),
             )
+        }
+        if (saved.eventNature == "SHOW" && saved.isPublished() && !saved.archived &&
+            saved.startsAt.truncatedTo(ChronoUnit.MICROS) != beforeStartsAt.truncatedTo(ChronoUnit.MICROS)
+        ) {
+            compositionService.reopenAfterStartChange(saved, beforeStartsAt, principal.userId)
         }
         maybePublishEventDetailsChanged(
             saved = saved,
@@ -809,15 +822,17 @@ class EventService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        informationDraft: Boolean = false,
     ): EventResponseDto {
         val e = loadEventForPublicationUpdate(seasonId, eventId)
-        troupeAccess.requireCanManageTroupe(principal, e.season.troupe.id)
+        requireArchiveAccess(e, principal, informationDraft)
         if (!e.archived) {
             val beforeArchived = e.archived
             e.archived = true
             e.setPublicListing(null)
             e.updatedAt = Instant.now()
             eventRepository.save(e)
+            eventPublisher.publishEvent(CalendarChanged(e.season.troupe.id, e.id))
             seasonEventCountSync.recountEvents(seasonId)
             auditRecorder.record(
                 AuditRecordRequest(
@@ -847,14 +862,16 @@ class EventService(
         seasonId: UUID,
         eventId: UUID,
         principal: SessionUserPrincipal,
+        informationDraft: Boolean = false,
     ): EventResponseDto {
         val e = loadEventForPublicationUpdate(seasonId, eventId)
-        troupeAccess.requireCanManageTroupe(principal, e.season.troupe.id)
+        requireArchiveAccess(e, principal, informationDraft)
         if (e.archived) {
             val beforeArchived = e.archived
             e.archived = false
             e.updatedAt = Instant.now()
             eventRepository.save(e)
+            eventPublisher.publishEvent(CalendarChanged(e.season.troupe.id, e.id))
             seasonEventCountSync.recountEvents(seasonId)
             auditRecorder.record(
                 AuditRecordRequest(
@@ -896,6 +913,7 @@ class EventService(
         if (publicListing != null) e.setPublicListing(publicListing)
         e.updatedAt = now
         val saved = eventRepository.save(e)
+        eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
         val afterSnapshot = AuditSnapshots.event(saved)
         auditRecorder.record(
             AuditRecordRequest(
@@ -947,6 +965,7 @@ class EventService(
         e.setPublicListing(null)
         e.updatedAt = now
         val saved = eventRepository.save(e)
+        eventPublisher.publishEvent(CalendarChanged(saved.season.troupe.id, saved.id))
         val afterSnapshot = AuditSnapshots.event(saved)
         auditRecorder.record(
             AuditRecordRequest(
@@ -1006,6 +1025,7 @@ class EventService(
         event.setPublicListing(listing)
         event.updatedAt = Instant.now()
         eventRepository.save(event)
+        eventPublisher.publishEvent(CalendarChanged(event.season.troupe.id, event.id))
     }
 
     private fun eventResponse(
@@ -1022,6 +1042,22 @@ class EventService(
         PublicListingScope.eligible(event),
         availabilityCounts,
     )
+
+    private fun requireArchiveAccess(
+        event: EventEntity,
+        principal: SessionUserPrincipal,
+        informationDraft: Boolean,
+    ) {
+        val season = event.season
+        if (informationDraft && organizerAccess.isSeasonOrganizer(season.id, principal)) {
+            troupeAccess.requireActiveMember(principal, season.troupe.id)
+        } else {
+            troupeAccess.requireCanManageTroupe(principal, season.troupe.id)
+        }
+        if (informationDraft && (event.participationMode != "INFORMATION" || event.isPublished())) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "L’annonce n’est plus un brouillon d’information.")
+        }
+    }
 
     private fun loadEventForPublicationUpdate(seasonId: UUID, eventId: UUID): EventEntity =
         eventRepository.findForPublicationUpdate(seasonId, eventId)

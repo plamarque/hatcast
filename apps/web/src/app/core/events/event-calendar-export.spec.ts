@@ -64,9 +64,13 @@ describe('event-calendar-export', () => {
     expect(new URL(buildOutlookCalendarUrl(event, context)).searchParams.get('enddt')).toBe('2026-03-29T16:00:00.000Z')
   })
 
-  it('preserves a known start in the description when the end time is unknown', () => {
-    const event = { ...baseEvent, schedule: { startDate: '2026-07-15', startTime: '00:00', endDate: '2026-07-15', endTime: null } }
-    expect(buildIcsContent(event, context)).toContain('DTSTART;VALUE=DATE:20260715')
+  it('uses four elapsed hours from a known midnight across the Paris clock change', () => {
+    const event = { ...baseEvent, startsAt: '2026-03-28T23:00:00Z', schedule: { startDate: '2026-03-29', startTime: '00:00', endDate: '2026-03-29', endTime: null } }
+    expect(buildIcsContent(event, context)).toContain('DTSTART:20260328T230000Z\r\nDTEND:20260329T030000Z')
+    expect(new URL(buildGoogleCalendarUrl(event, context)).searchParams.get('dates')).toBe('20260328T230000Z/20260329T030000Z')
+    const outlook = new URL(buildOutlookCalendarUrl(event, context)).searchParams
+    expect(outlook.get('allday')).toBe('false')
+    expect(outlook.get('enddt')).toBe('2026-03-29T03:00:00.000Z')
     expect(buildCalendarDescription(event, context)).toContain('Heure de début : 00:00')
   })
 

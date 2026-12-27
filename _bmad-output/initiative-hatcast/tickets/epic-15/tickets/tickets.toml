@@ -1,0 +1,25 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Entité Encounter + lien events"
+description = "Entité Encounter + lien events"
+verify = "Entité Encounter + lien events"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "15-1-entité-encounter-lien-events"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "UI admin liaison rencontre"
+description = "---"
+verify = "---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "15-2-ui-admin-liaison-rencontre"
