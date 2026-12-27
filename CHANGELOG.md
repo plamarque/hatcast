@@ -15,6 +15,7 @@
 - feat(bmad): Check release risks before closure
 
 ### 🐛 Bug Fixes
+- fix(deploy): Configure Google Calendar on Cloud Run
 - fix(advent): Integrate Christmas carousel
 - fix(advent): Show full portraits and stories
 - fix(troupes): Restore portraits and expand people
@@ -28,6 +29,7 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.14.0-rc.2 to v2
 - chore(v2): Sync 2.14.0-rc.1 release metadata
 - test(settings): Check Google Calendar navigation
 - docs(release): Prepare 2.14.0 notes
