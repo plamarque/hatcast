@@ -126,6 +126,14 @@ Si ces secrets sont absents ou vides, le bloc `firebase` reste vide : **Google (
 
 #### Secrets **par environnement GitHub** (base + CORS + OAuth runtime)
 
+Google Agenda utilise deux clients OAuth Web dédiés. Dans chaque environnement GitHub `staging` et `production`, définir les secrets `HATCAST_CALENDAR_CLIENT_ID`, `HATCAST_CALENDAR_CLIENT_SECRET` et `HATCAST_CALENDAR_ENCRYPTION_KEY` (32 octets en Base64, stable et propre à chaque environnement). Les variables `HATCAST_CALENDAR_SHARING_ENABLED=true` et `HATCAST_CALENDAR_REDIRECT_URI` configurent le partage et le retour OAuth. L’adresse doit être enregistrée à l’identique chez Google.
+
+- Préproduction `https://hatcast-v2-staging-730278491306.europe-west9.run.app/v1/me/google-calendar/callback`
+- Production `https://hatcast.app/v1/me/google-calendar/callback`
+
+Le workflow vérifie les paramètres avant le déploiement. Chaque admin active ensuite le module pour sa troupe. Les consentements du membre et de l’admin sont distincts.
+
+
 Pour la récupération des quatre réadoptions, le secret GitHub de l’environnement production `HATCAST_AVATAR_VERIFIED_REPEAT_KEYS` contient les clés vérifiées séparées par des virgules. Le workflow le transmet uniquement à la production. Vérifier les 19 portraits dans La Malice après déploiement.
 
 | Nom | Description |
