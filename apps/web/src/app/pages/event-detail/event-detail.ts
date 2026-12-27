@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
+import { themedLogo } from '../../core/troupes/themed-logo'
+import { Component, computed, inject, OnDestroy, OnInit, signal, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog, MatDialogModule } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -158,12 +159,14 @@ export class EventDetail implements OnDestroy, OnInit {
   protected readonly canSwitchSubject = computed(() => this.canManageComposition())
   protected readonly linkedParticipantId = signal<string | null>(null)
   protected readonly linkedParticipantName = signal<string | null>(null)
+  protected readonly disposTab = viewChild(EventDisposTab)
   protected readonly activeTab = signal<EventDetailTab>('dispos')
   protected readonly organizersReloadTrigger = signal(0)
   protected readonly showConfirmPending = signal(false)
   protected readonly contextTroupeName = signal('')
   protected readonly contextTroupeSlug = signal('')
-  protected readonly contextTroupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly contextTroupeLogoUrl = () => themedLogo(this.logoSource())
   protected readonly contextLeagueTitle = signal('')
   protected readonly contextSeasonSlug = signal('')
   protected readonly composition = signal<CompositionResponse | null>(null)
@@ -197,6 +200,15 @@ export class EventDetail implements OnDestroy, OnInit {
       this.canManageSeasonParticipants() ||
       this.canManageSeasonOrganizersOnly(),
   )
+  protected readonly informationDraft = computed(() => {
+    const ev = this.event()
+    return ev?.participationMode === 'INFORMATION' && ev.availabilityOpenedAt === null
+  })
+  protected readonly canArchiveInformationDraft = computed(() =>
+    this.informationDraft() && canEditSeasonEvents(this.seasonPermissions(), { platformAdmin: this.platformAdmin() }),
+  )
+  protected readonly changingDraftArchive = signal(false)
+
   protected readonly eventAdminItems = computed<ScopeAdminMenuItem[]>(() => {
     const slug = this.slug()
     const ev = this.event()
@@ -225,14 +237,14 @@ export class EventDetail implements OnDestroy, OnInit {
         action: () => this.openEventParticipantsAdmin(),
       })
     }
-    if (this.canManageEvents() && !ev.archived) {
+    if (this.canManageEvents() && !this.informationDraft() && !ev.archived) {
       items.push({
         label: 'Désactiver',
         icon: 'archive',
         action: () => this.confirmArchive(),
       })
     }
-    if (this.canManageEvents() && ev.archived) {
+    if (this.canManageEvents() && !this.informationDraft() && ev.archived) {
       items.push({
         label: 'Réactiver',
         icon: 'unarchive',
@@ -545,6 +557,48 @@ export class EventDetail implements OnDestroy, OnInit {
     return 'Spectacle mis à jour.'
   }
 
+  protected confirmDraftArchive(): void {
+    const ev = this.event()
+    if (!ev || !this.canArchiveInformationDraft() || this.changingDraftArchive()) return
+    const archived = !ev.archived
+    const action = archived ? 'Archiver' : 'Restaurer'
+    const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+      data: {
+        title: action + ' le brouillon',
+        message: archived
+          ? `Archiver « ${ev.title} » ? Le brouillon disparaîtra des listes. Tu pourras le restaurer depuis cette fiche.`
+          : `Restaurer « ${ev.title} » dans la liste des brouillons ? Il restera non publié.`,
+        confirmLabel: action,
+      },
+    })
+    ref.afterClosed().subscribe(ok => {
+      if (ok && this.event() === ev && this.canArchiveInformationDraft()) {
+        void this.setDraftArchived(ev, archived)
+      }
+    })
+  }
+
+  private async setDraftArchived(ev: EventResponse, archived: boolean): Promise<void> {
+    const seasonId = this.seasonId()
+    if (!seasonId || this.changingDraftArchive()) return
+    this.changingDraftArchive.set(true)
+    try {
+      const result = await this.eventsApi.setInformationDraftArchived(seasonId, ev.id, archived)
+      if (this.event()?.id !== ev.id) return
+      if (!result.ok || !result.data) {
+        const message = result.status === 409
+          ? 'Le brouillon a changé. Recharge la fiche.'
+          : archived ? 'Archivage impossible.' : 'Restauration impossible.'
+        this.snack.open(message, 'OK', { duration: 6000 })
+        return
+      }
+      this.event.set(result.data)
+      this.snack.open(archived ? 'Brouillon archivé.' : 'Brouillon restauré.', 'OK', { duration: 4000 })
+    } finally {
+      this.changingDraftArchive.set(false)
+    }
+  }
+
   protected confirmArchive(): void {
     const ev = this.event()
     if (!ev) {
@@ -796,7 +850,7 @@ export class EventDetail implements OnDestroy, OnInit {
     this.troupeId.set(resolved.troupe.id)
     this.contextTroupeName.set(resolved.troupe.name)
     this.contextTroupeSlug.set(resolved.troupe.slug)
-    this.contextTroupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
+    this.logoSource.set(resolved.troupe)
     this.contextLeagueTitle.set(resolved.season.title)
     this.contextSeasonSlug.set(resolved.season.slug)
     const isUuidSegment = UUID_IN_PATH_REGEX.test(routeSegment)
@@ -1030,7 +1084,7 @@ export class EventDetail implements OnDestroy, OnInit {
   private resetResolvedContext(): void {
     this.contextTroupeName.set('')
     this.contextTroupeSlug.set('')
-    this.contextTroupeLogoUrl.set(null)
+    this.logoSource.set(null)
     this.contextLeagueTitle.set('')
     this.contextSeasonSlug.set('')
   }

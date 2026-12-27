@@ -1,0 +1,39 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Reconcile assignments after needs change"
+description = "Implement CAP-1 and CAP-2 server reconciliation and member-safe projections for assignments outside changed event role needs."
+verify = "Start in a dedicated prepared worktree. Preserve assignments; do not silently delete or expose organizer-only reconciliation data to members."
+context = ["_bmad-output/specs/spec-composition-needs-safety/SPEC.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "cn-1"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Explain and regularize impacted selections"
+description = "Superseded by Epic 22 Flexible composition slots. Do not implement a separate organizer regularization surface; preserve CN-1 safeguards and use normal Équipe slots for format-application consequences."
+verify = "Read FRONTEND_UI.md first; use Material dialog patterns and validate mobile 480px."
+context = ["_bmad-output/specs/spec-composition-needs-safety/SPEC.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "cn-2"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Notify removals from a visible composition"
+description = "Implement CAP-3 after-commit, idempotent removal notifications for assignees affected by a member-visible composition needs change."
+verify = "Reuse REMOVED_FROM_COMPOSITION; drafts must not notify and transaction retries must not duplicate delivery."
+context = ["_bmad-output/specs/spec-composition-needs-safety/SPEC.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "cn-3"
+unknown = "Confirmer le périmètre avant toute reprise. Numérotation historique distincte du tracker."

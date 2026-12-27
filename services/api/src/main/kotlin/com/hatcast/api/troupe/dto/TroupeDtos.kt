@@ -45,6 +45,7 @@ data class PublicTroupeDirectoryItemDto(
     val name: String,
     val slug: String,
     val logoUrl: String?,
+    val darkLogoUrl: String? = null,
     val description: String?,
     val activeMemberCount: Long,
     val upcomingEventCount: Long,
@@ -57,6 +58,7 @@ data class TroupeListItemDto(
     val joinPolicy: TroupeJoinPolicy,
     val isDemo: Boolean,
     val logoUrl: String?,
+    val darkLogoUrl: String? = null,
     val description: String?,
     val membership: MembershipSummaryDto,
     /** Active troupe memberships (`TroupeMembershipStatus.ACTIVE`). */
@@ -70,6 +72,7 @@ data class TroupeListItemDto(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
     val pollsEnabled: Boolean = true,
+    val googleCalendarEnabled: Boolean = false,
 ) {
     companion object {
         fun from(
@@ -84,6 +87,7 @@ data class TroupeListItemDto(
                 slug = troupe.slug,
                 joinPolicy = troupe.joinPolicy,
                 isDemo = troupe.isDemo,
+                darkLogoUrl = TroupeLogoService.memberLogoUrl(troupe.id, troupe.darkLogoStorageKey, troupe.darkLogoUpdatedAt)?.plus("&theme=dark"),
                 logoUrl =
                     TroupeLogoService.memberLogoUrl(
                         troupe.id,
@@ -97,6 +101,7 @@ data class TroupeListItemDto(
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
                 pollsEnabled = troupe.pollsEnabled,
+                googleCalendarEnabled = troupe.googleCalendarEnabled,
             )
     }
 }
@@ -156,6 +161,7 @@ data class TroupeAdminSummaryDto(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
     val pollsEnabled: Boolean = true,
+    val googleCalendarEnabled: Boolean = false,
 ) {
     companion object {
         fun from(troupe: TroupeEntity): TroupeAdminSummaryDto =
@@ -168,6 +174,7 @@ data class TroupeAdminSummaryDto(
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
                 pollsEnabled = troupe.pollsEnabled,
+                googleCalendarEnabled = troupe.googleCalendarEnabled,
             )
     }
 }

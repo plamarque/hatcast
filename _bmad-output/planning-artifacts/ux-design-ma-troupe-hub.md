@@ -68,7 +68,7 @@ Cet amendement actualise MT12 et MT13. La rangée supérieure regroupe les actio
 | **MT2** | Mémoriser **`lastVisitedTroupeSlug`** (mise à jour à chaque visite hub troupe ou workspace saison de la troupe) — parallèle à `lastVisitedSeason`. |
 | **MT3** | Nav membre cible : **Accueil · Mon agenda · Mes stats · Ma troupe** (libellés UI ; routes `/accueil`, `/agenda`, `/membre/:userSlug`, `/troupes/:slug`). Amendement PO 2026-07-12 (ex : Ma troupe · Mes stats). |
 | **MT4** | **Mon agenda** reste la chronologie **personnelle cross-troupes** ; **Ma troupe** est le **tableau de bord collectif** — pas un second agenda complet. |
-| **MT5** | Workspace saison (`/saison/:troupeSlug/:seasonSlug`) reste le **drill-down orga** (Agenda \| Historique \| Statistiques \| admin). Depuis le hub : **Voir tous les spectacles**, lien **+N** (section Personnes), tap carte teaser — **pas** de CTA primaire « Ouvrir la saison » sur la carte métriques (amend. 2026-06-12). Les informations complémentaires du spectacle donnent accès aux chips **Saison** / troupe (ED4, amendement 17.46). |
+| **MT5** | Workspace saison (`/saison/:troupeSlug/:seasonSlug`) reste le **drill-down orga** (Agenda \| Historique \| Statistiques \| admin). Depuis le hub : **Voir tous les spectacles**, tap carte teaser — **pas** de CTA primaire « Ouvrir la saison » sur la carte métriques (amend. 2026-06-12). Les informations complémentaires du spectacle donnent accès aux chips **Saison** / troupe (ED4, amendement 17.46). |
 
 ### Hub troupe (`/troupes/:slug`)
 
@@ -78,7 +78,7 @@ Cet amendement actualise MT12 et MT13. La rangée supérieure regroupe les actio
 | **MT7** | **Titre de la première section** = **intitulé de la saison** (ex. `Saison 2025-26`) — **pas** de label générique « Saison en cours » au-dessus. |
 | **MT8** | **Carte saison unique** (section 1) : titre saison + **3 tuiles métriques** inline — **sans** CTA primaire sous les tuiles (amend. 2026-06-12) ; **switcher `[▾]`** à droite du titre **uniquement** si l’utilisateur est inscrit·e dans **>1 saison active** de la troupe. |
 | **MT9** | Sous la carte : lien texte discret **Saisons archivées (N)** si `N > 0` — expand inline ou sheet ; **pas** de lien permanent « Historique » (déjà dans le workspace). |
-| **MT10** | Section **Personnes** (libellé UI ; amend. 2026-06-12) : bandeau d’avatars **cliquables** (`3.5rem` / 56 dp), **retour à la ligne** (`flex-wrap`, pas de scroll horizontal) ; cap **12** visibles mobile, **36** desktop (6 lignes × 6 colonnes, breakpoint grille hub **≥ 840 px**) ; **+N** seul overflow → workspace agenda ; tap avatar → `/membre/{userSlug}` ; **pas** de CTA texte « Voir tout le roster / le monde ». |
+| **MT10** | Section **Personnes** (libellé UI ; amend. 2026-06-12) : bandeau d’avatars **cliquables** (`3.5rem` / 56 dp), **retour à la ligne** (`flex-wrap`, pas de scroll horizontal) ; cap **12** visibles mobile, **36** desktop (6 lignes × 6 colonnes, breakpoint grille hub **≥ 840 px**) ; **+N** déplie la liste sur place, **−** la réduit ; tap avatar → `/membre/{userSlug}` ; **pas** de CTA texte « Voir tout le roster / le monde ». |
 | **MT11** | Section **Prochains spectacles** : **max 3** cartes `agenda-card` compact ; CTA **Voir tous les spectacles** → workspace onglet Agenda, **centré** dans la colonne (desktop 2 colonnes). Empty : *Aucun spectacle à venir cette saison.* |
 | **MT12** | Lien bas de page **Voir les autres troupes** → `/troupes` — **visible uniquement** si `myTroupes.length >= 2` ; **absent** en mono-troupe (pas de placeholder). |
 | **MT13** | **Retirer** le fil d’Ariane `Troupes › …` du header hub (escape via nav **Ma troupe** + lien MT12). Hero : logo + nom troupe + **admin orga** à droite (`.troupe-hub__hero-admin`) — bouton **`Gérer la troupe`** (`mat-stroked-button` + icône `settings`, `app-scope-admin-menu` `triggerVariant="stroked"`) ; visible **iff** `TROUPE_ADMIN`. **≤ 839 px** (shell fixe) : libellé masqué, icône seule + `aria-label="Gérer la troupe"` ; menu inchangé (Modifier, Nouvelle saison, Membres, Paramètres, Journal d’audit). Amend. 2026-06-14 — [spec hub-troupe-admin-trigger](../specs/spec-hub-troupe-admin-trigger/SPEC.md). |
@@ -187,7 +187,7 @@ flowchart TB
 | **Titre section** | `h2` = `{season.title}` (ex. Saison 2025-26) |
 | **Switcher** | `mat-menu` (desktop) / bottom sheet (mobile) ; visible si **>1 saison active** où user est participant·e |
 | **Métriques** | 3 tuiles (libellés exacts UI) : **Spectacles** (`season.eventCount`, total non archivé), **Compos** (`confirmedCompositionsCount` — spectacles dont l’équipe est au cycle **Confirmé** / `CompositionLifecycle.COMPLETE`), **Personnes** (`season.participantCount`, roster actif). Spinner ou `—` si stats indisponibles pour **Compos** uniquement. |
-| **CTA carte** | **Aucun** sur la carte métriques (amend. 2026-06-12). Drill-down workspace via teaser + **+N** + nav. |
+| **CTA carte** | **Aucun** sur la carte métriques (amend. 2026-06-12). Drill-down workspace via teaser + nav. |
 | **Saisons archivées** | Lien sous la carte ; toggle liste `season-card` archivées ou sheet |
 
 ### Sélection saison par défaut
@@ -218,7 +218,7 @@ Saison
 | Avatars | `app-user-avatar` **3.5rem** (56 dp) ; rangée `flex-wrap` / grille desktop — **pas** de scroll horizontal |
 | Cap visible | **12** (mobile / colonne étroite) ; **36** (desktop ≥ 840 px, 6 lignes × 6 avatars) puis **+N** |
 | Tap avatar | Bouton parent ; `/membre/{userSlug}?troupeId=…&seasonId=…` si `userSlug` ; sinon avatar non cliquable |
-| Overflow **+N** | Lien circulaire même taille qu’un avatar → `saisonWorkspacePath` (agenda par défaut) ; seul CTA de section |
+| Overflow **+N** | Bouton circulaire même taille qu’un avatar → déplier ou réduire sur place ; seul CTA de section |
 | CTA texte roster | **Absent** — pas de « Voir tout le roster / le monde » (amend. 2026-06-12) |
 | Empty / erreur | *Aucune personne pour l'instant.* / *Impossible de charger les personnes.* |
 | Invité·e | Lecture seule ; hint sous hero si `EXTERNE` |
@@ -325,7 +325,7 @@ Saison
 - [ ] **MT-AC4** : Première section titrée avec `{season.title}` — pas de label « Saison en cours ».
 - [ ] **MT-AC5** : Switcher visible **iff** >1 saison active avec participation user.
 - [ ] **MT-AC6** : Carte saison : 3 tuiles **Spectacles / Compos / Personnes** ; **pas** de CTA « Ouvrir la saison » ; pas de grille saisons active en page principale.
-- [ ] **MT-AC7** : Personnes : avatars wrap (cap 12 mobile / 36 desktop) + **+N** vers workspace ; pas de CTA texte roster.
+- [ ] **MT-AC7** : Personnes : avatars wrap (cap 12 mobile / 36 desktop) + **+N** pour déplier sur place ; pas de CTA texte roster.
 - [ ] **MT-AC8** : Prochains spectacles : ≤3 cartes + **Voir tous les spectacles** centré en colonne.
 - [ ] **MT-AC9** : **Voir les autres troupes** visible **iff** ≥2 troupes ; libellé exact.
 - [ ] **MT-AC10** : Pas de breadcrumb `Troupes ›` ; pas de footer Historique · Préférences.

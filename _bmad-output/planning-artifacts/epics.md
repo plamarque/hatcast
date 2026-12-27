@@ -1044,6 +1044,14 @@ En tant que membre, je veux comparer les participations et consulter la satisfac
 
 [Story et critères](../implementation-artifacts/3-29-consulter-les-statistiques-de-saison-sur-mobile.md)
 
+#### Story 3.30 : Exclure les brouillons des statistiques de saison
+
+En tant que membre, je veux consulter des statistiques fondées sur les événements publiés afin de ne pas compter les brouillons dans les participations. Les détails, totaux, filtres et exports restent cohérents. Référence BUG-290.
+
+#### Story 3.31 : Archiver un message en brouillon
+
+En tant que personne autorisée à gérer une annonce, je veux pouvoir retirer un brouillon de la liste courante. Privilégier l’archivage réversible et respecter les droits existants. Vérifier le parcours des annonces en mode information. Référence BUG-291.
+
 ---
 
 ### Epic 4 — Découverte publique (annuaire et pages visiteur)

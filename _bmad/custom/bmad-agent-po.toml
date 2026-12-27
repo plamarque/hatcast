@@ -1,0 +1,9 @@
+[agent]
+persistent_facts = [
+  "file:{project-root}/AGENTS.md",
+  "Rédiger les nouveaux tickets et communiquer en français.",
+  "file:{project-root}/PLAN.md",
+  "HatCast uses the initiative-hatcast ticket tree. Respect the approved scope, explicit dependencies and historical exclusions. Explain the next eligible story in French.",
+  "Before implementation, use scripts/v2/story-branch.sh start KEY from clean v2. Use the canonical v6_key when present. New stories use EPIC-NUMBER-title normalized to ASCII kebab case.",
+  "Never close a story with a direct mark done. Use scripts/v2/story-status-sync.py --set-status KEY=done only after Patrice explicitly requests local closure."
+]

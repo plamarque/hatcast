@@ -58,7 +58,7 @@ story_baseline() {
 import os, re, subprocess, sys
 root, story = sys.argv[1:]
 matches = []
-for base, dirs, names in os.walk(os.path.join(root, '_bmad-output', 'implementation-artifacts')):
+for base, dirs, names in __import__('itertools').chain(os.walk(os.path.join(root, '_bmad-output', 'implementation-artifacts')), os.walk(os.path.join(root, '_bmad-output', 'initiative-hatcast', 'tickets'))):
     dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
     for name in names:
         path = os.path.join(base, name)
@@ -66,7 +66,7 @@ for base, dirs, names in os.walk(os.path.join(root, '_bmad-output', 'implementat
         try: text = open(path, encoding='utf-8').read(8192)
         except OSError: continue
         branch = re.search(r'(?m)^feature_branch:\s*[\'\"]?([^\s\'\"]+)', text)
-        baseline = re.search(r'(?m)^baseline_commit:\s*[\'\"]?([0-9a-fA-F]{7,40})', text)
+        baseline = re.search(r'(?m)^baseline_(?:commit|revision):\s*[\'\"]?([0-9a-fA-F]{7,40})', text)
         if branch and baseline and branch.group(1) == 'feat/' + story:
             matches.append((os.path.relpath(path, root), baseline.group(1)))
 if len(matches) != 1: raise SystemExit(1)
@@ -81,7 +81,7 @@ story_e2e_reference() {
 import os, re, sys
 root, story = sys.argv[1:]
 matches = []
-for base, dirs, names in os.walk(os.path.join(root, '_bmad-output', 'implementation-artifacts')):
+for base, dirs, names in __import__('itertools').chain(os.walk(os.path.join(root, '_bmad-output', 'implementation-artifacts')), os.walk(os.path.join(root, '_bmad-output', 'initiative-hatcast', 'tickets'))):
     dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
     for name in names:
         path = os.path.join(base, name)

@@ -6,6 +6,7 @@ export interface AvailabilityDialogData {
   eventId: string
   eventTitle: string
   eventStartsAt: string
+  startTimeKnown?: boolean
   subjectDisplayName: string
   initialStatus: AvailabilityStatus
   troupeId: string

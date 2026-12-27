@@ -67,7 +67,7 @@ interface AdventRanking { score: number | null; rank: number | null; entries: Ad
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
 
-interface CalendarDay { day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
+interface CalendarDay { bonusPortraitName?: string; portraitName?: string; day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
 interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
 
 interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; avatarPortrait?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
@@ -781,6 +781,7 @@ export class AdventTest {
   readonly christmasScore = signal<number | null>(null)
   readonly christmasVictory = signal<'sole' | 'shared' | null>(null)
   readonly christmasPreviewOpen = signal(false)
+  @ViewChild('giftButton') private giftButton?: ElementRef<HTMLButtonElement>
   @ViewChild('calendarHeading') private calendarHeading?: ElementRef<HTMLElement>
   @ViewChild('historyHeading') private historyHeading?: ElementRef<HTMLElement>
   readonly rankingOpen = signal(false)
@@ -1479,6 +1480,7 @@ export class AdventTest {
   }
 
   calendarLabel(day: CalendarDay): string {
+    if (day.portraitName && day.state === 'past-unplayed') return 'Quiz à jouer'
     if (day.state === 'played') return ({ pending: 'Réponse enregistrée, résultat en attente', correct: 'Bonne réponse', incorrect: 'Mauvaise réponse' })[day.outcome ?? 'pending']
     if ((this.productionPreview() || this.testControls()) && day.state === 'today' && !this.isCalendarToday(day)) return 'Cadeau disponible'
     return ({ locked: 'Verrouillé', played: 'Réponse enregistrée', today: 'Aujourd’hui', 'past-unplayed': 'Cadeau fermé', missing: 'Sans contenu', christmas: 'Noël' })[day.state]
@@ -1630,6 +1632,10 @@ export class AdventTest {
       await this.selectDay(day.day, true)
       return
     }
+    if (day.bonusPortraitName) {
+      await this.playBonus()
+      return
+    }
     this.selectedBonus.set(false); this.showBonusOffer()
   }
 
@@ -1671,6 +1677,11 @@ export class AdventTest {
       this.lateDiscovery.set(true)
       this.loading.set(false)
       await this.selectDay(day)
+      if (this.preview() && this.contextCurrent(epoch, identity)) {
+        setTimeout(() => {
+          if (this.contextCurrent(epoch, identity)) this.giftButton?.nativeElement.focus()
+        })
+      }
     } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
       this.error.set(true) }
@@ -1817,7 +1828,7 @@ export class AdventTest {
         const nextReveal = await this.requestJson<{ result: AdventResult | null }>('/v1/advent-test/results/latest-unseen', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
         if (nextReveal.result) { await this.showResult(nextReveal.result); return }
       }
-      if (previousResult?.bonusAvailable) {
+      if (previousResult?.bonusAvailable && !this.afterChristmas()) {
         this.selectedDay.set(previousResult.day); this.selectedBonus.set(false); this.showBonusOffer(); this.loading.set(false); return
       }
       this.selectedBonus.set(false)
@@ -1883,8 +1894,8 @@ export class AdventTest {
         this.quiz.set(content)
         this.recordedLate = state.late === true
         this.recordedBonusAvailable = state.bonusAvailable === true
-        if (!this.selectedBonus() && state.bonusGift) { this.showBonusOffer(state.bonusGift); return }
-        if (!this.selectedBonus() && state.bonusAvailable) { this.showBonusOffer(); return }
+        if (!this.afterChristmas() && !this.selectedBonus() && state.bonusGift) { this.showBonusOffer(state.bonusGift); return }
+        if (!this.afterChristmas() && !this.selectedBonus() && state.bonusAvailable) { this.showBonusOffer(); return }
         if (calendarRevisit && !state.late) {
           await this.beginWaiting()
           if (this.waiting() && this.contextCurrent(epoch, identity)) setTimeout(() => {
@@ -1956,10 +1967,10 @@ export class AdventTest {
       this.recordedBonusAvailable = data.bonusAvailable === true
       this.recordedBonusGift = data.bonusGift ?? null
       if (data.status === 'recorded' && !this.submitting()) {
-        if (!this.selectedBonus() && this.recordedBonusGift) this.showBonusOffer(this.recordedBonusGift)
+        if (!this.afterChristmas() && !this.selectedBonus() && this.recordedBonusGift) this.showBonusOffer(this.recordedBonusGift)
         else if (this.productionPreview()) await this.showPreviewResult()
         else if (this.recordedLate) await this.showLateResult()
-        else if (!this.selectedBonus() && this.recordedBonusAvailable) this.showBonusOffer()
+        else if (!this.afterChristmas() && !this.selectedBonus() && this.recordedBonusAvailable) this.showBonusOffer()
       }
     } catch (error) { if (!(error instanceof StaleRequestError)) { this.generation = null; this.answerState.set('uncertain') } }
   }
@@ -2071,7 +2082,7 @@ export class AdventTest {
     finally {
       if (!this.contextCurrent(epoch, identity)) return
       this.submitting.set(false)
-      if (this.answerState() === 'recorded' && !this.selectedBonus() && this.recordedBonusGift) {
+      if (this.answerState() === 'recorded' && !this.afterChristmas() && !this.selectedBonus() && this.recordedBonusGift) {
         this.showBonusOffer(this.recordedBonusGift)
         return
       }
@@ -2086,7 +2097,7 @@ export class AdventTest {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
           this.answerState.set('uncertain'); return }
       }
-      if (this.answerState() === 'recorded' && !this.selectedBonus() && this.recordedBonusAvailable) { this.showBonusOffer(); return }
+      if (this.answerState() === 'recorded' && !this.afterChristmas() && !this.selectedBonus() && this.recordedBonusAvailable) { this.showBonusOffer(); return }
       if (this.answerState() === 'recorded') setTimeout(() => { if (this.contextCurrent(epoch, identity)) this.recordedStatus?.nativeElement.focus() })
     }
   }

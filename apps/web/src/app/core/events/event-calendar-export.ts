@@ -152,11 +152,13 @@ function calendarRange(event: CalendarExportEvent): { allDay: true; start: strin
   const schedule = event.schedule
   if (!schedule) return { allDay: false, start: new Date(event.startsAt), end: computeCalendarEndInstant(event.startsAt) }
   const endDate = schedule.endDate ?? schedule.startDate
-  if (!schedule.startTime || !schedule.endTime) {
+  if (!schedule.startTime) {
     return { allDay: true, start: schedule.startDate, end: nextDay(endDate) }
   }
   const start = new Date(event.startsAt)
-  const end = parisInstant(endDate, schedule.endTime)
+  const end = schedule.endTime
+    ? parisInstant(endDate, schedule.endTime)
+    : computeCalendarEndInstant(event.startsAt)
   if (!end) throw new Error('Invalid Europe/Paris calendar time')
   if (end.getTime() <= start.getTime()) return { allDay: true, start: schedule.startDate, end: nextDay(endDate) }
   if (start.getUTCFullYear() < 1 || end.getUTCFullYear() > 9999) throw new CalendarDateOutOfRangeError('Date non représentable dans un agenda externe.')

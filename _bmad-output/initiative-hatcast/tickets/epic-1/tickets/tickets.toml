@@ -1,0 +1,90 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Connexion avec fournisseur OAuth (Google)"
+description = "En tant qu’utilisateur,  \nje veux me connecter avec « Se connecter avec Google » (ou équivalent),  \nafin d’accéder à l’application sans créer un nouveau mot de passe HatCast."
+verify = "**Acceptance Criteria**\n\n- **Given** un utilisateur non authentifié sur l’écran de connexion, **when** il choisit la connexion Google et complète le flux OAuth avec succès, **then** une session applicative conforme au modèle d’auth retenu est établie et il est redirigé vers l’expérience connectée.\n- **And** en cas d’échec ou d’annulation côté fournisseur, un message clair est affiché (NFR-I1) sans exposer de détails sensibles (NFR-S1).\n- **And** les jetons/sessions sont gérés selon les bonnes pratiques (NFR-S1).\n\n**Couverture :** FR1 ; NFR-I1, NFR-S1 (partiel).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-1-connexion-avec-fournisseur-oauth-google"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Inscription et connexion email / mot de passe"
+description = "En tant qu’utilisateur,  \nje veux **créer un compte** avec email et mot de passe puis **me connecter** avec ces identifiants,  \nafin d’utiliser HatCast sans compte Google (parité avec la V1)."
+verify = "**Acceptance Criteria**\n\n- **Given** un visiteur sans compte email/mot de passe, **when** il complète le flux **d’inscription** avec des données valides (règles de mot de passe produit), **then** un compte est créé et il peut accéder à l’app (session établie ou invitation à se connecter selon le flux retenu — à documenter, aligné Identity Platform / fournisseur).\n- **Given** un compte email/mot de passe existant, **when** l’utilisateur soumet identifiants corrects sur l’écran de connexion, **then** la session est établie et l’utilisateur accède à l’app.\n- **Given** des identifiants incorrects à la connexion, **when** la tentative a lieu, **then** un message générique approprié est affiché (pas d’énumération d’utilisateurs).\n- **And** l’écran de connexion / inscription expose les chemins **Google** (story 1.1) et **email** de façon cohérente avec la V1.\n- **Couverture :** FR2 ; NFR-S1 ; parité V1 (inscription + connexion email).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-2-inscription-et-connexion-email-mot-de-passe"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Mot de passe oublié — récupération par email (hors session)"
+description = "En tant qu’utilisateur **non connecté** qui a oublié son mot de passe,  \nje veux demander une réinitialisation et définir un nouveau mot de passe via un lien email,  \nafin de récupérer l’accès (flux « mot de passe oublié » — **distinct** du changement de mot de passe depuis Mon compte, story 1.6)."
+verify = "**Acceptance Criteria**\n\n- **Given** un email associé à un compte, **when** l’utilisateur lance la demande depuis le parcours **mot de passe oublié** (sans être authentifié), **then** un email (ou flux équivalent documenté) est déclenché et une confirmation UI indique que la suite se fait par boîte mail.\n- **Given** un lien de reset valide et non expiré, **when** l’utilisateur définit un nouveau mot de passe conforme aux règles produit, **then** il peut se connecter avec ce mot de passe.\n- **Given** un lien invalide ou expiré, **when** il est utilisé, **then** un message clair invite à redemander un reset (NFR-I1).\n- **Hors périmètre de cette story :** changement de mot de passe **en étant déjà connecté** → story 1.6.\n- **Couverture :** FR3 ; NFR-I1.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-3-mot-de-passe-oublié-récupération-par-email-hors-session"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Session persistante (« se souvenir de moi »)"
+description = "En tant qu’utilisateur,  \nje veux rester connecté sur un appareil de confiance lorsque l’option est proposée (ex. **case à cocher** sur l’écran de connexion, comme en V1),  \nafin de ne pas resaisir mes identifiants à chaque visite."
+verify = "**Acceptance Criteria**\n\n- **Given** l’option « se souvenir de moi » (ou équivalent) **cochée** à la connexion, **when** l’utilisateur revient dans la fenêtre de validité définie, **then** la session est restaurée sans nouvelle saisie complète des identifiants (selon politique du fournisseur / implémentation — ex. persistance refresh côté Identity Platform).\n- **Given** l’option **non** cochée, **when** la session expire ou le navigateur est fermé (selon règles), **then** une nouvelle authentification est requise.\n- **Couverture :** FR4 ; NFR-S1.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-4-session-persistante-se-souvenir-de-moi"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Déconnexion et accès depuis le menu utilisateur"
+description = "En tant qu’utilisateur connecté,  \nje veux **me déconnecter** explicitement depuis le **menu utilisateur** (parité V1),  \nafin de terminer ma session sur cet appareil ou navigateur."
+verify = "**Acceptance Criteria**\n\n- **Given** une session active, **when** l’utilisateur choisit **« Se déconnecter »** (depuis le menu compte / avatar), **then** la session côté client et mécanisme serveur / fournisseur associé est invalidée conformément au modèle d’auth.\n- **And** l’utilisateur ne peut plus accéder aux écrans membres sans se reconnecter.\n- **And** le shell connecté expose un **menu utilisateur** avec au minimum une entrée menant à **la déconnexion** et une entrée vers **Mon compte** (écran ou route défini en story 1.6 — peut être un lien placeholder jusqu’à 1.6 si livraison incrémentale, mais le pattern UI V1 doit être prévu).\n- **Couverture :** FR5 ; UX menu compte (alignement UX-DR1 « user menu » au besoin).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-5-déconnexion-et-accès-depuis-le-menu-utilisateur"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Mon compte — email, mot de passe (connecté), champs supportés"
+description = "En tant qu’utilisateur authentifié,  \nje veux accéder à **Mon compte** pour mettre à jour mon **adresse email** (en conservant le même compte), **changer mon mot de passe** lorsque je suis déjà connecté, et les autres champs de compte prévus,  \nafin de garder mes identifiants à jour (parité V1 — **sans confondre** avec le reset « mot de passe oublié » de la story 1.3)."
+verify = "**Acceptance Criteria**\n\n- **Given** un utilisateur connecté, **when** il ouvre **Mon compte**, **then** il peut lancer un **changement d’email** avec validation (vérification par email / reconnexion selon règles produit et fournisseur).\n- **Given** un utilisateur connecté, **when** il change son **mot de passe** depuis Mon compte (saisie ancien mot de passe ou re-auth selon politique), **then** le nouveau mot de passe s’applique et les sessions non désirées peuvent être invalidées selon le modèle retenu.\n- **Given** les autres champs supportés par le produit, **when** l’utilisateur modifie une valeur valide, **then** le compte reflète la modification après validation.\n- **Given** une modification soumise avec erreur de validation, **when** la sauvegarde est tentée, **then** des messages d’erreur exploitables sont affichés.\n- **Non-objectif de cette story :** parcours **mot de passe oublié** sans session → story 1.3.\n- **Couverture :** FR36 ; NFR-S2, NFR-S3 (processus compte).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-6-mon-compte-email-mot-de-passe-connecté-champs-supportés"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Suppression de compte"
+description = "En tant qu’utilisateur,  \nje veux supprimer mon compte lorsque le produit le permet,  \nafin que mes données personnelles soient traitées selon la politique annoncée."
+verify = "**Acceptance Criteria**\n\n- **Given** le parcours de suppression activé, **when** l’utilisateur confirme la suppression selon les garde-fous produit (confirmation, délai, etc.), **then** le compte est désactivé/supprimé selon le modèle documenté et l’utilisateur ne peut plus s’authentifier.\n- **And** les attentes GDPR/niveau org sont respectées dans la mesure du périmètre produit (NFR-S3).\n- **Couverture :** FR37 ; NFR-S3.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "1-7-suppression-de-compte"

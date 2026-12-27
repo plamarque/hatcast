@@ -25,10 +25,11 @@ class PublicTroupeController(
     /** Public logo bytes for directory-eligible troupes only. */
     @GetMapping("/{troupeId}/logo")
     fun getPublicLogo(
+        @org.springframework.web.bind.annotation.RequestParam(defaultValue = "light") theme: LogoTheme,
         @PathVariable troupeId: UUID,
     ): ResponseEntity<ByteArray> {
         val content =
-            troupeLogoService.readPublicLogo(troupeId)
+            troupeLogoService.readPublicLogo(troupeId, theme == LogoTheme.dark)
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return ResponseEntity
             .ok()

@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet'
@@ -130,6 +131,7 @@ export function pickDefaultSeason(
   styleUrl: './troupe-hub.scss',
 })
 export class TroupeHub implements OnInit, OnDestroy {
+  protected readonly themedLogo = themedLogo
   private readonly auth = inject(AuthApiService)
   private readonly troupeContext = inject(TroupeContextService)
   private readonly troupeApi = inject(TroupeApiService)
@@ -233,8 +235,10 @@ export class TroupeHub implements OnInit, OnDestroy {
     participantPreviewCap(this.isDesktopDashboardLayout()),
   )
 
+  protected readonly peopleExpanded = signal(false)
+
   protected readonly participantPreview = computed(() =>
-    this.statsRows().slice(0, this.participantPreviewCap()),
+    this.peopleExpanded() ? this.statsRows() : this.statsRows().slice(0, this.participantPreviewCap()),
   )
 
   protected readonly participantOverflowCount = computed(() =>
@@ -321,13 +325,13 @@ export class TroupeHub implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      this.troupe()?.logoUrl
+      themedLogo(this.troupe())
       this.hubLogoLoadFailed.set(false)
     })
   }
 
   protected showHubLogo(troupe: TroupeListItem): boolean {
-    return !!troupe.logoUrl && !this.hubLogoLoadFailed()
+    return !!themedLogo(troupe) && !this.hubLogoLoadFailed()
   }
 
   protected onHubLogoError(): void {
@@ -539,6 +543,7 @@ export class TroupeHub implements OnInit, OnDestroy {
       eventId: ev.id,
       eventTitle: ev.title,
       eventStartsAt: ev.startsAt,
+      startTimeKnown: !ev.schedule || ev.schedule.startTime != null,
       subjectDisplayName: this.myDisplayName(),
       troupeId: troupe.id,
       roleSlots: normalizeRoleSlots(ev.roleSlots),
@@ -631,6 +636,7 @@ export class TroupeHub implements OnInit, OnDestroy {
         this.troupeContext.patchTroupeProfile(t.id, {
           name: updated.name,
           logoUrl: updated.logoUrl,
+          darkLogoUrl: updated.darkLogoUrl,
           description: updated.description,
         })
       }),
@@ -707,6 +713,7 @@ export class TroupeHub implements OnInit, OnDestroy {
   private clearDashboardContent(): void {
     this.statsLoadError.set(false)
     this.workspaceLoadError.set(false)
+    this.peopleExpanded.set(false)
     this.statsRows.set([])
     this.statsEvents.set([])
     this.statsMonthKeys.set([])

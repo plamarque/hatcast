@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import {
   Component,
   computed,
@@ -196,7 +197,8 @@ export class SeasonHome implements OnDestroy, OnInit {
   protected readonly troupeName = signal<string | null>(null)
   protected readonly spectaclesEnabled = signal(true)
   protected readonly troupeSlug = signal<string | null>(null)
-  protected readonly troupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly troupeLogoUrl = () => themedLogo(this.logoSource())
 
   protected readonly season = signal<SeasonResponse | null>(null)
   protected readonly seasonPermissions = signal<MySeasonPermissions | null>(null)
@@ -689,7 +691,7 @@ export class SeasonHome implements OnDestroy, OnInit {
     this.troupeName.set(resolved.troupe.name)
     this.spectaclesEnabled.set(resolved.troupe.spectaclesEnabled !== false)
     this.troupeSlug.set(resolved.troupe.slug)
-    this.troupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
+    this.logoSource.set(resolved.troupe)
     this.season.set(resolved.season)
     void this.refreshPollPermission(resolved.troupe.id, requestId)
     rememberLastVisitedSeasonSlug(resolved.season.slug, resolved.troupe.id)
@@ -1106,6 +1108,7 @@ export class SeasonHome implements OnDestroy, OnInit {
       eventId: ev.id,
       eventTitle: ev.title,
       eventStartsAt: ev.startsAt,
+      startTimeKnown: !ev.schedule || ev.schedule.startTime != null,
       subjectDisplayName: this.myDisplayName(),
       troupeId: s.troupeId,
       roleSlots: normalizeRoleSlots(ev.roleSlots),

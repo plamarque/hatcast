@@ -22,6 +22,7 @@ import com.hatcast.api.participant.ParticipantStatus
 import com.hatcast.api.participant.SeasonParticipantEntity
 import com.hatcast.api.participant.SeasonParticipantRepository
 import com.hatcast.api.participant.GuestInvitationAccessService
+import com.hatcast.api.season.dto.StatCountsDto
 import com.hatcast.api.troupe.TroupeAccessService
 import com.hatcast.api.troupe.TroupeEntity
 import com.hatcast.api.troupe.TroupeMembershipEntity
@@ -111,6 +112,7 @@ class SeasonStatisticsServiceTest {
         val event =
             mock<EventEntity>().also {
                 whenever(it.eventNature).thenReturn("SHOW")
+                whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-01-01T00:00:00Z"))
                 whenever(it.id).thenReturn(eventId)
                 whenever(it.title).thenReturn("Match test")
                 whenever(it.slug).thenReturn("match-test")
@@ -157,6 +159,87 @@ class SeasonStatisticsServiceTest {
     }
 
     @Test
+    fun `drafts never contribute to either statistics scope even with confirmed teams and explicit filters`() {
+        val troupe = TroupeEntity(troupeId, "Troupe", "troupe")
+        val season = SeasonEntity(seasonId, troupe, "saison", "Saison")
+        val participant = SeasonParticipantEntity(participantId, season, "Alice")
+        val principal = SessionUserPrincipal(userId, "sub", null, "alice@example.com")
+        val opened = Instant.parse("2026-02-01T12:00:00Z")
+
+        fun activity(slug: String, nature: String, published: Boolean) = EventEntity(
+            season = season,
+            title = slug,
+            slug = slug,
+            eventNature = nature,
+            templateType = "match",
+            startsAt = Instant.parse(if (published) "2026-03-15T19:00:00Z" else "2026-04-15T19:00:00Z"),
+            availabilityOpenedAt = if (published) opened else null,
+            roleSlots = mapOf("player" to 1),
+        )
+
+        val show = activity("match", "SHOW", true)
+        val workshop = activity("atelier", "STAGE", true)
+        val draft = activity("brouillon", "SHOW", false)
+        val draftWorkshop = activity("atelier-brouillon", "STAGE", false)
+        val published = listOf(show, workshop)
+        val all = published + listOf(draft, draftWorkshop)
+        whenever(seasonRepository.findById(seasonId)).thenReturn(Optional.of(season))
+        whenever(seasonParticipantRepository.findBySeason_IdAndStatusOrderByDisplayNameAsc(seasonId, ParticipantStatus.ACTIVE))
+            .thenReturn(listOf(participant))
+        whenever(eventRepository.findNonArchivedBySeasonId(seasonId)).thenReturn(published)
+        whenever(compositionRepository.findByEventIdIn(any())).thenAnswer { call ->
+            call.getArgument<List<UUID>>(0).map { id ->
+                EventCompositionEntity(eventId = id, validatedAt = opened, publishedAt = null, createdAt = opened, updatedAt = opened)
+            }
+        }
+        whenever(slotRepository.findByEventIdIn(any())).thenAnswer { call ->
+            call.getArgument<List<UUID>>(0).map { id ->
+                EventCompositionSlotEntity(
+                    eventId = id,
+                    roleKey = "player",
+                    slotIndex = 0,
+                    seasonParticipantId = participantId,
+                    participationStatus = SlotParticipationStatus.CONFIRMED,
+                )
+            }
+        }
+        whenever(availabilityRepository.findByEvent_IdIn(any())).thenAnswer { call ->
+            val ids = call.getArgument<List<UUID>>(0)
+            all.filter { it.id in ids }.map { event ->
+                EventAvailabilityEntity(
+                    event = event,
+                    seasonParticipant = participant,
+                    status = StoredAvailabilityStatus.AVAILABLE,
+                    roleKeys = listOf("player"),
+                )
+            }
+        }
+
+        val expected = service.loadStatistics(seasonId, principal)
+        val row = expected.rows.single()
+        assertEquals(listOf(show.id), expected.events.map { it.id })
+        assertEquals(published.map { it.id }, expected.activities.map { it.id })
+        assertEquals(listOf("2026-03"), expected.monthKeys)
+        assertEquals(1, expected.confirmedCompositionsCount)
+        assertEquals(StatCountsDto(1, 1, 0), row.annual.getValue("totalJeu"))
+        assertEquals(StatCountsDto(1, 1, 0), row.monthSummary.getValue("2026-03"))
+        assertEquals(StatCountsDto(2, 2, 0), row.roleCounts.getValue("player"))
+        assertEquals(StatCountsDto(2, 2, 0), row.activityTotal)
+        assertEquals(setOf(show.id, workshop.id), row.byEvent.keys)
+        assertEquals(setOf(show.id), row.eventCells.keys)
+
+        whenever(eventRepository.findNonArchivedBySeasonId(seasonId)).thenReturn(all)
+        assertEquals(expected, service.loadStatistics(seasonId, principal))
+        assertEquals(expected, service.loadStatistics(seasonId, principal, categories = listOf("principal")))
+        assertEquals(expected, service.loadStatistics(seasonId, principal, selectedEventIds = all.map { it.id }.toSet()))
+
+        val empty = service.loadStatistics(seasonId, principal, selectedEventIds = emptySet())
+        assertEquals(empty, service.loadStatistics(seasonId, principal, eventId = draft.id))
+        assertEquals(empty, service.loadStatistics(seasonId, principal, selectedEventIds = setOf(draft.id, draftWorkshop.id)))
+        assertEquals(StatCountsDto(0, 0, 0), empty.rows.single().activityTotal)
+    }
+
+    @Test
     fun `loadStatistics filters events by categories`() {
         val troupe = mock<TroupeEntity> {
             whenever(it.id).thenReturn(troupeId)
@@ -177,6 +260,7 @@ class SeasonStatisticsServiceTest {
         val ordinary =
             mock<EventEntity>().also {
                 whenever(it.eventNature).thenReturn("SHOW")
+                whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-01-01T00:00:00Z"))
                 whenever(it.id).thenReturn(UUID.randomUUID())
                 whenever(it.title).thenReturn("Match local")
                 whenever(it.slug).thenReturn("match-local")
@@ -189,6 +273,7 @@ class SeasonStatisticsServiceTest {
         val away =
             mock<EventEntity>().also {
                 whenever(it.eventNature).thenReturn("SHOW")
+                whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-01-01T00:00:00Z"))
                 whenever(it.id).thenReturn(eventId)
                 whenever(it.title).thenReturn("Déplacement")
                 whenever(it.slug).thenReturn("deplacement")
@@ -306,6 +391,7 @@ class SeasonStatisticsServiceTest {
         val confirmedEvent =
             mock<EventEntity>().also {
                 whenever(it.eventNature).thenReturn("SHOW")
+                whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-01-01T00:00:00Z"))
                 whenever(it.id).thenReturn(confirmedEventId)
                 whenever(it.title).thenReturn("Équipe complète")
                 whenever(it.slug).thenReturn("equipe-complete")
@@ -318,6 +404,7 @@ class SeasonStatisticsServiceTest {
         val pendingEvent =
             mock<EventEntity>().also {
                 whenever(it.eventNature).thenReturn("SHOW")
+                whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-01-01T00:00:00Z"))
                 whenever(it.id).thenReturn(pendingEventId)
                 whenever(it.title).thenReturn("En attente")
                 whenever(it.slug).thenReturn("en-attente")
@@ -406,6 +493,7 @@ class SeasonStatisticsServiceTest {
         val event =
             mock<EventEntity>().also {
                 whenever(it.eventNature).thenReturn("SHOW")
+                whenever(it.availabilityOpenedAt).thenReturn(Instant.parse("2026-01-01T00:00:00Z"))
                 whenever(it.id).thenReturn(eventId)
                 whenever(it.title).thenReturn("Match test")
                 whenever(it.slug).thenReturn("match-test")

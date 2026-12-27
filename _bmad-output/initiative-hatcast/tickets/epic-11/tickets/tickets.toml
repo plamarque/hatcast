@@ -1,0 +1,64 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Événements analytics anonymisés pour indicateurs Success Criteria"
+description = "En tant qu’**opérateur produit**,  \nje veux que l’application enregistre des **événements analytics anonymisés** sur les jalons workflow clés,  \nafin de mesurer les indicateurs avancés (délai première dispo, délai confirmations complètes, suivi des liens notification)."
+verify = "**Acceptance Criteria**\n\n- **Given** l’ouverture d’une fenêtre de disponibilités pour un événement, **when** un participant soumet sa première dispo, **then** un événement permettant de calculer le délai ouverture→première soumission est enregistré (FR47).\n- **Given** une composition validée, **when** toutes les confirmations requises sont obtenues, **then** un événement permettant de calculer le délai validation→confirmations complètes est enregistré (FR47).\n- **Given** une notification avec URL canonique événement, **when** le destinataire suit le lien, **then** un événement de follow-through est enregistré si applicable (FR47).\n- **Given** un utilisateur troupe ordinaire, **when** il tente d’accéder aux analytics, **then** l’accès est refusé (MVP : opérateurs produit uniquement).\n- **And** les événements sont **anonymisés** conformément à la politique produit (NFR-S2/S3).\n- **Couverture :** FR47 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "11-1-événements-analytics-anonymisés-pour-indicateurs-success-cri"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Observabilité parcours organisateur PostHog"
+description = "En tant qu’**opérateur produit**,\nje veux distinguer les parcours **membre** et **organisateur dans leur contexte de troupe, saison et événement**,\nafin de comprendre l’adoption, les abandons et les issues des outils de gestion sans collecter de données métier ou personnelles inutiles."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement analytics métier émis depuis un détail d’événement, **when** le contexte de permissions est connu, **then** l’événement porte un `actor_scope` borné et calculé pour cet événement (`member`, `event_organizer`, `season_organizer`, `troupe_admin`, `platform_admin`) ; il ne dépend pas d’un rôle global de personne qui deviendrait faux hors périmètre.\n- **Given** un organisateur utilise les surfaces de composition, **when** il ouvre l’espace, modifie un créneau, lance/consulte un tirage, valide, publie, annonce ou relance les disponibilités, **then** des événements sémantiques permettent de reconstruire les étapes et leur issue sans contenir de nom, email, message libre, commentaire, participant ciblé ou contenu de notification.\n- **Given** une action organisateur échoue ou est refusée, **when** elle est instrumentée, **then** seule une catégorie d’issue bornée est enregistrée ; aucun détail brut d’erreur, payload API ou donnée personnelle n’est envoyé.\n- **Given** PostHog, **when** un opérateur analyse l’usage, **then** il peut filtrer les événements par `actor_scope`, contexte troupe/saison/événement déjà pseudonymisé et `is_demo_troupe`, et comparer un funnel organisateur aux parcours membre pertinents.\n- **Given** les nouveaux événements, **when** ils sont livrés, **then** leurs noms, propriétés autorisées, règles de déduplication et requêtes/funnels opérateur sont documentés ; la création ou modification de dashboards PostHog reste une action explicitement autorisée.\n- **And** les tests protègent le contrat de propriétés et l’absence de PII sur les événements.\n\n**Couverture :** FR47 ; NFR-S2 ; complète les stories 11.1, 11.2 et OPS-9.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "11-4-observabilite-parcours-organisateur-posthog"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Observabilité installation PWA PostHog"
+description = "En tant qu’**opérateur produit**,\nje veux analyser a posteriori les cas où HatCast affiche des instructions d’installation PWA,\nafin d’identifier les compatibilités et les chemins d’aide qui nécessitent une amélioration sans collecter de données techniques excessives."
+verify = "**Acceptance Criteria**\n\n- **Given** l’ouverture effective des instructions manuelles d’installation, **when** elle résulte d’un prompt indisponible, échoué ou d’un contexte de développement non fiable, **then** un événement PostHog borné décrit le motif et la variante d’instructions, sans User-Agent brut, modèle matériel, identifiant d’appareil, donnée libre ou propriété People supplémentaire.\n- **Given** un prompt natif ou l’événement navigateur `appinstalled`, **when** son issue est observable, **then** elle est mesurée séparément de l’aide manuelle et d’un usage ultérieur en mode standalone ; l’installation manuelle iOS n’est jamais présentée comme une absence d’installation.\n- **Given** le tableau de bord PostHog des opérateurs, **when** il est consulté, **then** il présente par défaut les 30 derniers jours, permet de changer la période, filtre les cas d’aide par motif/variante et exploite uniquement les métadonnées navigateur, OS et type d’appareil interprétées par PostHog.\n- **Given** une personne concernée, **when** un opérateur autorisé la recherche dans PostHog, **then** l’investigation s’appuie sur le profil People existant sans enrichir son identité ; le tableau de bord n’envoie ni alerte ni digest.\n\n**Couverture :** Epic 11 / FR47 ; FR40 ; NFR-S2. Dépend de 10.1/10.5, OPS-9 et conserve les contrats de 11.1–11.4.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "11-5-observabilite-installation-pwa-posthog"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Adoption PWA PostHog"
+description = "En tant qu’**opérateur produit**,\nje veux distinguer l’usage de HatCast en navigateur et en PWA installée,\nafin de suivre l’adoption PWA et les compatibilités sans enrichir les profils People ni exposer de données personnelles."
+verify = "**Acceptance Criteria**\n\n- **Given** une session identifiée, **when** le navigateur expose `display-mode: standalone` ou iOS `navigator.standalone === true`, **then** HatCast émet une seule observation `pwa_access_mode_observed` avec `access_mode: standalone` pour cette session ; sinon il émet `access_mode: web`.\n- **Given** PostHog est désactivé, **when** les parcours PWA s’exécutent, **then** aucune capture n’est envoyée et le comportement PWA existant reste inchangé.\n- **Given** les événements sont inspectés, **when** ils sont capturés, **then** l’allow-list se limite à `access_mode`; aucun user agent brut, URL, identifiant appareil, texte libre ni People property n’est ajouté.\n- **Given** un opérateur configure ultérieurement le dashboard PostHog, **when** il applique la recette documentée sur les 30 derniers jours, **then** il peut séparer PWA-used, web-only et mixed-use, avec les métadonnées serveur PostHog pour les compatibilités. La création/modification de ces objets PostHog reste soumise à autorisation explicite.\n\n**Couverture :** SPEC-pwa-adoption-posthog CAP-1 à CAP-5 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "11-6-adoption-pwa-posthog"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Observabilité des panneaux de chances PostHog"
+description = "En tant qu’**opérateur produit**,\nje veux mesurer l’ouverture effective des explications de chances de tirage\ndepuis Dispos et Équipe,\nafin de retrouver dans PostHog les replays réellement concernés sans\nenregistrer la personne consultée ni des données métier inutiles."
+verify = "**Acceptance Criteria**\n\n- **Given** un point d’entrée approuvé ouvre effectivement une explication de\n  chance après une réponse API valide, **when** la feuille mobile ou le dialogue\n  desktop est affiché, **then** un unique événement\n  `chance_breakdown_opened` est émis avec son point d’entrée fermé et sa\n  présentation.\n- **Given** une requête échoue, qu’aucune chance n’est disponible ou que\n  l’ouverture est refusée par le garde-fou d’overlay, **when** l’utilisateur\n  tente d’ouvrir l’explication, **then** aucun événement n’est émis.\n- **Given** l’utilisateur active explicitement « Comprendre le tirage en\n  général » depuis une explication tracée, **when** l’aide s’ouvre, **then**\n  `chance_breakdown_help_opened` conserve uniquement le point d’entrée borné ;\n  son rendu initial ne produit aucun événement.\n- **Given** les événements sont capturés, **when** un opérateur les inspecte\n  dans PostHog, **then** leurs propriétés restent limitées au contexte sûr\n  existant, à `entry_point` et à `presentation` lorsque pertinent ; aucun nom,\n  email, identifiant de participant, rôle, chance, facteur, URL brute, texte\n  libre ou propriété People supplémentaire n’est ajouté.\n- **Given** un appelant non répertorié utilise le service partagé, **when** il\n  ouvre une explication, **then** il ne reçoit aucune télémétrie implicite.\n- **Given** la story n’ajoute aucune nouvelle surface visuelle, **when** elle\n  réutilise les overlays existants, **then** `MatBottomSheet` et `MatDialog`\n  restent les composants Material employés, sans style ni contrôle custom\n  supplémentaire ; la checklist M3 confirme l’absence de régression visuelle\n  ou tactile.\n\n**Couverture :** SPEC-dispos-chance-breakdown-posthog CAP-1 à CAP-4 ; Epic 11 /\nFR47 ; NFR-S2 ; UX-DR11.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "11-7-observabilite-des-panneaux-de-chances-posthog"

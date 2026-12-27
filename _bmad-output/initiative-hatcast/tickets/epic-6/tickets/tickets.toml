@@ -1,0 +1,208 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "États de cycle de vie de composition et cohérence UI"
+description = "En tant qu’utilisateur autorisé,  \nje veux voir un état de composition cohérent (préparation, attente confirmations, terminé, etc.) sur un événement,  \nafin de comprendre où en est le processus."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement dans la saison, **when** tout utilisateur autorisé consulte l’écran, **then** l’état affiché correspond au modèle de cycle de vie (FR28, SPEC).\n- **Couverture :** FR28 ; UX-DR4 (bandeau / zone statut sur Infos).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-1-états-de-cycle-de-vie-de-composition-et-cohérence-ui"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Détail événement plein écran — onglets Infos / Dispos / Équipe"
+description = "En tant que membre ou organisateur,  \nje veux un écran détail avec onglets Infos, Dispos et Équipe et une URL canonique,  \nafin de naviguer clairement dans le spectacle."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement accessible, **when** j’ouvre le détail, **then** les trois onglets sont présents avec contenu pertinent et l’URL respecte SPEC (UX-DR4).\n- **Couverture :** UX-DR4 ; s’appuie sur Epic 5 pour Dispos.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-2-détail-événement-plein-écran-onglets-infos-dispos-équipe"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Composition brouillon, publication et visibilité"
+description = "En tant qu’organisateur,  \nje veux enregistrer une composition en **brouillon** invisible aux membres ordinaires, puis la **publier** explicitement,  \nafin d’itérer en privé avant de rendre la proposition visible (FR22)."
+verify = "**Acceptance Criteria**\n\n- **Given** une composition en draft, **when** un membre ordinaire consulte l’événement, **then** il ne voit pas les assignations draft (FR22).\n- **Given** un organisateur, **when** il consulte l’onglet Équipe, **then** il voit le draft.\n- **Given** un brouillon prêt, **when** l’organisateur exécute l’action **« Publier »**, **then** la composition devient visible aux membres autorisés et déclenche l’intent notification « draft composition shared » si configuré (FR22, FR31).\n- **Couverture :** FR22 ; UX-DR6 (draft vs validée).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-3-composition-brouillon-publication-et-visibilité"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Tirage aléatoire pondéré et affichage des cotes (explainability)"
+description = "En tant qu’organisateur,  \nje veux lancer un tirage pondéré pour remplir les rôles parmi les **participants éligibles** et voir les informations de cotes/explicabilité lorsque le produit les affiche,  \nafin d’alléger le travail manuel tout en restant transparent."
+verify = "**Acceptance Criteria**\n\n- **Given** des dispos et règles de tirage (DOMAIN), **when** l’organisateur lance le tirage, **then** les rôles sont pourvus selon les règles et le résultat est persisté pour des **identités participant** (FR20).\n- **Given** un participant autorisé, **when** il consulte les cotes sur **Dispos**, **then** elles sont visibles sur spectacle publié (FR24 Dispos). **When** il consulte les cotes sur **Équipe** (slots assignés), **then** elles suivent publication ou validation de la composition (FR24 Équipe).\n- **Couverture :** FR20, FR24 ; UX-DR6 (animation barre proportionnelle + curseur si applicable).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-4-tirage-aléatoire-pondéré-et-affichage-des-cotes-explainabili"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Assignation manuelle et réassignation des rôles"
+description = "En tant qu’organisateur,  \nje veux assigner ou réassigner manuellement des **participants** aux rôles depuis les listes ordonnées (membres, participants saison/événement),  \nafin d’ajuster le tirage ou gérer des cas particuliers."
+verify = "**Acceptance Criteria**\n\n- **Given** des candidats éligibles pour un rôle, **when** l’organisateur sélectionne un participant pour un créneau, **then** la composition reflète le choix ; un même participant peut occuper **plusieurs rôles** sauf interdiction par type d’événement (FR21).\n- **Couverture :** FR21 ; UX-DR6 (sélection dans liste ordonnée).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-5-assignation-manuelle-et-réassignation-des-rôles"
+
+[[entry]]
+id = "6"
+type = "story"
+title = "Validation (verrouillage) et déverrouillage de la composition"
+description = "En tant qu’organisateur,  \nje veux **valider/verrouiller** la composition avant envoi des demandes de confirmation, et **déverrouiller** si nécessaire,  \nafin de figer ou rouvrir la proposition officielle (FR23)."
+verify = "**Acceptance Criteria**\n\n- **Given** une composition prête, **when** l’organisateur **valide**, **then** l’état passe en « validé » / awaiting confirmations et l’intent notification confirmation request est émis si configuré (FR23, FR28, FR31).\n- **Given** une composition validée, **when** un organisateur autorisé **déverrouille**, **then** `validatedAt` est effacé, les assignations restent, les statuts de participation **sont préservés**, la composition redevient éditable pour les orgas/admins, et les membres ordinaires ne voient plus les slots (FR23).\n- **Given** une composition en brouillon orga post-déverrouillage, **when** l'organisateur **remplace l'assigné** d'un slot, **then** le nouveau assigné passe à `pending` ; les slots non modifiés conservent leur statut (FR23).\n- **Couverture :** FR23, FR28.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-6-validation-verrouillage-et-déverrouillage-de-la-composition"
+
+[[entry]]
+id = "7"
+type = "story"
+title = "Confirmation ou déclinaison de participation (participant lié)"
+description = "En tant que **participant lié** avec un rôle assigné en phase de confirmation,  \nje veux confirmer ou décliner ma participation **après validation de la composition**,  \nafin de verrouiller mon engagement ou signaler mon indisponibilité."
+verify = "**Acceptance Criteria**\n\n- **Given** une composition **validée** en phase confirmation ou gaps to fill, **when** le participant lié choisit Confirmer ou Décliner, **then** l’état de participation est mis à jour et visible aux rôles autorisés (FR25).\n- **Couverture :** FR25 ; UX-DR6 (modale participation).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-7-confirmation-ou-déclinaison-de-participation-participant-lié"
+
+[[entry]]
+id = "8"
+type = "story"
+title = "Confirmation ou déclinaison pour le compte d’un participant (proxy)"
+description = "En tant qu’organisateur ou administrateur autorisé,  \nje veux confirmer ou décliner pour le compte d’un **participant** (y compris name-only) avec traçabilité,  \nafin de débloquer la situation lorsque le participant n’a pas de compte ou ne peut pas agir lui-même."
+verify = "**Acceptance Criteria**\n\n- **Given** les permissions proxy, **when** l’orga enregistre une décision pour un participant, **then** l’audit enregistre acteur et sujet (FR26, lien FR35).\n- **Given** une composition en brouillon orga (`validatedAt` null), **when** l’orga proxy confirme/décline/remet en attente, **then** le statut est mis à jour sans notification membre jusqu’à validation/re-validation (FR26, FR31 ; SCP 2026-06-06).\n- **Couverture :** FR26.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-8-confirmation-ou-déclinaison-pour-le-compte-d-un-participant"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Créneaux vacants après déclin et actions de suivi"
+description = "En tant qu’organisateur,  \nje veux voir les créneaux ouverts après déclin/retrait et agir (**assignation manuelle**, **tirage partiel**, **notification ciblée**),  \nafin de compléter l’équipe."
+verify = "**Acceptance Criteria**\n\n- **Given** un déclin ou retrait en phase awaiting confirmations / gaps to fill, **when** l’organisateur consulte l’événement, **then** les gaps sont mis en évidence et les actions supportées sont proposées (FR27).\n- **Couverture :** FR27.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-9-créneaux-vacants-après-déclin-et-actions-de-suivi"
+
+[[entry]]
+id = "11"
+type = "story"
+title = "Retour visuel et performances — onglet Équipe (profilage)"
+description = "En tant qu’organisateur ou participant sur l’onglet **Équipe**,  \nje veux un **retour visuel clair** pendant les actions lentes et des **mutations plus réactives**,  \nafin que l’expérience post-pilote MVP reste utilisable (ISSUES UX-001, UX-002, PERF-001)."
+verify = "**Acceptance Criteria**\n\n- **Given** une mutation composition en cours, **when** l’utilisateur attend la réponse API, **then** un état busy visible couvre l’onglet (pas seulement un spinner sur un bouton).\n- **Given** le profilage documenté sur spectacles seed `[MVP]`, **when** les causes de lenteur sont identifiées, **then** appliquer les correctifs minimaux (front reloads redondants, puis API si nécessaire).\n- **Couverture :** NFR-P2, NFR-A1 ; story file [`6-11-retour-visuel-et-performances-onglet-equipe.md`](../implementation-artifacts/6-11-retour-visuel-et-performances-onglet-equipe.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-11-retour-visuel-et-performances-onglet-équipe-profilage"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Partage et annonce (message éditable, canaux)"
+description = "En tant qu’organisateur,\nje veux ouvrir une modale de partage/annonce avec message généré éditable et envoi vers canaux supportés (ex. WhatsApp, liste push/email),\nafin de communiquer sur le spectacle ou la composition."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement ou jalons composition, **when** l’organisateur ouvre « partager / annoncer », **then** le texte est prérempli, éditable et les actions de canal disponibles suivent SPEC (UX-DR7).\n- **Couverture :** UX-DR7 ; croise FR31 pour canaux.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-10-partage-et-annonce-message-éditable-canaux"
+
+[[entry]]
+id = "10b"
+type = "story"
+title = "Rappel manuel de disponibilité + garde anti-spam *(P1 — SCP 2026-06-01)*"
+description = "En tant qu’**organisateur**,  \nje veux envoyer en un clic un **rappel de disponibilité** personnalisable lorsque des réponses manquent,  \nafin de relancer sans attendre les rappels automatiques, tout en évitant le spam involontaire."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement publié avec dispos insuffisantes, **when** l’organisateur déclenche « Rappel dispos », **then** message éditable + **Copier / WhatsApp** ; transparence via GET `share-recipients` (story **6.23** — remplace envoi bulk UI et intent **MANUAL_AVAILABILITY_NUDGE** via Notifier).\n- **Given** un rappel déjà envoyé récemment, **when** l’organisateur retente, **then** ~~l’UI avertit (« rappel envoyé il y a X jours ») et demande confirmation explicite~~ **N/A UI 6.23** — garde anti-spam POST conservée API seulement ; orga voit qui est *déjà notifié* dans la ligne compacte.\n- **Couverture :** UX-DR7 ; P1 post-MEP ; complète intents auto (**8.4**).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-10b-rappel-manuel-de-disponibilité-garde-anti-spam-p1-scp-2026-0"
+
+[[entry]]
+id = "20"
+type = "story"
+title = "Avertissement rejeu spectacle précédent (même rôle, même compartiment) *(P2 — SCP 2026-06-05)*"
+description = "En tant qu’**organisateur** constituant l’équipe,  \nje veux un **avertissement visible mais non bloquant** sur un créneau lorsque la personne assignée occupait **déjà le même rôle** au **spectacle validé chronologiquement précédent** dans le **même compartiment** (catégorie),  \nafin de **décider en connaissance de cause** de maintenir ou changer ce choix."
+verify = "**Acceptance Criteria**\n\n1. **Given** la position chronologique et le compartiment (`SpectacleCategory.slug`) de l’événement courant, **when** le système résout le prédécesseur immédiat, **then** c’est le dernier événement antérieur de la saison dans le **même compartiment** avec composition **validée** (non archivé).\n2. **Given** aucun prédécesseur, **when** un créneau est assigné, **then** aucun avertissement.\n3. **Given** un prédécesseur P et une assignation (participant X, rôle R), **when** X occupait R sur P (slot validé, non `DECLINED`), **then** le créneau affiche un hint inline avec **titre** et **date** de P (FR, sans modale).\n4. **Given** P dans un **compartiment différent**, **when** assignation, **then** **pas** d’avertissement (ex. déplacement puis apéro/principal).\n5. **Given** une composition **brouillon**, **when** l’assignation déclenche l’avertissement, **then** il reste visible pour les orgas (prévention avant validation).\n6. **Given** assignation **manuelle** ou **tirage auto**, **when** les slots sont persistés, **then** même comportement après refresh API.\n7. **Given** un avertissement affiché, **when** l’orga retire ou remplace le slot, **then** l’avertissement disparaît ou se met à jour.\n8. **Given** le hint UI, **when** rendu, **then** tokens Material 3 warning ; checklist [FRONTEND_UI.md](../../docs/v2/technical/FRONTEND_UI.md) ; pas de modale.\n9. **Couverture :** FR21 (UX assignation) ; complète sans implémenter **19.9** (facteur tirage). **Priorité :** P2. **Depends :** **6.5**, **17.7**. **UX :** [ux-design-composition-consecutive-show-warning.md](ux-design-composition-consecutive-show-warning.md). **SCP :** [sprint-change-proposal-2026-06-05-composition-consecutive-show-warning.md](sprint-change-proposal-2026-06-05-composition-consecutive-show-warning.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-20-avertissement-rejeu-spectacle-précédent-même-rôle-même-compa"
+unknown = "Vérifier la fiche existante et son périmètre avant reprise."
+
+[[entry]]
+id = "25"
+type = "story"
+title = "Avertir des spectacles consécutifs toutes catégories"
+description = "En tant qu’organisateur, je veux être averti lorsqu’une personne occupe le même rôle sur deux spectacles successifs, afin de décider librement de la composition."
+verify = "**Acceptance Criteria**\n\n1. Comparer chaque rôle séparément au spectacle précédent validé de la saison, toutes catégories confondues, et au précédent de la même catégorie ; tenir compte de l’ordre calendaire.\n2. Conserver le libellé « Joue deux fois de suite » ; enrichir le détail avec les contrôles applicables, les spectacles et leurs dates, sans répétition inutile.\n3. L’avertissement reste accessible aux organisateurs, non bloquant, et ne modifie ni poids ni tirage ; préserver les règles de visibilité et les comportements de retrait/remplacement.\n4. Vérifier les deux périmètres, leur coïncidence, les rôles distincts, les catégories CCAS et déplacements, et la présentation mobile. **UI :** critères Material 3 adaptés dans la story.\n5. **Source :** [Correct Course 2026-11-14](sprint-change-proposal-2026-11-14-draw-equity.md). Complète la story 6.20 historique sans en modifier le statut.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-25-avertir-des-spectacles-consecutifs-toutes-categories"
+
+[[entry]]
+id = "26"
+type = "story"
+title = "Afficher les avatars en composition"
+description = "En tant que membre ou organisateur, je veux retrouver le portrait du compte associé à chaque participant dans la composition, afin de reconnaître les personnes pendant le tirage et les choix manuels."
+verify = "**Critères :** Les avatars des candidats apparaissent dans l’animation du tirage et dans les détails de chances et de sélection manuelle, y compris lorsque le compte est lié par la saison ou la troupe. Conserver les règles d’accès aux images et les avatars de repli, ainsi que le comportement du tirage. Voir [story 6.26](../implementation-artifacts/6-26-afficher-les-avatars-en-composition.md), BUG-185 et BUG-186.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-26-afficher-les-avatars-en-composition"
+
+[[entry]]
+id = "21"
+type = "story"
+title = "Hint parité de genre sur composition (rôle player) *(P2 — SCP 2026-06-05 G-011)*"
+description = "En tant qu’**organisateur** constituant l’équipe,  \nje veux un **résumé compact de parité F/H** sur les créneaux **Comédien·ne** (`player`) du brouillon,  \nafin de **voir l’équilibre** sans que mes choix soient bloqués."
+verify = "**Acceptance Criteria**\n\n1. **Given** un brouillon avec créneaux `player` remplis, **when** l’onglet Équipe s’affiche, **then** une bande informative montre les effectifs F/M (genres connus uniquement).\n2. **Given** aucun genre connu sur les `player` assignés, **when** affichage, **then** pas de ratio ou copy « parité non calculable » (UX spec).\n3. **Given** modification des slots, **when** refresh API, **then** le hint se met à jour.\n4. **Given** le hint, **when** rendu, **then** ton informatif M3 ; pas de modale ; non bloquant.\n5. **Couverture :** FR21. **Priorité :** P2. **Depends :** **2.12**, **6.5** (done). **UX :** [ux-design-member-gender-parity.md](ux-design-member-gender-parity.md) § Équipe parity strip. **SCP :** [sprint-change-proposal-2026-06-05-member-gender-parity.md](sprint-change-proposal-2026-06-05-member-gender-parity.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "6-21-hint-parité-de-genre-sur-composition-rôle-player-p2-scp-2026"

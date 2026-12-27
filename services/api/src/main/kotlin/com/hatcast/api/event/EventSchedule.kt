@@ -25,6 +25,12 @@ data class EventSchedule(
         return start
     }
 
+    fun calendarEnd(start: Instant): Instant? {
+        if (startTime == null) return null
+        val end = endTime?.let { instant(endDate ?: startDate, it) } ?: start.plusSeconds(4 * 3600L)
+        return end.takeIf { it > start }
+    }
+
     fun storeOn(event: EventEntity) {
         event.scheduleStartDate = startDate
         event.scheduleStartTime = startTime

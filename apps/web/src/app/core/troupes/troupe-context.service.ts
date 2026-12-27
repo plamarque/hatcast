@@ -140,7 +140,7 @@ export class TroupeContextService {
 
   patchTroupeProfile(
     troupeId: string,
-    profile: Partial<Pick<TroupeListItem, 'name' | 'logoUrl' | 'description'>>,
+    profile: Partial<Pick<TroupeListItem, 'name' | 'logoUrl' | 'darkLogoUrl' | 'description'>>,
   ): void {
     this.patchTroupeInCaches(troupeId, (troupe) => ({ ...troupe, ...profile }))
   }

@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { describe, expect, it, vi } from 'vitest'
 
+import { GoogleCalendarApiService } from '../../core/calendar/google-calendar-api.service'
 import { AvailabilityApiService } from '../../core/availability/availability-api.service'
 import { MemberProfileApiService } from '../../core/member-profile/member-profile-api.service'
 import { ROLE_TEMPLATES } from '../../core/events/event-types'
@@ -33,12 +34,20 @@ async function setup(data: Partial<AvailabilityDialogData> = {}) {
     status: 200,
     data: { preferredRoleKeys: ['player', 'mc'] },
   })
+  const calendar = {
+    connection: vi.fn().mockResolvedValue({ connected: true, account: 'test@example.test' }),
+    availability: vi.fn().mockResolvedValue({
+      state: 'busy', conflicts: [{ title: 'Répétition', start: '2030-06-15T17:30:00Z', end: '2030-06-15T19:00:00Z',
+        overlapStart: '2030-06-15T18:00:00Z', overlapEnd: '2030-06-15T19:00:00Z' }],
+    }),
+  }
   const snackOpen = vi.fn()
   const close = vi.fn()
 
   await TestBed.configureTestingModule({
     imports: [AvailabilityDialog, NoopAnimationsModule],
     providers: [
+      { provide: GoogleCalendarApiService, useValue: calendar },
       { provide: MatDialogRef, useValue: { close } },
       {
         provide: MAT_DIALOG_DATA,
@@ -63,10 +72,35 @@ async function setup(data: Partial<AvailabilityDialogData> = {}) {
   fixture.detectChanges()
   await fixture.whenStable()
   fixture.detectChanges()
-  return { fixture, setMyAvailability, getPreferredRoles, close, snackOpen }
+  return { fixture, calendar, setMyAvailability, getPreferredRoles, close, snackOpen }
 }
 
 describe('AvailabilityDialog', () => {
+  it('shows the meeting below the date only after checking and preserves the draft', async () => {
+    const { fixture, calendar, setMyAvailability } = await setup({ availabilityOpenedAt: '2030-01-01T10:00:00Z' })
+    expect(calendar.availability).not.toHaveBeenCalled()
+    const control = fixture.nativeElement.querySelector('.calendar-date__check')
+    control.click()
+    fixture.detectChanges()
+    expect(control.textContent).toContain('En cours')
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(calendar.availability).toHaveBeenCalledWith('season-1', 'event-1')
+    expect(fixture.nativeElement.querySelector('.availability-dialog__context').textContent).toContain('Répétition')
+    expect(fixture.nativeElement.textContent).toContain('Chevauchement de 1 h')
+    control.click()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).not.toContain('Répétition')
+    expect(setMyAvailability).not.toHaveBeenCalled()
+  })
+
+  it.each([false, true])('distinguishes an unknown time from explicit midnight (known=%s)', async startTimeKnown => {
+    const { fixture } = await setup({ eventStartsAt: '2026-12-30T23:00:00Z', startTimeKnown })
+    const date = fixture.nativeElement.querySelector('.availability-dialog__event-date').textContent
+    expect(date).toContain('31 décembre 2026')
+    expect(date.includes('00:00')).toBe(startTimeKnown)
+  })
+
   it('explains that entry is closed when no role is required', async () => {
     const { fixture, setMyAvailability } = await setup({ noRequiredRoles: true })
     expect(fixture.nativeElement.textContent).toContain('Aucun rôle n’est recherché')

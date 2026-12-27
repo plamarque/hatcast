@@ -46,6 +46,7 @@ export interface TroupeListItem {
   name: string
   slug: string
   logoUrl?: string | null
+  darkLogoUrl?: string | null
   description?: string | null
   isDemo: boolean
   joinPolicy: 'OPEN' | 'INVITE_ONLY'
@@ -55,6 +56,7 @@ export interface TroupeListItem {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  googleCalendarEnabled?: boolean
 }
 
 /** Public directory card (FR32) — no membership or join policy. */
@@ -63,6 +65,7 @@ export interface PublicTroupeDirectoryItem {
   name: string
   slug: string
   logoUrl?: string | null
+  darkLogoUrl?: string | null
   description?: string | null
   activeMemberCount: number
   upcomingEventCount: number
@@ -73,6 +76,7 @@ export interface TroupeAdminSummary {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  googleCalendarEnabled?: boolean
   id: string
   name: string
   slug: string
@@ -470,6 +474,20 @@ export class TroupeApiService {
     } catch { return { ok: false, status: 0 } }
   }
 
+  async googleCalendarModule(troupeId: string, enabled?: boolean): ApiResult<{ enabled: boolean; writerAccount?: string; sharingEnabled?: boolean; sharingReady?: boolean; syncState?: string }> {
+    try {
+      const path = '/v1/troupes/' + encodeURIComponent(troupeId) + '/google-calendar-module'
+      const res = await fetch(path, {
+        credentials: 'include', method: enabled === undefined ? 'GET' : 'PUT',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: enabled === undefined ? undefined : JSON.stringify({ enabled }),
+      })
+      if (!res.ok) return { ok: false, status: res.status }
+      if (enabled !== undefined) this.invalidateCache()
+      return { ok: true, status: res.status, data: await res.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
   async updatePollsModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
     try {
       const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/polls-module`, {
@@ -509,11 +527,11 @@ export class TroupeApiService {
     }
   }
 
-  async uploadTroupeLogo(troupeId: string, file: File): ApiResult<TroupeListItem> {
+  async uploadTroupeLogo(troupeId: string, file: File, dark = false): ApiResult<TroupeListItem> {
     try {
       const body = new FormData()
       body.append('file', file)
-      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo`, {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo${dark ? '?theme=dark' : ''}`, {
         method: 'POST',
         credentials: 'include',
         headers: { ...csrfHeaders() },
@@ -529,9 +547,9 @@ export class TroupeApiService {
     }
   }
 
-  async deleteTroupeLogo(troupeId: string): ApiResult<TroupeListItem> {
+  async deleteTroupeLogo(troupeId: string, dark = false): ApiResult<TroupeListItem> {
     try {
-      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo`, {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/logo${dark ? '?theme=dark' : ''}`, {
         method: 'DELETE',
         credentials: 'include',
         headers: { ...csrfHeaders() },

@@ -73,6 +73,7 @@ class EventServiceUpdateTest {
             guestInvitationAccess,
             groupRoleCatalogService,
             mock(),
+            mock(),
         )
 
     private val principal = TestAuthSupport.testPrincipal()

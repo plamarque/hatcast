@@ -1,0 +1,16 @@
+[agent]
+persistent_facts = [
+  "file:{project-root}/AGENTS.md",
+  "Communiquer et rédiger les preuves en français.",
+  "file:{project-root}/_bmad/custom/story-branch-workflow.md",
+  "HatCast: before changing code or a ticket, run scripts/v2/story-branch.sh assert KEY from the registered feat/KEY worktree. Stop on failure. Start from clean v2 if necessary.",
+  "Keep the original baseline_revision, feature_branch and prior_e2e_evidence in the bound plan. Update that same plan with evidence by criterion and review findings. Never store absolute machine paths.",
+  "For UI, check Material 3. For Advent, apply its dedicated contracts. Use the approved context and film the requested acceptance journey. Report unverified criteria.",
+  "Stop at built. Preserve human approval for closure, commits and integration. Never push, deploy or remove a worktree from this workflow."
+]
+
+[workflow]
+commit = "none"
+review = "low"
+orchestrator = false
+on_complete = "Présenter les preuves, les points restant à valider et les liens de recette. Attendre la décision de Patrice."

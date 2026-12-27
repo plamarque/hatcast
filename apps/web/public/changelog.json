@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.14.0",
+    "date": "2026-12-27",
+    "changes": [
+      "🎁 Avent — retrouve les lutins dans le calendrier et joue les bonus sans passer par le quiz du jour.",
+      "🎄 Noël — parcours les portraits en pied et relis les anecdotes dans la correction du jeu du 25.",
+      "🧪 Google Agenda · Expérimental — repère les conflits avec tes rendez-vous quand tu renseignes tes dispos.",
+      "🧪 Google Agenda · Expérimental — suis les événements publiés de ta troupe dans un calendrier privé.",
+      "✨ Composition — confirme à nouveau ta participation quand l’heure de début change.",
+      "🐛 Mes stats — les spectacles en brouillon sont exclus des statistiques de saison.",
+      "🐛 Orgas — tu peux désormais archiver et restaurer une annonce en brouillon.",
+      "🐛 Ma troupe — les portraits personnalisés s’affichent désormais correctement sur la page de garde de la troupe."
+    ]
+  },
+  {
     "version": "2.13.1",
     "date": "2026-12-26",
     "changes": [

@@ -69,6 +69,7 @@ class PublicTroupeService(
                 id = troupe.id,
                 name = troupe.name,
                 slug = troupe.slug,
+                darkLogoUrl = TroupeLogoService.publicLogoUrl(troupe.id, troupe.darkLogoStorageKey, troupe.darkLogoUpdatedAt)?.plus("&theme=dark"),
                 logoUrl = TroupeLogoService.publicLogoUrl(troupe.id, troupe.logoStorageKey, troupe.logoUpdatedAt),
                 description = troupe.description,
                 activeMemberCount = memberCounts[troupe.id] ?: 0L,

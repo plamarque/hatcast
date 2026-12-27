@@ -10,6 +10,103 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-303 — Test de navigation des paramètres après ajout de Google Agenda
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Playwright 19-20-E2E-01.
+- **Observation** Le candidat 2.14.0-rc.1 échoue sur le nombre de boutons attendu (six). La navigation admin inclut aussi Google Agenda expérimental.
+- **Attendu** Vérifier les sept boutons, le module Google Agenda désactivé par défaut et l’absence de l’ancien onglet Politiques.
+
+### BUG-300 — Visages coupés dans la correction du quiz du 25 décembre
+
+- **Statut** Correctif local. **Sévérité** Faible. **Zone** Avent, résultat des associations.
+- **Observation** Sur mobile, le médaillon agrandit le portrait à 235 % et coupe le visage.
+- **Attendu** Chaque visage est visible et identifiable avec son anecdote.
+- **Correctif** Carrousel de portraits entiers avec récit sous chaque lutin (25.44).
+
+### BUG-298 — Portraits absents après adoption
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Avatars V2.
+- **Observation** La Malice affiche des initiales malgré 19 adoptions. Sur 300 requêtes de portraits en production, 267 réponses 404.
+- **Cause** Le disque temporaire de Cloud Run ne partage pas les fichiers entre instances.
+- **Attendu** Servir les portraits des comptes autorisés depuis un stockage durable.
+
+### BUG-299 — Bouton +N dans Personnes
+
+- **Statut** Correctif local. **Sévérité** Faible. **Zone** Hub troupe.
+- **Observation** Le lien prévu par MT10 ouvre l’agenda.
+- **Attendu** Déplier les personnes de la saison sur place.
+
+### BUG-302 — Appui sur la case quotidienne avec bonus
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Calendrier Avent.
+- **Observation** À 390 px de largeur, le bouton bonus interceptait un appui au centre de la case quotidienne.
+- **Attendu** Les deux portraits ouvrent chacun leur quiz. Le décalage vertical du bonus rétablit les deux cibles, vérifiées à 320 et 390 px.
+
+### BUG-301 — Portraits du calendrier et navigation au clavier
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Avent, story 25.45.
+- **Observation** Sur la copie hors ligne, 17 requêtes sur 24 ont échoué avec un délai de verrouillage H2. Plusieurs visages étaient coupés. Après activation au clavier, le focus revenait au corps de page.
+- **Attendu** Charger les portraits en limitant la concurrence avant la lecture en base, cadrer les visages et placer le focus sur le cadeau à ouvrir.
+
+### BUG-297 — Réglages Google Agenda affichés dans la navigation
+
+- **Statut** Correctif local. **Sévérité** Faible. **Zone** Paramètres de la troupe.
+- **Observation** Pendant la recette 5.11a, le consentement et les actions occupaient la colonne de navigation gauche.
+- **Attendu** Interrupteur à gauche et réglages dans le panneau de droite. Sur mobile, une rubrique dédiée ouvre les réglages.
+
+### BUG-296 — Détails du spectacle masqués aux lecteurs Google Agenda
+
+Correctif local avant recette. Le calendrier partagé utilisait la visibilité `private` pour chaque événement. Selon [Google](https://developers.google.com/workspace/calendar/api/concepts/sharing), cette valeur réserve les détails aux personnes autorisées à écrire. Le calendrier de troupe doit conserver ses lecteurs et les événements doivent hériter de ses droits. Détecté avant la recette réelle de 5.11a.
+
+### BUG-295 — Icône et libellé décalés dans le bouton Google Agenda
+
+- **Status:** Correctif local vérifié. **Severity:** Low. **Affected area:** Vérification personnelle Google Agenda.
+- **Observed behavior:** L’icône du bouton de contrôle est plus haute que son libellé dans la recette du 26 décembre.
+- **Expected behavior:** L’icône et le libellé sont centrés verticalement sur la même ligne.
+- **Fix:** Aligner le contenu du bouton avec un conteneur flex, y compris pendant le chargement. Écart mesuré de 0 px sur les états Vérifier, Conflit, Libre et Sans horaire en 390 × 844 et 1280 × 800.
+
+### BUG-294 — Minuit affiché pour un événement sans heure de début
+
+- **Status:** Correctif local vérifié en recette mobile émulée. **Severity:** Medium. **Affected area:** Dialogue de disponibilité.
+- **Observed behavior:** La recette mobile 5.11 du 26 décembre affiche 00:00 dans le dialogue de Mon agenda pour une rencontre sans heure, alors que le contrôle Google signale une heure inconnue.
+- **Expected behavior:** Afficher la date seule sans heure de début et conserver 00:00 pour un début explicite à minuit.
+- **Fix:** Transmettre l’information depuis l’événement dans Mon agenda, la saison et la troupe. Vérifier les deux cas dans le test du dialogue.
+
+### BUG-293 — Logo de troupe peu lisible et perdu après redémarrage
+
+- **Status:** Résolu localement, recette validée le 26 décembre 2026. **Severity:** Medium. **Affected area:** Navigation membre et logos de troupe.
+- **Observed behavior:** Le logo La Malice apparaît petit, avec un fond sombre, et disparaît parfois des paramètres. Le menu utilise une icône générique.
+- **Expected behavior:** Le logo est lisible dans la navigation et le menu, et reste disponible après un déploiement.
+- **Notes/context:** Les fichiers étaient écrits sur le disque temporaire de l’API. Un fond intégré au fichier image reste visible même avec un fond CSS transparent. Les nouveaux fichiers sont conservés dans PostgreSQL. Un fichier déjà perdu doit être téléversé à nouveau.
+### BUG-290 — Brouillons présents dans le détail des statistiques de saison
+
+- **Status:** Correctif local validé. **Severity:** Medium. **Affected area:** Saison → Statistiques → détail des participations.
+- **Observed behavior:** La liste des activités affiche aussi des spectacles en brouillon, d’après la capture mobile signalée le 26 décembre 2026.
+- **Expected behavior:** Les brouillons ne figurent pas dans les détails statistiques ni dans les agrégats correspondants.
+- **Notes/context:** Vérifier les deux périmètres, familles de rôles et tous rôles, ainsi que les filtres et l’export. Le service charge les événements non archivés sans filtre explicite de publication.
+- **Correction locale :** Le service filtre les événements publiés avant les filtres de sélection et les calculs des deux périmètres. Le test de régression compare la réponse complète avec et sans brouillons. Patrice a validé la recette mobile des deux périmètres et du CSV.
+
+### BUG-292 — Baseline indisponible lors de la vérification d’une branche de story
+
+- **Status:** Ouvert. **Severity:** Low. **Affected area:** scripts/v2/story-branch.sh, commande assert.
+- **Observed behavior:** Sur la branche 3.30, la vérification réussit mais renvoie `BASELINE_COMMIT=unavailable`. La lecture des artefacts par awk signale une erreur de conversion sur un PNG.
+- **Expected behavior:** La vérification retrouve le commit de création et lit uniquement les métadonnées des fiches de story.
+- **Notes/context:** Le journal Git de la branche et le parent du commit de synchronisation du tracker confirment la baseline `9b6da2fa0445a6909b5c08f86bc174ec424b892f`. La locale C évite l’erreur awk mais la baseline reste indisponible.
+
+### BUG-291 — Retrait d’un message en brouillon indisponible pour son auteur
+
+- **Status:** Correctif local. **Severity:** Medium. **Affected area:** Gestion des messages et annonces en brouillon.
+- **Observed behavior:** Le signalement indique qu’un message brouillon ne peut pas être supprimé ou archivé depuis le parcours utilisé.
+- **Expected behavior:** Une personne autorisée peut retirer un brouillon, au minimum par archivage réversible.
+- **Fix:** La story 3.31 permet aux administrateurs et aux organisateurs de saison membres actifs d’archiver et de restaurer un brouillon INFORMATION depuis sa fiche. Le serveur vérifie la publication sous verrou. Recette locale validée.
+
+
+### BUG-289 — Fichier de session Kotlin pendant la préparation du RC
+
+- **Status:** Correctif local. **Severity:** Medium. **Affected area:** Préparation de la 2.13.1-rc.1.
+- **Observed behavior:** Après les tests locaux, Git a détecté un fichier temporaire du compilateur Kotlin et la publication s’est arrêtée. Le fichier a disparu à la fin du processus.
+- **Fix:** Ignorer uniquement les marqueurs `kotlin-compiler-*.salive` du répertoire `services/api/.kotlin/sessions/`. Les autres fichiers restent soumis au contrôle de propreté.
+
 ### BUG-288 — Diagnostic de migration pendant la préparation du profil A0
 
 - **Status:** Correctif local. **Severity:** Low. **Affected area:** A0.
@@ -1932,6 +2029,10 @@ BUG-037 and BUG-029 have fixture-only corrections verified by the complete API s
 - **Observed behavior:** La simulation copie les entrées de la racine, dont `.git`, puis manipule Git dans la copie. Si le dépôt source est un worktree lié, `.git` est un fichier qui désigne le gitdir du worktree source ; une copie de ce fichier peut manipuler les mêmes références Git.
 - **Expected behavior:** La simulation conserve l'arbre et les références Git du dépôt de release intacts.
 - **Notes/context:** Le test de préparation A1 copie le gitfile d'un worktree fictif et confirme qu'une branche créée depuis la copie apparaît dans le dépôt fictif source. Aucune exécution de la simulation opérationnelle n'a été effectuée dans le worktree réel. La simulation A1 utilise un clone temporaire doté de références indépendantes.
+
+### LIMIT-016 — Retrait Google Agenda en attente après une indisponibilité
+
+Le retrait d’un lecteur peut rester en attente si Google est indisponible ou si le compte de l’admin doit être reconnecté. Le suivi local conserve la demande et permet une reprise par l’admin. Sans nouvelle interaction, le délai de retrait est indéterminé. Le partage expérimental reste désactivé par défaut.
 
 ### LIMIT-015 — La simulation peut ignorer les notes locales sur macOS
 

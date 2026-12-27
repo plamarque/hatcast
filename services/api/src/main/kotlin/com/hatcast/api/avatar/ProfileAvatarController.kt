@@ -83,6 +83,7 @@ class ProfileAvatarController(
 class UserAvatarContentController(
     private val avatarService: AvatarService,
     private val userRepository: UserRepository,
+    private val advent: org.springframework.beans.factory.ObjectProvider<com.hatcast.api.advent.AdventMemberController>,
     private val membershipRepository: com.hatcast.api.troupe.TroupeMembershipRepository,
 ) {
     @GetMapping("/{userId}/avatar")
@@ -106,6 +107,9 @@ class UserAvatarContentController(
             }
         val content =
             avatarService.readAvatarContent(user)
+                ?: advent.ifAvailable?.recoverProfilePortrait(user)?.let {
+                    it to org.springframework.http.MediaType.IMAGE_PNG
+                }
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
 
         return ResponseEntity

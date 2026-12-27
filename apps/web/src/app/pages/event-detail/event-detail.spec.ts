@@ -103,6 +103,7 @@ describe('EventDetail', () => {
   let queryParamMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>
   let getEventPage: ReturnType<typeof vi.fn>
   let pagePermissions: typeof defaultSeasonPermissions
+  let setInformationDraftArchived: ReturnType<typeof vi.fn>
   let archiveEvent: ReturnType<typeof vi.fn>
   let unarchiveEvent: ReturnType<typeof vi.fn>
   let mySeasonPermissions: ReturnType<typeof vi.fn>
@@ -141,6 +142,7 @@ describe('EventDetail', () => {
         permissions: pagePermissions,
       }),
     }))
+    setInformationDraftArchived = vi.fn()
     archiveEvent = vi.fn().mockResolvedValue({ ok: true })
     unarchiveEvent = vi.fn().mockResolvedValue({ ok: true, data: ev('event-2', { archived: false }) })
     mySeasonPermissions = vi.fn().mockResolvedValue({
@@ -262,6 +264,7 @@ describe('EventDetail', () => {
           useValue: {
             getEventPage,
             startSelection: vi.fn(),
+            setInformationDraftArchived,
             archiveEvent,
             unarchiveEvent,
           },
@@ -1230,6 +1233,49 @@ describe('EventDetail', () => {
     component.activeTab.set('dispos')
     component.onEquipeStatusChanged({ type: 'pending_confirmation', label: 'Confirmations en cours', tone: 'info', managerGuideline: null })
     expect(component.equipeStatus()).toBeNull()
+  })
+
+  it('confirms, archives and restores an information draft without publishing it', async () => {
+    const draft = ev('event-2', {
+      eventNature: 'EVENT', participationMode: 'INFORMATION', availabilityOpenedAt: null, title: 'Rendez-vous',
+    })
+    pagePermissions = { ...defaultSeasonPermissions, isSeasonOrganizer: true }
+    mockEventPageResponse(draft)
+    setInformationDraftArchived.mockResolvedValueOnce({ ok: true, data: { ...draft, archived: true } })
+      .mockResolvedValueOnce({ ok: true, data: draft })
+    fixture.detectChanges()
+    const detail = fixture.componentInstance as unknown as EventDetailHarness
+    await vi.waitFor(() => expect(detail.event()).toEqual(draft))
+    const selector = 'button[aria-label="Actions de l’événement"]'
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness.with({ selector }))
+    await menu.clickItem({ text: /Archiver le brouillon/ })
+    expect(dialogOpen).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      data: expect.objectContaining({ confirmLabel: 'Archiver', message: expect.stringContaining('Rendez-vous') }),
+    }))
+    expect(setInformationDraftArchived).not.toHaveBeenCalled()
+    dialogOpen.mockReturnValue({ afterClosed: () => new BehaviorSubject(true) })
+    await menu.clickItem({ text: /Archiver le brouillon/ })
+    expect(setInformationDraftArchived).toHaveBeenCalledWith('season-1', 'event-2', true)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.textContent).toContain('Brouillon archivé')
+    expect(fixture.nativeElement.querySelector('.event-infos__publish')).toBeNull()
+    await menu.clickItem({ text: /Restaurer le brouillon/ })
+    expect(setInformationDraftArchived).toHaveBeenCalledWith('season-1', 'event-2', false)
+    expect(detail.event()).toEqual(draft)
+    expect(archiveEvent).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { permissions: { eventOrganizerFor: ['event-2'] }, availabilityOpenedAt: null },
+    { permissions: { isSeasonOrganizer: true }, availabilityOpenedAt: '2026-01-01T00:00:00Z' },
+  ])('does not offer draft archival outside its scope ($permissions)', async ({ permissions, availabilityOpenedAt }) => {
+    pagePermissions = { ...defaultSeasonPermissions, ...permissions }
+    mockEventPageResponse(ev('event-2', { eventNature: 'EVENT', participationMode: 'INFORMATION', availabilityOpenedAt }))
+    fixture.detectChanges()
+    await vi.waitFor(() => expect((fixture.componentInstance as unknown as EventDetailHarness).event()).not.toBeNull())
+    const menu = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatMenuHarness.with({ selector: '.event-infos__menu' }))
+    await menu.open()
+    expect(await menu.getItems({ text: /Archiver le brouillon/ })).toHaveLength(0)
   })
 
   it('opens the full-page event editor from the actions menu', async () => {

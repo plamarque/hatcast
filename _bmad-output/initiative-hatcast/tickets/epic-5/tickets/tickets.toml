@@ -1,0 +1,139 @@
+[[entry]]
+id = "11"
+type = "story"
+title = "Vérifier sa disponibilité avec Google Agenda"
+description = "Un membre peut consulter ses conflits personnels depuis la date de l’événement. Un administrateur de troupe contrôle le module expérimental et le consentement d’écriture."
+verify = "1. Le module est désactivé par défaut. Seul un admin actif de la troupe peut l’activer et le désactiver. La désactivation masque le contrôle et bloque la consultation directe.\n2. L’admin peut demander séparément l’autorisation d’écriture sur les calendriers créés par HatCast. Le consentement personnel reste indépendant. Aucun événement Google n’est créé à cette étape.\n3. Le membre connecté vérifie ses propres conflits à la demande. Le détail sous la date contient le titre disponible, les horaires et le chevauchement. La saisie pour un tiers ne consulte pas l’agenda. Aucun choix de disponibilité n’est enregistré par la vérification.\n4. Si le début est inconnu, exporter les journées entières et indiquer que la vérification est impossible. Si seule la fin manque, utiliser quatre heures écoulées. Préserver la fin explicite et distinguer minuit d’une heure inconnue.\n5. Le bouton indique la progression, le résultat et la possibilité de relancer. Les erreurs et réponses partielles ne signalent jamais un créneau libre. L’export ponctuel reste disponible.\nMaterial 3 (UX-DR11). Utiliser les contrôles Material et les jetons du thème. Vérifier les cibles tactiles, les libellés accessibles, le clavier et la lisibilité à 480 px et sur ordinateur. Consigner la revue selon docs/v2/technical/FRONTEND_UI.md."
+context = ["_bmad-output/planning-artifacts/story-5-11-beta-05-google-conflicts-draft.md", "_bmad-output/planning-artifacts/story-5-11-troupe-calendar-beta-acceptance.md", "_bmad-output/planning-artifacts/story-5-11-safe-incremental-delivery.md"]
+after = []
+hitl = false
+risk = "medium"
+done_checkpoint = true
+v6_key = "5-11-verifier-sa-disponibilite-avec-google-agenda"
+
+[[entry]]
+id = "11a"
+type = "story"
+title = "Suivre le calendrier privé de sa troupe dans Google Agenda"
+description = "Un membre actif choisit de suivre les événements publiés de sa troupe sur plusieurs saisons. L’admin autorise la création et la synchronisation du calendrier dédié."
+verify = "1. Un administrateur actif autorise l’écriture. Un calendrier privé par troupe couvre les saisons conservées. Vérifier la capacité réelle de partage du droit Google avant toute ouverture.\n2. La publication crée un seul événement. Les modifications sont répercutées. La fermeture ou l’archivage retire la projection, la réouverture la rétablit. Respecter les horaires de 5.11, la confidentialité et les liens HatCast.\n3. Seuls les membres actifs consentants obtiennent la lecture. Révoquer en cas de retrait ou de perte d’accès. Les externes à accès limité ne reçoivent pas de droit global. Vérifier la visibilité effective dans Google.\n4. Prévenir les doublons, gérer les échecs et les retraits incertains. Distinguer une copie identifiée du spectacle d’un autre rendez-vous simultané. En cas d’ambiguïté afficher un résultat indéterminé.\nMaterial 3 (UX-DR11). Utiliser les contrôles Material et les jetons du thème. Vérifier les cibles tactiles, les libellés accessibles, le clavier et la lisibilité à 480 px et sur ordinateur. Consigner la revue selon docs/v2/technical/FRONTEND_UI.md."
+context = ["_bmad-output/planning-artifacts/story-5-11-beta-01-follow-troupe-calendar-draft.md", "_bmad-output/planning-artifacts/story-5-11-troupe-calendar-beta-acceptance.md", "_bmad-output/planning-artifacts/story-5-11-safe-incremental-delivery.md"]
+after = [11]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+
+[[entry]]
+id = "11b"
+type = "story"
+title = "Redemander confirmation après un changement de début"
+description = "Une personne sélectionnée doit pouvoir confirmer à nouveau son engagement après déplacement du début du spectacle."
+verify = "1. Vérifier le comportement en vigueur et les règles de confirmation par rôle. Un changement réel de début déclenche la demande avec historique. Préciser les refus, dispenses, réponses en attente et compositions déverrouillées avant mise en œuvre.\n2. Une modification de fin seule actualise Google sans demande de confirmation ni notification HatCast supplémentaire. Les modifications de titre, description et lieu préservent les confirmations.\n3. Vérifier les cas de réouverture, de revalidation et de changements simultanés. Préserver la confidentialité de la composition en brouillon.\nMaterial 3 (UX-DR11). Utiliser les contrôles Material et les jetons du thème. Vérifier les cibles tactiles, les libellés accessibles, le clavier et la lisibilité à 480 px et sur ordinateur. Consigner la revue selon docs/v2/technical/FRONTEND_UI.md."
+context = ["_bmad-output/planning-artifacts/story-5-11-beta-04-reconfirm-start-change-draft.md", "_bmad-output/planning-artifacts/story-5-11-troupe-calendar-beta-acceptance.md", "_bmad-output/planning-artifacts/story-5-11-safe-incremental-delivery.md"]
+after = ["11a"]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+
+[[entry]]
+id = "11c"
+type = "story"
+title = "Recevoir une invitation Google après validation de la composition"
+description = "Une personne sélectionnée, membre ou externe, choisit de recevoir ses invitations indépendamment du suivi du calendrier de troupe."
+verify = "1. Seule la validation déclenche une invitation par personne consentante, même avec plusieurs rôles. Préserver la dernière projection validée pendant les brouillons.\n2. Réconcilier après modification ou revalidation. Retirer les invitations quand la sélection ou le consentement disparaît, y compris après changement de compte. Le désabonnement au calendrier seul conserve les invitations valides.\n3. Masquer les invités, fournir le lien HatCast et conserver les réponses dans HatCast. Vérifier les doublons, les conflits réels simultanés et les copies du spectacle.\n4. Vérifier la réception, la visibilité et les erreurs avec des comptes de test autorisés. Traiter les échecs et les anciennes voies de synchronisation avant ouverture de la bêta.\nMaterial 3 (UX-DR11). Utiliser les contrôles Material et les jetons du thème. Vérifier les cibles tactiles, les libellés accessibles, le clavier et la lisibilité à 480 px et sur ordinateur. Consigner la revue selon docs/v2/technical/FRONTEND_UI.md."
+context = ["_bmad-output/planning-artifacts/story-5-11-beta-02-validated-invitations-draft.md", "_bmad-output/planning-artifacts/story-5-11-troupe-calendar-beta-acceptance.md", "_bmad-output/planning-artifacts/story-5-11-safe-incremental-delivery.md"]
+after = ["11a", "11b"]
+hitl = false
+risk = "medium"
+done_checkpoint = true
+
+[[entry]]
+id = "1"
+type = "story"
+title = "Saisie de disponibilité par événement (états Dispo / Pas dispo / Non renseigné)"
+description = "En tant que **participant lié** (membre troupe ou participant saison/événement avec compte),  \nje veux enregistrer ma disponibilité pour chaque spectacle avec les trois états prévus,  \nafin que les organisateurs planifient la présence."
+verify = "**Acceptance Criteria**\n\n- **Given** un spectacle auquel j’ai accès en tant que participant autorisé, **when** j’ouvre la modale de disponibilité (UX-DR3, **MatDialog**), **then** je peux choisir Dispo / Pas dispo / Non renseigné et enregistrer.\n- **And** le titre de la modale indique clairement pour qui porte la saisie lorsque pertinent.\n- **Couverture :** FR15 ; UX-DR3 ; NFR-A1 (focus clavier sur dialog).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-1-saisie-de-disponibilité-par-événement-états-dispo-pas-dispo"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Disponibilité par rôle et rôles favoris pré-sélectionnés"
+description = "En tant que **participant lié**,  \nje veux indiquer ma disponibilité au niveau des rôles requis, sans présélection des rôles optionnels,\nafin de signaler rapidement sur quels postes je peux jouer."
+verify = "**Acceptance Criteria**\n\n- **Given** un type d’événement avec choix de rôles (DOMAIN), **when** je suis « Dispo », **then** je peux exprimer la candidature par rôle conformément aux règles (FR16).\n- **Given** des rôles favoris troupe configurés (FR46), **when** j’ouvre le formulaire, **then** les rôles optionnels restent non cochés pour une nouvelle réponse ; seul le bénévolat proposé constitue la sélection obligatoire. Les préférences du compte restent inchangées.\n- **Given** des places bénévoles proposées, **when** une réponse Dispo est enregistrée, **then** le bénévolat est obligatoire, même seul ; les autres rôles sont optionnels. Les anciennes réponses sans rôle restent inchangées jusqu’à une validation explicite.\n- **Couverture :** FR16, FR46 ; UX-DR5 (candidature rôle si Dispo).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-2-disponibilité-par-rôle-et-rôles-favoris-pré-sélectionnés"
+
+[[entry]]
+id = "3"
+type = "story"
+title = "Vue organisateur — disponibilités par rôle et vues Moi / Tous"
+description = "En tant qu’organisateur,  \nje veux voir qui est disponible pour chaque rôle, avec sélecteur de sujet (moi/autre) et bascule Moi/Tous,  \nafin de préparer la composition."
+verify = "**Acceptance Criteria**\n\n- **Given** un événement avec dispos saisies, **when** l’organisateur ouvre l’onglet Dispos, **then** les grilles par rôle et pourcentages/transparence suivent UX-DR5 et SPEC.\n- **Couverture :** FR19 ; UX-DR5.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-3-vue-organisateur-disponibilités-par-rôle-et-vues-moi-tous"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Commentaire optionnel sur la disponibilité"
+description = "En tant que **participant lié**,  \nje veux ajouter un commentaire facultatif (max **500 caractères**) à ma disponibilité,  \nafin de préciser des contraintes utiles aux organisateurs."
+verify = "**Acceptance Criteria**\n\n- **Given** le champ commentaire activé, **when** je sauvegarde une dispo avec texte **≤ 500 caractères**, **then** le commentaire est stocké et visible aux orgas/admins sur la vue dispos — **pas** sur les pages publiques (FR18).\n- **Given** un texte > 500 caractères, **when** je tente de sauvegarder, **then** une erreur de validation est affichée.\n- **Couverture :** FR18 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-4-commentaire-optionnel-sur-la-disponibilité"
+
+[[entry]]
+id = "5"
+type = "story"
+title = "Saisie de disponibilité pour un autre participant (proxy) avec audit"
+description = "En tant qu’organisateur ou administrateur autorisé,  \nje veux saisir ou ajuster la disponibilité pour le compte d’un **participant** (y compris name-only ou non encore lié),  \nafin de corriger des cas réels tout en laissant une trace d’audit."
+verify = "**Acceptance Criteria**\n\n- **Given** les permissions proxy (SPEC), **when** l’orga enregistre une dispo pour un participant cible (membre lié, participant géré, etc.), **then** l’enregistrement inclut l’identité de l’acteur réel pour audit (FR35 lié, FR17).\n- **Given** un utilisateur sans droit proxy, **when** il tente l’action, **then** elle est refusée.\n- **Couverture :** FR17 ; prépare FR35 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-5-saisie-de-disponibilité-pour-un-autre-participant-proxy-avec"
+
+[[entry]]
+id = "9"
+type = "story"
+title = "Portes explainability Dispos vs Équipe *(SCP 2026-06-09)*"
+description = "En tant que **membre** sur un spectacle publié,  \nje veux **voir pool, % et breakdown sur Dispos** pendant la collecte des dispos,  \nafin de **comprendre mes chances sans voir le brouillon de composition sur Équipe**."
+verify = "**Acceptance Criteria**\n\n1. **Given** spectacle **publié** sans composition, **when** membre `includeChances=true`, **then** `chancePercent` renvoyé (FR24 Dispos).\n2. **Given** même membre, **when** GET composition, **then** slots masqués (FR22).\n3. **Given** orga brouillon compo, **when** Dispos ou Équipe explainability, **then** autorisé.\n4. **Given** membre post-déverrouillage (FR23), **when** Dispos, **then** pool/% visibles ; Équipe slots masqués.\n5. **Given** spectacle brouillon/archivé, **when** membre `includeChances`, **then** refusé (**3.21**).\n6. **Couverture :** FR24 ; ADR 0019 §2b ; stories **5.8**, **6.3**, **19.7**. **Depends :** **5.8**, **19.7** (done). **SCP :** [sprint-change-proposal-2026-06-09-explainability-gates-dispos-equipe.md](./sprint-change-proposal-2026-06-09-explainability-gates-dispos-equipe.md).\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-9-portes-explainability-dispos-vs-équipe-scp-2026-06-09"
+
+[[entry]]
+id = "10"
+type = "story"
+title = "Voir les personnes sans réponse aux disponibilités"
+description = "En tant que **membre autorisé à consulter les disponibilités**,\nje veux voir les personnes qui n’ont pas encore renseigné leur disponibilité pour un spectacle,\nafin de voir qui n’a pas encore répondu."
+verify = "**Acceptance Criteria**\n\n1. **Given** une personne autorisée consulte l’onglet Dispos, **when** des participants du résumé ont le statut non renseigné, **then** une ligne « Sans réponse » indique leur nombre et permet d’afficher leurs noms.\n2. **Given** aucun participant sans réponse, **when** la personne consulte les Dispos, **then** l’état vide est compréhensible et ne suggère pas de personnes à relancer.\n3. **Given** une disponibilité est enregistrée ou actualisée, **when** le résumé change, **then** la liste et son nombre reflètent les données reçues sans écriture supplémentaire.\n4. **Given** une personne sans accès aux disponibilités, **when** elle consulte le spectacle ou ses données, **then** cette liste ne lui est pas exposée ; les permissions existantes restent inchangées et sont vérifiées côté serveur.\n5. **Given** la liste ouverte, **when** elle est consultée au clavier ou sur mobile et sur desktop, **then** son contrôle est accessible, son état est annoncé et les noms restent lisibles ; les composants Material et les tokens du thème existant sont utilisés selon la checklist M3.\n6. **Given** une consultation de la liste, **when** aucun autre geste n’est effectué, **then** aucun message, rappel ou modification de disponibilité n’est envoyé.\n7. **Given** un organisateur autorisé à relancer et des personnes sans réponse, **when** il utilise « Relancer » avec l’icône cloche dans l’en-tête avant le chevron, **then** la fenêtre de relance existante s’ouvre ; son action Notifier demande confirmation pour toutes les personnes sans réponse éligibles, sans sélection individuelle et dans le respect des préférences et des contrôles existants.\n\n**Périmètre :** consultation des non-répondants uniquement ; la restauration d’une vue complète « Tous », la modification des réponses et la sélection individuelle des destinataires sont hors périmètre. Référence : [LIMIT-009](../../ISSUES.md#limit-009--dispos-v2--plus-dentrée--tous--ni-liste-des-non-répondants). Décision Patrice : la liste est visible de toutes les personnes autorisées à consulter les disponibilités ; les permissions existantes restent inchangées.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "5-10-voir-les-personnes-sans-reponse-aux-disponibilites"

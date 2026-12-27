@@ -45,17 +45,19 @@ export interface TroupeEditDialogData {
         </mat-form-field>
         <p class="troupe-edit-dialog__help">L’adresse web {{ association ? 'de l’association' : 'de la troupe' }} ne change pas.</p>
 
+        <p class="troupe-edit-dialog__help">Avec un seul logo, HatCast l’utilise pour les deux thèmes.</p>
+        @for (logo of logos; track logo.dark) {
         <div class="troupe-edit-dialog__logo-row">
-          <span class="troupe-edit-dialog__logo-preview" aria-hidden="true">
-            @if (logoPreviewUrl(); as logoUrl) {
+          <span class="troupe-edit-dialog__logo-preview" aria-hidden="true" [style.color-scheme]="logo.dark ? 'dark' : 'light'">
+            @if (logo.preview(); as logoUrl) {
               <img [src]="logoUrl" alt="" />
             } @else {
               <mat-icon>groups</mat-icon>
             }
           </span>
           <div class="troupe-edit-dialog__logo-actions">
-            <span class="troupe-edit-dialog__logo-label">Logo {{ association ? 'de l’association' : 'de la troupe' }}</span>
-            @if (selectedLogoFile(); as file) {
+            <span class="troupe-edit-dialog__logo-label">Logo {{ association ? 'de l’association' : 'de la troupe' }} · {{ logo.dark ? "Thème sombre" : "Thème clair" }}</span>
+            @if (logo.file(); as file) {
               <span class="troupe-edit-dialog__logo-hint">{{ file.name }}</span>
             } @else {
               <span class="troupe-edit-dialog__logo-hint">JPEG, PNG, WebP ou AVIF, 2 Mo max.</span>
@@ -69,8 +71,8 @@ export interface TroupeEditDialogData {
               >
                 Choisir une image
               </button>
-              @if (canRemoveLogo()) {
-                <button type="button" mat-button [disabled]="saving()" (click)="removeLogo()">
+              @if (logo.preview() || logo.file()) {
+                <button type="button" mat-button [disabled]="saving()" (click)="removeLogo(logo)">
                   Supprimer le logo
                 </button>
               }
@@ -82,10 +84,11 @@ export interface TroupeEditDialogData {
             type="file"
             accept="image/jpeg,image/png,image/webp,image/avif"
             [disabled]="saving()"
-            (change)="onLogoFileSelected($event)"
+            (change)="onLogoFileSelected($event, logo)"
           />
         </div>
 
+        }
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="troupe-edit-dialog__field">
           <mat-label>Description courte</mat-label>
           <textarea
@@ -146,14 +149,14 @@ export interface TroupeEditDialogData {
       width: 4rem;
       height: 4rem;
       overflow: hidden;
-      border-radius: 50%;
-      background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+      border-radius: 0.5rem;
+      background: var(--mat-sys-surface);
       color: var(--mat-sys-primary);
     }
     .troupe-edit-dialog__logo-preview img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
     .troupe-edit-dialog__logo-actions {
       display: flex;
@@ -188,13 +191,13 @@ export class TroupeEditDialog {
   protected readonly data = inject<TroupeEditDialogData>(MAT_DIALOG_DATA)
   protected readonly association = this.data.troupe.creationProfile === 'ASSOCIATION'
 
-  /** Blob preview from file picker — revoked on replace and dialog destroy. */
-  private previewBlobUrl: string | null = null
-
   protected readonly saving = signal(false)
-  protected readonly selectedLogoFile = signal<File | null>(null)
-  protected readonly logoPreviewUrl = signal<string | null>(this.data.troupe.logoUrl ?? null)
-  protected readonly logoMarkedForDeletion = signal(false)
+  protected readonly logos = [false, true].map(dark => ({
+    dark,
+    preview: signal((dark ? this.data.troupe.darkLogoUrl : this.data.troupe.logoUrl) ?? null),
+    file: signal<File | null>(null),
+    remove: signal(false),
+  }))
 
   protected readonly form = this.fb.nonNullable.group({
     name: [this.data.troupe.name, [Validators.required, Validators.maxLength(255)]],
@@ -202,18 +205,14 @@ export class TroupeEditDialog {
   })
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.revokePreviewBlob())
+    this.destroyRef.onDestroy(() => this.logos.forEach(logo => this.revokePreviewBlob(logo)))
   }
 
   protected hasChanges(): boolean {
-    return this.form.dirty || this.selectedLogoFile() !== null || this.logoMarkedForDeletion()
+    return this.form.dirty || this.logos.some(logo => logo.file() || logo.remove())
   }
 
-  protected canRemoveLogo(): boolean {
-    return !this.logoMarkedForDeletion() && (!!this.logoPreviewUrl() || !!this.data.troupe.logoUrl)
-  }
-
-  protected onLogoFileSelected(event: Event): void {
+  protected onLogoFileSelected(event: Event, logo: typeof this.logos[number]): void {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0] ?? null
     input.value = ''
@@ -224,32 +223,22 @@ export class TroupeEditDialog {
       return
     }
 
-    this.selectedLogoFile.set(file)
-    this.logoMarkedForDeletion.set(false)
-    if (typeof URL.createObjectURL !== 'function') {
-      this.revokePreviewBlob()
-      this.logoPreviewUrl.set(null)
-      return
-    }
-    this.revokePreviewBlob()
-    const blobUrl = URL.createObjectURL(file)
-    this.previewBlobUrl = blobUrl
-    this.logoPreviewUrl.set(blobUrl)
+    this.revokePreviewBlob(logo)
+    logo.file.set(file)
+    logo.remove.set(false)
+    logo.preview.set(URL.createObjectURL?.(file) ?? null)
   }
 
-  protected removeLogo(): void {
-    this.selectedLogoFile.set(null)
-    this.logoMarkedForDeletion.set(true)
-    this.revokePreviewBlob()
-    this.logoPreviewUrl.set(null)
+  protected removeLogo(logo: typeof this.logos[number]): void {
+    this.revokePreviewBlob(logo)
+    logo.file.set(null)
+    logo.remove.set(!!(logo.dark ? this.data.troupe.darkLogoUrl : this.data.troupe.logoUrl))
+    logo.preview.set(null)
   }
 
-  private revokePreviewBlob(): void {
-    if (!this.previewBlobUrl) {
-      return
-    }
-    URL.revokeObjectURL(this.previewBlobUrl)
-    this.previewBlobUrl = null
+  private revokePreviewBlob(logo: typeof this.logos[number]): void {
+    const url = logo.preview()
+    if (url?.startsWith('blob:')) URL.revokeObjectURL(url)
   }
 
   protected async save(): Promise<void> {
@@ -272,21 +261,22 @@ export class TroupeEditDialog {
         return
       }
       let updated = result.data
-      const selectedLogo = this.selectedLogoFile()
-      if (selectedLogo) {
-        const logoResult = await this.troupeApi.uploadTroupeLogo(this.data.troupe.id, selectedLogo)
-        if (!logoResult.ok || !logoResult.data) {
+      for (const logo of this.logos) {
+        const file = logo.file()
+        if (!file && !logo.remove()) continue
+        const options = logo.dark ? [true] as const : [] as const
+        const saved = file
+          ? await this.troupeApi.uploadTroupeLogo(updated.id, file, ...options)
+          : await this.troupeApi.deleteTroupeLogo(updated.id, ...options)
+        if (!saved.ok || !saved.data) {
           this.snack.open('Logo impossible à enregistrer', 'OK', { duration: 5000 })
           return
         }
-        updated = logoResult.data
-      } else if (this.logoMarkedForDeletion()) {
-        const logoResult = await this.troupeApi.deleteTroupeLogo(this.data.troupe.id)
-        if (!logoResult.ok || !logoResult.data) {
-          this.snack.open('Suppression du logo impossible', 'OK', { duration: 5000 })
-          return
-        }
-        updated = logoResult.data
+        updated = saved.data
+        this.revokePreviewBlob(logo)
+        logo.preview.set((logo.dark ? updated.darkLogoUrl : updated.logoUrl) ?? null)
+        logo.file.set(null)
+        logo.remove.set(false)
       }
       this.snack.open('Troupe mise à jour', 'OK', { duration: 3000 })
       this.dialogRef.close(updated)

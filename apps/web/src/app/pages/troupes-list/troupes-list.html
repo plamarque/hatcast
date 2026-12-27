@@ -95,7 +95,7 @@
             <app-troupe-card
               [name]="troupe.name"
               [slug]="troupe.slug"
-              [logoUrl]="troupe.logoUrl"
+              [logoUrl]="themedLogo(troupe)"
               [description]="troupe.description"
               [memberCount]="troupe.activeMemberCount"
               [upcomingCount]="troupe.upcomingEventCount"
@@ -135,7 +135,7 @@
             <app-troupe-card
               [name]="troupe.name"
               [slug]="troupe.slug"
-              [logoUrl]="troupe.logoUrl"
+              [logoUrl]="themedLogo(troupe)"
               [description]="troupe.description"
               [memberCount]="troupe.activeMemberCount"
               [upcomingCount]="troupe.upcomingEventCount"

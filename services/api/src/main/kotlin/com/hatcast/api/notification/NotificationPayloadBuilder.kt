@@ -162,7 +162,7 @@ class NotificationPayloadBuilder {
             NotificationIntent.RECONFIRMATION_REQUEST ->
                 NotificationPayload(
                     title = "🔄 Reconfirme ta participation",
-                    body = "La ${words.selection} a changé pour $eventTitle le $eventDate.",
+                    body = "Confirme à nouveau ta participation à $eventTitle le $eventDate.",
                     url = "/saison/$seasonSlug/event/$eventSlug?showConfirm=true",
                 )
             NotificationIntent.PROXY_AVAILABILITY_RECORDED -> {

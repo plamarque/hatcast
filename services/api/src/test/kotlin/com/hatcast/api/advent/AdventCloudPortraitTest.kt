@@ -220,6 +220,26 @@ class AdventCloudPortraitTest {
         verify(storage, org.mockito.Mockito.never()).read("private-bucket", "portraits/example.png")
     }
 
+    @Test fun `calendar uses the square thumbnail and never loads the full length portrait`() {
+        val game = mock<AdventMemberGame>()
+        val storage = mock<AdventMemberPortraitStorage>()
+        val env = MockEnvironment()
+            .withProperty("hatcast.advent.troupe-id", UUID.randomUUID().toString())
+            .withProperty("hatcast.advent.private-portrait-bucket", "private-bucket")
+        val controller = AdventMemberController(env, memberService(), game, mock(), mock(), mock(), storage, mock(), mock())
+        val member = TestAuthSupport.testPrincipal()
+        val avatar = adventAvatarReference("elf.png")
+        val thumbnail = byteArrayOf(1, 2, 3)
+        whenever(game.calendarPortrait(1)).thenReturn("elf.png")
+        whenever(storage.readRaceThumbnail("private-bucket", avatar)).thenReturn(thumbnail, null)
+        assertArrayEquals(thumbnail, controller.calendarPortrait(1, member))
+        assertThrows(org.springframework.web.server.ResponseStatusException::class.java) {
+            controller.calendarPortrait(1, member)
+        }
+        verify(storage).read("private-bucket", "portraits/$avatar")
+        verify(storage, org.mockito.Mockito.never()).read("private-bucket", "portraits/elf.png")
+    }
+
     @Test fun `race serves a prepared thumbnail after authorization without reading original`() {
         val troupe = UUID.randomUUID()
         val rider = UUID.randomUUID()

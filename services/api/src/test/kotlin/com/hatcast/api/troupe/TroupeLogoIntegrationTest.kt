@@ -11,6 +11,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.mock.mockito.MockBean
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.ActiveProfiles
@@ -47,6 +48,9 @@ class TroupeLogoIntegrationTest {
     @Autowired
     private lateinit var avatarStorage: AvatarStorage
 
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
+
     @MockBean
     private lateinit var googleIdTokenService: GoogleIdTokenService
 
@@ -75,6 +79,25 @@ class TroupeLogoIntegrationTest {
                     .with(csrf()),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.logoUrl").isNotEmpty)
+
+        mockMvc.perform(
+            multipart("/v1/troupes/$seedTroupeId/logo?theme=dark")
+                .file(MockMultipartFile("file", "dark.png", "image/png", png))
+                .cookie(cookie).with(csrf()),
+        ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.darkLogoUrl").isNotEmpty)
+            .andExpect(jsonPath("$.logoUrl").isNotEmpty)
+        mockMvc.perform(get("/v1/public/troupes/$seedTroupeId/logo?theme=dark"))
+            .andExpect(status().isOk)
+        mockMvc.perform(delete("/v1/troupes/$seedTroupeId/logo?theme=dark").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.darkLogoUrl").doesNotExist())
+            .andExpect(jsonPath("$.logoUrl").isNotEmpty)
+
+        val key = troupeRepository.findById(seedTroupeId).orElseThrow().logoStorageKey!!
+        val stored = jdbc.queryForObject("SELECT image_bytes FROM troupe_logo_files WHERE storage_key = ?", ByteArray::class.java, key)
+        org.junit.jupiter.api.Assertions.assertArrayEquals(png, stored)
+        org.junit.jupiter.api.Assertions.assertNull(avatarStorage.read(key))
 
         mockMvc
             .perform(get("/v1/public/troupes/$seedTroupeId/logo"))

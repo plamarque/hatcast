@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatChipsModule } from '@angular/material/chips'
@@ -94,7 +95,8 @@ export class AdminAudit implements OnDestroy, OnInit {
   protected readonly troupeName = signal<string | null>(null)
   protected readonly isAssociation = signal(false)
   protected readonly troupeSlug = signal<string | null>(null)
-  protected readonly troupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly troupeLogoUrl = () => themedLogo(this.logoSource())
   protected readonly permissions = signal<MySeasonPermissions | null>(null)
   protected readonly platformAdmin = signal(false)
   protected readonly rows = signal<AuditEventRow[]>([])
@@ -324,7 +326,7 @@ export class AdminAudit implements OnDestroy, OnInit {
       this.troupeName.set(troupe.name)
       this.isAssociation.set(troupe.creationProfile === 'ASSOCIATION')
       this.troupeSlug.set(troupe.slug)
-      this.troupeLogoUrl.set(troupe.logoUrl ?? null)
+      this.logoSource.set(troupe)
       const isTroupeAdmin = troupe.membership.baselineRole === 'TROUPE_ADMIN'
       this.permissions.set({
         canManageSeasonOrganizers: isTroupeAdmin,
@@ -373,7 +375,7 @@ export class AdminAudit implements OnDestroy, OnInit {
     this.troupeName.set(resolved.troupe.name)
     this.isAssociation.set(resolved.troupe.creationProfile === 'ASSOCIATION')
     this.troupeSlug.set(resolved.troupe.slug)
-    this.troupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
+    this.logoSource.set(resolved.troupe)
     this.season.set(resolved.season)
 
     const pr = await this.organizerApi.mySeasonPermissions(resolved.season.id)

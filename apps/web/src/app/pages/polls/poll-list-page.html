@@ -14,7 +14,7 @@
     <div class="poll-context">
       <app-context-breadcrumb layout="troupe" [association]="association.creationProfile === 'ASSOCIATION'"
         [troupeId]="association.id" [troupeName]="association.name" [troupeSlug]="association.slug"
-        [troupeLogoUrl]="association.logoUrl ?? null" leafTitle="Sondages" [mobileOmitLeaf]="true" />
+        [troupeLogoUrl]="themedLogo(association) ?? null" leafTitle="Sondages" [mobileOmitLeaf]="true" />
       <span class="poll-mobile-context">{{ association.name }}</span>
     </div>
   }

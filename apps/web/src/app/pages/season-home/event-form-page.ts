@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { NgComponentOutlet } from '@angular/common'
 import { ChangeDetectorRef, Component, HostListener, Injector, OnDestroy, OnInit, inject, signal, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
@@ -31,6 +32,7 @@ type ResolvedSeason = Extract<TroupeSeasonResolution, { kind: 'resolved' }>
   styleUrl: './event-form-page.scss',
 })
 export class EventFormPage implements OnInit, OnDestroy {
+  protected readonly themedLogo = themedLogo
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
   private readonly resolver = inject(TroupeSeasonResolverService)

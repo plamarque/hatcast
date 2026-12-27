@@ -1084,6 +1084,49 @@ class EventControllerIntegrationTest {
     }
 
     @Test
+    fun `information draft archive is reversible and checks season rights and publication`() {
+        val admin = memberCookie("draft-archive-admin")
+        val seasonId = createSeasonForEventsTests(admin)
+        val sub = "draft-archive-organizer"
+        val organizer = TestAuthSupport.memberSessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, sub)
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "draft-archive-member")
+        seasonOrganizerRepository.save(
+            SeasonOrganizerEntity(
+                season = seasonRepository.findById(seasonId).orElseThrow(),
+                user = userRepository.findByGoogleSub(sub)!!,
+                grantedBy = null,
+            ),
+        )
+        val events = "/v1/seasons/$seasonId/events"
+        val created = mockMvc.perform(
+            post(events).cookie(organizer).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Annonce","description":"Rendez-vous","eventNature":"EVENT","participationMode":"INFORMATION","schedule":{"startDate":"2032-01-03"}}"""),
+        ).andExpect(status().isOk).andReturn()
+        val id = mapper.readTree(created.response.contentAsString)["id"].asText()
+        val actions = "$events/$id/actions"
+        fun change(cookie: jakarta.servlet.http.Cookie, action: String) =
+            mockMvc.perform(post("$actions/$action?informationDraft=true").cookie(cookie).with(csrf()))
+
+        change(member, "archive").andExpect(status().isForbidden)
+        mockMvc.perform(post("$actions/archive").cookie(organizer).with(csrf())).andExpect(status().isForbidden)
+        change(organizer, "archive").andExpect(status().isOk).andExpect(jsonPath("$.archived").value(true))
+        mockMvc.perform(get("$events?scope=upcoming").cookie(organizer)).andExpect(jsonPath("$.content.length()").value(0))
+        mockMvc.perform(get("/v1/seasons/$seasonId").cookie(admin)).andExpect(jsonPath("$.eventCount").value(0))
+        change(member, "unarchive").andExpect(status().isForbidden)
+        change(organizer, "unarchive").andExpect(status().isOk)
+            .andExpect(jsonPath("$.archived").value(false))
+            .andExpect(jsonPath("$.description").value("Rendez-vous"))
+            .andExpect(jsonPath("$.availabilityOpenedAt").doesNotExist())
+        mockMvc.perform(get("$events?scope=upcoming").cookie(organizer)).andExpect(jsonPath("$.content[0].id").value(id))
+        mockMvc.perform(get("/v1/seasons/$seasonId").cookie(admin)).andExpect(jsonPath("$.eventCount").value(1))
+
+        mockMvc.perform(post("$actions/open-availability").cookie(organizer).with(csrf())).andExpect(status().isOk)
+        change(organizer, "archive").andExpect(status().isConflict)
+        change(admin, "archive").andExpect(status().isConflict)
+        mockMvc.perform(get("$events/$id").cookie(admin)).andExpect(jsonPath("$.archived").value(false))
+    }
+
+    @Test
     fun `season organizer can create dated drafts and edit all events only in their season`() {
         val admin = memberCookie("schedule-admin")
         val ownSeason = createSeasonForEventsTests(admin)

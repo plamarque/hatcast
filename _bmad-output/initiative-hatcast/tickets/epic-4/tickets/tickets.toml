@@ -1,0 +1,38 @@
+[[entry]]
+id = "1"
+type = "story"
+title = "Annuaire public des troupes"
+description = "En tant que visiteur sans compte,  \nje veux parcourir l’annuaire des troupes listées publiquement,  \nafin de découvrir les troupes ouvertes."
+verify = "**Acceptance Criteria**\n\n- **Given** des troupes marquées publiques, **when** un visiteur consulte l’annuaire (section **Découvrir** sur `/troupes`), **then** seules les entrées publiques sont listées en cartes, **sans exiger de connexion** pour la consultation (NFR-S2, FR32).\n- **Given** un visiteur non connecté, **when** il clique sur une carte troupe, **then** il est redirigé vers la connexion avec retour prévu vers la troupe ciblée.\n- **Given** un utilisateur connecté, **when** il ouvre une troupe depuis l’annuaire, **then** il accède au hub `/troupes/:slug` **uniquement s’il est membre ou administrateur** de cette troupe ; sinon l’accès est **refusé** avec un message clair (pas de parcours d’adhésion complexe dans cette story).\n- **Couverture :** FR32 ; NFR-P1 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "4-1-annuaire-public-des-troupes"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Pages publiques saison et événements"
+description = "En tant que visiteur,  \nje veux consulter les informations publiques de saison et de spectacles pour un contenu marqué public,  \nafin de m’informer sans adhésion."
+verify = "**Acceptance Criteria**\n\n- **Given** une troupe/saison/événement publics, **when** le visiteur ouvre la page dédiée, **then** les champs publics s’affichent et les données membres restreintes ne fuient pas (NFR-S2).\n- **Couverture :** FR33 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "4-2-pages-publiques-saison-et-événements"
+
+[[entry]]
+id = "4"
+type = "story"
+title = "Guides vidéo sur la page connexion"
+description = "En tant que **visiteur ou membre sur le point de se connecter**,  \nje veux **trois points d’entrée clairs vers des guides vidéo sur `/connexion` (membre, organisateur, administrateur)**,  \nafin de **m’auto-former à HatCast 2 avant ou pendant la bascule M4** sans chercher les liens dans les communications."
+verify = "**Acceptance Criteria**\n\n- **Given** un visiteur anonyme sur **`/connexion`**, **when** la page s’affiche, **then** un bloc **Guides vidéo** propose **trois** CTA externes en français : **Guide membre**, **Guide organisateur**, **Guide administrateur** — sous le contenu principal de la carte auth (après le pied « Pas de compte ? » si le bloc email est visible, sinon après le bloc Google).\n- **Given** un CTA guide, **when** l’utilisateur l’active, **then** l’URL configurée s’ouvre dans un **nouvel onglet** (`target=\"_blank\"`, `rel=\"noopener noreferrer\"`) — pas d’iframe in-app, pas de navigation same-tab hors connexion.\n- **Given** les URLs PO initiales (Google Drive interim), **when** staging/prod est livré, **then** les trois liens pointent vers les vidéos PO (membre, orga, admin) ; remplacement futur par YouTube = mise à jour des constantes `environment*.ts` uniquement.\n- **Given** **`/inscription`**, **when** la story est livrée, **then** **aucun** bloc guides vidéo n’y est ajouté (périmètre `/connexion` seul).\n- **Given** une session déjà authentifiée, **when** `/connexion` charge, **then** la redirection post-login existante reste inchangée.\n- **Couverture :** onboarding M4 (PLAN § Gate M4 comms) ; surface auth Epic 1 ; NFR-A1 (cibles tactiles, aria-label FR) ; NFR-Q1 (tests web).\n\n**Priorité :** **P0 M4** — comms pre-cutover V2.  \n**Hors scope :** lecteur vidéo embarqué, i18n EN, analytics clic, `/inscription`, API, bannière V1 (→ **OPS-M4-1**).\n\n**Story file:** [_bmad-output/implementation-artifacts/4-4-guides-video-page-connexion.md](../implementation-artifacts/4-4-guides-video-page-connexion.md)\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "4-4-guides-vidéo-sur-la-page-connexion"

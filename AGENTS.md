@@ -61,6 +61,18 @@ When adding or editing content, keep this separation. Do not put "Slice 2" or "P
 
 ---
 
+## BMad 7 — initiative HatCast
+
+Les échanges, les tickets et les comptes rendus HatCast sont en français. Le suivi actif est dans `_bmad-output/initiative-hatcast/tickets/`. Consulter
+`uv run _bmad/method/scripts/tickets.py --project-root . status`, `next` ou
+`find EPIC.STORY`. Suivre [le parcours HatCast](_bmad/custom/story-branch-workflow.md).
+Sofia prépare les tickets. Amelia travaille dans la branche dédiée, consigne
+les preuves par critère dans le plan lié et s’arrête à `built`.
+Pour clôturer, utiliser exclusivement `python3 scripts/v2/story-status-sync.py --set-status CLE=done`
+dans le worktree de la story. Le contrôleur exécute les vérifications avant
+de demander à BMad de modifier le statut. Les anciennes fiches sont des sources
+historiques.
+
 ## Clôture d'une story
 
 - « Clôturer cette story », « termine cette story » ou équivalent autorise la clôture **locale** complète : vérifier l'état réel, exécuter les vérifications pertinentes, mettre le tracker de la story à `done` via son contrôleur prévu, committer uniquement les changements de la story, intégrer dans la branche d'intégration locale de HatCast (`v2`), puis vérifier ce checkout.
@@ -95,7 +107,7 @@ Pour une clôture inter-projets, utiliser la skill globale `bmad-close-story` : 
 - **UX-DR11** (epics): Angular Material + design tokens; Tailwind must not be the primary styling surface.
 - For member navigation chrome (app bar, rail, shortcuts): align with [_bmad-output/planning-artifacts/ux-hub-a-faire.md](_bmad-output/planning-artifacts/ux-hub-a-faire.md) when the story does not override.
 - At the end of a UI story: self-check against the checklist; mention any waived items in the handoff summary.
-- When **creating** a story (`bmad-create-story` or manually): start from [_bmad-output/implementation-artifacts/story-template.md](_bmad-output/implementation-artifacts/story-template.md); include **Acceptance Criteria — Material 3 (UI)** or explicit **UI : N/A** for backend-only work.
+- When **creating** a story (`bmad-agent-po` or manually): use the acceptance criteria from [_bmad-output/implementation-artifacts/story-template.md](_bmad-output/implementation-artifacts/story-template.md); include **Acceptance Criteria — Material 3 (UI)** or explicit **UI : N/A** for backend-only work.
 
 ---
 

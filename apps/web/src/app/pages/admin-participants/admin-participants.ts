@@ -1,3 +1,4 @@
+import { themedLogo } from '../../core/troupes/themed-logo'
 import { NgTemplateOutlet } from '@angular/common'
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
@@ -104,7 +105,8 @@ export class AdminParticipants implements OnDestroy, OnInit {
   protected readonly troupeId = signal<string | null>(null)
   protected readonly troupeName = signal<string | null>(null)
   protected readonly troupeSlug = signal<string | null>(null)
-  protected readonly troupeLogoUrl = signal<string | null>(null)
+  private readonly logoSource = signal<{ logoUrl?: string | null; darkLogoUrl?: string | null } | null>(null)
+  protected readonly troupeLogoUrl = () => themedLogo(this.logoSource())
   protected readonly permissions = signal<MySeasonPermissions | null>(null)
   protected readonly platformAdmin = signal(false)
   protected readonly user = signal<UserSummary | null>(null)
@@ -543,7 +545,7 @@ export class AdminParticipants implements OnDestroy, OnInit {
 
     this.troupeId.set(resolved.troupe.id)
     this.troupeName.set(resolved.troupe.name)
-    this.troupeLogoUrl.set(resolved.troupe.logoUrl ?? null)
+    this.logoSource.set(resolved.troupe)
     this.troupeSlug.set(resolved.troupe.slug)
     this.troupeContext.selectTroupe(resolved.troupe.id)
     this.season.set(resolved.season)

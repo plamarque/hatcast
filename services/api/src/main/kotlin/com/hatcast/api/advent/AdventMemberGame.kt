@@ -166,7 +166,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         checkDay(day)
         val today = date(now(expected, simulated, preview))
         if (!preview && !testFuture && LocalDate.of(2026, 12, day).isAfter(today)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        if (bonus && (user == null || jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) == 0)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (bonus && (user == null || !canPlayBonus(user, day, today, preview))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return memberQuiz(day, bonus)?.copy(stories = quizzes.revealedStories(day, bonus))
     }
 
@@ -190,13 +190,17 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         }, user, day).single()
     }
 
+    private fun canPlayBonus(user: UUID, day: Int, today: LocalDate, preview: Boolean): Boolean =
+        (!preview && today >= christmasMatchingReveal && date(clock.instant()) >= christmasMatchingReveal) ||
+            jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0
+
     private fun bonusAvailable(user: UUID, day: Int): Boolean =
         memberQuiz(day, true) != null && jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) == 0
 
     private fun stateAt(user: UUID, day: Int, time: Instant, preview: Boolean = false, bonus: Boolean = false): AnswerState {
         val target = LocalDate.of(2026, 12, day)
         if (!preview && target.isAfter(date(time))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        if (bonus && jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) == 0) return AnswerState("unavailable")
+        if (bonus && !canPlayBonus(user, day, date(time), preview)) return AnswerState("unavailable")
         if (memberQuiz(day, bonus) == null) return AnswerState("unavailable")
         val exists = jdbc.queryForObject("SELECT COUNT(*) FROM ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0
         return AnswerState(if (exists) "recorded" else "available")
@@ -681,6 +685,17 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             .toMap()
     }
 
+    internal fun recoverablePortrait(user: UUID, key: String, updated: Instant): String? {
+        val ref = racePortraitBindings[user] ?: return null
+        val awarded = jdbc.query("SELECT awarded_at FROM advent_portrait_awards WHERE user_id = ?",
+            { rs, _ -> rs.getTimestamp(1).toInstant() }, user).singleOrNull() ?: return null
+        // A later profile upload must never resurrect the first elf.
+        val firstAdoption = !updated.isAfter(awarded) && updated.plusSeconds(1).isAfter(awarded)
+        val verifiedRepeat = environment.getProperty("hatcast.avatar.verified-repeat-keys", "")
+            .split(',').any { it.trim() == key }
+        return ref.takeIf { firstAdoption || verifiedRepeat }
+    }
+
     fun ownsElfPortrait(user: UUID, portraitRef: String?): Boolean =
         portraitRef != null && racePortraitBindings[user] == portraitRef
 
@@ -726,7 +741,14 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         return ref.takeIf { ranked }
     }
 
-    /** Calendar exposes state only, never unpublished content or scoring information. */
+    /** Only released daily and bonus portraits can be browsed independently of the quiz. */
+    @Transactional
+    fun calendarPortrait(day: Int, bonus: Boolean = false): String? {
+        checkDay(day)
+        if (date(now()) < christmasMatchingReveal) return null
+        return memberQuiz(day, bonus)?.portraitRef
+    }
+
     @Transactional
     fun calendar(user: UUID, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, testFuture: Boolean = false): AdventCalendarResponse {
         return calendarAt(user, now(expected, simulated, preview), false, preview, testFuture)
@@ -741,21 +763,26 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             rs.getInt(1) to outcome
         }, user).toMap()
         val personalBonusElfDays = releasedBonusElfDays(user)
+        val showPortraits = !preview && today >= christmasMatchingReveal && date(clock.instant()) >= christmasMatchingReveal
         val days = (1..25).map { day ->
             val target = LocalDate.of(2026, 12, day)
+            val daily = if (day <= 24 && (!target.isAfter(today) || preview || testFuture)) memberQuiz(day) else null
             val state = when {
                 target.isAfter(today) && !preview && !testFuture -> "locked"
                 day == 25 -> if (target.isAfter(today) && !testFuture && !preview) "locked" else "christmas"
-                memberQuiz(day) == null -> "missing"
+                daily == null -> "missing"
                 day in answered -> "played"
                 target == today || ((preview || testFuture) && target.isAfter(today)) -> "today"
                 else -> "past-unplayed"
             }
-            val bonusState = if (day <= 24 && state == "played" && memberQuiz(day, true) != null) {
+            val bonus = if (daily != null && (state == "played" || showPortraits)) memberQuiz(day, true) else null
+            val bonusState = if (bonus != null && (state == "played" || showPortraits)) {
                 if (jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0) "recorded" else "available"
             } else null
             AdventCalendarDay(day, state, if (state == "played") answered[day] else null, bonusState,
-                bonusElfDownload = day in personalBonusElfDays)
+                bonusElfDownload = day in personalBonusElfDays,
+                portraitName = daily?.takeIf { showPortraits && it.portraitRef != null }?.name,
+                bonusPortraitName = bonus?.takeIf { showPortraits }?.name)
         }
         return AdventCalendarResponse(days = days)
     }
@@ -827,6 +854,8 @@ data class AdventCalendarDay(
     val outcome: String? = null,
     val bonusState: String? = null,
     @get:JsonInclude(JsonInclude.Include.NON_DEFAULT) val bonusElfDownload: Boolean = false,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val portraitName: String? = null,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val bonusPortraitName: String? = null,
 )
 data class AdventCalendarResponse(val days: List<AdventCalendarDay>? = null, val priorityResult: AdventResult? = null)
 data class AdventVoteTotals(val total: Int, val counts: List<Int>)

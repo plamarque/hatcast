@@ -126,6 +126,8 @@ Si ces secrets sont absents ou vides, le bloc `firebase` reste vide : **Google (
 
 #### Secrets **par environnement GitHub** (base + CORS + OAuth runtime)
 
+Pour la récupération des quatre réadoptions, le secret GitHub de l’environnement production `HATCAST_AVATAR_VERIFIED_REPEAT_KEYS` contient les clés vérifiées séparées par des virgules. Le workflow le transmet uniquement à la production. Vérifier les 19 portraits dans La Malice après déploiement.
+
 | Nom | Description |
 |-----|-------------|
 | `HATCAST_GOOGLE_OAUTH_WEB_CLIENT_ID` | Client ID Web validé côté API (`aud` du jeton Google) — souvent **identique** dans les trois env si un seul client OAuth avec plusieurs origines |

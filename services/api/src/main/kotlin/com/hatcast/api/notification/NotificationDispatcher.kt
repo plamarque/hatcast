@@ -328,7 +328,7 @@ class NotificationDispatcher(
                     emptyList()
                 }
             NotificationIntent.RECONFIRMATION_REQUEST ->
-                recipientResolver.resolveAssigneeRecipients(context.assigneeParticipantIds)
+                recipientResolver.resolveReconfirmationRecipients(context.eventId, context.assigneeParticipantIds)
             NotificationIntent.PROXY_AVAILABILITY_RECORDED,
             NotificationIntent.PROXY_CONFIRMATION_RECORDED,
             -> resolveProxySubjectRecipients(context)

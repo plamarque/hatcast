@@ -229,6 +229,30 @@ class AvailabilityControllerIntegrationTest {
     }
 
     @Test
+    fun googleCalendarModuleIsDisabledForAuthenticatedOrganizersByDefault() {
+        val admin = memberCookie("sub-calendar-preview-disabled")
+        val path = "/v1/me/google-calendar?troupeId=$seedTroupeId"
+        mockMvc.perform(get(path).cookie(admin)).andExpect(status().isNotFound)
+        mockMvc.perform(post("/v1/me/google-calendar/connect?troupeId=$seedTroupeId").cookie(admin).with(csrf())).andExpect(status().isNotFound)
+        val (seasonId, eventId) = createSeasonAndEvent(admin)
+        val eventPath = "/v1/seasons/$seasonId/events/$eventId/google-calendar/availability"
+        mockMvc.perform(get(eventPath).cookie(admin)).andExpect(status().isNotFound)
+        val module = "/v1/troupes/$seedTroupeId/google-calendar-module"
+        val member = signInOnly("sub-calendar-not-admin")
+        TestAuthSupport.joinSeedTroupe(mockMvc, member, seedTroupeId)
+        fun toggle(cookie: jakarta.servlet.http.Cookie, enabled: Boolean) = mockMvc.perform(
+            put(module).cookie(cookie).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""{"enabled":$enabled}"""),
+        )
+        toggle(member, true).andExpect(status().isForbidden)
+        toggle(admin, true).andExpect(status().isOk).andExpect(jsonPath("$.enabled").value(true))
+        try {
+            mockMvc.perform(post("$module/connect").cookie(member).with(csrf())).andExpect(status().isForbidden)
+        } finally {
+            toggle(admin, false).andExpect(status().isOk)
+        }
+    }
+
+    @Test
     @Tag("FR24")
     fun `member includeChances on published event without composition returns chances`() {
         val admin = memberCookie("sub-avail-dispos-chances-admin")

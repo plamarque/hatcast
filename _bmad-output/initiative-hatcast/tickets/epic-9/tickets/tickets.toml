@@ -1,0 +1,38 @@
+[[entry]]
+id = "0"
+type = "story"
+title = "Capture backend de la piste d’audit *(MEP — PLAN § Epic 9)*"
+description = "En tant qu’**opérateur produit / administrateur troupe**,  \nje veux que **chaque changement significatif** soit **enregistré automatiquement** avec acteur, horodatage et valeurs avant/après,  \nafin de garantir la gouvernance dès la mise en production V2 même sans UI de consultation."
+verify = "**Acceptance Criteria**\n\n- **Given** une création, mise à jour ou **suppression** de disponibilité (y compris proxy **5.5**), **when** la transaction métier réussit, **then** une entrée d’audit est persistée avec `actor`, `subject` si proxy, `action_type`, `occurred_at` (seconde), **`event_id`**, `before` / `after` pour au minimum `status`, `roleKeys`, `comment` (FR35).\n- **Given** la **création**, **modification** (date/heure, titre, lieu, description, type, rôles, slug, catégorie…) ou **archivage/désarchivage** d’un spectacle (`EventService`), **when** la transaction réussit, **then** une entrée d’audit `EVENT_*` capture acteur, scope (`troupe_id`, `season_id`, `event_id`) et `before` / `after` des champs modifiés.\n- **Given** l’**ajout**, **modification**, **retrait** ou **ré-inclusion** d’un participant roster (saison, événement, exclusion event), **when** la transaction réussit, **then** une entrée d’audit `SEASON_PARTICIPANT_*`, `EVENT_PARTICIPANT_*` ou `EVENT_ROSTER_*` capture acteur, sujet participant et `before` / `after`.\n- **Given** l’**ajout**, **modification**, **désactivation** d’un membre troupe ou l’**octroi/révocation** d’un rôle organisateur (saison/événement), **when** la transaction réussit, **then** une entrée d’audit `TROUPE_MEMBER_*` ou `*_ORGANIZER_*` capture acteur, sujet user et droits avant/après (FR34).\n- **Given** une mutation de composition (publish brouillon, validate, unlock, assignation manuelle, tirage, retrait de slot), **when** elle réussit, **then** une entrée d’audit capture l’état composition / slots avant et après (FR35).\n- **Given** une confirmation, déclinaison ou retrait (membre ou proxy **6.8**), **when** elle réussit, **then** une entrée d’audit enregistre acteur, sujet et statut avant/après (FR35).\n- **Given** le journal append-only, **when** une entrée est écrite, **then** elle n’est **ni modifiée ni supprimée** par les flows applicatifs standard (rétention / anonymisation = politique séparée, ex. **1.7**).\n- **Couverture :** FR35 write path ; prolonge FR17, FR26 ; **UI = Story 9.1** ; pas d’API GET requise dans cette story.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "9-0-capture-backend-de-la-piste-d-audit-mep-plan-epic-9"
+
+[[entry]]
+id = "1"
+type = "story"
+title = "Consultation de la piste d’audit pour utilisateurs autorisés *(post-MEP initial)*"
+description = "En tant qu’**administrateur troupe, organisateur saison ou organisateur événement** autorisé,  \nje veux consulter une piste d’audit des changements significatifs avec **acteur**, **sujet**, **type d’action**, **horodatage à la seconde** et **valeurs avant/après** pour dispos et composition,  \nafin de comprendre ce qui s’est passé (FR35)."
+verify = "**Acceptance Criteria**\n\n- **Given** des événements d’audit enregistrés, **when** un utilisateur autorisé ouvre la vue audit, **then** chaque entrée affiche acteur, sujet (si proxy), type d’action, horodatage (FR35).\n- **Given** une modification de disponibilité, sélection de rôle ou assignation de créneau, **when** l’entrée est consultée, **then** les valeurs **avant/après** minimales requises sont visibles (FR35).\n- **Given** un utilisateur non autorisé, **when** il tente l’accès, **then** il est refusé (NFR-S2).\n- **Couverture :** FR35 ; prolonge FR17, FR26 ; NFR-S2.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "9-1-consultation-de-la-piste-d-audit-pour-utilisateurs-autorisés"
+
+[[entry]]
+id = "2"
+type = "story"
+title = "Consultation audit — changements me concernant *(post-MEP initial)*"
+description = "En tant que **membre**,  \nje veux consulter l’historique des changements qui **me concernent** (où je suis sujet ou acteur),  \nafin de comprendre qui a modifié ma dispo, ma confirmation ou ma place en composition."
+verify = "**Acceptance Criteria**\n\n- **Given** des entrées **9.0** où l’utilisateur est sujet ou acteur, **when** il ouvre la vue « Mon historique », **then** il voit acteur, type, horodatage et before/after pertinents (FR35, périmètre membre).\n- **Given** un utilisateur sans entrée le concernant, **when** il ouvre la vue, **then** un état vide explicite s’affiche.\n- **Given** un membre ordinaire, **when** il tente d’accéder à la vue admin **9.1** hors périmètre, **then** accès refusé (NFR-S2).\n- **Couverture :** FR35 (lecture self-service) ; **Depends :** **9.0** ; **9.1** recommandé pour composants partagés.\n\n---"
+context = ["_bmad-output/planning-artifacts/epics.md"]
+after = []
+hitl = false
+risk = "low"
+done_checkpoint = true
+v6_key = "9-2-consultation-audit-changements-me-concernant-post-mep-initia"
