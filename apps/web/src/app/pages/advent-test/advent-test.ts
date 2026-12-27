@@ -2,6 +2,7 @@ import { AdventChristmasMatching, type ChristmasMatchingView, type ChristmasMatc
 import { AdventAwardsPreviewTrigger } from './advent-awards-preview'
 import { AdventResultPortrait, type AdventResultPortraitData } from './advent-result-portrait'
 import { AdventAwardsFilm, AwardsFilm } from './advent-awards-film'
+import { AdventPersonalFilm, type PersonalFilm } from './advent-personal-film'
 import { MatDialog } from '@angular/material/dialog'
 import { AdventElfPicker, type AdventElfImages, type AdventPortraitReward } from './advent-elf-picker'
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -75,7 +76,7 @@ interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: b
 @Component({
   selector: 'app-advent-test',
   standalone: true,
-  imports: [AdventAwardsFilm, AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
+  imports: [AdventAwardsFilm, AdventPersonalFilm, AdventAwardsPreviewTrigger, MatExpansionModule, MatButtonModule, MatIconModule, MatMenuModule, MatRadioModule, MatFormFieldModule, MatInputModule, NgTemplateOutlet, AdventRankingReplay, AdventPointTimeline, AdventChristmasMatching],
   templateUrl: './advent-test.html',
   styleUrls: ['./advent-christmas.scss', './advent-test.scss', './advent-film-controls.scss', './advent-waiting.scss', './advent-result.scss', './advent-result-votes.scss', './advent-elf-portraits.scss', './advent-ranking.scss', './advent-calendar.scss', './advent-illustrated.scss', './advent-welcome.scss', './advent-controls.scss', './advent-reminder.scss'],
 })
@@ -359,7 +360,12 @@ export class AdventTest {
       const response = await fetch(`${this.api}/entry/dismiss`, { method: 'POST', credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { ...this.csrfHeaders(), ...this.sessionHeaders() } })
       if (!response.ok || identity !== (this.auth.sessionUser()?.id ?? null)) throw new Error('Dismissal failed')
       await this.leaveExperience()
-    } catch { this.closeError.set(true) }
+    } catch {
+      if (identity === (this.auth.sessionUser()?.id ?? null)) {
+        this.closeFilm()
+        this.closeError.set(true)
+      }
+    }
     finally { this.closingExperience.set(false) }
   }
 
@@ -369,11 +375,16 @@ export class AdventTest {
       await this.router.navigateByUrl(target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/avent') ? target : '/accueil')
   }
   private requestedDay: number | null = this.dayFromUrl()
+  protected personalFilmRequested = this.personalFilmFromUrl()
   private dayQueryKey = this.dayKeyFromUrl()
   private navigationSubscription?: Subscription
   private dayKeyFromUrl(): string {
     const query = this.router.parseUrl(this.router.url).queryParamMap
-    return JSON.stringify([query.getAll('jour'), query.getAll('preview')])
+    return JSON.stringify([query.getAll('jour'), query.getAll('preview'), query.getAll('film')])
+  }
+  private personalFilmFromUrl(): boolean {
+    const params = this.router.parseUrl(this.router.url).queryParams
+    return params['film'] === 'perso' && !('jour' in params || 'preview' in params || 'test' in params)
   }
   private dayFromUrl(): number | null {
     const values = this.router.parseUrl(this.router.url).queryParamMap.getAll('jour')
@@ -413,6 +424,7 @@ export class AdventTest {
       if (identity === this.identity) return
       this.identity = identity
       this.requestedDay = this.dayFromUrl()
+      this.personalFilmRequested = this.personalFilmFromUrl()
       this.reminderLoadFailed.set(false); this.previewReminderEnabled.set(false); this.reminderEnabled.set(null); this.reminderDeviceOwned.set(false); this.reminderBusy.set(false); this.reminderMessage.set('')
       this.discoveryAttempt = null
       this.identityEpoch++
@@ -432,6 +444,8 @@ export class AdventTest {
       this.film.set(null)
       this.filmUpload?.abort()
       this.activeFilm.set(null)
+      this.personalFilm.set(null)
+      this.availableFilm.set(null)
       this.generation = null; this.replayToken = null; this.sessionId = null; this.recordedLate = false
       this.selectedBonus.set(false); this.bonusOffer.set(false); this.bonusGift.set(null)
       this.recordedBonusAvailable = false; this.recordedBonusGift = null
@@ -631,6 +645,9 @@ export class AdventTest {
   readonly film = signal<AwardsFilm | null>(null)
   readonly uploadProgress = signal<number | null>(null)
   readonly activeFilm = signal<{ id: string; draft: boolean } | null>(null)
+  readonly personalFilm = signal<PersonalFilm | null>(null)
+  readonly availableFilm = signal<PersonalFilm | null>(null)
+  readonly viewingFilm = computed(() => !!this.activeFilm() || !!this.personalFilm())
   private filmUpload?: AbortController
 
   private readonly watchFilm = effect(() => {
@@ -683,6 +700,7 @@ export class AdventTest {
   openFilm(draft: boolean): void {
     const film = this.film()
     if (!film || this.activeFilm() || (draft ? !this.canPublishAwards() : !this.awardsVisible())) return
+    this.personalFilm.set(null)
     this.activeFilm.set({ id: film.id, draft })
   }
 
@@ -695,6 +713,7 @@ export class AdventTest {
   closeFilm(played = false): void {
     const viewer = this.activeFilm()
     this.activeFilm.set(null)
+    this.personalFilm.set(null)
     const film = this.film()
     if (played && viewer?.draft && film?.id === viewer.id && !film.previewed) void this.confirmPreview(film.id)
   }
@@ -979,6 +998,7 @@ export class AdventTest {
       if (key === this.dayQueryKey) return
       this.dayQueryKey = key
       this.requestedDay = this.dayFromUrl()
+      this.personalFilmRequested = this.personalFilmFromUrl()
       void this.start()
     })
     void this.start(); setTimeout(() => this.entryHeading?.nativeElement.focus())
@@ -1016,6 +1036,8 @@ export class AdventTest {
     this.film.set(null)
     this.filmUpload?.abort()
     this.activeFilm.set(null)
+    this.personalFilm.set(null)
+    this.availableFilm.set(null)
     this.clockDate.set(null)
     try {
       const session = await this.requestJson<{ testControls: boolean; film?: AwardsFilm; awardsPublished?: boolean; canPublishAwards?: boolean; productionPreview?: boolean; quizEditing?: boolean; sessionId: string; participationMode?: 'member' | 'guest'; transitionRequired?: boolean }>('/v1/advent/session', { credentials: 'include', cache: 'no-store' })
@@ -1105,7 +1127,8 @@ export class AdventTest {
       if (!response.days) throw new Error('Calendar unavailable')
       this.discoveryAttempt = null
       this.calendarDays.set(response.days); this.welcome.set(false); this.calendarOpen.set(true)
-      if (this.requestedDay !== null) { this.loading.set(false); await this.openCalendar(); return }
+      if (this.requestedDay !== null || this.personalFilmRequested) { this.loading.set(false); await this.openCalendar(); return }
+      void this.loadCalendarFilm(response.days)
       setTimeout(() => this.calendarHeading?.nativeElement.focus())
     } catch (error) {
       if (!(error instanceof StaleRequestError) && this.contextCurrent(epoch, identity)) this.discoveryError.set(true)
@@ -1221,7 +1244,7 @@ export class AdventTest {
       this.result.set(null); this.resultContent.set(null); this.quiz.set(null); this.preview.set(null)
       this.replayToken = null
       this.unavailable.set(false)
-      if (this.requestedDay !== null) { this.loading.set(false); await this.openCalendar(); return }
+      if (this.requestedDay !== null || this.personalFilmRequested) { this.loading.set(false); await this.openCalendar(); return }
       if (!returnToCalendar && this.afterChristmas()) {
         this.loading.set(false)
         await this.openRanking()
@@ -1486,6 +1509,82 @@ export class AdventTest {
     return ({ locked: 'Verrouillé', played: 'Réponse enregistrée', today: 'Aujourd’hui', 'past-unplayed': 'Cadeau fermé', missing: 'Sans contenu', christmas: 'Noël' })[day.state]
   }
 
+  private async loadCalendarFilm(days: CalendarDay[]): Promise<void> {
+    const identity = this.auth.sessionUser()?.id
+    const requested = this.personalFilmRequested
+    this.personalFilmRequested = false
+    this.availableFilm.set(null)
+    if (requested) this.calendarActionMessage.set('')
+    if (!identity || !this.afterChristmas() || this.guestPlay() || this.testMode()) return
+    let film: PersonalFilm | null
+    try {
+      film = await this.requestJson<PersonalFilm | null>('/v1/advent/personal-film', {
+        credentials: 'include', cache: 'no-store', headers: { ...this.sessionHeaders(), 'X-Advent-User': identity },
+      }, true)
+    } catch (error) {
+      if (error instanceof StaleRequestError) return
+      if (this.sessionChanged()) {
+        this.personalFilmSessionExpired()
+      } else if (requested) {
+        this.personalFilmRequested = true
+        this.calendarActionMessage.set('Impossible de charger ton film.')
+      }
+      return
+    }
+    if (days !== this.calendarDays() || !this.calendarOpen()) return
+    const day = days.find(item => item.day === film?.day)
+    if (!film || !day || day.state === 'locked' || day.state === 'missing' || day.state === 'christmas' ||
+        (film.bonus && !day.bonusState && !day.bonusPortraitName)) {
+      if (requested) this.calendarActionMessage.set('Ton film n’est pas disponible pour le moment.')
+      return
+    }
+    this.availableFilm.set(film)
+    if (requested) this.playPersonalFilm()
+  }
+
+  playPersonalFilm(): void {
+    const film = this.availableFilm()
+    if (!film || !this.calendarOpen() || this.sessionChanged() || this.testMode()) return
+    this.selectedDay.set(film.day)
+    this.selectedBonus.set(film.bonus)
+    this.personalFilm.set(film)
+  }
+
+  private personalFilmSessionExpired(): void {
+    this.personalFilm.set(null)
+    this.availableFilm.set(null)
+    this.sessionChanged.set(true)
+    this.personalFilmRequested = true
+    this.calendarActionMessage.set('Ta session a changé. Recharge ton film.')
+  }
+
+  readonly readPersonalVideo = async (signal: AbortSignal): Promise<Blob> => {
+    const epoch = this.projectionEpoch
+    const identity = this.auth.sessionUser()?.id
+    const film = this.personalFilm()
+    if (!identity || !film) throw new StaleRequestError()
+    const response = await fetch('/v1/advent/personal-film/video', {
+      credentials: 'include', cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+      headers: { ...this.sessionHeaders(), 'X-Advent-User': identity },
+    })
+    if (!this.contextCurrent(epoch, identity) || film !== this.personalFilm()) throw new StaleRequestError()
+    if (response.status === 409) this.personalFilmSessionExpired()
+    if (response.status !== 200 || response.headers.get('Content-Type')?.split(';')[0] !== 'video/mp4') throw new Error('Film unavailable')
+    const blob = await response.blob()
+    if (!blob.size || !this.contextCurrent(epoch, identity) || film !== this.personalFilm()) throw new StaleRequestError()
+    return blob
+  }
+
+  async closePersonalFilm(): Promise<void> {
+    const film = this.personalFilm()
+    const day = this.calendarDays().find(item => item.day === film?.day)
+    this.personalFilm.set(null)
+    // Load the quiz only once visible so a result hidden by the film is never acknowledged.
+    if (!day || !film) return
+    if (film.bonus) await this.openCalendarBonus(day)
+    else await this.openCalendarDay(day)
+  }
+
   async openCalendar(): Promise<void> {
     this.closeFilm()
     this.personalResetConfirm.set(null)
@@ -1508,7 +1607,12 @@ export class AdventTest {
       this.clearChristmasMatching()
       this.calendarDays.set(response.days); this.history.set(null); this.closeRanking(); this.christmasPreviewOpen.set(false); this.calendarOpen.set(true)
       if (this.confirmationPreview()) { this.confirmationPreview.set(false); this.quiz.set(null) }
-      if (this.requestedDay !== null) {
+      if (this.personalFilmRequested) {
+        await this.loadCalendarFilm(response.days)
+        if (!this.contextCurrent(epoch, identity)) return
+      } else if (this.requestedDay === null) {
+        void this.loadCalendarFilm(response.days)
+      } else {
         const requested = this.requestedDay
         const day = response.days.find(item => item.day === requested)
         this.loading.set(false)
@@ -1523,7 +1627,7 @@ export class AdventTest {
         }
         if (this.contextCurrent(epoch, identity) && !priorityInterrupt && !this.error() && !this.sessionChanged()) this.requestedDay = null
       }
-      if (this.calendarOpen()) setTimeout(() => this.calendarHeading?.nativeElement.focus())
+      if (this.calendarOpen() && !this.personalFilm()) setTimeout(() => this.calendarHeading?.nativeElement.focus())
     } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
       this.error.set(true)
@@ -1832,7 +1936,7 @@ export class AdventTest {
         this.selectedDay.set(previousResult.day); this.selectedBonus.set(false); this.showBonusOffer(); this.loading.set(false); return
       }
       this.selectedBonus.set(false)
-      if (this.requestedDay !== null) { this.loading.set(false); await this.openCalendar(); return }
+      if (this.requestedDay !== null || this.personalFilmRequested) { this.loading.set(false); await this.openCalendar(); return }
       if (clock.date >= '2026-12-25') {
         await this.enterChristmas()
         return
@@ -2160,7 +2264,7 @@ export class AdventTest {
             this.generation = null
             this.replayToken = null
           }
-          if (response.status === 404 && notFoundAsNull) return null as T
+          if ((response.status === 404 || response.status === 204) && notFoundAsNull) return null as T
           if (response.status >= 500) throw new TransientReadError('Server unavailable')
           if (!response.ok) throw new Error('Unavailable')
           try {

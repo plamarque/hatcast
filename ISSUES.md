@@ -10,6 +10,19 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-305 — Reprise et droits des films personnels
+
+- **Statut** Corrigé en revue locale 25.47. **Sévérité** Moyenne. **Zone** Avent, lecteur et invitations.
+- **Observation** Dans la première version du lecteur, une session expirée bloquait la relance et un échec réseau à la fermeture pouvait masquer la sortie de secours. Un titulaire passé externe pouvait encore recevoir une invitation alors que son calendrier masquait le film.
+- **Attendu** Renouveler la session, rendre la sortie accessible et réserver les invitations et les lectures aux titulaires toujours membres.
+- **Vérification** Tests de régression Angular sur les deux erreurs et tests de rôle de l’API et de la tâche planifiée.
+
+### BUG-304 — Simulation de release sans différence de fichiers
+
+- **Statut** Ouvert. **Sévérité** Faible. **Zone** `scripts/v2/release-light.mjs simulate`.
+- **Observation** Le 27 décembre 2026, sur la synchronisation `54635001` de la version 2.14.0, le diff vide entraîne un appel de Git avec un chemin vide et une sortie 128.
+- **Attendu** Indiquer que les deux arbres sont identiques et que le candidat doit encore être préparé.
+
 ### BUG-303 — Test de navigation des paramètres après ajout de Google Agenda
 
 - **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Playwright 19-20-E2E-01.

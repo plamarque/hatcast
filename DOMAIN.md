@@ -390,6 +390,8 @@ The shared private Advent bucket stores the private preparation catalogue under 
 
 L’invitation au palmarès utilise la préférence de rappel Avent. Elle est réservée une seule fois par joueur disposant d’un appareil inscrit et d’un accès actif. La publication du film est vérifiée avant la réservation et avant l’envoi. La réponse aux quiz ne conditionne pas cette invitation.
 
+Le film personnel appartient au titulaire du portrait du cadeau quotidien ou bonus. Chaque titulaire a au plus un film et chaque cadeau a au plus un titulaire. L’accès commence à la date individuelle de publication et expire avec l’accès membre à l’Avent. Le rappel Avent et la présence d’un appareil inscrit conditionnent l’invitation. La consultation est indépendante du rappel et du score.
+
 La préférence de rappel Avent appartient au joueur et est commune à ses appareils. L’autorisation de notification et l’abonnement push sont propres à chaque appareil. Une tentative d’invitation est unique par joueur et par jour de quiz ; elle ne prouve pas la livraison. Elle reste soumise à l’accès Avent actif, à la préférence activée et à l’absence de réponse. Elle ne constitue pas un événement de spectacle ni une réponse au quiz.
 
 La projection fictive du classement en mode test conserve la liste et les exclusions calculées ; ses scores et rangs affichés sont temporaires et ne représentent aucune réponse. Les égalités utilisent le dernier rang du groupe et un compte exclu reste sans rang.

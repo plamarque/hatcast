@@ -583,3 +583,13 @@ description = "Dès le 26 décembre, ouvrir directement les quiz bonus dans le c
 verify = "Accès indépendant, résultat et réponse tardive sans points, confidentialité avant Noël, parcours mobile et clavier, M3, DESIGN, EXPERIENCE et AD-7."
 risk = "medium"
 done_checkpoint = true
+
+[[entry]]
+id = 47
+type = "story"
+title = "Films personnels des lutins"
+description = "Comme membre ayant un lutin, je découvre mon anecdote en vidéo à la date prévue dans l’Avent et je peux la partager depuis mon téléphone."
+verify = "1. Un film privé par titulaire et par cadeau quotidien ou bonus, disponible à l’échéance. 2. Une invitation personnelle au plus du 28 décembre au 5 janvier, réservée aux inscrits. 3. Accès par notification et depuis l’Avent, lecture et partage du fichier, repli en téléchargement. 4. Isolation intercomptes et vérification mobile. M3-1 contrôles Material, M3-2 tokens Avent, M3-3 cibles de 48 px, clavier et libellés, M3-4 hors périmètre, M3-5 revue FRONTEND_UI, DESIGN, EXPERIENCE et AD-7."
+after = [46]
+risk = "medium"
+done_checkpoint = true

@@ -1,0 +1,12 @@
+{
+  "version": "2.15.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🎬 Avent — découvre le film de ton lutin et partage-le depuis ton téléphone."
+  ],
+  "changes_en": [
+    "🎬 Advent — watch your elf’s film and share it from your phone."
+  ]
+}
