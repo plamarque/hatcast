@@ -28,6 +28,8 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync 2.14.0-rc.1 release metadata
+- test(settings): Check Google Calendar navigation
 - docs(release): Prepare 2.14.0 notes
 - chore(bmad): Bind ticket for 25-46-bonus-libres-apres-noel
 - docs(bmad): Track independent Advent bonuses
