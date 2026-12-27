@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-300 — Visages coupés dans la correction du quiz du 25 décembre
+
+- **Statut** Correctif local. **Sévérité** Faible. **Zone** Avent, résultat des associations.
+- **Observation** Sur mobile, le médaillon agrandit le portrait à 235 % et coupe le visage.
+- **Attendu** Chaque visage est visible et identifiable avec son anecdote.
+- **Correctif** Carrousel de portraits entiers avec récit sous chaque lutin (25.44).
+
 ### BUG-298 — Portraits absents après adoption
 
 - **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Avatars V2.

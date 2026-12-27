@@ -126,4 +126,6 @@ The bonus offer uses a large sparkling, directly actionable gift with a short in
 
 ### Quiz d’association du 25 décembre
 
-Sept cartes empilées présentent chacune un titre et, à sa gauche, une tête de lutin avec un point d’interrogation. Toute la carte ouvre un sélecteur présentant un portrait et son prénom à la fois. Après sélection le portrait occupe le médaillon de la carte. Le titre du formulaire est « Découvre qui se cache derrière cette anecdote » et l’instruction « Jusqu’à 25 points ! » accompagne une commande pour afficher le barème de zéro à sept bonnes réponses. Le formulaire affiche la progression et le bouton de confirmation. Les styles de la liste et du sélecteur restent isolés dans l’Avent.
+Huit cartes empilées présentent chacune un titre et, à sa gauche, une tête de lutin avec un point d’interrogation. Toute la carte ouvre un sélecteur présentant un portrait et son prénom à la fois. Après sélection le portrait occupe le médaillon de la carte. Le titre du formulaire est « Découvre qui se cache derrière cette anecdote » et l’instruction « Jusqu’à 25 points ! » accompagne une commande pour afficher le barème de zéro à huit bonnes réponses. Le formulaire affiche la progression et le bouton de confirmation. Les styles de la liste et du sélecteur restent isolés dans l’Avent.
+
+La correction présente les huit associations en carrousel dans l’ordre des titres. Chaque portrait entier est suivi du prénom, du verdict, du choix en cas d’erreur et du récit disponible. Navigation par balayage, boutons et clavier.
