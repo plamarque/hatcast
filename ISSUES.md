@@ -10,6 +10,13 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-306 — Chargement du profil cloud dans le test de session
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Tests API, configuration de session.
+- **Observation** Le 27 décembre 2026, le contrôle GitHub 52157438276 échoue sur `HatcastSessionCookieConfigurationTest`. L’appel à `single()` rejette le second document YAML du profil cloud avant la vérification du cookie. Échec reproduit localement.
+- **Attendu** Charger tous les documents du profil dans leur ordre de priorité et contrôler la présence de `Secure` dans le cookie produit par le sérialiseur.
+- **Correctif** Le test lit successivement les documents YAML, le dernier étant prioritaire. La configuration et le comportement de production restent inchangés.
+
 ### BUG-305 — Reprise et droits des films personnels
 
 - **Statut** Corrigé en revue locale 25.47. **Sévérité** Moyenne. **Zone** Avent, lecteur et invitations.
