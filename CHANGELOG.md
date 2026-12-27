@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.15.0] - 2026-12-27
+
+### ✨ New Features
+- feat(advent): Share personal elf films
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- chore(v2): Sync v2.14.0-rc.3 to v2
+
+---
+
 ## [2.14.0] - 2026-12-27
 
 ### ✨ New Features
