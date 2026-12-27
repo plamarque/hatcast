@@ -166,7 +166,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         checkDay(day)
         val today = date(now(expected, simulated, preview))
         if (!preview && !testFuture && LocalDate.of(2026, 12, day).isAfter(today)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        if (bonus && (user == null || jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) == 0)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (bonus && (user == null || !canPlayBonus(user, day, today, preview))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return memberQuiz(day, bonus)?.copy(stories = quizzes.revealedStories(day, bonus))
     }
 
@@ -190,13 +190,17 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         }, user, day).single()
     }
 
+    private fun canPlayBonus(user: UUID, day: Int, today: LocalDate, preview: Boolean): Boolean =
+        (!preview && today >= christmasMatchingReveal && date(clock.instant()) >= christmasMatchingReveal) ||
+            jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0
+
     private fun bonusAvailable(user: UUID, day: Int): Boolean =
         memberQuiz(day, true) != null && jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) == 0
 
     private fun stateAt(user: UUID, day: Int, time: Instant, preview: Boolean = false, bonus: Boolean = false): AnswerState {
         val target = LocalDate.of(2026, 12, day)
         if (!preview && target.isAfter(date(time))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        if (bonus && jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) == 0) return AnswerState("unavailable")
+        if (bonus && !canPlayBonus(user, day, date(time), preview)) return AnswerState("unavailable")
         if (memberQuiz(day, bonus) == null) return AnswerState("unavailable")
         val exists = jdbc.queryForObject("SELECT COUNT(*) FROM ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0
         return AnswerState(if (exists) "recorded" else "available")
@@ -772,7 +776,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
                 else -> "past-unplayed"
             }
             val bonus = if (daily != null && (state == "played" || showPortraits)) memberQuiz(day, true) else null
-            val bonusState = if (state == "played" && bonus != null) {
+            val bonusState = if (bonus != null && (state == "played" || showPortraits)) {
                 if (jdbc.queryForObject("SELECT COUNT(*) FROM advent_bonus_answers WHERE user_id = ? AND quiz_day = ?", Int::class.java, user, day) != 0) "recorded" else "available"
             } else null
             AdventCalendarDay(day, state, if (state == "played") answered[day] else null, bonusState,

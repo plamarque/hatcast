@@ -229,7 +229,9 @@ Un lien vers une case verrouillée, absente ou indisponible ouvre le calendrier 
 
 ### Quiz bonus Avent
 
-Un quiz bonus affecté suit la réponse quotidienne, avec reprise multi-appareils. Les résultats sont présentés quotidien puis bonus ; si le bonus a été laissé sans réponse, le résultat quotidien précède sa proposition tardive. Le calendrier conserve un cadeau et offre des accès distincts aux quiz disponibles.
+Jusqu’au 25 décembre inclus à Paris, un quiz bonus affecté suit la réponse quotidienne, avec reprise multi-appareils. Les résultats sont présentés quotidien puis bonus ; si le bonus a été laissé sans réponse, le résultat quotidien précède sa proposition tardive. Le calendrier conserve un cadeau et offre des accès distincts aux quiz disponibles.
+
+Dès le 26 décembre à Paris, le portrait du lutin bonus ouvre directement son quiz ou son résultat, indépendamment du quiz quotidien.
 
 The surprise invitation uses a large actionable gift, with a short prompt and a clear late-play notice when applicable. The gift opens the bonus quiz, supports keyboard interaction and respects reduced-motion settings.
 
