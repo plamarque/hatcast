@@ -487,6 +487,18 @@ class AdventMemberController(
             ?: portraitBytes(ref) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
+    @GetMapping("/calendar/portrait/{day}", produces = ["image/png"])
+    fun calendarPortrait(@PathVariable day: Int, @AuthenticationPrincipal principal: SessionUserPrincipal,
+        @RequestParam(defaultValue = "false") bonus: Boolean = false): ByteArray {
+        return racePortraitLimiter.run {
+            authorize(principal)
+            val ref = game.calendarPortrait(day, bonus) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+            preparedRacePortrait(ref)
+                ?: avatarBytes(ref)?.let(::adventRaceThumbnail)
+                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        }
+    }
+
     @GetMapping("/ranking/portrait/{rider}", produces = ["image/png"])
     fun racePortrait(@PathVariable rider: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ByteArray {
         val troupe = authorize(principal).troupe

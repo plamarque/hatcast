@@ -67,7 +67,7 @@ interface AdventRanking { score: number | null; rank: number | null; entries: Ad
 interface QuizEditContent { statements: string[]; stories: (string | null)[]; falseChoice: number; explanation: string | null }
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
 
-interface CalendarDay { day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
+interface CalendarDay { bonusPortraitName?: string; portraitName?: string; day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
 interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
 
 interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; avatarPortrait?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
@@ -781,6 +781,7 @@ export class AdventTest {
   readonly christmasScore = signal<number | null>(null)
   readonly christmasVictory = signal<'sole' | 'shared' | null>(null)
   readonly christmasPreviewOpen = signal(false)
+  @ViewChild('giftButton') private giftButton?: ElementRef<HTMLButtonElement>
   @ViewChild('calendarHeading') private calendarHeading?: ElementRef<HTMLElement>
   @ViewChild('historyHeading') private historyHeading?: ElementRef<HTMLElement>
   readonly rankingOpen = signal(false)
@@ -827,6 +828,7 @@ export class AdventTest {
   readonly selectedDay = signal(1)
   readonly selectedBonus = signal(false)
   readonly bonusOffer = signal(false)
+  readonly bonusPrerequisite = signal<CalendarDay | null>(null)
   readonly bonusGift = signal<BonusGift | null>(null)
   readonly preview = signal<FictionalQuiz | null>(null)
   readonly loading = signal(false)
@@ -1479,6 +1481,7 @@ export class AdventTest {
   }
 
   calendarLabel(day: CalendarDay): string {
+    if (day.portraitName && day.state === 'past-unplayed') return 'Quiz à jouer'
     if (day.state === 'played') return ({ pending: 'Réponse enregistrée, résultat en attente', correct: 'Bonne réponse', incorrect: 'Mauvaise réponse' })[day.outcome ?? 'pending']
     if ((this.productionPreview() || this.testControls()) && day.state === 'today' && !this.isCalendarToday(day)) return 'Cadeau disponible'
     return ({ locked: 'Verrouillé', played: 'Réponse enregistrée', today: 'Aujourd’hui', 'past-unplayed': 'Cadeau fermé', missing: 'Sans contenu', christmas: 'Noël' })[day.state]
@@ -1577,7 +1580,8 @@ export class AdventTest {
     } finally { if (this.contextCurrent(epoch, identity)) this.closingDay.set(null) }
   }
 
-  private showBonusOffer(gift: BonusGift | null = null): void {
+  private showBonusOffer(gift: BonusGift | null = null, prerequisite: CalendarDay | null = null): void {
+    this.bonusPrerequisite.set(prerequisite)
     this.bonusGift.set(gift)
     this.bonusOffer.set(true)
     const epoch = this.projectionEpoch
@@ -1621,6 +1625,12 @@ export class AdventTest {
     if (this.loading()) return
     this.selectedDay.set(day.day); this.selectedBonus.set(true)
     this.lateDiscovery.set(this.selectedDayIsPast())
+    if (day.bonusPortraitName && day.state === 'past-unplayed') {
+      this.selectedBonus.set(false)
+      this.calendarOpen.set(false)
+      this.showBonusOffer(null, day)
+      return
+    }
     if (day.bonusState === 'recorded' && (this.selectedDayIsPast() || this.hasRevealedOutcome(day))) {
       await this.openCalendarHistory(day.day)
       return
@@ -1628,6 +1638,10 @@ export class AdventTest {
     this.calendarOpen.set(false)
     if (day.bonusState === 'recorded') {
       await this.selectDay(day.day, true)
+      return
+    }
+    if (day.bonusPortraitName) {
+      await this.playBonus()
       return
     }
     this.selectedBonus.set(false); this.showBonusOffer()
@@ -1671,6 +1685,11 @@ export class AdventTest {
       this.lateDiscovery.set(true)
       this.loading.set(false)
       await this.selectDay(day)
+      if (this.preview() && this.contextCurrent(epoch, identity)) {
+        setTimeout(() => {
+          if (this.contextCurrent(epoch, identity)) this.giftButton?.nativeElement.focus()
+        })
+      }
     } catch (error) {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
       this.error.set(true) }

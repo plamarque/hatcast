@@ -23,6 +23,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Observation** Le lien prévu par MT10 ouvre l’agenda.
 - **Attendu** Déplier les personnes de la saison sur place.
 
+### BUG-301 — Portraits du calendrier et navigation au clavier
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Avent, story 25.45.
+- **Observation** Sur la copie hors ligne, 17 requêtes sur 24 ont échoué avec un délai de verrouillage H2. Plusieurs visages étaient coupés. Après activation au clavier, le focus revenait au corps de page.
+- **Attendu** Charger les portraits en limitant la concurrence avant la lecture en base, cadrer les visages et placer le focus sur le cadeau à ouvrir.
+
 ### BUG-297 — Réglages Google Agenda affichés dans la navigation
 
 - **Statut** Correctif local. **Sévérité** Faible. **Zone** Paramètres de la troupe.
