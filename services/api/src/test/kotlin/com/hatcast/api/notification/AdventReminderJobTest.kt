@@ -1,9 +1,12 @@
 package com.hatcast.api.notification
 
+import com.hatcast.api.advent.AdventMemberClock
+import com.hatcast.api.advent.AdventMemberGame
 import com.hatcast.api.advent.AdventRealClock
 import com.hatcast.api.advent.AdventTestAnswers
 import com.hatcast.api.troupe.TroupeBaselineRole
 import com.hatcast.api.troupe.TroupeMembershipService
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.*
 import org.springframework.jdbc.core.JdbcTemplate
@@ -11,10 +14,80 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.springframework.mock.env.MockEnvironment
 import org.springframework.transaction.support.TransactionTemplate
+import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
 
 class AdventReminderJobTest {
+    @Test
+    fun `personal invitations respect Paris campaign bounds ownership and eligibility at dispatch`() {
+        val ds = DriverManagerDataSource("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1", "sa", "")
+        val jdbc = JdbcTemplate(ds)
+        listOf(
+            "CREATE TABLE advent_member_lock (id INTEGER PRIMARY KEY, test_session_id UUID)",
+            "INSERT INTO advent_member_lock VALUES (1, RANDOM_UUID())",
+            "CREATE TABLE advent_reminder_preferences (user_id UUID PRIMARY KEY, enabled BOOLEAN)",
+            "CREATE TABLE advent_reminder_devices (user_id UUID)",
+            "CREATE TABLE advent_quizzes (quiz_day INTEGER PRIMARY KEY, display_name TEXT, portrait_ref TEXT, statement_0 TEXT, statement_1 TEXT, statement_2 TEXT, false_choice INTEGER, explanation TEXT)",
+            "CREATE TABLE users (id UUID PRIMARY KEY)",
+        ).forEach(jdbc::execute)
+        jdbc.execute(javaClass.getResource("/db/migration/V130__advent_personal_films.sql")!!.readText())
+        val troupe = UUID.randomUUID()
+        val users = (1..8).associateWith { UUID.randomUUID() }
+        val eligible = users.getValue(1)
+        val lastDay = users.getValue(2)
+        val revoked = users.getValue(3)
+        val disabled = users.getValue(4)
+        val noDevice = users.getValue(5)
+        val unmapped = users.getValue(6)
+        val missing = users.getValue(7)
+        val guest = users.getValue(8)
+        val memberships = mock<TroupeMembershipService>()
+        val firstSlot = Instant.parse("2026-12-28T08:00:00Z")
+        val lastSlot = Instant.parse("2027-01-05T18:00:00Z")
+        for ((day, user) in users) {
+            jdbc.update("INSERT INTO users VALUES (?)", user)
+            jdbc.update("INSERT INTO advent_quizzes VALUES (?, 'Lutin', ?, 'A', 'B', 'C', 0, NULL)", day, "elf-$day.png")
+            jdbc.update("INSERT INTO advent_reminder_preferences VALUES (?, ?)", user, user != disabled)
+            if (user != noDevice) jdbc.update("INSERT INTO advent_reminder_devices VALUES (?)", user)
+            jdbc.update("""INSERT INTO advent_personal_films (user_id, quiz_day, bonus, display_name, publish_at, content)
+                VALUES (?, ?, FALSE, ?, ?, ?)""", user, day, "Lutin $day",
+                Timestamp.from(if (user == lastDay) lastSlot else firstSlot), "0000ftypisom".toByteArray())
+            if (user != missing) whenever(memberships.adventParticipationRole(user, troupe)).thenReturn(TroupeBaselineRole.MEMBER)
+        }
+        whenever(memberships.adventParticipationRole(revoked, troupe)).thenReturn(TroupeBaselineRole.MEMBER, TroupeBaselineRole.EXTERNE)
+        whenever(memberships.adventParticipationRole(guest, troupe)).thenReturn(TroupeBaselineRole.EXTERNE)
+        val real = mock<AdventRealClock>()
+        val clock = mock<AdventMemberClock>()
+        whenever(clock.instant()).thenAnswer { real.instant() }
+        val sender = mock<WebPushNotificationSender>()
+        val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
+            .withProperty("hatcast.advent.race-portraits", users.filterValues { it != unmapped }
+                .entries.joinToString(",") { (day, user) -> "$user=elf-$day.png" })
+        val quizzes = AdventTestAnswers(jdbc)
+        val job = AdventReminderJob(jdbc, quizzes, env, TransactionTemplate(DataSourceTransactionManager(ds)),
+            sender, real, memberships, AdventMemberGame(jdbc, clock, quizzes, env))
+        fun runAt(time: Instant, profile: String = "prod") {
+            env.setActiveProfiles(profile)
+            whenever(real.instant()).thenReturn(time)
+            job.inviteToPersonalFilm()
+        }
+        runAt(firstSlot.minusSeconds(1))
+        for (profile in listOf("dev", "test", "offline", "cloud")) runAt(firstSlot, profile)
+        verifyNoInteractions(sender)
+        runAt(firstSlot)
+        runAt(firstSlot.plusSeconds(300))
+        verify(sender).sendAdventPush(eq(eligible), argThat {
+            url == "/avent?film=perso" && kind == "advent" && body.contains("Lutin 1")
+        })
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM advent_personal_films WHERE attempted_at IS NOT NULL", Int::class.java))
+        runAt(lastSlot)
+        verify(sender).sendAdventPush(eq(lastDay), any())
+        jdbc.update("UPDATE advent_reminder_preferences SET enabled = TRUE WHERE user_id = ?", disabled)
+        runAt(Instant.parse("2027-01-05T23:00:00Z"))
+        verifyNoMoreInteractions(sender)
+    }
+
     @Test
     fun `production dispatches only eligible members once and development never dispatches`() {
         val ds = DriverManagerDataSource("jdbc:h2:mem:${UUID.randomUUID()};DB_CLOSE_DELAY=-1", "sa", "")
@@ -59,7 +132,7 @@ class AdventReminderJobTest {
         val clock = mock<AdventRealClock>()
         whenever(clock.instant()).thenReturn(Instant.parse("2026-12-01T09:00:00Z"))
         val tx = TransactionTemplate(DataSourceTransactionManager(ds))
-        fun job(profile: String) = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString()).apply { setActiveProfiles(profile) }, tx, sender, clock, memberships)
+        fun job(profile: String) = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString()).apply { setActiveProfiles(profile) }, tx, sender, clock, memberships, mock())
 
         job("dev").run()
         job("test").run()

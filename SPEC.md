@@ -682,6 +682,8 @@ Depuis un résultat révélé, la pastille d’un autre lutin ouvre son portrait
 
 Lorsque les deux résultats de la journée sont accessibles au membre, les deux portraits côte à côte permettent de basculer entre le résultat quotidien et celui du bonus.
 
+Du 28 décembre 2026 au 5 janvier 2027, heure de Paris, chaque membre ayant un film personnel le découvre à son échéance dans l’Avent. Les membres inscrits aux rappels Avent sur un appareil reçoivent au plus une invitation personnalisée. Son lien ouvre le cadeau du lutin concerné et lance le film dès que le navigateur le permet. Le membre peut aussi démarrer la lecture, revoir le film et, à la fin, partager le fichier depuis son téléphone ou le télécharger.
+
 ### Simple availability for season activities
 
 An organizer can create a non-show activity that collects simple availability. Each eligible participant has one response (available, unavailable or unknown), including responses recorded by an authorized proxy. The event has no offered roles or selection and does not request confirmation.

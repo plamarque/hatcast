@@ -16,6 +16,7 @@ import com.hatcast.api.notification.adventReminderPayload
 import com.hatcast.api.notification.dto.RegisterPushSubscriptionRequest
 import jakarta.validation.Valid
 import org.springframework.core.env.Environment
+import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -141,8 +142,8 @@ class AdventMemberController(
         return date
     }
 
-    private fun requireReminderContext(principal: SessionUserPrincipal, request: HttpServletRequest): UUID {
-        authorize(principal)
+    private fun requirePersonalContext(principal: SessionUserPrincipal, request: HttpServletRequest, membersOnly: Boolean = false): UUID {
+        if (authorize(principal).guest && membersOnly) throw ResponseStatusException(HttpStatus.FORBIDDEN)
         if (request.getHeader("X-Advent-User") != principal.userId.toString()) throw ResponseStatusException(HttpStatus.CONFLICT)
         if (activeMode(principal, request) || request.getHeader("X-Advent-Simulated-Date") != null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return sessionFor(principal, request)
@@ -156,23 +157,40 @@ class AdventMemberController(
 
     @GetMapping("/reminder-preference")
     fun reminderPreference(@AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): AdventReminderPreference {
-        return AdventReminderPreference(game.reminderPreference(principal.userId, requireReminderContext(principal, request)))
+        return AdventReminderPreference(game.reminderPreference(principal.userId, requirePersonalContext(principal, request)))
     }
 
     @PutMapping("/reminder-preference")
     fun setReminderPreference(@RequestBody body: AdventReminderPreferenceRequest, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): AdventReminderPreference {
-        return AdventReminderPreference(game.setReminderPreference(principal.userId, requireReminderContext(principal, request), body.enabled, body.endpoint))
+        return AdventReminderPreference(game.setReminderPreference(principal.userId, requirePersonalContext(principal, request), body.enabled, body.endpoint))
     }
 
     @PutMapping("/reminder-device")
     fun registerReminderDevice(@Valid @RequestBody body: RegisterPushSubscriptionRequest, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest) {
-        game.reminderPreference(principal.userId, requireReminderContext(principal, request))
+        game.reminderPreference(principal.userId, requirePersonalContext(principal, request))
         pushSubscriptions.registerAdventDevice(principal.userId, body, request.getHeader("User-Agent"))
     }
 
     @PostMapping("/reminder-device/status")
     fun reminderDeviceStatus(@RequestBody body: AdventReminderDevice, @AuthenticationPrincipal principal: SessionUserPrincipal, request: HttpServletRequest): Map<String, Boolean> {
-        return mapOf("owned" to game.reminderDeviceOwned(principal.userId, requireReminderContext(principal, request), body.endpoint))
+        return mapOf("owned" to game.reminderDeviceOwned(principal.userId, requirePersonalContext(principal, request), body.endpoint))
+    }
+
+    @GetMapping("/personal-film")
+    fun personalFilm(@AuthenticationPrincipal principal: SessionUserPrincipal,
+                     request: HttpServletRequest): ResponseEntity<AdventMemberGame.PersonalFilm> {
+        val session = requirePersonalContext(principal, request, membersOnly = true)
+        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val film = game.personalFilm(principal.userId, session) ?: return ResponseEntity.noContent().build()
+        return ResponseEntity.ok(film)
+    }
+
+    @GetMapping("/personal-film/video", produces = ["video/mp4"])
+    fun personalFilmVideo(@AuthenticationPrincipal principal: SessionUserPrincipal,
+                          request: HttpServletRequest): ByteArrayResource {
+        val session = requirePersonalContext(principal, request, membersOnly = true)
+        if (preview(principal, request)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        return ByteArrayResource(game.personalFilmVideo(principal.userId, session))
     }
 
     private fun requireTestReminder(principal: SessionUserPrincipal, request: HttpServletRequest): Int {

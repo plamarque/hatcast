@@ -1,5 +1,6 @@
 package com.hatcast.api.notification
 
+import com.hatcast.api.advent.AdventMemberGame
 import com.hatcast.api.advent.AdventTestAnswers
 import com.hatcast.api.advent.AdventRealClock
 import com.hatcast.api.troupe.TroupeBaselineRole
@@ -27,18 +28,23 @@ class AdventReminderJob(
     private val sender: WebPushNotificationSender,
     private val realClock: AdventRealClock,
     private val memberships: TroupeMembershipService,
+    private val game: AdventMemberGame,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     internal data class ReservedRecipient(val user: UUID, val guest: Boolean)
 
-    @Scheduled(cron = "0 0 10 * * *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
-    fun run() {
+    private fun productionTroupe(): UUID? {
         // Development and local previews never send, irrespective of their simulated clock.
         val profiles = environment.activeProfiles.toSet()
-        if (profiles.any { it in setOf("test", "dev", "offline") }) return
-        if ("prod" !in profiles && !(profiles == setOf("cloud") && environment.getProperty("K_SERVICE") == "hatcast-v2")) return
-        val troupe = try { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) } catch (_: IllegalArgumentException) { return }
+        if (profiles.any { it in setOf("test", "dev", "offline") }) return null
+        if ("prod" !in profiles && !(profiles == setOf("cloud") && environment.getProperty("K_SERVICE") == "hatcast-v2")) return null
+        return runCatching { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }.getOrNull()
+    }
+
+    @Scheduled(cron = "0 0 10 * * *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
+    fun run() {
+        val troupe = productionTroupe() ?: return
         var day: Int? = null
         val recipients = reserve(troupe) { realClock.instant().also { day = adventReminderDay(it) } }
         val payload = adventReminderPayload(day ?: return)
@@ -53,10 +59,7 @@ class AdventReminderJob(
 
     @Scheduled(cron = "0 */5 10,11 26 12 *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
     fun inviteToAwards() {
-        val profiles = environment.activeProfiles.toSet()
-        if (profiles.any { it in setOf("test", "dev", "offline") }) return
-        if ("prod" !in profiles && !(profiles == setOf("cloud") && environment.getProperty("K_SERVICE") == "hatcast-v2")) return
-        val troupe = runCatching { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }.getOrNull() ?: return
+        val troupe = productionTroupe() ?: return
         val payload = NotificationPayload("Quiz de l’Avent", "Viens découvrir le palmarès du quiz de l’Avent !",
             "/avent?source=palmares", kind = "advent")
         reserveAwards(troupe, realClock.instant()).forEach { user ->
@@ -67,6 +70,44 @@ class AdventReminderJob(
             }
         }
     }
+
+    @Scheduled(cron = "0 */5 * 28-31 12 *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
+    @Scheduled(cron = "0 */5 * 1-5 1 *", zone = "Europe/Paris", scheduler = "adventReminderScheduler")
+    fun inviteToPersonalFilm() {
+        val troupe = productionTroupe() ?: return
+        val now = realClock.instant()
+        if (!personalFilmCampaignOpen(now)) return
+        reservePersonalFilms(troupe, now).forEach { user ->
+            try {
+                if (!personalFilmCampaignOpen(realClock.instant()) || !canDispatchReminder(user, troupe, membersOnly = true)) return@forEach
+                val film = game.personalFilm(user) ?: return@forEach
+                val payload = NotificationPayload("Quiz de l’Avent", "${film.name}, ton lutin rejoue ton anecdote en vidéo !",
+                    "/avent?film=perso", kind = "advent")
+                sender.sendAdventPush(user, payload)
+            } catch (ex: Exception) {
+                log.warn("advent_personal_film_invitation_failed userId={}", user, ex)
+            }
+        }
+    }
+
+    private fun personalFilmCampaignOpen(now: Instant): Boolean =
+        now.atZone(ZoneId.of("Europe/Paris")).toLocalDate() in LocalDate.of(2026, 12, 28)..LocalDate.of(2027, 1, 5)
+
+    private fun reservePersonalFilms(troupe: UUID, now: Instant): List<UUID> = transactions.execute {
+        jdbc.queryForObject("SELECT id FROM advent_member_lock WHERE id = 1 FOR UPDATE", Int::class.java)
+        val due = Timestamp.from(now)
+        val candidates = jdbc.query("""
+            SELECT f.user_id FROM advent_personal_films f
+            JOIN advent_reminder_preferences p ON p.user_id = f.user_id
+            WHERE f.publish_at <= ? AND f.attempted_at IS NULL AND p.enabled = TRUE
+            AND EXISTS (SELECT 1 FROM advent_reminder_devices s WHERE s.user_id = f.user_id)
+        """.trimIndent(), { rs, _ -> rs.getObject(1, UUID::class.java) }, due)
+        candidates.filter { user ->
+            isRecipient(user, troupe, membersOnly = true) && game.personalFilm(user) != null &&
+                jdbc.update("""UPDATE advent_personal_films SET attempted_at = ?
+                    WHERE user_id = ? AND attempted_at IS NULL AND publish_at <= ?""", due, user, due) == 1
+        }
+    } ?: emptyList()
 
     private fun awardsAvailable(): Boolean = jdbc.queryForObject(
         "SELECT COUNT(*) FROM advent_member_lock WHERE id = 1 AND awards_published = TRUE AND film_id IS NOT NULL",
@@ -90,12 +131,17 @@ class AdventReminderJob(
         users
     } ?: emptyList()
 
-    private fun canDispatchReminder(user: UUID, troupe: UUID): Boolean {
+    private fun isRecipient(user: UUID, troupe: UUID, membersOnly: Boolean): Boolean {
+        val role = memberships.adventParticipationRole(user, troupe) ?: return false
+        return !membersOnly || role != TroupeBaselineRole.EXTERNE
+    }
+
+    private fun canDispatchReminder(user: UUID, troupe: UUID, membersOnly: Boolean = false): Boolean {
         val enabled = jdbc.queryForList(
             "SELECT enabled FROM advent_reminder_preferences WHERE user_id = ?",
             Boolean::class.java, user,
         ).singleOrNull() == true
-        return enabled && memberships.adventParticipationRole(user, troupe) != null
+        return enabled && isRecipient(user, troupe, membersOnly)
     }
 
     /** Does not send; the supplied time exists to exercise the reservation in isolated tests. */

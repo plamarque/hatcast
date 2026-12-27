@@ -12,12 +12,11 @@ import org.springframework.session.web.http.CookieSerializer
 class HatcastSessionCookieConfigurationTest {
     @Test
     fun `cloud profile secure cookie property is bound to the custom serializer`() {
-        val cloudProperties =
-            YamlPropertySourceLoader()
-                .load("application-cloud", ClassPathResource("application-cloud.yml"))
-                .single()
         val context = AnnotationConfigApplicationContext()
-        context.environment.propertySources.addFirst(cloudProperties)
+        // Later YAML documents override earlier ones, as in the cloud profile.
+        YamlPropertySourceLoader()
+            .load("application-cloud", ClassPathResource("application-cloud.yml"))
+            .forEach { context.environment.propertySources.addFirst(it) }
         context.register(HatcastSessionCookieConfiguration::class.java)
         context.refresh()
 

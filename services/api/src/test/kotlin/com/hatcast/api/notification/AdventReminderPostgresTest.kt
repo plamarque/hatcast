@@ -66,7 +66,8 @@ class AdventReminderPostgresTest {
             jdbc.update("INSERT INTO advent_reminder_preferences VALUES (?, TRUE)", user)
             jdbc.update("INSERT INTO advent_reminder_devices VALUES (?)", user)
             val tx = TransactionTemplate(DataSourceTransactionManager(ds))
-            val job = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment(), tx, mock(WebPushNotificationSender::class.java), AdventRealClock(), mock(com.hatcast.api.troupe.TroupeMembershipService::class.java))
+            val job = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment(), tx, mock(WebPushNotificationSender::class.java),
+                AdventRealClock(), mock(com.hatcast.api.troupe.TroupeMembershipService::class.java), mock(com.hatcast.api.advent.AdventMemberGame::class.java))
             val now = Instant.parse("2026-12-01T09:00:00Z")
             val pool = Executors.newFixedThreadPool(2)
             try {

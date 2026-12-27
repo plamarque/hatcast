@@ -1,5 +1,12 @@
 [
   {
+    "version": "2.15.0",
+    "date": "2026-12-27",
+    "changes": [
+      "🎬 Avent — découvre le film de ton lutin et partage-le depuis ton téléphone."
+    ]
+  },
+  {
     "version": "2.14.0",
     "date": "2026-12-27",
     "changes": [
