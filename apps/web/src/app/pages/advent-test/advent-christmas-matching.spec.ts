@@ -73,6 +73,26 @@ describe('AdventChristmasMatching', () => {
     expect(fixture.nativeElement.textContent).not.toContain('25 points')
   })
 
+  it('shows the solution and full story in anecdote order and wraps in both directions', () => {
+    const anecdotes = view.anecdotes!.map((entry, index) => ({ ...entry, story: `Récit ${index}` }))
+    const solution = anecdotes.map((entry, index) => ({ anecdoteId: entry.id, portraitId: view.portraits![7 - index].id }))
+    const choices = [...solution].reverse().map((pair, index) => ({ ...pair, anecdoteId: anecdotes[index].id }))
+    fixture.componentRef.setInput('view', { ...view, status: 'result', anecdotes,
+      result: { choices, solution, correctCount: 0, points: 0 } })
+    fixture.detectChanges()
+    const result: HTMLElement = fixture.nativeElement.querySelector('.matching__result')
+    expect(result.textContent).toContain('Lutin 7')
+    expect(result.textContent).toContain('Ton choix : Lutin 0')
+    expect(result.textContent).toContain('Récit 0')
+    expect(result.textContent).not.toContain('Récit 1')
+    result.querySelector<HTMLButtonElement>('[aria-label="Portrait précédent"]')!.click()
+    fixture.detectChanges()
+    expect(result.textContent).toContain('Récit 7')
+    result.querySelector<HTMLButtonElement>('[aria-label="Portrait suivant"]')!.click()
+    fixture.detectChanges()
+    expect(result.textContent).toContain('Récit 0')
+  })
+
   it('moves an already assigned portrait and swaps two assigned portraits', async () => {
     await choose(0, 0)
     await choose(1, 0)

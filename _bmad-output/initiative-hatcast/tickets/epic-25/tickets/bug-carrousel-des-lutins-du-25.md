@@ -12,7 +12,7 @@ hitl: false
 
 ## Description
 
-BUG-298. En correction, je veux lire chaque récit sous le portrait entier du lutin associé.
+BUG-300. En correction, je veux lire chaque récit sous le portrait entier du lutin associé.
 
 ## Requirements
 
