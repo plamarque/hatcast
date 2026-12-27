@@ -315,7 +315,7 @@ class AdventMemberGameTest {
         assertTrue(game.result(member,6,bonus=true)!!.late)
         assertEquals(0,game.ranking(member,troupe,excluded).ranking!!.score)
     }
-    @Test fun `bonus portrait appears at Christmas without unlocking the quiz before the daily answer`() {
+    @Test fun `after Christmas the bonus is independent and both answers remain unscored`() {
         jdbc.update("DELETE FROM advent_bonus_quizzes WHERE quiz_day = 1")
         jdbc.update("""INSERT INTO advent_bonus_quizzes
             (quiz_day, character_key, display_name, portrait_ref, statement_0, statement_1, statement_2, false_choice)
@@ -326,9 +326,27 @@ class AdventMemberGameTest {
         at("2026-12-25T23:00:00Z")
         val day = game.calendar(member).days!!.first()
         assertEquals("Bonus fictif", day.bonusPortraitName)
-        assertNull(day.bonusState)
+        assertEquals("available", day.bonusState)
         assertEquals("bonus.png", game.calendarPortrait(1, bonus = true))
-        assertThrows(ResponseStatusException::class.java) { game.quiz(1, bonus = true, user = member) }
+        assertEquals("Bonus fictif", game.quiz(1, bonus = true, user = member)!!.name)
+        assertEquals("unavailable", game.state(member, 1, preview = true, bonus = true).status)
+        assertEquals("closed", game.reconcile(member, 1, bonus = true).status)
+        val bonus = game.reconcile(member, 1, lateAccess = true, bonus = true)
+        val attempt = UUID.randomUUID()
+        game.reserve(member, 1, attempt, bonus.generation!!, bonus = true)
+        game.confirm(member, 1, 0, attempt, bonus = true)
+        assertTrue(game.result(member, 1, bonus = true)!!.late)
+        assertEquals(0, game.result(member, 1, bonus = true)!!.totalPoints)
+        val recorded = game.calendar(member).days!!.first()
+        assertEquals("recorded", recorded.bonusState)
+        assertEquals("past-unplayed", recorded.state)
+        val daily = game.reconcile(member, 1, lateAccess = true)
+        val dailyAttempt = UUID.randomUUID()
+        game.reserve(member, 1, dailyAttempt, daily.generation!!)
+        game.confirm(member, 1, 0, dailyAttempt)
+        assertFalse(game.result(member, 1)!!.bonusAvailable)
+        assertEquals(0, game.result(member, 1)!!.totalPoints)
+        assertEquals(0, game.ranking(member, troupe, excluded).ranking!!.score)
     }
 
     @Test fun `daily portraits are available even without playing only from midnight in Paris`() {

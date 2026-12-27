@@ -30,6 +30,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 - **Observation** Le lien prévu par MT10 ouvre l’agenda.
 - **Attendu** Déplier les personnes de la saison sur place.
 
+### BUG-302 — Appui sur la case quotidienne avec bonus
+
+- **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Calendrier Avent.
+- **Observation** À 390 px de largeur, le bouton bonus interceptait un appui au centre de la case quotidienne.
+- **Attendu** Les deux portraits ouvrent chacun leur quiz. Le décalage vertical du bonus rétablit les deux cibles, vérifiées à 320 et 390 px.
+
 ### BUG-301 — Portraits du calendrier et navigation au clavier
 
 - **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Avent, story 25.45.

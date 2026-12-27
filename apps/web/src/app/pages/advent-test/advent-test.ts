@@ -828,7 +828,6 @@ export class AdventTest {
   readonly selectedDay = signal(1)
   readonly selectedBonus = signal(false)
   readonly bonusOffer = signal(false)
-  readonly bonusPrerequisite = signal<CalendarDay | null>(null)
   readonly bonusGift = signal<BonusGift | null>(null)
   readonly preview = signal<FictionalQuiz | null>(null)
   readonly loading = signal(false)
@@ -1580,8 +1579,7 @@ export class AdventTest {
     } finally { if (this.contextCurrent(epoch, identity)) this.closingDay.set(null) }
   }
 
-  private showBonusOffer(gift: BonusGift | null = null, prerequisite: CalendarDay | null = null): void {
-    this.bonusPrerequisite.set(prerequisite)
+  private showBonusOffer(gift: BonusGift | null = null): void {
     this.bonusGift.set(gift)
     this.bonusOffer.set(true)
     const epoch = this.projectionEpoch
@@ -1625,12 +1623,6 @@ export class AdventTest {
     if (this.loading()) return
     this.selectedDay.set(day.day); this.selectedBonus.set(true)
     this.lateDiscovery.set(this.selectedDayIsPast())
-    if (day.bonusPortraitName && day.state === 'past-unplayed') {
-      this.selectedBonus.set(false)
-      this.calendarOpen.set(false)
-      this.showBonusOffer(null, day)
-      return
-    }
     if (day.bonusState === 'recorded' && (this.selectedDayIsPast() || this.hasRevealedOutcome(day))) {
       await this.openCalendarHistory(day.day)
       return
@@ -1836,7 +1828,7 @@ export class AdventTest {
         const nextReveal = await this.requestJson<{ result: AdventResult | null }>('/v1/advent-test/results/latest-unseen', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
         if (nextReveal.result) { await this.showResult(nextReveal.result); return }
       }
-      if (previousResult?.bonusAvailable) {
+      if (previousResult?.bonusAvailable && !this.afterChristmas()) {
         this.selectedDay.set(previousResult.day); this.selectedBonus.set(false); this.showBonusOffer(); this.loading.set(false); return
       }
       this.selectedBonus.set(false)
@@ -1902,8 +1894,8 @@ export class AdventTest {
         this.quiz.set(content)
         this.recordedLate = state.late === true
         this.recordedBonusAvailable = state.bonusAvailable === true
-        if (!this.selectedBonus() && state.bonusGift) { this.showBonusOffer(state.bonusGift); return }
-        if (!this.selectedBonus() && state.bonusAvailable) { this.showBonusOffer(); return }
+        if (!this.afterChristmas() && !this.selectedBonus() && state.bonusGift) { this.showBonusOffer(state.bonusGift); return }
+        if (!this.afterChristmas() && !this.selectedBonus() && state.bonusAvailable) { this.showBonusOffer(); return }
         if (calendarRevisit && !state.late) {
           await this.beginWaiting()
           if (this.waiting() && this.contextCurrent(epoch, identity)) setTimeout(() => {
@@ -1975,10 +1967,10 @@ export class AdventTest {
       this.recordedBonusAvailable = data.bonusAvailable === true
       this.recordedBonusGift = data.bonusGift ?? null
       if (data.status === 'recorded' && !this.submitting()) {
-        if (!this.selectedBonus() && this.recordedBonusGift) this.showBonusOffer(this.recordedBonusGift)
+        if (!this.afterChristmas() && !this.selectedBonus() && this.recordedBonusGift) this.showBonusOffer(this.recordedBonusGift)
         else if (this.productionPreview()) await this.showPreviewResult()
         else if (this.recordedLate) await this.showLateResult()
-        else if (!this.selectedBonus() && this.recordedBonusAvailable) this.showBonusOffer()
+        else if (!this.afterChristmas() && !this.selectedBonus() && this.recordedBonusAvailable) this.showBonusOffer()
       }
     } catch (error) { if (!(error instanceof StaleRequestError)) { this.generation = null; this.answerState.set('uncertain') } }
   }
@@ -2090,7 +2082,7 @@ export class AdventTest {
     finally {
       if (!this.contextCurrent(epoch, identity)) return
       this.submitting.set(false)
-      if (this.answerState() === 'recorded' && !this.selectedBonus() && this.recordedBonusGift) {
+      if (this.answerState() === 'recorded' && !this.afterChristmas() && !this.selectedBonus() && this.recordedBonusGift) {
         this.showBonusOffer(this.recordedBonusGift)
         return
       }
@@ -2105,7 +2097,7 @@ export class AdventTest {
       if (error instanceof StaleRequestError || !this.contextCurrent(epoch, identity)) return
           this.answerState.set('uncertain'); return }
       }
-      if (this.answerState() === 'recorded' && !this.selectedBonus() && this.recordedBonusAvailable) { this.showBonusOffer(); return }
+      if (this.answerState() === 'recorded' && !this.afterChristmas() && !this.selectedBonus() && this.recordedBonusAvailable) { this.showBonusOffer(); return }
       if (this.answerState() === 'recorded') setTimeout(() => { if (this.contextCurrent(epoch, identity)) this.recordedStatus?.nativeElement.focus() })
     }
   }

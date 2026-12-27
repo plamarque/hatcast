@@ -117,11 +117,7 @@
       </section>
     } @else if (bonusOffer()) {
       <section class="advent__recorded advent__bonus-offer" aria-labelledby="bonus-title">
-        @if (bonusPrerequisite(); as daily) {
-          <h1 id="bonus-title" tabindex="-1">Le bonus {{ owner(daily.bonusPortraitName!) }}</h1>
-          <p class="advent__bonus-invitation">Réponds d’abord au quiz du {{ daily.day }} décembre pour jouer au bonus.</p>
-          <button mat-flat-button type="button" class="advent__bonus-continue" (click)="openCalendarDay(daily)" [disabled]="loading()">Jouer au quiz du jour</button>
-        } @else if (bonusGift(); as gift) {
+        @if (bonusGift(); as gift) {
           <h1 id="bonus-title" tabindex="-1">Cadeau surprise !</h1>
           <img class="advent__bonus-present" src="/advent/gifts/gift-open-v2.png" alt="">
           <p class="advent__bonus-invitation ph-no-replay">
@@ -470,7 +466,7 @@
           }
           </div>
           <ng-container [ngTemplateOutlet]="reminderControl" />
-          @if (historicalResult() && (reveal.bonusAvailable || reveal.bonusUnseen)) { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
+          @if (historicalResult() && ((reveal.bonusAvailable && !afterChristmas()) || reveal.bonusUnseen)) { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
           @if (historicalResult()) { <button mat-flat-button type="button" (click)="navigateRanking()" [disabled]="loading()">Voir le classement <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
           @else { <button mat-flat-button type="button" (click)="continueAfterResult()" [disabled]="loading()">Continuer <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button> }
         </section>

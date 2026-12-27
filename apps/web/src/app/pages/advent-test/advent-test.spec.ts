@@ -2219,22 +2219,21 @@ describe('AdventTest', () => {
     expect(component.result()?.responsePoints).toBe(0)
   })
 
-  it('shows the bonus portrait before play and offers the daily quiz first', async () => {
+  it('opens the bonus directly before the daily quiz after Christmas', async () => {
     const component = fixture.componentInstance
     component.calendarOpen.set(true)
-    const day = { day: 7, state: 'past-unplayed' as const, portraitName: 'Lou', bonusPortraitName: 'Camille' }
+    const day = { day: 7, state: 'past-unplayed' as const, bonusState: 'available' as const, portraitName: 'Lou', bonusPortraitName: 'Camille' }
     component.calendarDays.set([day])
     fixture.detectChanges()
     const bonus = fixture.nativeElement.querySelector('.advent__bonus-portrait')
     expect(bonus.getAttribute('aria-label')).toContain('Camille')
     expect(bonus.querySelector('img').getAttribute('src')).toBe('/v1/advent/calendar/portrait/7?bonus=true')
+    const play = vi.spyOn(component, 'playBonus').mockResolvedValue(undefined)
     bonus.click()
     fixture.detectChanges()
-    expect(component.selectedBonus()).toBe(false)
-    expect(component.bonusPrerequisite()).toEqual(day)
-    const daily = vi.spyOn(component, 'openCalendarDay').mockResolvedValue(undefined)
-    fixture.nativeElement.querySelector('.advent__bonus-continue').click()
-    expect(daily).toHaveBeenCalledWith(day)
+    expect(play).toHaveBeenCalledOnce()
+    expect(component.selectedDay()).toBe(7)
+    expect(component.bonusOffer()).toBe(false)
   })
 
   it('opens the available bonus directly from its portrait', async () => {
