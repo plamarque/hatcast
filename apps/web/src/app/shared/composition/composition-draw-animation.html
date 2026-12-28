@@ -57,7 +57,7 @@
                     [displayName]="segment.displayName"
                     [avatarUrl]="segment.avatarUrl ?? null"
                     [gender]="segment.gender ?? null"
-                    [size]="20"
+                    [size]="dispos() ? 32 : 20"
                   />
                 }
                 <span class="composition-draw-animation__segment-label">{{
@@ -93,7 +93,7 @@
                     [displayName]="segment.displayName"
                     [avatarUrl]="segment.avatarUrl ?? null"
                     [gender]="segment.gender ?? null"
-                    [size]="20"
+                    [size]="dispos() ? 32 : 20"
                   />
                 }
                 <span class="composition-draw-animation__segment-label">{{
