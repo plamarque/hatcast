@@ -48,6 +48,7 @@ async function setup<T>(component: Type<T>, options: {
     reopen: vi.fn().mockResolvedValue(poll),
     get: vi.fn().mockResolvedValue(options.detail ?? poll),
     respond: vi.fn().mockResolvedValue({ ...poll, answered: true, myChoiceIds: ['buffet'] }),
+    remind: vi.fn().mockResolvedValue({ eligible: 2, sent: 1 }),
     close: vi.fn().mockResolvedValue(closed),
   }
   const refresh = vi.fn().mockResolvedValue({ ok: true })
@@ -342,6 +343,18 @@ describe('PollDetailPage', () => {
     fixture.detectChanges()
     expect(state.selected()).toEqual(['pizza'])
     expect(pageText(fixture)).toContain('Connexion impossible')
+  })
+
+  it('confirms reminders and shows the delivery count on an open poll', async () => {
+    const { fixture, api } = await setup(PollDetailPage, {
+      detail: { ...poll, canClose: true, results: { respondentCount: 0, choices: [] } },
+    })
+    const button = fixture.nativeElement.querySelector('.poll-reminder') as HTMLButtonElement
+    button.click()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(api.remind).toHaveBeenCalledWith(group.id, poll.id, 0)
+    expect(pageText(fixture)).toContain('Relances envoyées à 1 sur 2')
   })
 
   it('uses a radio group for a single choice and closes after confirming', async () => {

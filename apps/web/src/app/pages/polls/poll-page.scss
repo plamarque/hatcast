@@ -92,6 +92,7 @@ legend { font: var(--mat-sys-title-small); padding: 0; margin-bottom: .75rem; }
 }
 .poll-vote { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-block: .75rem; min-width: 0; }
 .poll-vote h2 { font: var(--mat-sys-title-medium); margin: 0; }
+.poll-reminder { min-height: 48px; }
 .poll-result-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem; }
 .poll-shared-rows { @include layout.rows; display: block; }
 .poll-clear { justify-self: start; }

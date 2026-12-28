@@ -14,6 +14,19 @@ class NotificationEmailBodyBuilder(
     private val emailProperties: NotificationEmailProperties,
     private val payloadBuilder: NotificationPayloadBuilder,
 ) {
+    fun buildPollHtml(payload: NotificationPayload, category: NotificationCategory): String {
+        val origin = emailProperties.publicWebOrigin
+        return NotificationEmailHtml.wrap(
+            headline = payload.title,
+            variant = EmailVariant.ACTION,
+            publicWebOrigin = origin,
+            greetingHtml = "",
+            bodyParagraphs = listOf(NotificationEmailHtml.paragraph(payload.body)),
+            ctaHtml = NotificationEmailHtml.ctaBlock(NotificationEmailHtml.joinOrigin(origin, payload.url), payload.url),
+            footerHtml = NotificationEmailHtml.standardPreferencesFooter(origin, preferenceCategoryLabel(category)),
+        )
+    }
+
     fun buildInvitationHtml(
         recipientName: String,
         troupeName: String,
@@ -163,6 +176,11 @@ class NotificationEmailBodyBuilder(
                 NotificationIntent.TEAM_REGRESSED ->
                     teamRegressedParagraphs(eventTitle, eventDate, words)
                 NotificationIntent.TEAM_VALIDATED_FYI,
+                NotificationIntent.POLL_INVITATION,
+                NotificationIntent.POLL_MANUAL_REMINDER,
+                NotificationIntent.POLL_AUTO_REMINDER,
+                NotificationIntent.POLL_ALL_ANSWERED,
+                NotificationIntent.POLL_CLOSED,
                 NotificationIntent.ORGANIZER_SCOPE_GRANTED,
                 ->
                     error("Use dedicated builder for $intent")
@@ -672,6 +690,11 @@ class NotificationEmailBodyBuilder(
             NotificationIntent.TEAM_COMPLETE -> "${words.shortSelectionTitle} bouclée"
             NotificationIntent.TEAM_REGRESSED -> "La ${words.shortSelection} n'est plus complète"
             NotificationIntent.TEAM_VALIDATED_FYI,
+            NotificationIntent.POLL_INVITATION,
+            NotificationIntent.POLL_MANUAL_REMINDER,
+            NotificationIntent.POLL_AUTO_REMINDER,
+            NotificationIntent.POLL_ALL_ANSWERED,
+            NotificationIntent.POLL_CLOSED,
             NotificationIntent.ORGANIZER_SCOPE_GRANTED,
             -> eventTitle
         }
@@ -705,6 +728,9 @@ class NotificationEmailBodyBuilder(
 
     private fun preferenceCategoryLabel(category: NotificationCategory, words: EventVocabulary = EventVocabulary(true)): String =
         when (category) {
+            NotificationCategory.POLL_REQUEST -> "invitations et relances de sondages"
+            NotificationCategory.POLL_REMINDER -> "relances automatiques de sondages"
+            NotificationCategory.ORG_POLL_RESULTS -> "bilans de sondages"
             NotificationCategory.AVAILABILITY_REQUEST -> "demandes de disponibilité"
             NotificationCategory.AVAILABILITY_WEEKLY_REMINDER -> "rappels de disponibilité"
             NotificationCategory.CONFIRMATION_REQUEST -> "demandes de confirmation"

@@ -42,6 +42,11 @@
       @if (detail.results; as results) {
         <div class="poll-result-summary">
           <h2>Résultats</h2>
+          @if (detail.canClose) {
+            <button type="button" mat-stroked-button class="poll-reminder" [disabled]="submitting()" (click)="confirmReminder()">
+              <mat-icon aria-hidden="true">notifications</mat-icon>Relancer
+            </button>
+          }
           <span class="poll-meta"><strong>{{ results.respondentCount }}</strong> {{ results.respondentCount === 1 ? 'personne a répondu' : 'personnes ont répondu' }}</span>
         </div>
         <app-response-counts [counts]="responseCounts()" label="Nombre de réponses par choix" [ranked]="true" />
@@ -82,7 +87,7 @@
       @if (detail.canAnswer && selected().length > 0) {
         <button mat-button class="poll-clear" type="button" [disabled]="submitting()" (click)="clearResponse()">Effacer ma réponse</button>
       }
-      <p class="cdk-visually-hidden" role="status" aria-live="polite" data-testid="poll-save-status">{{ submitting() ? 'Enregistrement…' : feedback() }}</p>
+      <p [class.cdk-visually-hidden]="!feedback()" role="status" aria-live="polite" data-testid="poll-save-status">{{ submitting() ? 'Enregistrement…' : feedback() }}</p>
       @if (error()) { <p class="poll-error" role="alert">{{ error() }}</p> }
     </section>
   }

@@ -9,9 +9,12 @@ export type OrgaNotificationPreferenceKey =
   | 'ORG_SLA_OPEN_AVAILABILITY'
   | 'ORG_DRAFT_COMPOSITION'
   | 'ORG_EVENT_DRAFT_CREATED'
+  | 'ORG_POLL_RESULTS'
   | 'ORG_SCOPE_GRANTED'
 
 export type NotificationPreferenceKey =
+  | 'POLL_REQUEST'
+  | 'POLL_REMINDER'
   | 'AVAILABILITY_REQUEST'
   | 'COMPOSITION_SHARED'
   | 'CONFIRMATION_REQUEST'
