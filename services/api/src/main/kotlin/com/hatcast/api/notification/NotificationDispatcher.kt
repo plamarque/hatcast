@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
@@ -338,6 +339,11 @@ class NotificationDispatcher(
                 recipientResolver.resolveEventArchivedRecipients(context.seasonId, context.eventId)
             NotificationIntent.TEAM_COMPLETE_MEMBER ->
                 recipientResolver.resolveTeamCompleteMemberRecipients(context.eventId)
+            NotificationIntent.POLL_INVITATION,
+            NotificationIntent.POLL_MANUAL_REMINDER,
+            NotificationIntent.POLL_AUTO_REMINDER,
+            NotificationIntent.POLL_ALL_ANSWERED,
+            NotificationIntent.POLL_CLOSED,
             NotificationIntent.ORGANIZER_SCOPE_GRANTED -> emptyList()
         }
 
@@ -377,12 +383,20 @@ class NotificationDispatcher(
         return port.isAllowed(userId, category, channel)
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    fun dispatchPoll(userId: UUID, intent: NotificationIntent, payload: NotificationPayload): Boolean {
+        val category = intent.toCategory(null)
+        val push = deliverPush(userId, category, payload, intent, null)
+        val email = deliverEmail(userId, category, payload.title, emailBodyBuilder.buildPollHtml(payload, category), intent, null)
+        return push || email
+    }
+
     private fun deliverPush(
         userId: UUID,
         category: NotificationCategory,
         payload: NotificationPayload,
         intent: NotificationIntent,
-        eventId: UUID,
+        eventId: UUID?,
         confirmedChannels: Set<NotificationChannel>? = null,
     ): Boolean {
         if (confirmedChannels != null && NotificationChannel.PUSH !in confirmedChannels) return false
@@ -432,7 +446,7 @@ class NotificationDispatcher(
         subject: String,
         htmlBody: String,
         intent: NotificationIntent,
-        eventId: UUID,
+        eventId: UUID?,
         confirmedChannels: Set<NotificationChannel>? = null,
     ): Boolean {
         if (confirmedChannels != null && NotificationChannel.EMAIL !in confirmedChannels) return false
@@ -499,7 +513,7 @@ class NotificationDispatcher(
         intent: NotificationIntent,
         userId: UUID?,
         result: NotificationDeliveryResult,
-        eventId: UUID,
+        eventId: UUID?,
         recipientEmail: String? = null,
     ) {
         try {
@@ -522,7 +536,7 @@ class NotificationDispatcher(
         intent: NotificationIntent,
         userId: UUID?,
         result: NotificationDeliveryResult,
-        eventId: UUID,
+        eventId: UUID?,
         recipientEmail: String? = null,
     ) {
         deliveryLogRepository.save(

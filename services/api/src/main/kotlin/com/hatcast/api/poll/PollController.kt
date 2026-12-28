@@ -65,6 +65,14 @@ class PollController(private val polls: PollService) {
         @RequestBody body: PollResponseRequest,
     ): PollDetail = polls.respond(troupeId, pollId, principal, body)
 
+    @PostMapping("/troupes/{troupeId}/polls/{pollId}/remind")
+    fun remind(
+        @PathVariable troupeId: UUID,
+        @PathVariable pollId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        @RequestBody body: ClosePollRequest,
+    ): PollReminderResult = polls.remind(troupeId, pollId, principal, body.revision)
+
     @PostMapping("/troupes/{troupeId}/polls/{pollId}/close")
     fun close(
         @PathVariable troupeId: UUID,

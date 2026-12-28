@@ -1,5 +1,6 @@
 package com.hatcast.api.poll
 
+import com.hatcast.api.notification.NotificationIntent
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.hatcast.api.auth.GoogleIdTokenService
@@ -41,6 +42,7 @@ import java.util.concurrent.TimeUnit
 class PollIntegrationTest {
     @Autowired private lateinit var mockMvc: MockMvc
     @Autowired private lateinit var jdbc: JdbcTemplate
+    @Autowired private lateinit var notifications: PollNotifications
     @Autowired private lateinit var transactionManager: PlatformTransactionManager
     @MockBean private lateinit var googleIdTokenService: GoogleIdTokenService
     @MockBean private lateinit var clock: PollClock
@@ -91,6 +93,81 @@ class PollIntegrationTest {
     private fun containsPoll(array: JsonNode, poll: JsonNode): Boolean =
         array.any { it["id"].asText() == poll["id"].asText() }
 
+    private fun attempts(group: UUID, intent: NotificationIntent): Int =
+        jdbc.queryForObject(
+            """
+            SELECT COUNT(*) FROM notification_delivery_log
+            WHERE intent = ? AND channel = 'PUSH'
+              AND user_id IN (SELECT user_id FROM troupe_memberships WHERE troupe_id = ?)
+            """.trimIndent(), Int::class.java, intent.name, group,
+        )!!
+
+    @Test
+    fun `poll reminders follow elapsed days and stop after three slots without a deadline`() {
+        val admin = session("reminder-admin")
+        val member = session("reminder-member")
+        val group = group(admin)
+        join(group, member)
+        val poll = create(group, admin)
+        val url = "/v1/troupes/$group/polls/${poll["id"].asText()}/remind"
+        assertEquals(1, attempts(group, NotificationIntent.POLL_INVITATION))
+        request(post(url), member, 403, """{"revision":0}""")
+        assertEquals(2, request(post(url), admin, 200, """{"revision":0}""")["eligible"].asInt())
+        vote(group, poll, member, poll["choices"][0])
+        assertEquals(1, request(post(url), admin, 200, """{"revision":0}""")["eligible"].asInt())
+        whenever(clock.now()).thenReturn(now.plusSeconds(86399))
+        notifications.tick()
+        assertEquals(0, attempts(group, NotificationIntent.POLL_AUTO_REMINDER))
+        for (day in 1L..4L) {
+            whenever(clock.now()).thenReturn(now.plusSeconds(day * 86400))
+            notifications.tick()
+            notifications.tick()
+            assertEquals(minOf(day.toInt(), 3), attempts(group, NotificationIntent.POLL_AUTO_REMINDER))
+        }
+    }
+
+    @Test
+    fun `dated poll continues beyond three reminders and stops at the deadline`() {
+        val admin = session("dated-reminder")
+        val group = group(admin)
+        request(
+            post("/v1/troupes/$group/polls"), admin, 201,
+            """{"question":"Choix ?","choices":["A","B"],"multiple":false,"deadlineDate":"2032-03-06","deadlineTime":"11:00"}""",
+        )
+        for (day in 1L..5L) {
+            whenever(clock.now()).thenReturn(now.plusSeconds(day * 86400))
+            notifications.tick()
+            assertEquals(minOf(4, day.toInt()), attempts(group, NotificationIntent.POLL_AUTO_REMINDER))
+        }
+        assertEquals(1, attempts(group, NotificationIntent.POLL_CLOSED))
+    }
+
+    @Test
+    fun `completion and closure are reported once per opening and reopening keeps votes`() {
+        val admin = session("report-admin")
+        val member = session("report-member")
+        val group = group(admin)
+        join(group, member)
+        val poll = create(group, admin, dated = true)
+        val url = "/v1/troupes/$group/polls/${poll["id"].asText()}"
+        vote(group, poll, admin, poll["choices"][0])
+        vote(group, poll, member, poll["choices"][1])
+        vote(group, poll, member)
+        vote(group, poll, member, poll["choices"][2])
+        assertEquals(1, attempts(group, NotificationIntent.POLL_ALL_ANSWERED))
+        whenever(clock.now()).thenReturn(now.plusSeconds(2 * 86400))
+        notifications.tick()
+        notifications.tick()
+        assertEquals(1, attempts(group, NotificationIntent.POLL_CLOSED))
+        val reopened = request(post("$url/reopen"), admin, 200, """{"revision":0}""")
+        assertEquals(2, reopened["results"]["respondentCount"].asInt())
+        assertEquals(2, attempts(group, NotificationIntent.POLL_ALL_ANSWERED))
+        assertEquals(1, attempts(group, NotificationIntent.POLL_INVITATION))
+        request(post("$url/close"), admin, 200, """{"revision":1}""")
+        assertEquals(2, attempts(group, NotificationIntent.POLL_CLOSED))
+        request(post("$url/remind"), admin, 409, """{"revision":2}""")
+    }
+
     @Test
     fun `disabled module suspends all autonomous poll access and preserves votes and deadlines`() {
         val admin = session("module-admin")
@@ -128,6 +205,7 @@ class PollIntegrationTest {
         detail(group, closed, admin, 403)
         vote(group, open, member, open["choices"][1], expected = 403)
         request(put(openUrl), admin, 403, "{}")
+        request(post("$openUrl/remind"), admin, 403, """{"revision":0}""")
         request(post("$openUrl/close"), admin, 403, "{}")
         request(post("$closedUrl/reopen"), admin, 403, "{}")
         val inbox = request(get("/v1/me/inbox"), admin)["pollActions"]

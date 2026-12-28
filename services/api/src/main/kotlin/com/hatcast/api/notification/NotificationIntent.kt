@@ -33,6 +33,11 @@ enum class NotificationIntent {
     TEAM_COMPLETE,
     /** Validated team no longer complete — story 8.4b (replaces ASSIGNEE_DECLINED). */
     TEAM_REGRESSED,
+    POLL_INVITATION,
+    POLL_MANUAL_REMINDER,
+    POLL_AUTO_REMINDER,
+    POLL_ALL_ANSWERED,
+    POLL_CLOSED,
     /** Organizer scope newly granted — story 8.4b (transactional email + optional push). */
     ORGANIZER_SCOPE_GRANTED,
 }
@@ -48,6 +53,9 @@ enum class NotificationCategory(
     val label: String,
     val group: NotificationCategoryGroup,
 ) {
+    POLL_REQUEST("Invitations et relances manuelles des sondages", NotificationCategoryGroup.NOTIFICATIONS),
+    POLL_REMINDER("Relances automatiques des sondages", NotificationCategoryGroup.AUTOMATIC_REMINDERS),
+    ORG_POLL_RESULTS("Tous les membres ont répondu ou le sondage est clôturé", NotificationCategoryGroup.ORGANIZER_ALERTS),
     AVAILABILITY_REQUEST(
         "M'envoyer une notification lorsqu'un spectacle a besoin de personnes",
         NotificationCategoryGroup.NOTIFICATIONS,
@@ -146,6 +154,9 @@ fun StoredNotificationPreferences.withoutLegacyKeys(): StoredNotificationPrefere
 
 fun NotificationIntent.toCategory(reminderWindow: NotificationReminderWindow? = null): NotificationCategory =
     when (this) {
+        NotificationIntent.POLL_INVITATION, NotificationIntent.POLL_MANUAL_REMINDER -> NotificationCategory.POLL_REQUEST
+        NotificationIntent.POLL_AUTO_REMINDER -> NotificationCategory.POLL_REMINDER
+        NotificationIntent.POLL_ALL_ANSWERED, NotificationIntent.POLL_CLOSED -> NotificationCategory.ORG_POLL_RESULTS
         NotificationIntent.AVAILABILITY_OPENED -> NotificationCategory.AVAILABILITY_REQUEST
         NotificationIntent.MANUAL_AVAILABILITY_ANNOUNCE -> NotificationCategory.AVAILABILITY_REQUEST
         NotificationIntent.MANUAL_AVAILABILITY_NUDGE -> NotificationCategory.AVAILABILITY_REQUEST

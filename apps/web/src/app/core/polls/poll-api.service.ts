@@ -113,6 +113,10 @@ export class PollApiService {
     return this.request(this.path(troupeId, pollId) + '/reopen', 'POST', body)
   }
 
+  remind(troupeId: string, pollId: string, revision: number): Promise<{ eligible: number; sent: number }> {
+    return this.request(this.path(troupeId, pollId) + '/remind', 'POST', { revision })
+  }
+
   close(troupeId: string, pollId: string, revision?: number): Promise<PollDetail> {
     return this.request(this.path(troupeId, pollId) + '/close', 'POST', { revision })
   }

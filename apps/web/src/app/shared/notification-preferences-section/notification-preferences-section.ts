@@ -95,7 +95,7 @@ function sortCategoriesByKeyOrder(
                 Alertes organisateur
               </h2>
               <p class="notification-preferences__intro">
-                Pour les spectacles où tu organises. Active seulement ce dont tu as besoin.
+                Pour les spectacles et les sondages que tu organises. Active seulement ce dont tu as besoin.
               </p>
             </header>
             <div class="notification-preferences__card">
