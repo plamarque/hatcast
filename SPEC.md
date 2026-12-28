@@ -703,3 +703,11 @@ Du 28 décembre 2026 au 5 janvier 2027, heure de Paris, chaque membre ayant un f
 ### Simple availability for season activities
 
 An organizer can create a non-show activity that collects simple availability. Each eligible participant has one response (available, unavailable or unknown), including responses recorded by an authorized proxy. The event has no offered roles or selection and does not request confirmation.
+
+### Départs d’impro
+
+En développement, le parcours de jeu est accessible à un membre connecté sur /departs-impro avec le catalogue commun validé de 358 ingrédients, dont 17 contraintes. Seule la compilation de développement embarque ce catalogue. La sélection est locale à la partie. Le premier tirage ajoute trois ingrédients par défaut. Le membre peut ajuster la quantité, choisir un type ou chercher une bribe par autocomplétion. Une suggestion ajoute directement un ingrédient.
+
+Le tirage libre choisit uniformément un type encore disponible hors contraintes, puis une bribe disponible de ce type. Le tirage ciblé utilise le type demandé, y compris Contrainte. Une même identité ne figure qu’une fois dans la sélection. Les variantes de genre d’un rôle partagent une identité, les traits distinctifs peuvent former des entrées séparées. Seules les bribes courtes validées, sans nom de personne, récit ou lien vers la source, sont admissibles au catalogue commun.
+
+Un tirage dépassant le stock ajoute les éléments disponibles et signale la limite. Le retrait libère l’ingrédient. Le remplacement par type ou au hasard exclut toute la sélection et conserve la ligne si aucun candidat ne convient. Nouvelle impro vide la sélection et rétablit les réglages initiaux.
