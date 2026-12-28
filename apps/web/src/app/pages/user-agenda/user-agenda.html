@@ -36,6 +36,13 @@
         </mat-menu>
       }
     </div>
+    @if (!loadingSession() && historyAvailable()) {
+      <mat-button-toggle-group class="agenda-period" aria-label="Période de l’agenda"
+        [value]="history()" (change)="setPeriod($event.value)" hideSingleSelectionIndicator>
+        <mat-button-toggle [value]="false">À venir</mat-button-toggle>
+        <mat-button-toggle [value]="true">Passés</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
     <div class="user-agenda__header-subline">
       @if (!loadingSession()) {
         <button mat-stroked-button type="button" class="month-toggle" [attr.aria-expanded]="calendarOpen()" aria-controls="agenda-calendar" (click)="toggleCalendar()">
@@ -80,11 +87,11 @@
 
   @if (!loadingSession() && calendarOpen()) {
     <div id="agenda-calendar">
-      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="items()" [polls]="pollDeadlines()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
+      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="displayedItems()" [polls]="displayedPolls()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
     </div>
   }
   </aside>
-  <div class="user-agenda__timeline" #timeline (scroll)="timelineScrolled()">
+  <div class="user-agenda__timeline" [class.history]="history()" #timeline (scroll)="timelineScrolled()">
   @if (loadingSession()) {
     <p class="user-agenda__status" role="status">Vérification de la session…</p>
   } @else if (loadingAgenda()) {
@@ -127,7 +134,12 @@
       </div>
     </section>
   } @else {
-    <button mat-button class="period-link" (click)="changePeriod(-1)"><mat-icon>expand_less</mat-icon> Période précédente</button>
+    @if (history() && rangeEnd() < today) {
+      <button mat-button class="period-link" (click)="changePeriod(1)"><mat-icon>expand_less</mat-icon> Période suivante</button>
+    }
+    @if (!history() && rangeStart() > today) {
+      <button mat-button class="period-link" (click)="changePeriod(-1)"><mat-icon>expand_less</mat-icon> Période précédente</button>
+    }
     @for (day of timelineDays(); track day.date) {
       <section class="user-agenda__day" [attr.data-date]="day.date">
         @if (day.monthLabel; as month) {
@@ -152,7 +164,11 @@
         }
       </section>
     }
-    <button mat-button class="period-link" (click)="changePeriod(1)">Période suivante <mat-icon>expand_more</mat-icon></button>
+    @if (history()) {
+      <button mat-button class="period-link" (click)="changePeriod(-1)">Période précédente <mat-icon>expand_more</mat-icon></button>
+    } @else {
+      <button mat-button class="period-link" (click)="changePeriod(1)">Période suivante <mat-icon>expand_more</mat-icon></button>
+    }
   }
   </div>
 </div>

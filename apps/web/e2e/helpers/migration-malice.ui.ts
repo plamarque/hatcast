@@ -25,15 +25,15 @@ export async function expectMemberMigrationStats(page: Page): Promise<void> {
 }
 
 export async function expectSeasonAgendaLoaded(page: Page, minCards = 1): Promise<void> {
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
   await expect(page.locator('.agenda-card').first()).toBeVisible({ timeout: 45_000 })
   const count = await page.locator('.agenda-card').count()
   expect(count).toBeGreaterThanOrEqual(minCards)
 }
 
 export async function openSeasonHistoryView(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Historique' }).click()
-  await expect(page.locator('.season-agenda')).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Passés' }).click()
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 30_000 })
 }
 
 /** Keep migration checks on their requested route if the Advent welcome opens. */

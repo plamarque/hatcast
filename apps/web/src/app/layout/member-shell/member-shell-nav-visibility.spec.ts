@@ -27,6 +27,7 @@ describe('shouldShowMemberNav', () => {
   it('shows nav on member shell routes', () => {
     expect(shouldShowMemberNav('/accueil')).toBe(true)
     expect(shouldShowMemberNav('/agenda')).toBe(true)
+    expect(shouldShowMemberNav('/statistiques/malice/2026-27')).toBe(true)
     expect(shouldShowMemberNav('/compte')).toBe(true)
     expect(shouldShowMemberNav('/compte/notifications')).toBe(true)
     expect(shouldShowMemberNav('/compte/securite')).toBe(true)

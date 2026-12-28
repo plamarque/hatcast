@@ -162,6 +162,7 @@ export class EventFormPage implements OnInit, OnDestroy {
     if (!this.persistedEvent && !this.route.snapshot.paramMap.get('eventSlug') && query.get('returnTo') === 'agenda') {
       void this.router.navigate(['/agenda'], {
         queryParams: {
+          ...(query.get('returnView') === 'history' ? { view: 'history' } : {}),
           troupeId: parseAgendaFilterUuid(query.get('returnTroupeId')),
           seasonId: parseAgendaFilterUuid(query.get('returnSeasonId')),
         },

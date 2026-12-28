@@ -34,6 +34,6 @@ test.describe('E1 — sanity (mobile)', () => {
     const fx = await resolveE1Context(request)
     await assertMobileViewport(page)
     await page.goto(saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug))
-    await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
+    await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
   })
 })

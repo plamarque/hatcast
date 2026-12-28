@@ -8,6 +8,7 @@
   } @else if (!season()) {
     <p class="season__empty">Saison introuvable.</p>
   } @else if (season(); as se) {
+    <h1 class="statistics-title">Statistiques collectives</h1>
     <app-season-header
       [seasonTitle]="se.title"
       [seasonSlug]="slug()"
@@ -16,21 +17,14 @@
       [troupeName]="troupeName()"
       [troupeSlug]="troupeSlug()"
       [troupeLogoUrl]="troupeLogoUrl()"
-      [adminItems]="seasonAdminItems()"
     />
 
     <app-season-view-toolbar
       [(seasonView)]="seasonView"
       [seasonId]="se.id"
       [filterTriggerVisible]="filterTriggerVisible()"
-      [agendaOnlyGuest]="agendaOnlyGuest()"
-      [partialGuestWorkspace]="partialGuestWorkspace()"
       [participantOptions]="participantOptions()"
       [(selectedParticipantIds)]="selectedParticipantIds"
-      [eventOptions]="eventFilterOptions()"
-      [(selectedEventIds)]="selectedEventIds"
-      [historyEventOptions]="historyEventFilterOptions()"
-      [(selectedHistoryEventIds)]="selectedHistoryEventIds"
       [statsEventOptions]="statsEventFilterOptions()"
       [(selectedStatsEventIds)]="selectedStatsEventIds"
       [categoryGlossarySlugs]="categoryGlossarySlugs()"
@@ -43,48 +37,14 @@
       (exportStats)="exportSeasonStatisticsCsv()"
     />
 
-    @if (seasonView() === 'agenda') {
-      <app-season-agenda
-        [monthGroups]="monthGroups()"
-        [seasonTitle]="se.title"
-        [loading]="loadingEvents()"
-        [truncated]="eventsTruncated()"
-        [totalElements]="totalElements()"
-        [loadedEventsCount]="events().length"
-        [canManageEvents]="canManageEvents()"
-        [canEditAvailability]="canEditAvailability()"
-        [categoryLabels]="categoryLabels()"
-        [viewerGender]="viewerGender()"
-        (eventClick)="openEvent($event)"
-        (loadMoreClick)="loadMoreEvents()"
-        (availabilityClick)="openAvailability($event)"
-        (participationClick)="openParticipation($event)"
-      />
-    } @else if (seasonView() === 'history') {
-      <app-season-agenda
-        variant="history"
-        [monthGroups]="historyMonthGroups()"
-        [seasonTitle]="se.title"
-        [loading]="loadingPastEvents()"
-        [truncated]="pastEventsTruncated()"
-        [totalElements]="pastTotalElements()"
-        [loadedEventsCount]="pastEvents().length"
-        [filtersExcludeAll]="historyFiltersExcludeAll()"
-        [categoryLabels]="categoryLabels()"
-        [viewerGender]="viewerGender()"
-        (eventClick)="openEvent($event)"
-        (loadMoreClick)="loadMorePastEvents()"
-      />
-    } @else {
-      <app-season-statistics
-        [data]="displayStatisticsData()"
-        [loading]="loadingStatistics()"
-        [emptyReason]="statisticsEmptyReason()"
-        [detailsExpanded]="statsDetailsExpanded()"
-        [scope]="statsScope()"
-        [troupeId]="troupeId()"
-        [seasonId]="se.id"
-      />
-    }
+    <app-season-statistics
+      [data]="displayStatisticsData()"
+      [loading]="loadingStatistics()"
+      [emptyReason]="statisticsEmptyReason()"
+      [detailsExpanded]="statsDetailsExpanded()"
+      [scope]="statsScope()"
+      [troupeId]="troupeId()"
+      [seasonId]="se.id"
+    />
   }
 </div>

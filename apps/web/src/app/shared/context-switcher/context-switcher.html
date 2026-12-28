@@ -12,10 +12,10 @@
     @if (loading()) {
       <mat-spinner class="context-switcher__spinner" diameter="18" />
     } @else {
-      <ng-container>
+      <span class="context-switcher__content">
         <span class="context-switcher__label">{{ seasonTitle() }}</span>
         <mat-icon class="context-switcher__caret" aria-hidden="true">expand_more</mat-icon>
-      </ng-container>
+      </span>
     }
   </button>
 

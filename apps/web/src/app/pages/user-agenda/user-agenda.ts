@@ -1,4 +1,8 @@
 import { Component, computed, DestroyRef, effect, inject, OnInit, signal, ElementRef, viewChild, afterNextRender, Injector } from '@angular/core'
+import { MatButtonToggleModule } from '@angular/material/button-toggle'
+import { EventApiService } from '../../core/events/event-api.service'
+import { ParticipantApiService } from '../../core/participants/participant-api.service'
+import { eventRelevantForParticipantFocus } from '../season-home/season-events.utils'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialogModule } from '@angular/material/dialog'
 import { MatMenuModule } from '@angular/material/menu'
@@ -29,6 +33,9 @@ import { DemoTroupeJoinService } from '../../core/troupes/demo-troupe-join.servi
 import { saisonEventCreatePath, saisonEventPath } from '../../core/navigation/troupe-routes'
 import {
   buildAgendaFilterChips,
+  eventFilterOptionFromResponse,
+  eventOptionsForPicker,
+  participantOptionsForPicker,
   buildAgendaFilterDimensions,
   buildAgendaHubDimensions,
   resolveAgendaPanelSeason,
@@ -59,6 +66,7 @@ const EMPTY_PARTICIPATION_FILTERS: UserAgendaParticipationFilters = {
   selector: 'app-user-agenda',
   imports: [
     MatButtonModule,
+    MatButtonToggleModule,
     MatDialogModule,
     MatIconModule,
     MatMenuModule,
@@ -80,6 +88,8 @@ export class UserAgenda implements OnInit {
   protected readonly eventActions = inject(AgendaEventActionsService)
   private readonly auth = inject(AuthApiService)
   private readonly api = inject(UserAgendaApiService)
+  private readonly eventsApi = inject(EventApiService)
+  private readonly participantApi = inject(ParticipantApiService)
   private readonly mePreferencesApi = inject(MePreferencesApiService)
   private readonly router = inject(Router)
   private readonly destroyRef = inject(DestroyRef)
@@ -120,11 +130,27 @@ export class UserAgenda implements OnInit {
   private readonly injector = inject(Injector)
   private readonly timeline = viewChild<ElementRef<HTMLElement>>('timeline')
   protected readonly today = agendaDate()
-  protected readonly selectedDate = signal(this.today)
+  protected readonly history = signal(this.route.snapshot.queryParamMap.get('view') === 'history')
+  private readonly showLatestPast = signal(this.history())
+  protected readonly selectedDate = signal(this.history() ? shiftDay(this.today, -1) : this.today)
+  protected readonly selectedEvents = signal<string[]>([])
+  protected readonly selectedParticipants = signal<string[]>([])
+  private readonly visibleEventIds = signal<Set<string> | null>(null)
+  protected readonly displayedItems = computed(() => {
+    const ids = this.visibleEventIds()
+    const selected = this.selectedEvents()
+    const restricted = new Set(this.participationFilters()?.seasons.filter(s => s.historyAllowed === false).map(s => s.id))
+    return this.items().filter(item =>
+      (!this.history() || !restricted.has(item.seasonId)) &&
+      (eventEnd(item) < this.today) === this.history() &&
+      (!ids || ids.has(item.eventId)) && (!selected.length || selected.includes(item.eventId)))
+  })
+  protected readonly displayedPolls = computed(() => this.history() ||
+    this.selectedEvents().length || this.selectedParticipants().length ? [] : this.pollDeadlines())
   protected readonly calendarOpen = signal(false)
-  private readonly anchorDate = signal(this.today)
-  private readonly rangeStart = signal(monthStart(this.today, -1))
-  private readonly rangeEnd = signal(shiftDay(monthStart(this.today, 4), -1))
+  private readonly anchorDate = signal(this.selectedDate())
+  protected readonly rangeStart = signal(monthStart(this.selectedDate(), this.history() ? -3 : -1))
+  protected readonly rangeEnd = signal(shiftDay(monthStart(this.selectedDate(), this.history() ? 1 : 4), -1))
   private ignoreScroll = false
   private scrollGeneration = 0
   private pendingScroll: number | null = null
@@ -132,7 +158,7 @@ export class UserAgenda implements OnInit {
   protected readonly timelineDays = computed(() => {
     const groups = new Map<string, { event?: UserAgendaItem; poll?: PollSummary; instant: string; key: string }[]>()
     const anchor = this.anchorDate()
-    for (const item of this.items()) {
+    for (const item of this.displayedItems()) {
       // An ongoing event appears once, at the selected day when it covers that day.
       const key = coversDay(item, anchor) ? anchor : eventStart(item)
       const day = key < this.rangeStart() ? this.rangeStart() : key
@@ -140,15 +166,16 @@ export class UserAgenda implements OnInit {
       group.push({ event: item, instant: item.startsAt, key: 'event-' + item.eventId })
       groups.set(day, group)
     }
-    for (const poll of this.pollDeadlines()) {
+    for (const poll of this.displayedPolls()) {
       if (!poll.deadline) continue
       const day = agendaDate(new Date(poll.deadline))
       const group = groups.get(day) ?? []
       group.push({ poll, instant: poll.deadline, key: 'poll-' + poll.id })
       groups.set(day, group)
     }
-    if (!groups.has(anchor)) groups.set(anchor, [])
-    const days = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))
+    if (!groups.has(anchor) && (!this.showLatestPast() || !groups.size)) groups.set(anchor, [])
+    const days = [...groups.entries()].sort(([a], [b]) =>
+      this.history() ? b.localeCompare(a) : a.localeCompare(b))
     return days.map(([date, entries], index) => {
       const previousDate = days[index - 1]?.[0]
       const startsMonth = date.slice(0, 7) !== previousDate?.slice(0, 7)
@@ -177,7 +204,11 @@ export class UserAgenda implements OnInit {
       this.calendarOpen.set(preference === 'open')
       const previous = JSON.parse(sessionStorage.getItem(key) ?? 'null')
       if (previous && /^\d{4}-\d{2}-\d{2}$/.test(previous.date) &&
-          previous.troupeId === this.selectedTroupeId() && previous.seasonId === this.selectedSeasonId()) {
+          previous.troupeId === this.selectedTroupeId() && previous.seasonId === this.selectedSeasonId() &&
+          (previous.date < this.today) === this.history()) {
+        this.showLatestPast.set(false)
+        this.selectedEvents.set(previous.eventIds ?? [])
+        this.selectedParticipants.set(previous.participantIds ?? [])
         this.selectedDate.set(previous.date)
         this.anchorDate.set(previous.anchor ?? previous.date)
         this.rangeStart.set(previous.start ?? monthStart(previous.date, -1))
@@ -193,6 +224,7 @@ export class UserAgenda implements OnInit {
     try {
       localStorage.setItem(key, this.calendarOpen() ? 'open' : 'closed')
       sessionStorage.setItem(key, JSON.stringify({
+        eventIds: this.selectedEvents(), participantIds: this.selectedParticipants(),
         date: this.selectedDate(), anchor: this.anchorDate(), start: this.rangeStart(), end: this.rangeEnd(),
         scroll: this.timeline()?.nativeElement.scrollTop ?? 0,
         troupeId: this.selectedTroupeId(), seasonId: this.selectedSeasonId(),
@@ -210,12 +242,24 @@ export class UserAgenda implements OnInit {
     else this.rememberCalendar()
   }
 
-  protected async chooseDate(date: string): Promise<void> {
+  protected async setPeriod(history: boolean): Promise<void> {
+    if (history === this.history()) return
+    await this.chooseDate(history ? shiftDay(this.today, -1) : this.today, history)
+  }
+
+  protected async chooseDate(date: string, latestPast = false): Promise<void> {
+    this.showLatestPast.set(latestPast)
+    if (date < this.today && !this.historyAvailable()) return
+    if (this.history() !== (date < this.today)) {
+      this.history.set(date < this.today)
+      this.selectedEvents.set([])
+      await this.syncFilterQueryParams()
+    }
     this.selectedDate.set(date)
     this.anchorDate.set(date)
-    if (this.loadingAgenda() || this.loadError() || date < this.rangeStart() || date > this.rangeEnd()) {
-      this.rangeStart.set(monthStart(date, -1))
-      this.rangeEnd.set(shiftDay(monthStart(date, 4), -1))
+    if (latestPast || this.loadingAgenda() || this.loadError() || date < this.rangeStart() || date > this.rangeEnd()) {
+      this.rangeStart.set(monthStart(date, this.history() ? -3 : -1))
+      this.rangeEnd.set(shiftDay(monthStart(date, this.history() ? 1 : 4), -1))
       await this.loadAgenda()
     } else {
       this.positionTimeline()
@@ -223,7 +267,12 @@ export class UserAgenda implements OnInit {
   }
 
   protected changePeriod(offset: number): void {
-    void this.chooseDate(offset < 0 ? shiftDay(this.rangeStart(), -1) : shiftDay(this.rangeEnd(), 1))
+    if (offset > 0 && this.history() && this.rangeEnd() >= this.today) {
+      void this.setPeriod(false)
+      return
+    }
+    const date = offset < 0 ? shiftDay(this.rangeStart(), -1) : shiftDay(this.rangeEnd(), 1)
+    void this.chooseDate(date, this.history())
   }
 
   private positionTimeline(scroll?: number, date = this.anchorDate(), offset = 0): void {
@@ -235,6 +284,7 @@ export class UserAgenda implements OnInit {
       if (list) {
         const target = list.querySelector<HTMLElement>('[data-date="' + date + '"]')
         if (scroll != null) list.scrollTop = scroll
+        else if (this.showLatestPast()) list.scrollTop = 0
         else if (target) list.scrollTop += target.getBoundingClientRect().top - list.getBoundingClientRect().top - offset
       }
       this.rememberCalendar()
@@ -287,32 +337,61 @@ export class UserAgenda implements OnInit {
       return []
     }
     const filters = this.participationFilters() ?? EMPTY_PARTICIPATION_FILTERS
-    return buildAgendaHubDimensions(
+    const dimensions = buildAgendaHubDimensions(
       filters,
       this.selectedTroupeId(),
       this.selectedSeasonId(),
-    )
+    ).filter(dimension => dimension.key === 'troupe' ? filters.troupes.length > 1 :
+      filters.seasons.filter(season => !this.selectedTroupeId() || season.troupeId === this.selectedTroupeId()).length > 1 ||
+      !!this.selectedSeasonId() || this.pollDeadlines().length > 0)
+    if (this.focusSeasonId()) {
+      dimensions.push({ key: 'spectacle', icon: 'event', title: 'Événements',
+        summary: this.selectedEvents().length ? String(this.selectedEvents().length) : 'Tous' })
+      if (this.participantOptions().length) {
+        dimensions.push({ key: 'participant', icon: 'groups', title: 'Participants',
+          summary: this.selectedParticipants().length ? String(this.selectedParticipants().length) : 'Tous' })
+      }
+    }
+    return dimensions
   })
 
+  protected readonly historyAvailable = computed(() => {
+    const seasons = this.participationFilters()?.seasons.filter(season =>
+      (!this.selectedTroupeId() || this.selectedTroupeId() === season.troupeId) &&
+      (!this.selectedSeasonId() || this.selectedSeasonId() === season.id))
+    return !seasons?.length || seasons.some(season => season.historyAllowed !== false)
+  })
+
+  private readonly focusSeasonId = computed(() => {
+    const seasons = this.participationFilters()?.seasons.filter(s => !this.selectedTroupeId() || s.troupeId === this.selectedTroupeId())
+    const selected = this.selectedSeasonId()
+    if (selected) return seasons?.some(s => s.id === selected) ? selected : null
+    return seasons?.length === 1 ? seasons[0].id : null
+  })
+  private readonly participantOptions = signal<ReturnType<typeof participantOptionsForPicker>>([])
   protected readonly activeFilterChips = computed(() => {
     if (!this.filterBarVisible()) {
       return []
     }
     const filters = this.participationFilters() ?? EMPTY_PARTICIPATION_FILTERS
-    return buildAgendaFilterChips(
+    const chips = buildAgendaFilterChips(
       filters,
       this.selectedTroupeId(),
       this.selectedSeasonId(),
-    )
+    ).filter(chip => chip.dimensionKey !== 'troupe' || filters.troupes.length > 1)
+    if (this.selectedEvents().length) chips.push({ dimensionKey: 'spectacle', label: 'Événements · ' + this.selectedEvents().length })
+    if (this.selectedParticipants().length) chips.push({ dimensionKey: 'participant', label: 'Participants · ' + this.selectedParticipants().length })
+    return chips
   })
 
   protected readonly hasActiveFilters = computed(
-    () => this.selectedTroupeId() != null || this.selectedSeasonId() != null,
+    () => this.selectedTroupeId() != null || this.selectedSeasonId() != null ||
+      this.selectedEvents().length > 0 || this.selectedParticipants().length > 0,
   )
 
   protected readonly filteredEmpty = computed(
     () =>
-      this.items().length === 0 && this.pollDeadlines().length === 0 &&
+      this.displayedItems().length === 0 && this.displayedPolls().length === 0 &&
       !this.noParticipation() &&
       !this.loadingAgenda() &&
       !this.loadError() &&
@@ -400,6 +479,7 @@ export class UserAgenda implements OnInit {
       await this.router.navigate(saisonEventCreatePath(target.troupeSlug, target.seasonSlug), {
         queryParams: {
           returnTo: 'agenda',
+          ...(this.history() ? { returnView: 'history' } : {}),
           kind,
           returnTroupeId: this.selectedTroupeId(),
           returnSeasonId: this.selectedSeasonId(),
@@ -445,12 +525,9 @@ export class UserAgenda implements OnInit {
       return
     }
 
-    this.loadingAgenda.set(false)
-
     if (!failure && r.data) {
       this.items.set([...new Map(items.map(item => [item.eventId, item])).values()])
       this.pollDeadlines.set(r.data.pollDeadlines ?? [])
-      this.positionTimeline(scroll ?? undefined)
       const pollGroups = r.data.pollGroups ?? []
       const baseCatalog = r.data.participationFilters ?? r.data.pollEventFilters ?? EMPTY_PARTICIPATION_FILTERS
       const troupes = [...new Map([...baseCatalog.troupes, ...pollGroups].map(group => [group.id, group])).values()]
@@ -461,6 +538,24 @@ export class UserAgenda implements OnInit {
         ? { troupes, seasons: baseCatalog.seasons }
         : null)
 
+      if (this.history() && !this.historyAvailable()) {
+        await this.setPeriod(false)
+        return
+      }
+      const focusSeasonId = this.focusSeasonId()
+      if (focusSeasonId) {
+        await this.loadSeasonFilters(focusSeasonId, generation)
+        if (generation !== this.loadGeneration || this.destroyRef.destroyed) return
+        this.filterBarVisible.set(true)
+      } else {
+        this.participantOptions.set([])
+        this.visibleEventIds.set(null)
+      }
+      this.loadingAgenda.set(false)
+      if (this.showLatestPast() && this.timelineDays().length) {
+        this.selectedDate.set(this.timelineDays()[0].date)
+      }
+      this.positionTimeline(scroll ?? undefined)
       if (!this.filterBarVisible()) {
         const hadFilters = this.hasActiveFilters()
         this.selectedTroupeId.set(null)
@@ -475,6 +570,7 @@ export class UserAgenda implements OnInit {
       return
     }
 
+    this.loadingAgenda.set(false)
     if (failure?.status === 401) {
       await this.redirectToLogin()
       return
@@ -487,6 +583,42 @@ export class UserAgenda implements OnInit {
     this.loadError.set(true)
     this.items.set([])
     this.pollDeadlines.set([])
+  }
+
+  private async loadSeasonFilters(seasonId: string, generation: number): Promise<void> {
+    const selectors = await this.participantApi.listSeasonParticipantSelectors(seasonId)
+    if (generation !== this.loadGeneration || this.destroyRef.destroyed) return
+    const options = participantOptionsForPicker((selectors.data ?? []).map(p => ({
+      id: p.id, label: p.displayName, avatarUrl: p.avatarUrl, gender: p.gender,
+    })))
+    this.participantOptions.set(options)
+    const selected = this.selectedParticipants().filter(id => options.some(option => option.id === id))
+    this.selectedParticipants.set(selected)
+    this.visibleEventIds.set(null)
+    if (!selected.length) return
+    const visible = new Set<string>()
+    for (const participantId of selected) {
+      const events = await this.loadSeasonEvents(seasonId, participantId)
+      if (generation !== this.loadGeneration || this.destroyRef.destroyed) return
+      if (!events) {
+        this.loadError.set(true)
+        return
+      }
+      for (const event of events) {
+        if (eventRelevantForParticipantFocus(event.participantFocus)) visible.add(event.id)
+      }
+    }
+    this.visibleEventIds.set(visible)
+  }
+
+  private async loadSeasonEvents(seasonId: string, participantId?: string) {
+    const events = []
+    for (let page = 0; ; page++) {
+      const result = await this.eventsApi.listEvents(seasonId, page, PAGE_SIZE, 'all', { participantId })
+      if (!result.ok || !result.data || this.destroyRef.destroyed || seasonId !== this.focusSeasonId()) return null
+      events.push(...result.data.content)
+      if (page + 1 >= result.data.totalPages) return events
+    }
   }
 
   protected async onTroupeFilterChange(troupeId: string | null): Promise<void> {
@@ -516,6 +648,41 @@ export class UserAgenda implements OnInit {
   }
 
   protected async onOpenFilterDimension(key: FilterDimensionKey): Promise<void> {
+    if (key === 'participant') {
+      const result = await this.filterPanel.openParticipantPicker({
+        options: this.participantOptions(), selectedIds: this.selectedParticipants(),
+      })
+      if (result) {
+        this.selectedParticipants.set(result.action === 'reset' ? [] : result.selectedIds)
+        await this.loadAgenda()
+      }
+      return
+    }
+    if (key === 'spectacle') {
+      const seasonId = this.focusSeasonId()
+      if (!seasonId) return
+      const events = await this.loadSeasonEvents(seasonId)
+      if (!events) {
+        this.snack.open('Impossible de charger les événements.', 'OK', { duration: 4000 })
+        return
+      }
+      const result = await this.filterPanel.openEventPicker({
+        options: eventOptionsForPicker(events.map(event => eventFilterOptionFromResponse(event))),
+        selectedIds: this.selectedEvents(), showPast: this.history(), showArchived: false, showDraft: true,
+      })
+      if (result) {
+        const selected = result.action === 'reset' ? [] : result.selectedIds
+        const first = events.find(event => selected.includes(event.id))
+        if (first) {
+          const start = first.schedule?.startDate ?? agendaDate(new Date(first.startsAt))
+          const end = first.schedule?.endDate ?? start
+          await this.chooseDate(start < this.today && end >= this.today ? this.today : start)
+        }
+        this.selectedEvents.set(selected)
+        this.positionTimeline()
+      }
+      return
+    }
     const filters = this.participationFilters() ?? EMPTY_PARTICIPATION_FILTERS
     await this.openAgendaDimensionPicker(key, filters)
   }
@@ -562,6 +729,17 @@ export class UserAgenda implements OnInit {
   }
 
   protected async onRemoveFilterDimension(key: FilterDimensionKey): Promise<void> {
+    if (key === 'spectacle') {
+      this.selectedEvents.set([])
+      this.positionTimeline()
+      return
+    }
+    if (key === 'participant') {
+      this.selectedParticipants.set([])
+      this.visibleEventIds.set(null)
+      this.positionTimeline()
+      return
+    }
     if (key === 'troupe') {
       await this.onTroupeFilterChange(null)
       return
@@ -572,6 +750,8 @@ export class UserAgenda implements OnInit {
   }
 
   protected async onClearFilters(): Promise<void> {
+    this.selectedParticipants.set([])
+    this.selectedEvents.set([])
     this.anchorDate.set(this.selectedDate())
     this.selectedTroupeId.set(null)
     this.selectedSeasonId.set(null)
@@ -598,6 +778,7 @@ export class UserAgenda implements OnInit {
     const season = this.selectedSeasonId()
     return {
       returnTo: 'agenda',
+      ...(this.history() ? { returnView: 'history' } : {}),
       ...(troupe ? { returnTroupeId: troupe } : {}),
       ...(season ? { returnSeasonId: season } : {}),
     }
@@ -627,6 +808,8 @@ export class UserAgenda implements OnInit {
 
   private bootstrapFiltersFromRoute(): void {
     const query = this.route.snapshot.queryParamMap
+    const participant = parseAgendaFilterUuid(query.get('participant'))
+    if (participant) this.selectedParticipants.set([participant])
     const queryTroupe = parseAgendaFilterUuid(query.get('troupeId'))
     const queryLeague = parseAgendaFilterUuid(query.get('seasonId'))
 
@@ -665,6 +848,8 @@ export class UserAgenda implements OnInit {
   }
 
   private async applyFilterChange(): Promise<void> {
+    this.selectedParticipants.set([])
+    this.selectedEvents.set([])
     this.anchorDate.set(this.selectedDate())
     this.persistFilterSelection()
     await this.syncFilterQueryParams()
@@ -718,6 +903,8 @@ export class UserAgenda implements OnInit {
       queryParams: {
         troupeId: troupeId ?? null,
         seasonId: seasonId ?? null,
+        ...(this.history() ? { view: 'history' } : this.route.snapshot.queryParamMap.has('view') ? { view: null } : {}),
+        ...(this.route.snapshot.queryParamMap.has('participant') ? { participant: null } : {}),
       },
       queryParamsHandling: 'merge',
       replaceUrl: true,

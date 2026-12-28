@@ -144,7 +144,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
       AND (:bounded = false OR e.startsAt < :untilExclusive)
       AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
-      AND $USER_AGENDA_GUEST_EVENT_VISIBILITY
+      AND (s.id IN :memberSeasonIds OR $USER_AGENDA_GUEST_EVENT_VISIBILITY)
       AND (:troupeId IS NULL OR t.id = :troupeId)
       AND (:seasonId IS NULL OR s.id = :seasonId)
       AND $EVENT_LIST_VISIBILITY_JPQL
@@ -160,7 +160,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
       AND (:bounded = false OR e.startsAt < :untilExclusive)
       AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
-      AND $USER_AGENDA_GUEST_EVENT_VISIBILITY
+      AND (s.id IN :memberSeasonIds OR $USER_AGENDA_GUEST_EVENT_VISIBILITY)
       AND (:troupeId IS NULL OR t.id = :troupeId)
       AND (:seasonId IS NULL OR s.id = :seasonId)
       AND $EVENT_LIST_VISIBILITY_JPQL
@@ -178,6 +178,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     @Param("fromDate") fromDate: java.time.LocalDate = fromInclusive.atZone(com.hatcast.api.event.EventService.AGENDA_ZONE).toLocalDate(),
     @Param("untilExclusive") untilExclusive: Instant = fromInclusive,
     @Param("bounded") bounded: Boolean = false,
+    @Param("memberSeasonIds") memberSeasonIds: Set<UUID> = emptySet(),
   ): Page<UserAgendaRow>
 
   @Query(
@@ -471,6 +472,19 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
     @Param("userId") userId: UUID,
     @Param("status") status: ParticipantStatus = ParticipantStatus.ACTIVE,
   ): Boolean
+
+  @Query(
+    """
+    SELECT s.id AS seasonId, s.troupe.id AS troupeId
+    FROM SeasonEntity s, TroupeMembershipEntity tm
+    WHERE tm.troupe.id = s.troupe.id
+      AND tm.user.id = :userId
+      AND tm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+      AND tm.baselineRole <> com.hatcast.api.troupe.TroupeBaselineRole.EXTERNE
+      AND s.archived = false
+    """,
+  )
+  fun findMemberSeasonScopes(@Param("userId") userId: UUID): List<UserAgendaParticipationScope>
 
   @Query(
     """

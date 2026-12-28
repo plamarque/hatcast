@@ -16,82 +16,11 @@ import { SeasonApiService } from '../../core/seasons/season-api.service'
 import type { SeasonResponse } from '../../core/seasons/season-api.service'
 import { SeasonStatisticsApiService } from '../../core/seasons/season-statistics-api.service'
 import { TroupeApiService, type TroupeListItem } from '../../core/troupes/troupe-api.service'
-import { AGENDA_UPCOMING_CAP } from './season-events.utils'
 import { SeasonHome } from './season-home'
-import { SeasonFormDialog } from '../seasons-list/season-form-dialog'
-import { emptyRoleSlots } from '../../core/events/event-types'
 
 type SeasonHomeHarness = {
-  loadingEvents: WritableSignal<boolean>
   loadingSession: WritableSignal<boolean>
-  eventsTruncated: WritableSignal<boolean>
-  eventLoadLimit: WritableSignal<number>
-  selectedEventIds: WritableSignal<string[]>
   season: WritableSignal<SeasonResponse | null>
-  seasonPermissions: WritableSignal<MySeasonPermissions | null>
-  openEvent(eventId: string): void
-  loadMoreEvents(): void
-  resetStaleEventFilter(events: EventResponse[]): void
-}
-
-function ev(id: string): EventResponse {
-  return {
-    id,
-    seasonId: 'season-1',
-    slug: id,
-    title: `Spectacle ${id}`,
-    description: null,
-    location: null,
-    startsAt: '2026-05-12T19:00:00.000Z',
-    archived: false,
-    templateType: 'custom',
-    roleSlots: emptyRoleSlots(),
-    createdAt: '',
-    updatedAt: '',
-  }
-}
-
-function defaultPermissions(): MySeasonPermissions {
-  return {
-    canManageSeasonOrganizers: false,
-    canManageEventOrganizers: false,
-    canManageMembers: false,
-    canManageSeasons: false,
-    canManageEvents: false,
-    canManageSeasonParticipants: false,
-    canManageEventParticipants: false,
-    isTroupeAdmin: false,
-    isSeasonOrganizer: false,
-    eventOrganizerFor: [],
-    eventParticipantAdminFor: [],
-  }
-}
-
-function workspaceBootstrap(
-  seasonId: string,
-  overrides: {
-    permissions?: MySeasonPermissions
-    participantSelectors?: Array<{ id: string; displayName: string; avatarUrl: null; kind: string }>
-  } = {},
-) {
-  return {
-    ok: true,
-    status: 200,
-    data: {
-      permissions: overrides.permissions ?? defaultPermissions(),
-      participantSelectors: overrides.participantSelectors ?? [
-        { id: 'p-1', displayName: 'Alice', avatarUrl: null, kind: 'MEMBER' },
-      ],
-      categories: [],
-      upcomingEvents: {
-        content: [],
-        page: 0,
-        size: 50,
-        totalElements: 0,
-        totalPages: 0,
-      },
-    },
-  }
 }
 
 describe('SeasonHome', () => {
@@ -111,6 +40,7 @@ describe('SeasonHome', () => {
   let seasonsApi: {
     getSeasonBySlug: ReturnType<typeof vi.fn>
     getSeason: ReturnType<typeof vi.fn>
+    listSeasons: ReturnType<typeof vi.fn>
     getSeasonWorkspace: ReturnType<typeof vi.fn>
     resolveSeasonByTroupeAndSeasonSlug: ReturnType<typeof vi.fn>
   }
@@ -148,8 +78,9 @@ describe('SeasonHome', () => {
       getSeasonBySlug: vi.fn().mockResolvedValue({ ok: true, status: 200, data: season('season-1', 'troupe-1') }),
       getSeason: vi.fn(),
       resolveSeasonByTroupeAndSeasonSlug: vi.fn().mockResolvedValue({ ok: false, status: 404 }),
+      listSeasons: vi.fn().mockResolvedValue({ ok: true, status: 200, data: { content: [], totalPages: 1 } }),
       getSeasonWorkspace: vi.fn().mockImplementation(async (seasonId: string) =>
-        workspaceBootstrap(seasonId),
+        ({ ok: false, status: 404 }),
       ),
     }
     eventsApi = {
@@ -222,51 +153,6 @@ describe('SeasonHome', () => {
     fixture = TestBed.createComponent(SeasonHome)
   })
 
-  it('navigates cards to the event detail route for the current slug', () => {
-    const component = fixture.componentInstance as unknown as SeasonHomeHarness
-
-    component.openEvent('event-1')
-
-    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'event', 'event-1'])
-  })
-
-  it('redirects legacy event_details modal query to event detail route', async () => {
-    queryParamMap$.next(
-      convertToParamMap({ event: 'event-legacy', modal: 'event_details', tab: 'dispos' }),
-    )
-    fixture.detectChanges()
-
-    await vi.waitFor(() => {
-      expect(router.navigate).toHaveBeenCalledWith(
-        ['/saison', 'troupe-1', 'season-a', 'event', 'event-legacy'],
-        expect.objectContaining({
-          queryParams: { tab: 'dispos' },
-          replaceUrl: true,
-        }),
-      )
-    })
-  })
-
-  it('does not request more events while a load is already running', () => {
-    const component = fixture.componentInstance as unknown as SeasonHomeHarness
-
-    component.loadingEvents.set(true)
-    component.eventsTruncated.set(true)
-    component.eventLoadLimit.set(AGENDA_UPCOMING_CAP)
-    component.loadMoreEvents()
-
-    expect(component.eventLoadLimit()).toBe(AGENDA_UPCOMING_CAP)
-  })
-
-  it('clears an event filter when the selected event disappears', () => {
-    const component = fixture.componentInstance as unknown as SeasonHomeHarness
-
-    component.selectedEventIds.set(['missing'])
-    component.resetStaleEventFilter([ev('kept')])
-
-    expect(component.selectedEventIds()).toEqual([])
-  })
-
   it('mémorise la dernière saison visitée après chargement réussi', async () => {
     fixture.detectChanges()
 
@@ -322,7 +208,7 @@ describe('SeasonHome', () => {
     fixture.detectChanges()
 
     await vi.waitFor(() => {
-      expect(seasonsApi.getSeasonWorkspace).toHaveBeenCalledWith('season-2', expect.any(Object))
+      expect(statisticsApi.loadStatistics).toHaveBeenCalledWith('season-2', expect.any(Object))
     })
     expect(seasonsApi.getSeasonBySlug).toHaveBeenCalledWith('troupe-2', 'season-a')
     expect((fixture.componentInstance as unknown as { troupeId: () => string | null }).troupeId()).toBe('troupe-2')
@@ -341,11 +227,11 @@ describe('SeasonHome', () => {
     expect(seasonsApi.getSeasonWorkspace).not.toHaveBeenCalled()
   })
 
-  it('populates participant filter options from workspace bootstrap', async () => {
+  it('populates participant filter options for the selected season', async () => {
     fixture.detectChanges()
 
     await vi.waitFor(() => {
-      expect(seasonsApi.getSeasonWorkspace).toHaveBeenCalledWith('season-1', expect.any(Object))
+      expect(statisticsApi.loadStatistics).toHaveBeenCalledWith('season-1', expect.any(Object))
     })
 
     const cmp = fixture.componentInstance as unknown as {
@@ -357,173 +243,7 @@ describe('SeasonHome', () => {
     ])
   })
 
-  it('affiche le bandeau admin saison avec liens participants et organisateurs', async () => {
-    seasonsApi.getSeasonWorkspace.mockResolvedValue(
-      workspaceBootstrap('season-1', {
-        permissions: {
-          canManageSeasonOrganizers: true,
-          canManageEventOrganizers: false,
-          canManageMembers: false,
-          canManageSeasons: false,
-          canManageEvents: false,
-          canManageSeasonParticipants: true,
-          canManageEventParticipants: false,
-          isTroupeAdmin: false,
-          isSeasonOrganizer: true,
-          eventOrganizerFor: [],
-          eventParticipantAdminFor: [],
-        },
-      }),
-    )
-    fixture.detectChanges()
-
-    await vi.waitFor(() => {
-      expect(
-        fixture.nativeElement.querySelector('app-season-header app-scope-admin-menu'),
-      ).not.toBeNull()
-    })
-
-    const cmp = fixture.componentInstance as unknown as {
-      seasonAdminItems: () => Array<{
-        label: string
-        routerLink?: string[]
-        queryParams?: Record<string, string>
-      }>
-    }
-    const items = cmp.seasonAdminItems()
-    expect(items.map((i) => i.label)).toEqual(['Nouveau spectacle', 'Nouvel événement', 'Participants', 'Organisateur·ices', 'Exporter'])
-    expect(items.find((i) => i.label === 'Participants')?.routerLink).toEqual(['/saison', 'troupe-1', 'season-a', 'admin', 'participants'])
-
-    const trigger = fixture.nativeElement.querySelector(
-      '.scope-admin-menu__trigger',
-    ) as HTMLButtonElement
-    expect(trigger.getAttribute('aria-label')).toBe('Administration de la saison')
-    expect(fixture.nativeElement.querySelector('[aria-label="Réglages saison"]')).toBeNull()
-    expect(fixture.nativeElement.querySelector('.scope-admin-bar')).toBeNull()
-  })
-
-  it("affiche Nouvel événement et Exporter pour un organisateur de saison", () => {
-    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
-      seasonAdminItems: () => Array<{ label: string }>
-    }
-    cmp.loadingSession.set(false)
-    cmp.season.set(season('season-1', 'troupe-1'))
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: false,
-      canManageEventOrganizers: false,
-      canManageMembers: false,
-      canManageSeasons: false,
-      canManageEvents: false,
-      canManageSeasonParticipants: false,
-      canManageEventParticipants: false,
-      isTroupeAdmin: false,
-      isSeasonOrganizer: true,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    fixture.detectChanges()
-
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Nouveau spectacle', 'Nouvel événement', 'Exporter'])
-    expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
-  })
-
-  it('propose Nouveau sondage indépendamment des droits événementiels de la saison', async () => {
-    pollApi.listTargets.mockResolvedValue([{ id: 'troupe-1', name: 'Association', slug: 'troupe-1' }])
-    fixture.detectChanges()
-    await vi.waitFor(() => {
-      expect(fixture.componentInstance['seasonAdminItems']().map(item => item.label)).toContain('Nouveau sondage')
-    })
-    const items = fixture.componentInstance['seasonAdminItems']()
-    expect(items.map(item => item.label)).not.toContain('Nouvel événement')
-    items.find(item => item.label === 'Nouveau sondage')?.action?.()
-    expect(router.navigate).toHaveBeenCalledWith(
-      ['/troupes', 'troupe-1', 'sondages', 'nouveau'],
-      { queryParams: { returnTo: 'season', returnSeasonSlug: 'season-a', returnView: 'agenda' } },
-    )
-  })
-
-  it('affiche le menu réglages avec Nouvel événement pour un admin événements sans droit participants', () => {
-    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
-      canManageSettings: () => boolean
-      seasonAdminItems: () => Array<{ label: string }>
-    }
-    cmp.loadingSession.set(false)
-    cmp.season.set(season('season-1', 'troupe-1'))
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: false,
-      canManageEventOrganizers: false,
-      canManageMembers: true,
-      canManageSeasons: true,
-      canManageEvents: true,
-      canManageSeasonParticipants: false,
-      canManageEventParticipants: false,
-      isTroupeAdmin: true,
-      isSeasonOrganizer: false,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    fixture.detectChanges()
-
-    expect(cmp.canManageSettings()).toBe(false)
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual([
-      'Modifier',
-      'Nouveau spectacle',
-      'Nouvel événement',
-      'Exporter',
-    ])
-    expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).not.toBeNull()
-  })
-
-  it('ouvre la création pleine page dans la saison pour un organisateur', async () => {
-    await fixture.whenStable()
-    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & { openCreate: () => void }
-    cmp.loadingSession.set(false)
-    cmp.season.set(season('season-1', 'troupe-1'))
-    cmp.seasonPermissions.set({ ...defaultPermissions(), isSeasonOrganizer: true })
-    cmp.openCreate()
-    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'season-a', 'evenement', 'nouveau'], { queryParams: { returnView: 'agenda', kind: 'EVENT' } })
-    expect(dialog.open).not.toHaveBeenCalled()
-  })
-
-  it('inclut Modifier en tête du menu admin pour canManageSeasons', () => {
-    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
-      seasonPermissions: { set: (v: MySeasonPermissions) => void }
-      seasonAdminItems: () => Array<{ label: string; icon?: string }>
-      openEditSeason: () => void
-    }
-    cmp.loadingSession.set(false)
-    cmp.season.set(season('season-1', 'troupe-1'))
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: false,
-      canManageEventOrganizers: false,
-      canManageMembers: true,
-      canManageSeasons: true,
-      canManageEvents: false,
-      canManageSeasonParticipants: true,
-      canManageEventParticipants: false,
-      isTroupeAdmin: true,
-      isSeasonOrganizer: false,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    fixture.detectChanges()
-
-    expect(cmp.seasonAdminItems().map((i) => i.label)).toEqual(['Modifier', 'Participants', 'Exporter'])
-    expect(cmp.seasonAdminItems()[0]?.icon).toBe('edit')
-
-    dialog.open.mockReturnValue({
-      afterClosed: () => ({
-        subscribe: () => undefined,
-      }),
-    })
-    cmp.openEditSeason()
-    expect(dialog.open).toHaveBeenCalledWith(SeasonFormDialog, {
-      data: { mode: 'edit', troupeId: 'troupe-1', season: cmp.season() },
-      width: 'min(100vw - 2rem, 28rem)',
-    })
-  })
-
-  it('exporte les statistiques complètes depuis le menu admin', async () => {
+  it('exporte les statistiques complètes depuis la page dédiée', async () => {
     statisticsApi.loadStatistics.mockResolvedValue({
       ok: true,
       status: 200,
@@ -652,225 +372,6 @@ describe('SeasonHome', () => {
     })
   })
 
-  it('ne navigue pas après édition si le slug est inchangé', () => {
-    const updated = season('season-1', 'troupe-1')
-    updated.title = 'Titre mis à jour'
-    dialog.open.mockReturnValue({
-      afterClosed: () => ({
-        subscribe: (fn: (value: SeasonResponse) => void) => fn(updated),
-      }),
-    })
-
-    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
-      openEditSeason: () => void
-      seasonPermissions: WritableSignal<MySeasonPermissions | null>
-    }
-    cmp.loadingSession.set(false)
-    cmp.season.set(season('season-1', 'troupe-1'))
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: false,
-      canManageEventOrganizers: false,
-      canManageMembers: true,
-      canManageSeasons: true,
-      canManageEvents: false,
-      canManageSeasonParticipants: false,
-      canManageEventParticipants: false,
-      isTroupeAdmin: true,
-      isSeasonOrganizer: false,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    fixture.detectChanges()
-
-    cmp.openEditSeason()
-
-    expect(router.navigate).not.toHaveBeenCalled()
-    expect(snack.open).toHaveBeenCalledWith('Saison mise à jour.', 'OK', { duration: 4000 })
-    expect(cmp.season()?.title).toBe('Titre mis à jour')
-  })
-
-  it('navigue vers le nouveau slug après édition si le titre change', () => {
-    const updated = season('season-1', 'troupe-1')
-    updated.slug = 'nouveau-slug'
-    updated.title = 'Nouveau titre'
-    dialog.open.mockReturnValue({
-      afterClosed: () => ({
-        subscribe: (fn: (value: SeasonResponse) => void) => fn(updated),
-      }),
-    })
-
-    const cmp = fixture.componentInstance as unknown as SeasonHomeHarness & {
-      seasonView: WritableSignal<'agenda' | 'history' | 'stats'>
-      openEditSeason: () => void
-      canManageSeasons: () => boolean
-      seasonPermissions: WritableSignal<MySeasonPermissions | null>
-    }
-    cmp.loadingSession.set(false)
-    cmp.season.set(season('season-1', 'troupe-1'))
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: false,
-      canManageEventOrganizers: false,
-      canManageMembers: true,
-      canManageSeasons: true,
-      canManageEvents: false,
-      canManageSeasonParticipants: false,
-      canManageEventParticipants: false,
-      isTroupeAdmin: true,
-      isSeasonOrganizer: false,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    cmp.seasonView.set('stats')
-    fixture.detectChanges()
-
-    cmp.openEditSeason()
-
-    expect(router.navigate).toHaveBeenCalledWith(['/saison', 'troupe-1', 'nouveau-slug'], {
-      replaceUrl: true,
-      queryParams: { view: 'stats' },
-    })
-    expect(snack.open).toHaveBeenCalledWith('Saison mise à jour.', 'OK', { duration: 4000 })
-    expect(cmp.season()?.title).toBe('Nouveau titre')
-  })
-
-  it('affiche le menu réglages pour participants ou orga saison sans admin troupe', () => {
-    const cmp = fixture.componentInstance as unknown as {
-      seasonPermissions: { set: (v: MySeasonPermissions) => void }
-      canManageSettings: () => boolean
-      canManageSeasonOrganizersOnly: () => boolean
-    }
-
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: false,
-      canManageEventOrganizers: false,
-      canManageMembers: false,
-      canManageSeasons: false,
-      canManageEvents: false,
-      canManageSeasonParticipants: true,
-      canManageEventParticipants: false,
-      isTroupeAdmin: false,
-      isSeasonOrganizer: false,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    expect(cmp.canManageSettings()).toBe(true)
-
-    cmp.seasonPermissions.set({
-      canManageSeasonOrganizers: true,
-      canManageEventOrganizers: false,
-      canManageMembers: false,
-      canManageSeasons: false,
-      canManageEvents: false,
-      canManageSeasonParticipants: false,
-      canManageEventParticipants: false,
-      isTroupeAdmin: false,
-      isSeasonOrganizer: true,
-      eventOrganizerFor: [],
-      eventParticipantAdminFor: [],
-    })
-    expect(cmp.canManageSeasonOrganizersOnly()).toBe(true)
-    expect(cmp.canManageSettings()).toBe(true)
-  })
-
-  it('loads upcoming events via workspace bootstrap after season resolves', async () => {
-    seasonsApi.getSeasonWorkspace.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      data: {
-        permissions: defaultPermissions(),
-        participantSelectors: [{ id: 'p-1', displayName: 'Alice', avatarUrl: null, kind: 'MEMBER' }],
-        categories: [],
-        upcomingEvents: {
-          content: [ev('event-1')],
-          page: 0,
-          size: 50,
-          totalElements: 1,
-          totalPages: 1,
-        },
-      },
-    })
-
-    fixture.detectChanges()
-
-    await vi.waitFor(() => {
-      expect(seasonsApi.getSeasonWorkspace).toHaveBeenCalledWith('season-1', expect.any(Object))
-    })
-
-    const cmp = fixture.componentInstance as unknown as {
-      events: () => EventResponse[]
-      monthGroups: () => Array<{ events: EventResponse[] }>
-    }
-    expect(cmp.events()).toHaveLength(1)
-    expect(cmp.monthGroups()[0]?.events[0]?.title).toBe('Spectacle event-1')
-  })
-
-  it('does not duplicate upcoming fetch after workspace bootstrap when syncViewLoads runs', async () => {
-    seasonsApi.getSeasonWorkspace.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      data: {
-        permissions: defaultPermissions(),
-        participantSelectors: [{ id: 'p-1', displayName: 'Alice', avatarUrl: null, kind: 'MEMBER' }],
-        categories: [],
-        upcomingEvents: {
-          content: [ev('event-1')],
-          page: 0,
-          size: 50,
-          totalElements: 1,
-          totalPages: 1,
-        },
-      },
-    })
-    eventsApi.listEvents.mockResolvedValue({ ok: false, status: 503 })
-
-    fixture.detectChanges()
-
-    await vi.waitFor(() => {
-      expect(seasonsApi.getSeasonWorkspace).toHaveBeenCalledWith('season-1', expect.any(Object))
-    })
-
-    const cmp = fixture.componentInstance as unknown as {
-      events: () => EventResponse[]
-    }
-    await vi.waitFor(() => expect(cmp.events()).toHaveLength(1))
-    expect(eventsApi.listEvents).not.toHaveBeenCalled()
-  })
-
-  it('preserves workspace bootstrap events when a follow-up upcoming fetch fails', async () => {
-    seasonsApi.getSeasonWorkspace.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      data: {
-        permissions: defaultPermissions(),
-        participantSelectors: [{ id: 'p-1', displayName: 'Alice', avatarUrl: null, kind: 'MEMBER' }],
-        categories: [],
-        upcomingEvents: {
-          content: [ev('event-1')],
-          page: 0,
-          size: 50,
-          totalElements: 1,
-          totalPages: 1,
-        },
-      },
-    })
-    eventsApi.listEvents.mockResolvedValue({ ok: false, status: 503 })
-
-    fixture.detectChanges()
-
-    const cmp = fixture.componentInstance as unknown as {
-      events: () => EventResponse[]
-      selectedParticipantIds: { set: (ids: string[]) => void }
-    }
-
-    await vi.waitFor(() => expect(cmp.events()).toHaveLength(1))
-
-    cmp.selectedParticipantIds.set(['p-1'])
-    fixture.detectChanges()
-
-    await vi.waitFor(() => expect(eventsApi.listEvents).toHaveBeenCalled())
-    expect(cmp.events()).toHaveLength(1)
-  })
-
   it('ne charge pas une saison quand le slug est ambigu', async () => {
     Object.defineProperty(fixture.componentInstance, 'troupeSeasonResolver', {
       value: {
@@ -887,7 +388,7 @@ describe('SeasonHome', () => {
     expect(eventsApi.listEvents).not.toHaveBeenCalled()
   })
 
-  it('charge les statistiques quand la saison se charge avec view=stats (retour navigateur)', async () => {
+  it('charge les statistiques sur la page dédiée', async () => {
     statisticsApi.loadStatistics.mockClear()
     statisticsApi.loadStatistics.mockResolvedValue({
       ok: true,
@@ -938,7 +439,8 @@ describe('SeasonHome', () => {
       statisticsData: () => { rows: unknown[] } | null
       seasonView: () => string
     }
-    expect(cmp.seasonView()).toBe('stats')
+    expect(statsFixture.nativeElement.textContent).toContain('Statistiques collectives')
+    expect(statsFixture.nativeElement.querySelector('app-season-agenda')).toBeNull()
     expect(cmp.statisticsData()?.rows.length).toBe(1)
   })
 })

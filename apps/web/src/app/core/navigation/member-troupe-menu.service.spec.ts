@@ -46,7 +46,7 @@ describe('MemberTroupeMenuService', () => {
     const before = storageSnapshot()
     await service.refresh()
     expect(service.troupeLink()).toEqual(['/troupes', 'a'])
-    expect(service.seasonLink()).toEqual(['/saison', 'a', 'a1'])
+    expect(service.seasonLink()).toEqual(['/statistiques', 'a', 'a1'])
     expect(service.statisticsReady()).toBe(true)
     expect(troupes.listMyTroupes).not.toHaveBeenCalled()
     expect(storageSnapshot()).toEqual(before)
@@ -57,7 +57,7 @@ describe('MemberTroupeMenuService', () => {
     rememberLastVisitedSeasonSlug('b1', 'b')
     seasons.getSeasonBySlug.mockImplementation(async (_, slug) => slug === 'b1' ? ok(season('b1', 'b')) : ok(season('s', 'a')))
     await service.refresh()
-    expect(service.seasonLink()).toEqual(['/saison', 'a', 's'])
+    expect(service.seasonLink()).toEqual(['/statistiques', 'a', 's'])
     expect(service.season()?.troupeId).toBe('a')
   })
 
@@ -207,7 +207,7 @@ describe('MemberTroupeMenuService', () => {
     seasons.listSeasons.mockResolvedValue(page([season('bs', 'b')]))
     await service.refresh()
     expect(service.troupe()?.logoUrl).toBe('/b.png')
-    expect(service.seasonLink()).toEqual(['/saison', 'b', 'bs'])
+    expect(service.seasonLink()).toEqual(['/statistiques', 'b', 'bs'])
   })
 
   it('invalidates an in-flight resolution when the account changes', async () => {

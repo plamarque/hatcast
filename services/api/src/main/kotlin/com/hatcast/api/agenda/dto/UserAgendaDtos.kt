@@ -75,6 +75,7 @@ data class UserAgendaTroupeFilterDto(
 )
 
 data class UserAgendaSeasonFilterDto(
+  val historyAllowed: Boolean = true,
   val id: UUID,
   val title: String,
   val slug: String,

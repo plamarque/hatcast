@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
-import { saisonWorkspacePath, seasonWorkspaceUrlPattern, troupeHubPath } from './e1-routes'
+import { seasonWorkspaceUrlPattern, troupeHubPath } from './e1-routes'
 
 export type SeasonStatsEvent = {
   slug: string
@@ -201,7 +201,7 @@ export async function expectTroupeHubSeasonChartMobileGeometry(
   expect(navigationBox).not.toBeNull()
   expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(navigationBox!.y)
   await cta.click()
-  await expect(page).toHaveURL(seasonWorkspaceUrlPattern(troupeSlug, seasonSlug), { timeout: 30_000 })
+  await expect(page).toHaveURL(`/statistiques/${troupeSlug}/${seasonSlug}`, { timeout: 30_000 })
 }
 
 export async function openTroupeHubSeasonStatsFromChart(
@@ -212,8 +212,7 @@ export async function openTroupeHubSeasonStatsFromChart(
   const cta = page.getByRole('link', { name: 'Statistiques', exact: true })
   await expect(cta).toBeVisible({ timeout: 30_000 })
   await cta.click()
-  const path = saisonWorkspacePath(troupeSlug, seasonSlug).replace(/\//g, '\\/')
-  await expect(page).toHaveURL(new RegExp(`${path}\\?[^#]*view=stats`), { timeout: 30_000 })
+  await expect(page).toHaveURL(`/statistiques/${troupeSlug}/${seasonSlug}`, { timeout: 30_000 })
   await expect(page.locator('app-season-header')).toBeVisible({ timeout: 30_000 })
   await expect(
     page.locator('.season-statistics__table, .season-statistics__empty, .mobile-table .grid, .mobile-table > [role=status]'),
@@ -259,11 +258,11 @@ export async function openTroupeHubTeaserWorkspace(
   troupeSlug: string,
   seasonSlug: string,
 ): Promise<void> {
-  const cta = page.getByRole('link', { name: 'Voir la saison', exact: true })
+  const cta = page.locator('.troupe-hub__season-navigation').getByRole('link', { name: 'Mon agenda', exact: true })
   await expect(cta).toBeVisible({ timeout: 30_000 })
   await cta.click()
-  await expect(page).toHaveURL(seasonWorkspaceUrlPattern(troupeSlug, seasonSlug), {
+  await expect(page).toHaveURL(seasonWorkspaceUrlPattern(), {
     timeout: 30_000,
   })
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 30_000 })
 }

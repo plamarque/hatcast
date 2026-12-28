@@ -17,22 +17,6 @@
     </div>
 
     <div class="season-toolbar__right">
-      <mat-button-toggle-group
-        class="season-toolbar__views"
-        [value]="seasonView()"
-        (change)="seasonView.set($event.value)"
-        hideSingleSelectionIndicator
-        aria-label="Changer de vue saison"
-      >
-        <mat-button-toggle value="agenda">Agenda</mat-button-toggle>
-        @if (!agendaOnlyGuest()) {
-          <mat-button-toggle value="history">Historique</mat-button-toggle>
-        }
-        @if (!partialGuestWorkspace()) {
-          <mat-button-toggle value="stats">Statistiques</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-
       @if (seasonView() === 'stats') {
         <div class="stats-actions">
           <button mat-button [matMenuTriggerFor]="views">

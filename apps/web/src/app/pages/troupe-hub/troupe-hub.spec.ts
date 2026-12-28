@@ -621,8 +621,31 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.textContent).toContain('Gala d’ouverture')
     const agendaLink = Array.from(
       fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
-    ).find((link) => link.textContent?.includes('Voir la saison'))
-    expect(agendaLink?.getAttribute('href')).toBe('/saison/les-improbots/2025-26?view=agenda')
+    ).find((link) => link.textContent?.includes('Mon agenda'))
+    expect(agendaLink?.getAttribute('href')).toBe('/saison/les-improbots/2025-26')
+  })
+
+  it('exposes season administration from the selected season permissions', async () => {
+    const { fixture } = await setup('MEMBER', false, {
+      getSeasonWorkspace: vi.fn().mockResolvedValue({
+        ok: true, status: 200, data: {
+          ...workspaceFixture,
+          permissions: { ...workspaceFixture.permissions, canManageSeasons: true, canManageSeasonParticipants: true,
+            canManageSeasonOrganizers: true, canViewAuditSeason: true },
+        },
+      }),
+    })
+    await vi.waitFor(() => {
+      const menu = fixture.nativeElement.querySelector('[aria-label="Administration de la saison"]')
+      expect(menu).not.toBeNull()
+    })
+    fixture.nativeElement.querySelector('[aria-label="Administration de la saison"]').click()
+    fixture.detectChanges()
+    const labels = document.querySelector('.scope-admin-menu__panel')?.textContent
+    expect(labels).toContain('Modifier')
+    expect(labels).toContain('Participants')
+    expect(labels).toContain('Organisateur·ices')
+    expect(labels).toContain("Journal d'audit")
   })
 
   it('shows teaser empty copy when workspace has no upcoming events', async () => {
@@ -680,7 +703,7 @@ describe('TroupeHub', () => {
       '.troupe-hub__season-navigation a:last-child',
     ) as HTMLAnchorElement
     expect(cta.textContent).toContain('Statistiques')
-    expect(cta.getAttribute('href')).toBe('/saison/les-improbots/2025-26?view=stats')
+    expect(cta.getAttribute('href')).toBe('/statistiques/les-improbots/2025-26')
   })
 
   it('hides season mini-chart when fewer than three past events', async () => {
@@ -703,8 +726,8 @@ describe('TroupeHub', () => {
       seasons: [{ ...activeSeason, guestSeasonWorkspaceMode: mode }],
     })
     const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a') as NodeListOf<HTMLAnchorElement>)
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Voir la saison'])
-    expect(links[0].getAttribute('href')).toBe('/saison/les-improbots/2025-26?view=agenda')
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Mon agenda'])
+    expect(links[0].getAttribute('href')).toBe('/saison/les-improbots/2025-26')
   })
 
   it('retains both navigation links when dashboard requests fail', async () => {
@@ -718,7 +741,7 @@ describe('TroupeHub', () => {
     })
     const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a') as NodeListOf<HTMLAnchorElement>)
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/saison/les-improbots/2025-26?view=agenda', '/saison/les-improbots/2025-26?view=stats',
+      '/saison/les-improbots/2025-26', '/statistiques/les-improbots/2025-26',
     ])
   })
 
@@ -860,7 +883,7 @@ describe('TroupeHub', () => {
     expect(listSeasons).toHaveBeenCalledWith('t1', 1, 50)
     const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a') as NodeListOf<HTMLAnchorElement>)
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/saison/les-improbots/latest?view=agenda', '/saison/les-improbots/latest?view=stats',
+      '/saison/les-improbots/latest', '/statistiques/les-improbots/latest',
     ])
     expect(getLastVisitedSeasonSlugForTroupe('t1')).toBe('latest')
   })
