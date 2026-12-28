@@ -7,7 +7,7 @@ covers: ["E29-REQ-16", "E29-REQ-17", "E29-REQ-18", "E29-REQ-19", "E29-REQ-20", "
 invariants: ["INV-4"]
 context: ["SPEC.md","docs/v2/technical/FRONTEND_UI.md","_bmad-output/planning-artifacts/ux-hub-a-faire.md"]
 after: ["23.27"]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -38,6 +38,20 @@ En tant que membre, je veux retrouver les anecdotes et le classement de l’Aven
 - Réutiliser les droits de Sondages et les règles de confidentialité de l’Avent. Le catalogue privé, les réponses individuelles et les contrôles de test restent protégés.
 - À la mise en service, activer l’édition 2026 pour assurer la continuité. La date du 15 janvier cesse de conditionner l’accès. Conserver les règles de jeu jusqu’à cette date incluse, puis proposer la consultation sans échéance.
 - Adapter SPEC.md et les règles serveur de l’Avent ensemble. Distinguer la consultation durable des échéances du jeu, des films et des rappels.
+
+## Parcours et critères de recette
+
+1. Depuis l’accueil, ouvrir Applications au clavier ou au toucher. Le nom et le logo de la troupe ouvrent son menu. L’agenda de saison et les statistiques respectent les droits en vigueur. Fermer la grille restitue le focus au bouton.
+2. Avec un même compte, passer de la troupe A à la troupe B. Seule A active Sondages. L’entrée et le lien direct fonctionnent dans A. Dans B, l’entrée disparaît et le serveur refuse l’accès. Le cadeau reste disponible dans les deux troupes si Avent est actif.
+3. Désactiver Avent depuis l’administration de plateforme. Après actualisation, les deux entrées disparaissent partout. Une session déjà ouverte ne peut plus charger de contenu. Réactiver le module restitue le même classement et les mêmes anecdotes. Un administrateur de troupe ne peut pas modifier le réglage.
+4. Un administrateur désigné ouvre Avent-première depuis la grille. Un compte non autorisé ne voit pas cette entrée et ne peut pas obtenir les contenus privés par URL ou API. Vérifier aussi le changement de compte sur le même appareil.
+5. Le 16 janvier et plusieurs mois plus tard, ouvrir une anecdote publiée, le bilan et le classement. Une tentative de réponse tardive ne modifie aucune donnée. Vérifier le retour à la page d’origine et la conservation des restrictions de publication.
+
+## Points d’intégration
+
+- Réutiliser le contexte de troupe de member-nav et le parcours de retour de member-shell. Déplacer le lien de user-account-menu-items en conservant la vérification de preview-capability.
+- Distinguer dans AdventMemberGame et AdventParisTime les droits de consultation, les échéances de jeu et les autorisations de prévisualisation. Vérifier les accès côté serveur et les états de l’écran advent-test. Préserver les échéances des rappels et des films.
+- Documenter le réglage persistant de plateforme et son initialisation. Vérifier les accès existants et les données de l’édition 2026 avant la migration.
 
 ## Verification
 
