@@ -374,3 +374,13 @@ hitl = false
 risk = "low"
 done_checkpoint = true
 v6_key = "19-26-reconstituer-les-photographies-de-chances-manquantes"
+
+[[entry]]
+id = 27
+type = "story"
+title = "Agrandir les avatars des candidats"
+description = "Dans Dispos, reconnaître les candidats dans la grille des chances."
+verify = "1. Portraits et initiales de 32 px, prénoms lisibles, trois colonnes sur le mobile de référence. 2. Vérifier mobile et ordinateur, sans effet sur le tirage. 3. Material 3 : conserver le thème, les libellés accessibles, le focus et les cibles mobiles de 48 px."
+after = []
+risk = "low"
+done_checkpoint = true
