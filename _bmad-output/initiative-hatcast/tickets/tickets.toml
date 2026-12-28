@@ -165,3 +165,9 @@ id = 28
 slug = "epic-28"
 title = "Cycle des worktrees externes"
 description = "Cycle des worktrees externes"
+
+[[epic]]
+id = 29
+slug = "epic-29"
+title = "Départs d’impro et grille de navigation"
+description = "Composer une impro à partir du catalogue commun et accéder au jeu depuis la grille de la troupe."

@@ -1,0 +1,35 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Jouer avec le catalogue commun"
+description = "Un membre compose une impro à partir du catalogue validé et adapte son tirage en cours de jeu."
+covers = ["E29-REQ-01","E29-REQ-02","E29-REQ-03","E29-REQ-04","E29-REQ-05","E29-REQ-06","E29-REQ-07","E29-REQ-08","E29-REQ-09","E29-REQ-10"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+verify = "Choisir un cockpit, tirer trois ingrédients supplémentaires, remplacer un seul élément puis démarrer une impro vide."
+
+[[entry]]
+id = 2
+type = "story"
+title = "Activer Départs d’impro par troupe"
+description = "Les administrateurs règlent l’accès au jeu pour leur troupe. Chaque troupe active utilise le même catalogue."
+covers = ["E29-REQ-11","E29-REQ-12","E29-REQ-13","E29-REQ-14","E29-REQ-15"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+verify = "Avec le même compte membre de deux troupes, activer le module dans une seule. Vérifier le jeu, le lien direct et la lecture du catalogue dans chaque contexte."
+
+[[entry]]
+id = 3
+type = "story"
+title = "Trouver Départs d’impro dans la grille"
+description = "Un membre accède au jeu et aux services de sa troupe depuis la grille qui remplace le bouton au logo."
+covers = ["E29-REQ-16","E29-REQ-17","E29-REQ-18","E29-REQ-19","E29-REQ-20","E29-REQ-21","E29-REQ-22","E29-REQ-23"]
+after = [2]
+hitl = true
+risk = "medium"
+refine = true
+verify = "Depuis l’accueil, laisser un membre trouver seul le jeu. Observer deux impros successives et relever les interruptions."
