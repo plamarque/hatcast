@@ -4,7 +4,7 @@ import { TroupeApiService, type TroupeListItem } from '../troupes/troupe-api.ser
 import { getLastVisitedTroupeSlug } from './last-visited-troupe-storage'
 import { getLastVisitedSeasonSlugForTroupe } from './last-visited-season-storage'
 import { canOpenSeason, canOpenSeasonStatistics, orderedActiveSeasons, orderedMemberTroupes } from './member-troupe-selection'
-import { saisonWorkspacePath } from './troupe-routes'
+import { seasonStatisticsPath } from './troupe-routes'
 
 class ResolutionError extends Error {}
 const definitive = (status: number): boolean => status === 403 || status === 404
@@ -31,7 +31,7 @@ export class MemberTroupeMenuService {
   readonly seasonLink = computed(() => {
     const troupe = this.troupe()
     const season = this.season()
-    return troupe && season ? saisonWorkspacePath(troupe.slug, season.slug) : null
+    return troupe && season ? seasonStatisticsPath(troupe.slug, season.slug) : null
   })
   readonly statisticsReady = computed(() => this.seasonReady() && !!this.season() && canOpenSeasonStatistics(this.season()!))
 

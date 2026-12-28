@@ -208,6 +208,11 @@ export const routes: Routes = [
       {
         path: 'saison/:troupeSlug/:seasonSlug',
         loadComponent: () =>
+          import('./pages/season-home/season-redirect').then((m) => m.SeasonRedirect),
+      },
+      {
+        path: 'statistiques/:troupeSlug/:seasonSlug',
+        loadComponent: () =>
           import('./pages/season-home/season-home').then((m) => m.SeasonHome),
       },
       {

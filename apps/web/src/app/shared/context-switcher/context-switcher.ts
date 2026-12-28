@@ -14,6 +14,7 @@ import {
 } from '../../core/navigation/last-visited-season-storage'
 import {
   saisonWorkspacePath,
+  seasonStatisticsPath,
   troupeHubPath,
   troupesListPath,
 } from '../../core/navigation/troupe-routes'
@@ -65,7 +66,10 @@ export class ContextSwitcher {
   }
 
   protected seasonsForMenu(): SeasonResponse[] {
-    return this.data.seasonsForTroupe(this.troupeId())
+    const seasons = this.data.seasonsForTroupe(this.troupeId())
+    return this.router.url?.startsWith('/statistiques/')
+      ? seasons.filter(season => (season.guestSeasonWorkspaceMode ?? 'FULL') === 'FULL')
+      : seasons
   }
 
   protected menuSeasonSectionLabel(): string {
@@ -91,12 +95,18 @@ export class ContextSwitcher {
     await this.data.prepareMenuOpen()
   }
 
+  private seasonPath(troupeSlug: string, season: SeasonResponse): string[] {
+    const statistics = this.router.url?.startsWith('/statistiques/') &&
+      (season.guestSeasonWorkspaceMode ?? 'FULL') === 'FULL'
+    return statistics ? seasonStatisticsPath(troupeSlug, season.slug) : saisonWorkspacePath(troupeSlug, season.slug)
+  }
+
   protected selectSeason(season: SeasonResponse): void {
     if (season.slug === this.seasonSlug()) {
       return
     }
     rememberLastVisitedSeasonSlug(season.slug, this.troupeId())
-    void this.router.navigate(saisonWorkspacePath(this.troupeSlug(), season.slug))
+    void this.router.navigate(this.seasonPath(this.troupeSlug(), season))
   }
 
   protected async selectTroupe(troupe: TroupeListItem): Promise<void> {
@@ -115,7 +125,7 @@ export class ContextSwitcher {
       ) {
         rememberLastVisitedSeasonSlug(resolution.season.slug, troupe.id)
         void this.router.navigate(
-          saisonWorkspacePath(troupe.slug, resolution.season.slug),
+          this.seasonPath(troupe.slug, resolution.season),
         )
         return
       }

@@ -67,7 +67,7 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
     }
     if ((await overflow.count()) > 0) {
       await overflow.click()
-      await expect(page).toHaveURL(seasonWorkspaceUrlPattern(fx.troupeSlug, fx.seasonSlug), {
+      await expect(page).toHaveURL(seasonWorkspaceUrlPattern(), {
         timeout: 30_000,
       })
     }

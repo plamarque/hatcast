@@ -9,6 +9,7 @@
   min-height: 2.5rem;
   min-width: 0;
   padding-inline: 0.65rem 0.35rem;
+  overflow: hidden;
   color: inherit;
 
   @media (max-width: 480px) {
@@ -20,6 +21,13 @@
 .context-switcher__trigger--compact {
   flex: 1 1 0;
   min-width: 0;
+}
+
+.context-switcher__content {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .context-switcher__label {

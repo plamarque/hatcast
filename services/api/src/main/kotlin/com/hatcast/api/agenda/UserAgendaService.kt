@@ -32,6 +32,7 @@ enum class UserAgendaScope {
 @Service
 class UserAgendaService(
   private val userAgendaRepository: UserAgendaRepository,
+  private val guestAccess: com.hatcast.api.participant.GuestInvitationAccessService,
   private val availabilityService: AvailabilityService,
   private val compositionLifecycleEnrichment: CompositionLifecycleEnrichmentService,
   private val participantFocusService: EventParticipantFocusService,
@@ -63,7 +64,14 @@ class UserAgendaService(
       throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Les dates nécessitent scope=range")
     }
 
-    val participationContext = participationContext(principal.userId)
+    // The calendar replaces the season agenda. The upcoming feed still lists personal participations.
+    val memberScopes = if (scope == UserAgendaScope.RANGE) {
+      userAgendaRepository.findMemberSeasonScopes(principal.userId)
+    } else {
+      emptyList()
+    }
+    val participationContext = participationContext(principal.userId, memberScopes)
+    val memberSeasonIds = memberScopes.map { it.seasonId }.toSet()
     val filterBarVisible = participationContext.filterBarVisible
     val from = fromDate?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
       ?: AgendaTimeBoundary.startOfTodayInclusive()
@@ -80,6 +88,7 @@ class UserAgendaService(
         pageable = pageable,
         untilExclusive = toDate?.plusDays(1)?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant() ?: from,
         bounded = scope == UserAgendaScope.RANGE,
+        memberSeasonIds = memberSeasonIds,
       )
 
     val visibleRows = eventsPage.content
@@ -118,10 +127,12 @@ class UserAgendaService(
       filterBarVisible = filterBarVisible,
       noParticipation = participationContext.noParticipation,
       participationFilters =
-        if (filterBarVisible) {
+        if (page == 0 && (filterBarVisible || scope == UserAgendaScope.RANGE)) {
           participationFilters(
             troupeIds = participationContext.troupeIds,
             seasonIds = participationContext.seasonIds,
+            rangeUserId = principal.userId.takeIf { scope == UserAgendaScope.RANGE },
+            memberSeasonIds = memberSeasonIds,
           )
         } else {
           null
@@ -140,6 +151,8 @@ class UserAgendaService(
   private fun participationFilters(
     troupeIds: Set<UUID>,
     seasonIds: Set<UUID>,
+    rangeUserId: UUID? = null,
+    memberSeasonIds: Set<UUID> = emptySet(),
   ): UserAgendaParticipationFiltersDto {
     val troupes =
       if (troupeIds.isEmpty()) {
@@ -163,6 +176,9 @@ class UserAgendaService(
             title = row.title,
             slug = row.slug,
             troupeId = row.troupeId,
+            historyAllowed = rangeUserId == null || row.id in memberSeasonIds ||
+              guestAccess.resolveGuestSeasonWorkspaceMode(rangeUserId, row.id) !=
+                com.hatcast.api.participant.GuestSeasonWorkspaceMode.AGENDA_ONLY,
           )
         }
       }
@@ -172,9 +188,9 @@ class UserAgendaService(
     )
   }
 
-  private fun participationContext(userId: UUID): ParticipationContext {
+  private fun participationContext(userId: UUID, memberScopes: List<UserAgendaParticipationScope>): ParticipationContext {
     val scopes = userAgendaRepository.findParticipationScopesFromSeason(userId) +
-      userAgendaRepository.findParticipationScopesFromEventOnly(userId)
+      userAgendaRepository.findParticipationScopesFromEventOnly(userId) + memberScopes
     val troupeIds = scopes.map { it.troupeId }.toSet()
     val seasonIds = scopes.map { it.seasonId }.toSet()
     val filterBarVisible = troupeIds.size > 1 || seasonIds.size > 1

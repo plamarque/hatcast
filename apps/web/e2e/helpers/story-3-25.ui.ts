@@ -40,11 +40,6 @@ export async function gotoAgenda(page: Page): Promise<void> {
 }
 
 async function waitForAgendaLoadingDone(page: Page): Promise<void> {
-  const seasonAgenda = page.locator('app-season-agenda')
-  if ((await seasonAgenda.count()) > 0) {
-    await expect(seasonAgenda.locator('.season-agenda__status')).toHaveCount(0, { timeout: 45_000 })
-    return
-  }
   await expect(page.getByText('Chargement de l’agenda…')).toHaveCount(0, { timeout: 45_000 })
 }
 
@@ -65,18 +60,12 @@ export async function gotoSeasonWorkspace(
   }
 
   await page.goto(path)
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
-  await expect(page).not.toHaveURL(/\/agenda$/)
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
+  await expect(page).toHaveURL(/\/agenda\?.*seasonId=/)
 
   if (needsAgendaBootstrap) {
     await waitForAgendaLoadingDone(page)
   }
-}
-
-function expectSeasonBreadcrumbSeasonLink(page: Page) {
-  return page.locator(
-    'app-context-breadcrumb a.context-breadcrumb__link[href*="/saison/"], app-context-breadcrumb a.context-breadcrumb__mobile-title.context-breadcrumb__link',
-  ).first()
 }
 
 async function waitForEventDetailReady(page: Page): Promise<void> {
@@ -86,7 +75,7 @@ async function waitForEventDetailReady(page: Page): Promise<void> {
 }
 
 async function expectGuestEventDetailReady(page: Page): Promise<void> {
-  await expect(page).not.toHaveURL(/\/agenda$/)
+  await expect(page).not.toHaveURL(/\/agenda/)
   await waitForEventDetailReady(page)
 }
 
@@ -97,8 +86,8 @@ async function primeGuestSeasonContext(
   seasonSlug: string,
 ): Promise<void> {
   await page.goto(saisonWorkspacePath(fx.troupeSlug, seasonSlug))
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
-  await expect(page).not.toHaveURL(/\/agenda$/)
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
+  await expect(page).toHaveURL(/\/agenda\?.*seasonId=/)
 }
 
 export async function openGuestEventTab(
@@ -111,7 +100,7 @@ export async function openGuestEventTab(
   await primeGuestSeasonContext(page, fx, seasonSlug)
   await page.goto(saisonEventPath(fx.troupeSlug, seasonSlug, eventSlug, { tab }))
   await expect(page.locator('app-event-detail')).toBeVisible({ timeout: 45_000 })
-  await expect(page).not.toHaveURL(/\/agenda$/)
+  await expect(page).toHaveURL(/\/saison\/.*\/event\//)
   await expect(page.locator('.event-detail__spinner')).toHaveCount(0, { timeout: 45_000 })
   if (tab === 'dispos') {
     await expect(page.locator('app-event-dispos-tab')).toBeVisible({ timeout: 45_000 })
@@ -128,16 +117,19 @@ export function seasonViewToggle(
   page: Page,
   label: 'Agenda' | 'Historique' | 'Statistiques',
 ) {
-  return page.locator('mat-button-toggle').filter({ hasText: label })
+  return page.locator('mat-button-toggle').filter({ hasText: label === 'Historique' ? 'Passés' : 'À venir' })
 }
 
 export async function expectSeasonViewTabs(
   page: Page,
   expected: { agenda: boolean; history: boolean; stats: boolean },
 ): Promise<void> {
-  await expect(seasonViewToggle(page, 'Agenda')).toHaveCount(expected.agenda ? 1 : 0)
+  await waitForAgendaLoadingDone(page)
+  await expect(page.locator('app-user-agenda')).toBeVisible()
   await expect(seasonViewToggle(page, 'Historique')).toHaveCount(expected.history ? 1 : 0)
-  await expect(seasonViewToggle(page, 'Statistiques')).toHaveCount(expected.stats ? 1 : 0)
+  await page.locator('button[data-testid="member-apps"]:visible').click()
+  await expect(page.locator('.member-apps').getByRole('menuitem', { name: 'Statistiques' })).toHaveCount(expected.stats ? 1 : 0)
+  await page.keyboard.press('Escape')
 }
 
 export async function expectAgendaCardVisible(page: Page, title: string): Promise<void> {
@@ -178,7 +170,7 @@ export async function clickSeasonCard(
   })
   await expect(page.locator('.troupe-hub__metrics mat-spinner')).toHaveCount(0, { timeout: 45_000 })
 
-  const cta = page.getByRole('link', { name: 'Voir la saison', exact: true })
+  const cta = page.locator('.troupe-hub__season-navigation').getByRole('link', { name: 'Mon agenda', exact: true })
   const overflow = page.locator('.troupe-hub__avatar-overflow').first()
 
   if (await cta.isVisible().catch(() => false)) {
@@ -203,26 +195,13 @@ export async function clickBreadcrumbSeasonLink(
   seasonSlug: string,
 ): Promise<void> {
   await waitForEventDetailReady(page)
-
-  const details = page.getByRole('button', { name: /Plus d’informations/i })
-  if ((await details.count()) > 0) {
-    await details.click()
-    const seasonChip = page.locator('a.event-infos__scope-chip[href*="/saison/"]').first()
-    if ((await seasonChip.count()) > 0) {
-      await expect(seasonChip).toBeVisible({ timeout: 15_000 })
-      await seasonChip.click()
-      await expect(page).toHaveURL(new RegExp(`/saison/${fx.troupeSlug}/${seasonSlug}`))
-      return
-    }
-  }
-
-  const breadcrumbLink = expectSeasonBreadcrumbSeasonLink(page)
-  if ((await breadcrumbLink.count()) > 0 && (await breadcrumbLink.isVisible())) {
-    await breadcrumbLink.click()
-    return
-  }
-
-  await page.goto(saisonWorkspacePath(fx.troupeSlug, seasonSlug))
+  const details = page.locator('.event-infos__details-action')
+  await expect(details).toBeVisible()
+  if (await details.getAttribute('aria-expanded') !== 'true') await details.click()
+  const season = page.locator('a.event-infos__scope-chip[href*="/saison/"]')
+  await expect(season).toHaveAttribute('href', saisonWorkspacePath(fx.troupeSlug, seasonSlug))
+  await season.click()
+  await expect(page).toHaveURL(/\/agenda\?.*seasonId=/)
 }
 
 export async function switchSeasonView(

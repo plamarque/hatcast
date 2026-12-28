@@ -20,6 +20,9 @@ import type { MemberGender } from '../../core/account/member-gender'
 import { AvailabilityApiService } from '../../core/availability/availability-api.service'
 import type { AvailabilityStatus } from '../../core/availability/availability-status'
 import { CompositionApiService } from '../../core/composition/composition-api.service'
+import { canEditSeasonEvents } from '../../core/permissions/organizer-permissions'
+import type { MySeasonPermissions } from '../../core/permissions/organizer-api.service'
+import { PollApiService } from '../../core/polls/poll-api.service'
 import { normalizeRoleSlots } from '../../core/events/event-types'
 import { openAgendaAvailabilityDialog } from '../../shared/availability/open-agenda-availability-dialog'
 import { openAgendaParticipationDialog } from '../../shared/composition/open-agenda-participation-dialog'
@@ -32,8 +35,13 @@ import {
 import { canOpenSeason, canOpenSeasonStatistics, selectMemberSeason } from '../../core/navigation/member-troupe-selection'
 import { rememberLastVisitedTroupeSlug } from '../../core/navigation/last-visited-troupe-storage'
 import {
+  saisonAdminAuditPath,
+  saisonAdminMembresPath,
+  saisonAdminParticipantsPath,
+  saisonEventCreatePath,
   saisonEventPath,
   saisonWorkspacePath,
+  seasonStatisticsPath,
   troupeAdminAuditPath,
   troupeAdminMembresPath,
   troupeAdminSettingsPath,
@@ -136,6 +144,9 @@ export class TroupeHub implements OnInit, OnDestroy {
   private readonly troupeContext = inject(TroupeContextService)
   private readonly troupeApi = inject(TroupeApiService)
   private readonly seasonApi = inject(SeasonApiService)
+  private readonly pollApi = inject(PollApiService)
+  private readonly permissions = signal<MySeasonPermissions | null>(null)
+  private readonly canCreatePoll = signal(false)
   private readonly statsApi = inject(SeasonStatisticsApiService)
   private readonly memberProfile = inject(MemberProfileService)
   private readonly route = inject(ActivatedRoute)
@@ -480,6 +491,64 @@ export class TroupeHub implements OnInit, OnDestroy {
     void this.loadSeasonDashboard(season.id, this.slugRequestId)
   }
 
+  protected readonly seasonStatisticsPath = seasonStatisticsPath
+
+  protected readonly seasonAdminItems = computed<ScopeAdminMenuItem[]>(() => {
+    const season = this.selectedSeason()
+    const troupe = this.troupe()
+    const permissions = this.permissions()
+    if (!season || !troupe || !permissions) return []
+    const admin = this.platformAdmin()
+    const items: ScopeAdminMenuItem[] = []
+    const { slug } = troupe
+    if (admin || permissions.canManageSeasons) {
+      items.push({ label: 'Modifier', icon: 'edit', action: () => this.editSeason(season) })
+    }
+    if (canEditSeasonEvents(permissions, { platformAdmin: admin })) {
+      const routerLink = saisonEventCreatePath(slug, season.slug)
+      if (troupe.spectaclesEnabled !== false) {
+        items.push({ label: 'Nouveau spectacle', icon: 'theater_comedy', routerLink, queryParams: { kind: 'SHOW' } })
+      }
+      items.push({ label: 'Nouvel événement', icon: 'add', routerLink, queryParams: { kind: 'EVENT' } })
+    }
+    if (this.canCreatePoll()) {
+      items.push({
+        label: 'Nouveau sondage', icon: 'poll',
+        routerLink: ['/troupes', slug, 'sondages', 'nouveau'],
+        queryParams: { returnTo: 'troupe', returnSeasonSlug: season.slug },
+      })
+    }
+    if (admin || permissions.canManageSeasonParticipants) {
+      items.push({ label: 'Participants', icon: 'groups', routerLink: saisonAdminParticipantsPath(slug, season.slug) })
+    }
+    if (admin || permissions.canManageSeasonOrganizers) {
+      items.push({
+        label: 'Organisateur·ices', icon: 'supervisor_account',
+        routerLink: saisonAdminMembresPath(slug, season.slug), queryParams: { onglet: 'organisateurs' },
+      })
+    }
+    if (admin || permissions.canViewAuditSeason) {
+      items.push({ label: "Journal d'audit", icon: 'history', routerLink: saisonAdminAuditPath(slug, season.slug) })
+    }
+    return items
+  })
+
+  private editSeason(season: SeasonResponse): void {
+    const ref = this.dialog.open<SeasonFormDialog, SeasonFormDialogData, SeasonResponse>(SeasonFormDialog, {
+      data: { mode: 'edit', troupeId: season.troupeId, season },
+      width: 'min(100vw - 2rem, 28rem)',
+    })
+    this.dialogSubscriptions.add(ref.afterClosed().subscribe(updated => {
+      if (!updated || this.troupe()?.id !== season.troupeId) return
+      this.allSeasons.update(seasons => seasons.map(item => item.id === updated.id ? updated : item))
+      if (this.selectedSeasonId() === updated.id) {
+        rememberLastVisitedSeasonSlug(updated.slug, updated.troupeId)
+        void this.loadSeasonDashboard(updated.id, this.slugRequestId)
+      }
+      this.snack.open('Saison mise à jour.', 'OK', { duration: 4000 })
+    }))
+  }
+
   protected seasonWorkspaceLink(season: SeasonResponse): string[] {
     const troupeSlug = this.slug()
     return saisonWorkspacePath(troupeSlug, season.slug)
@@ -738,9 +807,12 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.statsLoadError.set(false)
     this.workspaceLoadError.set(false)
 
-    const [statsResult, workspaceResult] = await Promise.all([
+    this.permissions.set(null)
+    this.canCreatePoll.set(false)
+    const [statsResult, workspaceResult, pollTargets] = await Promise.all([
       this.statsApi.loadStatistics(seasonId),
       this.seasonApi.getSeasonWorkspace(seasonId, { eventPage: 0, eventSize: TEASER_EVENT_CAP }),
+      this.pollApi.listTargets().catch(() => []),
     ])
 
     if (requestId !== this.seasonDashboardRequestId) {
@@ -770,6 +842,8 @@ export class TroupeHub implements OnInit, OnDestroy {
     }
 
     if (workspaceResult.ok && workspaceResult.data) {
+      this.permissions.set(workspaceResult.data.permissions)
+      this.canCreatePoll.set(pollTargets.some(group => group.id === this.troupe()?.id))
       const labels: Record<string, string> = {}
       for (const category of workspaceResult.data.categories) {
         labels[category.slug] = category.label

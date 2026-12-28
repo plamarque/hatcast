@@ -42,6 +42,7 @@ export interface UserAgendaTroupeFilter {
 }
 
 export interface UserAgendaSeasonFilter {
+  historyAllowed?: boolean
   id: string
   title: string
   slug: string

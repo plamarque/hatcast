@@ -172,7 +172,7 @@
   text-transform: capitalize;
   background: color-mix(in srgb, var(--mat-sys-surface-container) 55%, transparent);
 }
-.user-agenda__day:last-of-type { min-height: 100%; }
+.user-agenda__timeline:not(.history) .user-agenda__day:last-of-type { min-height: 100%; }
 .month-toggle, .period-link { min-height: 48px; }
 .period-link { width: 100%; }
 @media (min-width: 840px) {
@@ -204,5 +204,16 @@
   .user-agenda.calendar-open #agenda-calendar {
     flex: 1;
     min-height: 0;
+  }
+}
+
+.agenda-period {
+  display: flex;
+  margin-block: 0.5rem;
+  width: 100%;
+
+  mat-button-toggle {
+    flex: 1;
+    min-height: 3rem;
   }
 }

@@ -58,7 +58,7 @@ test.describe('E1 — membre agenda & dispos (mobile)', () => {
     const fx = await resolveE1Context(request)
     await assertMobileViewport(page)
     await page.goto(saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug))
-    await expect(page.locator('app-season-header')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 30_000 })
   })
 
   test('E1-MEM-010–012 — dispos and équipe tabs on event', async ({ page, request }) => {

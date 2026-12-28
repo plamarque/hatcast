@@ -171,14 +171,6 @@
     </span>
     <span>{{ troupeMenu.troupeLabel() }}</span>
   </a>
-  <a mat-menu-item [routerLink]="troupeMenu.seasonReady() ? troupeMenu.seasonLink() : null"
-    [queryParams]="{ view: 'agenda' }" [disabled]="!troupeMenu.seasonReady()"
-    routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
-    ariaCurrentWhenActive="page"
-    [attr.aria-label]="troupeMenu.seasonLabel()">
-    <mat-icon aria-hidden="true">calendar_month</mat-icon>
-    <span>{{ troupeMenu.seasonLabel() }}</span>
-  </a>
 </mat-menu>
 
 <mat-menu #applications="matMenu" class="member-apps" [yPosition]="desktop() ? 'below' : 'above'" [overlapTrigger]="desktop()">
@@ -208,7 +200,6 @@
   }
   @if (troupeMenu.statisticsReady()) {
     <a mat-menu-item class="member-app-tile" [routerLink]="troupeMenu.seasonLink()"
-      [queryParams]="{ view: 'stats' }"
       routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
       ariaCurrentWhenActive="page">
       <mat-icon aria-hidden="true">bar_chart</mat-icon>

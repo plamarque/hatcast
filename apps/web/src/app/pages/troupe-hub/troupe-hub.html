@@ -180,9 +180,10 @@
         </div>
 
         <div class="troupe-hub__season-navigation" aria-label="Navigation de la saison">
-          <a mat-stroked-button [routerLink]="seasonWorkspaceLink(season)" [queryParams]="{ view: 'agenda' }">Voir la saison</a>
+          <a mat-stroked-button [routerLink]="seasonWorkspaceLink(season)">Mon agenda</a>
+          <app-scope-admin-menu scope="saison" [items]="seasonAdminItems()" />
           @if (canOpenSeasonStatistics(season)) {
-            <a mat-stroked-button [routerLink]="seasonWorkspaceLink(season)" [queryParams]="{ view: 'stats' }">Statistiques</a>
+            <a mat-stroked-button [routerLink]="seasonStatisticsPath(troupe()!.slug, season.slug)">Statistiques</a>
           }
         </div>
 

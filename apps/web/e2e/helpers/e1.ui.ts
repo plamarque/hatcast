@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 
 import type { E1CutoverFixture, E1EventContext } from './e2e-api'
 import { seedMemberDisposRoles } from './dispos-poll.ui'
-import { saisonEventPath, saisonWorkspacePath } from './e1-routes'
+import { saisonEventPath } from './e1-routes'
 
 /** Dismiss PWA install banner so it does not block clicks (local E2E). */
 export async function prepareE2ePage(page: Page): Promise<void> {
@@ -18,11 +18,10 @@ export async function expectUserAgendaReady(page: Page): Promise<void> {
   await expect(page.getByText('Chargement de l’agenda…')).toHaveCount(0, { timeout: 45_000 })
 }
 
-/** Season workspace Historique — newest past card first (groupPastEventsByMonth). */
+/** The season link opens the past calendar with the newest event first. */
 export async function expectSeasonHistoryLatestEvent(page: Page, title: string): Promise<void> {
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
-  await expect(page.getByText('Chargement de l’historique…')).toHaveCount(0, { timeout: 45_000 })
-  const firstCard = page.locator('app-season-agenda .agenda-card').first()
+  await expectUserAgendaReady(page)
+  const firstCard = page.locator('app-user-agenda .agenda-card').first()
   await expect(firstCard).toBeVisible({ timeout: 30_000 })
   await expect(firstCard.locator('.agenda-card__title')).toHaveText(title)
 }
@@ -49,7 +48,7 @@ export async function openEventTab(
 }
 
 export async function openSeasonStats(page: Page, fx: E1CutoverFixture) {
-  await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=stats`)
+  await page.goto(`/statistiques/${fx.troupeSlug}/${fx.seasonSlug}`)
   await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
   const table = page.getByRole('region', { name: 'Grille statistiques participation', exact: true }).getByRole('table')
   await expect(table.or(page.locator('.season-statistics__empty'))).toBeVisible({ timeout: 45_000 })
