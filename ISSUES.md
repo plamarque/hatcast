@@ -10,6 +10,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-308 — Libellé bénévole dans le sondage Dispos
+
+Statut : corrigé localement. Gravité : mineure. Écran : détail du spectacle, onglet Dispos.
+Sur mobile, la mention « (obligatoire) » chevauche le bouton d’aide de la ligne Bénévole (capture du 29 décembre 2026). Le nom du rôle et l’aide doivent rester lisibles côte à côte. Le sondage affiche désormais le nom seul et conserve l’explication dans l’aide.
+
 ### BUG-307 — Inventaire Playwright et référence A0
 
 - **Statut** Ouvert. **Sévérité** Moyenne. **Zone** Contrôle de livraison T1.
