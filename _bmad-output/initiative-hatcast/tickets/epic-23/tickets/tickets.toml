@@ -374,3 +374,11 @@ hitl = false
 risk = "medium"
 done_checkpoint = true
 v6_key = "23-27-activer-ou-désactiver-le-module-sondages"
+
+[[entry]]
+id = 28
+type = "story"
+title = "Notifier les répondants et les organisateurs des sondages"
+description = "Prévoir des notifications pour les répondants et les organisateurs, avec des relances pour les personnes qui n’ont pas encore répondu."
+after = [25]
+refine = true
