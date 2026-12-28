@@ -66,7 +66,7 @@ const base = 'http://127.0.0.1:14331'
     await page.goto(`${base}/accueil`)
     if (process.env.ADVENT_SMOKE_BOUNDARY === 'transition') {
       assert.equal((await api('/v1/advent/entry')).status, 404)
-      assert.equal(await page.locator('#advent-entry-mobile, #advent-entry-desktop').count(), 0)
+      assert.equal(await page.locator('.member-apps img[src*="gift-closed"]').count(), 0)
       const advance = await page.request.post(`${base}/v1/e2e/fixtures/advent-preview-guard/open`, { headers: { 'X-Hatcast-E2E-Key': 'e2e-fixtures-secret' } })
       assert.equal(advance.status(), 200)
       await page.clock.fastForward(60_000)
@@ -82,7 +82,7 @@ const base = 'http://127.0.0.1:14331'
     }
     assert.equal((await api('/v1/advent/entry')).status, 404)
     assert.equal((await api('/v1/advent/doors/23', true)).status, 404)
-    assert.equal(await page.locator('#advent-entry-mobile, #advent-entry-desktop').count(), 0)
+    assert.equal(await page.locator('.member-apps img[src*="gift-closed"]').count(), 0)
     assert.equal(await page.getByText(/quiz de l’avent|calendrier de l’avent/i).count(), 0)
     await page.evaluate(async () => {
       // Angular registers the same script. A second script at this scope can
@@ -125,7 +125,7 @@ const base = 'http://127.0.0.1:14331'
     assert.equal((await api('/v1/advent/doors/7', true)).status, 404)
     assert.equal((await api('/v1/advent/doors/7/result', true)).status, 404)
     await page.setViewportSize({ width: 1280, height: 800 }); await page.reload()
-    assert.equal(await page.locator('#advent-entry-mobile, #advent-entry-desktop').count(), 0)
+    assert.equal(await page.locator('.member-apps img[src*="gift-closed"]').count(), 0)
     const cached = await page.evaluate(async () => {
       const paths = []
       for (const key of await caches.keys()) for (const request of await (await caches.open(key)).keys()) {

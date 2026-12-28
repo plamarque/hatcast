@@ -27,7 +27,7 @@ class AdventOfflinePortraitTest {
         val troupe = UUID.randomUUID()
         val memberships = mock<TroupeMembershipService>()
         whenever(memberships.adventParticipationRole(any(), any())).thenReturn(TroupeBaselineRole.MEMBER)
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val clock = mock<AdventMemberClock>()
         val root = mock<AdventOfflineRoot>()
         val session = UUID.randomUUID()
@@ -43,7 +43,7 @@ class AdventOfflinePortraitTest {
         val troupe = UUID.randomUUID()
         val memberships = mock<TroupeMembershipService>()
         whenever(memberships.adventParticipationRole(any(), any())).thenReturn(TroupeBaselineRole.MEMBER)
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val clock = mock<AdventMemberClock>()
         val root = mock<AdventOfflineRoot>()
         whenever(root.worktreeRoot()).thenReturn(rootPath)

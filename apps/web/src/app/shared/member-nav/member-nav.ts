@@ -1,6 +1,7 @@
 import { themedLogo } from '../../core/troupes/themed-logo'
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core'
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
+import { BreakpointObserver } from '@angular/cdk/layout'
 import { MatIconModule } from '@angular/material/icon'
 import { MatMenuModule } from '@angular/material/menu'
 import { MatSnackBar } from '@angular/material/snack-bar'
@@ -72,6 +73,7 @@ export class MemberNav {
       const identity = this.auth.sessionIdentityVersion()
       untracked(() => {
         if (this.identityVersion !== identity) {
+          this.previewIdentity.set(null)
           this.identityVersion = identity
           this.troupeMenu.reset()
           this.pollPlatformAdmin.set(false)
@@ -93,7 +95,18 @@ export class MemberNav {
       ? 'Indisponible'
       : this.troupeMenu.troupeLabel(),
   )
-  protected readonly troupeTriggerAriaLabel = computed(() => `Menu du groupe : ${this.troupeTriggerLabel()}`)
+  protected readonly desktop = toSignal(
+    inject(BreakpointObserver).observe('(min-width: 840px)').pipe(map(result => result.matches)),
+    { initialValue: false },
+  )
+  readonly adventVisible = input(false)
+  readonly advent = output<boolean>()
+  readonly applicationsOpened = output<void>()
+  private readonly previewIdentity = signal<number | null>(null)
+  private previewGeneration = 0
+  protected readonly previewAllowed = computed(() =>
+    this.previewIdentity() === this.auth.sessionIdentityVersion() && !!this.auth.sessionUser()?.id,
+  )
 
   private readonly logoKey = computed(() => {
     const troupe = this.troupeMenu.troupe()
@@ -138,7 +151,21 @@ export class MemberNav {
     return 'Accueil'
   })
 
-  protected async openTroupeMenu(): Promise<void> {
+  protected async openApplications(): Promise<void> {
+    this.applicationsOpened.emit()
+    const generation = ++this.previewGeneration
+    const identity = this.auth.sessionIdentityVersion()
+    this.previewIdentity.set(null)
+    if (this.auth.sessionUser()?.id) {
+      void fetch('/v1/advent/preview-capability', { credentials: 'include', cache: 'no-store' })
+        .then(async response => response.ok && (await response.json()).productionPreview === true)
+        .then(allowed => {
+          if (allowed && generation === this.previewGeneration && identity === this.auth.sessionIdentityVersion()) {
+            this.previewIdentity.set(identity)
+          }
+        })
+        .catch(() => undefined)
+    }
     await this.troupeMenu.refresh()
     const error = this.troupeMenu.error()
     if (error) this.snack.open(error, 'OK', { duration: 5000 })

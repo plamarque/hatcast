@@ -109,7 +109,9 @@ class AdventRankingCalculatorTest {
         assertFalse(AdventParisTime.memberAccessOpen(Instant.parse("2026-11-30T22:59:59Z")))
         assertTrue(AdventParisTime.memberAccessOpen(Instant.parse("2026-11-30T23:00:00Z")))
         assertTrue(AdventParisTime.memberAccessOpen(Instant.parse("2027-01-15T22:59:59Z")))
-        assertFalse(AdventParisTime.memberAccessOpen(Instant.parse("2027-01-15T23:00:00Z")))
+        assertTrue(AdventParisTime.memberAccessOpen(Instant.parse("2027-01-15T23:00:00Z")))
+        assertTrue(AdventParisTime.gameOpen(Instant.parse("2027-01-15T22:59:59Z")))
+        assertFalse(AdventParisTime.gameOpen(Instant.parse("2027-01-15T23:00:00Z")))
     }
     @Test fun `final cascade decides tied scores and preserves current ties`() {
         fun rows(id: UUID, bits: String, time: Instant) = bits.mapIndexed { index, bit ->

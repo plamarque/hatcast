@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-307 — Inventaire Playwright et référence A0
+
+- **Statut** Ouvert. **Sévérité** Moyenne. **Zone** Contrôle de livraison T1.
+- **Observation** Sur la base 14aa1315 de la story 29.4, le contrôle signale cinq tests supplémentaires dans les projets chromium-23-24, chromium-23-25 et chromium-23-27. Les fichiers de ces projets sont identiques à la base.
+- **Attendu** Vérifier les cinq ajouts et obtenir la validation de la référence avant clôture. Aucun test approuvé absent après rétablissement du titre BUG-250.
+
 ### BUG-306 — Chargement du profil cloud dans le test de session
 
 - **Statut** Correctif local. **Sévérité** Moyenne. **Zone** Tests API, configuration de session.

@@ -145,10 +145,6 @@
   height: 1.75rem;
   margin-top: 0;
 
-  &--logo {
-    width: 3.25rem;
-    height: 3.25rem;
-  }
 
   mat-icon {
     position: absolute;
@@ -265,14 +261,6 @@
   }
 }
 
-.member-nav__group-logo {
-  display: block;
-  width: 3.25rem;
-  height: 3.25rem;
-  flex-shrink: 0;
-  object-fit: contain;
-  background: transparent;
-}
 
 .member-nav__menu-icon {
   display: inline-flex;
@@ -304,9 +292,6 @@
   text-align: center;
 }
 
-.member-nav__bottom-item--group {
-  min-width: 0;
-}
 
 .member-nav__badge {
   display: inline-flex;
@@ -356,9 +341,6 @@
     min-width: 3rem;
   }
 
-  .member-nav__bottom-item--group {
-    min-width: 0;
-  }
 
   .member-nav__bottom-label {
     font-size: 0.625rem;

@@ -17,8 +17,7 @@ app-pwa-install-banner:has(.pwa-system-banner) ~ app-pwa-update-banner .pwa-syst
 }
 
 /* Keep mobile shortcuts fixed below the measured banner stack when scrolling. */
-:host:has(app-account-about-tab) ::ng-deep .member-shell__account-trigger,
-:host:has(app-account-about-tab) ::ng-deep .member-shell__advent-entry:not(.member-shell__advent-entry--desktop) {
+:host:has(app-account-about-tab) ::ng-deep .member-shell__account-trigger {
   position: fixed;
   top: calc(var(--about-banner-height, 0px) + 0.25rem);
 }

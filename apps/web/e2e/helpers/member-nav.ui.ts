@@ -4,7 +4,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 export const MEMBER_SHELL_TAB = {
   accueil: 'Accueil',
   agenda: 'Mon agenda',
-  troupe: 'Ma troupe',
+  troupe: 'Applications',
   stats: 'Mes stats',
 } as const
 
@@ -20,13 +20,13 @@ function memberShellTabName(label: MemberShellTabLabel): string | RegExp {
 
 export function memberShellTab(page: Page, label: MemberShellTabLabel): Locator {
   return label === MEMBER_SHELL_TAB.troupe
-    ? page.locator('.member-nav__bottom button[data-testid="member-group-menu"]')
+    ? page.locator('.member-nav__bottom button[data-testid="member-apps"]')
     : page.getByRole('tab', { name: memberShellTabName(label), exact: true })
 }
 
 /** Mobile bottom bar tab (story 17.41 — prefer over generic tab for clicks). */
 export function memberBottomShellTab(page: Page, label: MemberShellTabLabel): Locator {
-  if (label === MEMBER_SHELL_TAB.troupe) return page.locator('.member-nav__bottom button[data-testid="member-group-menu"]')
+  if (label === MEMBER_SHELL_TAB.troupe) return page.locator('.member-nav__bottom button[data-testid="member-apps"]')
   return page
     .locator('.member-nav__bottom')
     .getByRole('tab', { name: memberShellTabName(label), exact: true })

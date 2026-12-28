@@ -47,6 +47,39 @@ class AdventMemberSecurityTest {
     @Autowired lateinit var json: ObjectMapper
     @Autowired lateinit var environment: ConfigurableEnvironment
 
+    @Test fun `only configured troupe admins can switch the module and existing sessions lose access`() {
+        val admin = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "module-admin")
+        val platform = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "module-platform", email = "platform-admin@hatcast.test")
+        val member = TestAuthSupport.sessionCookieFromGoogleSignIn(mvc, google, "module-member")
+        val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
+        jdbc.update("""INSERT INTO troupes (id, name, slug, created_at)
+            SELECT ?, 'Fictif', 'module-troupe', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM troupes WHERE id = ?)""", troupe, troupe)
+        for ((subject, role) in listOf("module-admin" to "TROUPE_ADMIN", "module-member" to "MEMBER")) {
+            jdbc.update("""INSERT INTO troupe_memberships (id, troupe_id, user_id, status, baseline_role, display_name, created_at, updated_at)
+                SELECT ?, ?, id, 'ACTIVE', ?, 'Fictif', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM users WHERE google_sub = ?""",
+                UUID.randomUUID(), troupe, role, subject)
+        }
+        val route = "/v1/advent/module/$troupe"
+        mvc.perform(get("/v1/advent/module/${UUID.randomUUID()}").cookie(admin)).andExpect(status().isNotFound)
+        fun change(cookie: jakarta.servlet.http.Cookie, enabled: Boolean) =
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(route)
+                .cookie(cookie).with(csrf()).contentType("application/json").content("""{"enabled":$enabled}"""))
+        mvc.perform(get(route).cookie(member)).andExpect(status().isForbidden)
+        change(member, false).andExpect(status().isForbidden)
+        change(platform, false).andExpect(status().isForbidden)
+        mvc.perform(get(route).cookie(admin)).andExpect(jsonPath("$.enabled").value(true))
+        try {
+            change(admin, false).andExpect(status().isOk)
+            mvc.perform(get(route).cookie(admin)).andExpect(jsonPath("$.enabled").value(false))
+            for (endpoint in listOf("entry", "session", "preview-capability", "calendar", "ranking", "doors/1/history")) {
+                mvc.perform(get("/v1/advent/$endpoint").cookie(member)).andExpect(status().isNotFound)
+            }
+        } finally {
+            change(admin, true).andExpect(status().isOk)
+        }
+        mvc.perform(get(route).cookie(admin)).andExpect(jsonPath("$.enabled").value(true))
+    }
+
     @Test fun `personal film requires current account session date membership and matching bonus portrait`() {
         val troupe = UUID.fromString("a0000001-0000-4000-8000-000000000001")
         val user = UUID.fromString("fd475817-6237-4833-b7e7-17b7855eceac")

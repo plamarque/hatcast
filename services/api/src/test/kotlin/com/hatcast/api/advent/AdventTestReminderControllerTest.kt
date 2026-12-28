@@ -22,7 +22,7 @@ class AdventTestReminderControllerTest {
     private val session = UUID.randomUUID()
     private val principal = SessionUserPrincipal(user, "subject", null, "operator@example.test")
     private val clock = mock<AdventMemberClock>()
-    private val game = mock<AdventMemberGame>()
+    private val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
     private val memberships = mock<TroupeMembershipService> {
         on { adventParticipationRole(any(), any()) } doReturn TroupeBaselineRole.MEMBER
     }
