@@ -1,0 +1,69 @@
+<header>
+  <h1>Départs d’impro</h1>
+  @if (selected().length) {
+    <button mat-button (click)="reset()"><mat-icon>restart_alt</mat-icon>Nouvelle impro</button>
+  }
+</header>
+<div class="game" [class.empty]="!selected().length">
+  @if (selected().length) {
+    <ul aria-label="Ingrédients de l’impro" aria-live="polite">
+      @for (item of selected(); track item.id) {
+        <li>
+          <div class="ingredient"><span>{{ item.kind }}</span>{{ item.label }}</div>
+          <button mat-icon-button [matMenuTriggerFor]="replaceMenu" [matMenuTriggerData]="{ item }"
+            [attr.aria-label]="'Remplacer ' + item.label" matTooltip="Remplacer">
+            <mat-icon>swap_horiz</mat-icon>
+          </button>
+          <button mat-icon-button (click)="remove(item)" [attr.aria-label]="'Retirer ' + item.label" matTooltip="Retirer">
+            <mat-icon>close</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <section>
+    <h2>Ajouter des ingrédients</h2>
+    <div class="controls">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-select aria-label="Type d’ingrédient" [value]="kind()" (selectionChange)="chooseKind($event.value)" [canSelectNullableOptions]="true">
+          <mat-option [value]="null">Type au hasard</mat-option>
+          @for (type of types; track type) {
+            <mat-option [value]="type">{{ type }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="quantity">
+        <button mat-icon-button aria-label="Réduire la quantité" [disabled]="count() === 1" (click)="count.set(count() - 1)">
+          <mat-icon>remove</mat-icon>
+        </button>
+        <output aria-label="Quantité">{{ count() }}</output>
+        <button mat-icon-button aria-label="Augmenter la quantité" (click)="count.set(count() + 1)">
+          <mat-icon>add</mat-icon>
+        </button>
+      </div>
+    </div>
+    <button mat-flat-button class="draw" (click)="drawMore()">
+      <mat-icon>shuffle</mat-icon>Tirer {{ count() }} ingrédient{{ count() > 1 ? 's' : '' }}
+    </button>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <input matInput #search aria-label="Chercher un ingrédient" placeholder="Chercher un ingrédient…"
+        [value]="query()" (input)="query.set(search.value)" [matAutocomplete]="results">
+      <mat-autocomplete #results="matAutocomplete" (optionSelected)="add($event.option.value); search.value = ''">
+        @for (item of suggestions(); track item.id) {
+          <mat-option [value]="item">{{ item.label }}</mat-option>
+        } @empty {
+          <mat-option disabled>Aucun ingrédient disponible</mat-option>
+        }
+      </mat-autocomplete>
+    </mat-form-field>
+    <div role="status">{{ message() }}</div>
+  </section>
+</div>
+<mat-menu #replaceMenu="matMenu">
+  <ng-template matMenuContent let-item="item">
+    <button mat-menu-item (click)="replace(item, null)">Au hasard</button>
+    @for (type of types; track type) {
+      <button mat-menu-item (click)="replace(item, type)">{{ type }}</button>
+    }
+  </ng-template>
+</mat-menu>

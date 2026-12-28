@@ -1,0 +1,89 @@
+:host {
+  display: block;
+  max-width: 1020px;
+  margin: auto;
+  padding: 12px;
+}
+header, li, .controls, .quantity {
+  display: flex;
+  align-items: center;
+}
+header, .controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+h1, h2 {
+  font: var(--mat-sys-title-large);
+  margin: 0;
+}
+header {
+  margin-bottom: 16px;
+}
+.game, section, ul {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 8px;
+}
+li, section {
+  border-radius: 20px;
+  background: var(--mat-sys-surface-container-low);
+}
+li {
+  padding: 10px 6px 10px 16px;
+}
+.ingredient {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font: var(--mat-sys-title-large);
+}
+.ingredient span {
+  display: block;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+}
+section {
+  background: var(--mat-sys-surface-container);
+  padding: 14px;
+}
+mat-form-field {
+  min-width: 0;
+  flex: 1 1 150px;
+}
+.quantity {
+  background: var(--mat-sys-surface);
+  border-radius: 28px;
+  font: var(--mat-sys-title-medium);
+}
+button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.draw {
+  font: var(--mat-sys-title-medium);
+}
+[role="status"]:empty {
+  display: none;
+}
+@media (min-width: 840px) {
+  .game:not(.empty) {
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 32px;
+  }
+  .empty {
+    max-width: 440px;
+    margin: auto;
+  }
+  section, li {
+    padding: 24px;
+  }
+  .ingredient {
+    font: var(--mat-sys-headline-medium);
+  }
+}
