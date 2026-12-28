@@ -178,30 +178,43 @@ describe('MemberNav', () => {
     expect(fixture.nativeElement.querySelector('.member-nav__badge')).toBeNull()
   })
 
-  it('shows the resolved logo and full accessible name on both surfaces, with fallback on image error', async () => {
-    await renderAt('/agenda')
-    const triggers = fixture.nativeElement.querySelectorAll('[data-testid="member-group-menu"]') as NodeListOf<HTMLElement>
-    expect(triggers).toHaveLength(2)
-    for (const trigger of triggers) {
-      expect(trigger.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
-      expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/logo.png')
-      expect(trigger.querySelector('img')?.getAttribute('alt')).toBe('')
-      expect(trigger.textContent).not.toContain('La Malice')
-    }
-    triggers[0].querySelector('img')?.dispatchEvent(new Event('error'))
+  it('rechecks preview rights for each account and ignores a delayed grant', async () => {
+    let grant!: (response: Response) => void
+    vi.stubGlobal('fetch', vi.fn().mockImplementationOnce(() => new Promise(resolve => { grant = resolve })))
+    await renderAt('/accueil')
+    fixture.componentRef.setInput('adventVisible', true)
     fixture.detectChanges()
-    for (const trigger of triggers) {
-      expect(trigger.querySelector('img')).toBeNull()
-      expect(trigger.textContent).toContain('groups')
-      expect(trigger.textContent).toContain('La Malice')
-    }
+    fixture.nativeElement.querySelector('[data-testid="member-apps"]').click()
+    fixture.detectChanges()
+    expect(document.querySelector('.member-apps')?.textContent).toContain('Avent')
+    identityVersion.update(value => value + 1)
+    grant(new Response(JSON.stringify({ productionPreview: true })))
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(document.querySelector('.member-apps')?.textContent).not.toContain('Avent-première')
+    vi.unstubAllGlobals()
+  })
+
+  it('shows Applications on both surfaces and the current troupe inside the grid', async () => {
+    await renderAt('/agenda')
+    const triggers = fixture.nativeElement.querySelectorAll('[data-testid="member-apps"]')
+    expect(triggers).toHaveLength(2)
+    for (const trigger of triggers) expect(trigger.getAttribute('aria-label')).toBe('Applications')
+    triggers[0].click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const troupe = document.querySelector('.member-apps__troupe')!
+    expect(troupe.textContent).toContain('La Malice')
+    expect(troupe.querySelector('img')?.getAttribute('src')).toBe('/logo.png')
+    troupe.querySelector('img')?.dispatchEvent(new Event('error'))
+    fixture.detectChanges()
+    expect(troupe.textContent).toContain('groups')
     menu.troupe.set({ id: 'new', slug: 'new', name: 'Autre groupe', logoUrl: '/new.png', membership })
     menu.troupeLabel.set('Autre groupe')
     fixture.detectChanges()
-    for (const trigger of triggers) {
-      expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/new.png')
-      expect(trigger.getAttribute('aria-label')).toBe('Menu du groupe : Autre groupe')
-    }
+    expect(troupe.querySelector('img')?.getAttribute('src')).toBe('/new.png')
+    expect(troupe.textContent).toContain('Autre groupe')
   })
 
   it('refreshes the identity after a successful remembered visit without a route change', async () => {
@@ -238,7 +251,7 @@ describe('MemberNav', () => {
 
     const bottomTabs = fixture.nativeElement.querySelectorAll('.member-nav__bottom .mat-mdc-tab-link')
     expect(bottomTabs.length).toBe(4)
-    expect(bottomTabs[3].querySelector('img')?.getAttribute('src')).toBe('/logo.png')
+    expect(bottomTabs[3].textContent).toContain('Applications')
     expect(fixture.nativeElement.textContent).toContain('Mon agenda')
   })
 
@@ -253,7 +266,7 @@ describe('MemberNav', () => {
       tab.querySelector('.member-nav__bottom-label')?.textContent?.trim() ?? tab.getAttribute('aria-label'),
     )
 
-    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Menu du groupe : La Malice'])
+    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Applications'])
   })
 
   it('orders rail tabs Accueil, Mon agenda, Mes stats, resolved group', async () => {
@@ -267,17 +280,23 @@ describe('MemberNav', () => {
       link.querySelector('.member-nav__rail-label')?.textContent?.trim() ?? link.getAttribute('aria-label'),
     )
 
-    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Menu du groupe : La Malice'])
+    expect(labels).toEqual(['Accueil', 'Mon agenda', 'Mes stats', 'Applications'])
   })
 
-  async function openMenu(selector = '.member-nav__bottom [data-testid="member-group-menu"]'): Promise<HTMLAnchorElement[]> {
+  async function openMenu(selector = '.member-nav__bottom [data-testid="member-apps"]'): Promise<HTMLAnchorElement[]> {
     const trigger = fixture.nativeElement.querySelector(selector) as HTMLElement
     expect(trigger.getAttribute('href')).toBeNull()
     trigger.click()
     fixture.detectChanges()
     await fixture.whenStable()
     fixture.detectChanges()
-    return Array.from(document.querySelectorAll('a.mat-mdc-menu-item'))
+    const gridLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.member-apps a'))
+    document.querySelector<HTMLButtonElement>('.member-apps__troupe')!.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const troupeLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.mat-mdc-menu-panel:not(.member-apps) a'))
+    return [...troupeLinks, ...gridLinks]
   }
 
   it('uses the troupe logo in the menu and falls back when it cannot load', async () => {
@@ -296,13 +315,13 @@ describe('MemberNav', () => {
     await renderAt('/accueil')
     expect(menu.refresh).toHaveBeenCalledOnce()
     menu.refresh.mockClear()
-    const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
+    const links = await openMenu(`${surface} [data-testid="member-apps"]`)
     expect(menu.refresh).toHaveBeenCalledOnce()
-    expect(links.map((link) => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
+    expect(links.map((link) => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Sondages', 'Statistiques'])
     expect(links[0].querySelector('img')?.getAttribute('src')).toBe('/logo.png')
-    expect(links.slice(1).map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['poll', 'calendar_month', 'bar_chart'])
+    expect(links.slice(1).map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['calendar_month', 'poll', 'bar_chart'])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/troupes/malice', '/troupes/malice/sondages', '/saison/malice/2026-27?view=agenda', '/saison/malice/2026-27?view=stats',
+      '/troupes/malice', '/saison/malice/2026-27?view=agenda', '/troupes/malice/sondages', '/saison/malice/2026-27?view=stats',
     ])
     expect(router.url).toBe('/accueil')
   })
@@ -320,7 +339,7 @@ describe('MemberNav', () => {
       menu.seasonReady.set(true)
       menu.statisticsReady.set(true)
     })
-    const trigger = fixture.nativeElement.querySelector(`${surface} button[data-testid="member-group-menu"]`) as HTMLButtonElement
+    const trigger = fixture.nativeElement.querySelector(`${surface} button[data-testid="member-apps"]`) as HTMLButtonElement
     trigger.focus()
     expect(document.activeElement).toBe(trigger)
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }))
@@ -331,12 +350,12 @@ describe('MemberNav', () => {
     const panel = document.querySelector('.mat-mdc-menu-panel') as HTMLElement
     expect(panel).not.toBeNull()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    expect(Array.from(panel.querySelectorAll('[role="menuitem"]')).map((item) => item.getAttribute('aria-disabled'))).toEqual(['true', 'true', 'true'])
+    expect(Array.from(panel.querySelectorAll('[role="menuitem"]')).map((item) => item.getAttribute('aria-disabled'))).toEqual(['false'])
 
     finishResolution()
     await fixture.whenStable()
     fixture.detectChanges()
-    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', keyCode: 40, bubbles: true }))
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', keyCode: 36, bubbles: true }))
     const firstEntry = panel.querySelector('[role="menuitem"]') as HTMLElement
     expect(document.activeElement).toBe(firstEntry)
     firstEntry.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }))
@@ -349,9 +368,9 @@ describe('MemberNav', () => {
 
   it.each([
     ['/troupes/malice', 0],
-    ['/troupes/malice/sondages', 1],
-    ['/troupes/malice/sondages/123?returnTo=agenda', 1],
-    ['/saison/malice/2026-27?view=agenda', 2],
+    ['/troupes/malice/sondages', 2],
+    ['/troupes/malice/sondages/123?returnTo=agenda', 2],
+    ['/saison/malice/2026-27?view=agenda', 1],
     ['/saison/malice/2026-27?view=stats', 3],
     ['/saison/malice/2026-27?view=history', -1],
     ['/troupes/malice?extra=1', -1],
@@ -364,9 +383,9 @@ describe('MemberNav', () => {
     expect(links.map((link) => link.getAttribute('aria-current'))).toEqual(
       [0, 1, 2, 3].map((index) => index === activeIndex ? 'page' : null),
     )
-    expect(links.map((link) => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', 'Sondages', '2026–2027', 'Statistiques'])
+    expect(links.map((link) => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Sondages', 'Statistiques'])
     expect(links[0].querySelector('img')?.getAttribute('src')).toBe('/logo.png')
-    expect(links.slice(1).map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['poll', 'calendar_month', 'bar_chart'])
+    expect(links.slice(1).map((link) => link.querySelector('mat-icon')?.textContent?.trim())).toEqual(['calendar_month', 'poll', 'bar_chart'])
   })
 
   it('keeps the list reachable with exactly three empty-state entries', async () => {
@@ -377,10 +396,10 @@ describe('MemberNav', () => {
     menu.statisticsReady.set(false)
     await renderAt('/accueil')
     const links = await openMenu()
-    expect(links).toHaveLength(3)
+    expect(links).toHaveLength(2)
     expect(links[0].getAttribute('href')).toBe('/troupes')
-    expect(links.slice(1).map((link) => link.getAttribute('aria-disabled'))).toEqual(['true', 'true'])
-    expect(links.slice(1).map((link) => link.getAttribute('href'))).toEqual([null, null])
+    expect(links.slice(1).map((link) => link.getAttribute('aria-disabled'))).toEqual(['true'])
+    expect(links.slice(1).map((link) => link.getAttribute('href'))).toEqual([null])
   })
 
   it('keeps Sondages available for a member without an active season', async () => {
@@ -388,9 +407,9 @@ describe('MemberNav', () => {
     menu.statisticsReady.set(false)
     await renderAt('/accueil')
     const links = await openMenu()
-    expect(links[1].querySelector('.mat-mdc-menu-item-text')?.textContent?.trim()).toBe('Sondages')
-    expect(links[1].getAttribute('href')).toBe('/troupes/malice/sondages')
-    expect(links.slice(2).map(link => link.getAttribute('aria-disabled'))).toEqual(['true', 'true'])
+    expect(links[2].querySelector('.mat-mdc-menu-item-text')?.textContent?.trim()).toBe('Sondages')
+    expect(links[2].getAttribute('href')).toBe('/troupes/malice/sondages')
+    expect(links.slice(1, 2).map(link => link.getAttribute('aria-disabled'))).toEqual(['true'])
   })
 
   it.each(['.member-nav__bottom', '.member-nav__rail'])('hides disabled polls in %s even for a platform administrator', async (surface) => {
@@ -399,7 +418,7 @@ describe('MemberNav', () => {
       ok: true, status: 200, data: { user: { id: 'u1', slug: 'patrice', email: 'patrice@example.com', displayName: 'Patrice' }, platformAdmin: true },
     })
     await renderAt('/accueil')
-    const links = await openMenu(`${surface} [data-testid="member-group-menu"]`)
+    const links = await openMenu(`${surface} [data-testid="member-apps"]`)
     expect(links.map(link => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', '2026–2027', 'Statistiques'])
   })
 
@@ -417,7 +436,7 @@ describe('MemberNav', () => {
     })
     await renderAt('/accueil')
     const links = await openMenu()
-    expect(links[1].getAttribute('href')).toBe('/troupes/malice/sondages')
+    expect(links[2].getAttribute('href')).toBe('/troupes/malice/sondages')
   })
 
   it('does not mark the group trigger active on troupes list', async () => {
@@ -426,7 +445,7 @@ describe('MemberNav', () => {
 
     const maTroupeRail = Array.from(
       fixture.nativeElement.querySelectorAll('.member-nav__rail-link') as NodeListOf<HTMLElement>,
-    ).find((link) => link.getAttribute('aria-label') === 'Menu du groupe : La Malice')
+    ).find((link) => link.getAttribute('aria-label') === 'Applications')
     expect(maTroupeRail?.classList.contains('member-nav__link--active')).toBe(false)
 
     const activeBottom = fixture.nativeElement.querySelector('.member-nav__bottom .mdc-tab--active')
@@ -440,10 +459,10 @@ describe('MemberNav', () => {
     const activeRail = fixture.nativeElement.querySelector(
       '.member-nav__rail .member-nav__link--active',
     )
-    expect(activeRail?.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
+    expect(activeRail?.getAttribute('aria-label')).toBe('Applications')
 
     const activeBottom = fixture.nativeElement.querySelector('.member-nav__bottom .mdc-tab--active')
-    expect(activeBottom?.getAttribute('aria-label')).toBe('Menu du groupe : La Malice')
+    expect(activeBottom?.getAttribute('aria-label')).toBe('Applications')
   })
 
   it('renders the resolved stats scope on rail and bottom-nav links', async () => {

@@ -69,7 +69,7 @@ interface QuizEditContent { statements: string[]; stories: (string | null)[]; fa
 interface QuizEditView { day: number; name: string; version: string; content: QuizEditContent }
 
 interface CalendarDay { bonusPortraitName?: string; portraitName?: string; day: number; state: 'locked' | 'played' | 'today' | 'past-unplayed' | 'missing' | 'christmas'; outcome?: 'pending' | 'correct' | 'incorrect' | null; bonusState?: 'available' | 'recorded' | null; bonusElfDownload?: boolean }
-interface History { quiz: FictionalQuiz; falseChoice: number; result: AdventResult | null }
+interface History { quiz: FictionalQuiz; falseChoice: number | null; result: AdventResult | null }
 
 interface FictionalQuiz { ownElf?: boolean; bonus?: boolean; portraitAwarded?: boolean; giftIllustration?: string | null; avatarPortrait?: string | null; day: number; name: string; portrait: string; statements: string[]; genericElf: boolean; stories?: (string | null)[] | null }
 
@@ -353,12 +353,17 @@ export class AdventTest {
 
   async closeExperience(): Promise<void> {
     if (this.openingReplayBusy() || this.openingReplayDate() || this.closingExperience() || this.loading() || this.submitting() || this.pendingMutations() > 0 || this.closingDay() !== null) return
+    if (this.archived() || this.unavailable()) {
+      await this.leaveExperience()
+      return
+    }
     const identity = this.auth.sessionUser()?.id ?? null
     this.closingExperience.set(true)
     this.closeError.set(false)
     try {
       const response = await fetch(`${this.api}/entry/dismiss`, { method: 'POST', credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { ...this.csrfHeaders(), ...this.sessionHeaders() } })
-      if (!response.ok || identity !== (this.auth.sessionUser()?.id ?? null)) throw new Error('Dismissal failed')
+      if (identity !== (this.auth.sessionUser()?.id ?? null)) throw new Error('Dismissal failed')
+      if (!response.ok && response.status !== 404 && response.status !== 403) throw new Error('Dismissal failed')
       await this.leaveExperience()
     } catch {
       if (identity === (this.auth.sessionUser()?.id ?? null)) {
@@ -736,6 +741,7 @@ export class AdventTest {
   readonly canPublishAwards = signal(false)
   readonly publicationBusy = signal(false)
   readonly publicationError = signal(false)
+  readonly archived = computed(() => (this.clockDate() ?? '') >= '2027-01-16')
   readonly afterChristmas = computed(() => !this.productionPreview() && (this.clockDate() ?? '') >= '2026-12-26')
   readonly awardsVisible = computed(() => this.afterChristmas() && !this.sessionChanged() &&
     this.awardsPublished() && !!this.film()?.id)
@@ -1066,6 +1072,7 @@ export class AdventTest {
       this.quizEditing.set(session.quizEditing === true)
       await this.loadEditableDays()
       if (!this.contextCurrent(epoch, identity)) return
+      if (previewRequested && session.productionPreview !== true) { this.showUnavailable(); return }
       this.productionPreview.set(previewRequested && session.productionPreview === true)
       this.testControls.set(!this.productionPreview() && session.testControls === true)
       if (this.productionPreview()) { this.testMode.set(false); this.simulatedDate.set(null) }
@@ -1078,6 +1085,12 @@ export class AdventTest {
       const clock = await this.requestJson<{ date: string } | null>('/v1/advent-test/clock', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() }, true)
       if (!clock) { this.showUnavailable(); return }
       this.clockDate.set(clock.date)
+      if (this.archived()) {
+        this.testControls.set(false)
+        this.loading.set(false)
+        await this.openCalendar()
+        return
+      }
       const discovery = await this.requestJson<{ discovered: boolean; attemptId?: string | null }>('/v1/advent/discovery', { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
       if (!discovery.discovered) {
         if (!discovery.attemptId) throw new Error('Discovery attempt unavailable')
@@ -1503,6 +1516,7 @@ export class AdventTest {
   }
 
   calendarLabel(day: CalendarDay): string {
+    if (this.archived() && day.state === 'past-unplayed') return 'Anecdotes'
     if (day.portraitName && day.state === 'past-unplayed') return 'Quiz à jouer'
     if (day.state === 'played') return ({ pending: 'Réponse enregistrée, résultat en attente', correct: 'Bonne réponse', incorrect: 'Mauvaise réponse' })[day.outcome ?? 'pending']
     if ((this.productionPreview() || this.testControls()) && day.state === 'today' && !this.isCalendarToday(day)) return 'Cadeau disponible'
@@ -1515,7 +1529,7 @@ export class AdventTest {
     this.personalFilmRequested = false
     this.availableFilm.set(null)
     if (requested) this.calendarActionMessage.set('')
-    if (!identity || !this.afterChristmas() || this.guestPlay() || this.testMode()) return
+    if (!identity || !this.afterChristmas() || this.archived() || this.guestPlay() || this.testMode()) return
     let film: PersonalFilm | null
     try {
       film = await this.requestJson<PersonalFilm | null>('/v1/advent/personal-film', {
@@ -1727,7 +1741,7 @@ export class AdventTest {
     if (this.loading()) return
     this.selectedDay.set(day.day); this.selectedBonus.set(true)
     this.lateDiscovery.set(this.selectedDayIsPast())
-    if (day.bonusState === 'recorded' && (this.selectedDayIsPast() || this.hasRevealedOutcome(day))) {
+    if (this.archived() || (day.bonusState === 'recorded' && (this.selectedDayIsPast() || this.hasRevealedOutcome(day)))) {
       await this.openCalendarHistory(day.day)
       return
     }
@@ -1776,6 +1790,13 @@ export class AdventTest {
       const history = await this.requestJson<History & { priorityResult: AdventResult | null }>(`/v1/advent-test/doors/${day}/history`, { credentials: 'include', cache: 'no-store', headers: this.sessionHeaders() })
       if (history.priorityResult) { this.calendarOpen.set(false); await this.showResult(history.priorityResult); return true }
       if (!history.quiz) throw new Error('History unavailable')
+      if (this.archived()) {
+        this.calendarOpen.set(false)
+        this.history.set(history)
+        this.selectedDay.set(day)
+        setTimeout(() => this.historyHeading?.nativeElement.focus())
+        return
+      }
       if (history.result) { await this.showResult(history.result, true, undefined, true, true); return }
       this.calendarOpen.set(false)
       this.lateDiscovery.set(true)
@@ -1807,7 +1828,7 @@ export class AdventTest {
 
   finalRankingAvailable(): boolean {
     const date = this.clockDate()
-    return this.rankingIsFinal() ?? (date !== null && date >= '2026-12-25' && date <= '2027-01-15')
+    return this.rankingIsFinal() ?? (date !== null && date >= '2026-12-25')
   }
 
   async navigateRanking(): Promise<void> {

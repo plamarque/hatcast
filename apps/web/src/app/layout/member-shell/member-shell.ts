@@ -30,7 +30,6 @@ export class MemberShell implements OnInit {
   private readonly inboxBadge = inject(MemberInboxBadgeService)
 
   protected readonly adventVisible = signal(false)
-  protected readonly adventSparkle = signal(true)
   private adventIdentity: string | null = null
   private adventEpoch = 0
   private adventAccess: boolean | null = null
@@ -66,12 +65,15 @@ export class MemberShell implements OnInit {
     } catch { if (epoch === this.adventEpoch && identity === this.auth.sessionUser()?.id) this.adventVisible.set(false) }
   }
 
-  protected async openAdvent(): Promise<void> {
+  protected refreshAdvent(): void {
+    if (this.adventIdentity) void this.checkAdvent(this.adventIdentity, ++this.adventEpoch, false)
+  }
+
+  protected async openAdvent(preview = false): Promise<void> {
     const path = this.router.url
     if (!shouldShowMemberNav(path)) return
-    this.adventSparkle.set(false)
     sessionStorage.setItem('hatcast-advent-return', path)
-    await this.router.navigateByUrl('/avent')
+    await this.router.navigateByUrl(preview ? '/avent?preview=1' : '/avent')
   }
 
   private readonly currentUrl = signal(this.router.url)
@@ -110,7 +112,7 @@ export class MemberShell implements OnInit {
       .subscribe((event) => {
         const returningFromAdvent = pathFromUrl(this.currentUrl()) === '/avent'
         this.currentUrl.set(event.urlAfterRedirects)
-        if (returningFromAdvent) setTimeout(() => (document.getElementById(this.isMobileViewport() ? 'advent-entry-mobile' : 'advent-entry-desktop') ?? document.querySelector<HTMLElement>('.member-shell__content'))?.focus())
+        if (returningFromAdvent) setTimeout(() => (document.querySelector<HTMLElement>(this.isMobileViewport() ? '.member-nav__bottom [data-testid=member-apps]' : '.member-nav__rail [data-testid=member-apps]') ?? document.querySelector<HTMLElement>('.member-shell__content'))?.focus())
         const path = pathFromUrl(event.urlAfterRedirects)
         void this.persistMemberEntryPathIfNeeded(event.urlAfterRedirects, path)
         const identity = this.auth.sessionUser()?.id

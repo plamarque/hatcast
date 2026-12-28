@@ -26,6 +26,7 @@ describe('TroupeSettings', () => {
     platformAdmin = false,
     enabledByDefault = true,
     sharingEnabled = false,
+    adventEnabled: boolean | null = null,
   ) {
     const router = { navigate: vi.fn().mockResolvedValue(true) }
     const snack = { open: vi.fn() }
@@ -97,6 +98,9 @@ describe('TroupeSettings', () => {
           provide: TroupeApiService,
           useValue: {
             googleCalendarModule: vi.fn().mockResolvedValue({ ok: true, data: { enabled: true, sharingEnabled } }),
+            adventModule: vi.fn().mockImplementation((_id, enabled) => Promise.resolve(adventEnabled === null
+              ? { ok: false, status: 404 }
+              : { ok: true, status: 200, data: { enabled: enabled ?? adventEnabled } })),
             updatePollsModule: vi.fn().mockImplementation((_id, enabled) => Promise.resolve({ ok: true, status: 200, data: { enabled } })),
             drawSettings: vi.fn().mockImplementation((_id, draft) => Promise.resolve({
               ok: true, status: 200, data: draft ?? {
@@ -143,6 +147,24 @@ describe('TroupeSettings', () => {
     )
     return { fixture, router, snack, troupe }
   }
+
+  it('offers the one-off Advent module only for the configured troupe', async () => {
+    const { fixture } = await setup('TROUPE_ADMIN', false, true, false, true)
+    const toggle = fixture.nativeElement.querySelector('mat-slide-toggle:has(.module-label mat-icon)')
+    expect(toggle).not.toBeNull()
+    const advent = Array.from(fixture.nativeElement.querySelectorAll('mat-slide-toggle') as NodeListOf<HTMLElement>)
+      .find(item => item.textContent?.includes('Avent'))
+    advent!.querySelector('button')!.click()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(TestBed.inject(TroupeApiService).adventModule).toHaveBeenCalledWith('t1', false)
+    expect(advent!.querySelector('button')?.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('hides Advent for another troupe', async () => {
+    const { fixture } = await setup()
+    expect(fixture.nativeElement.textContent).not.toContain('Avent')
+  })
 
   it('explains the scope of sharing only when the server enables it', async () => {
     const { fixture } = await setup('TROUPE_ADMIN', false, true, true)

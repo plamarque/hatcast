@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser'
+import { MemberNav } from '../../shared/member-nav/member-nav'
 import { Component, signal } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
@@ -30,6 +32,8 @@ describe('MemberShell', () => {
       vi.fn((query: string) => ({
         matches: query.includes('max-width: 839px'),
         media: query,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       })),
@@ -145,13 +149,13 @@ describe('MemberShell', () => {
     }) as typeof setInterval)
     vi.mocked(fetch).mockRejectedValue(new Error('offline'))
     await renderAt('/accueil')
-    expect(fixture.nativeElement.querySelector('#advent-entry-mobile')).toBeNull()
+    expect(fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.adventVisible()).toBe(false)
     vi.mocked(fetch).mockResolvedValue({ ok: true, json: async () => ({ autoOpen: false }) } as Response)
     refresh.forEach(callback => callback())
-    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#advent-entry-mobile')).not.toBeNull() })
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.adventVisible()).toBe(true) })
     vi.mocked(fetch).mockResolvedValue({ ok: false, status: 404 } as Response)
     refresh.forEach(callback => callback())
-    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#advent-entry-mobile')).toBeNull() })
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.adventVisible()).toBe(false) })
     interval.mockRestore()
   })
 
@@ -187,9 +191,9 @@ describe('MemberShell', () => {
       return new Response('', { status: 404 })
     })
     await renderAt('/agenda')
-    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#advent-entry-mobile')).not.toBeNull() })
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.adventVisible()).toBe(true) })
     expect(router.url).toBe('/agenda')
-    fixture.nativeElement.querySelector('#advent-entry-mobile').click()
+    fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.advent.emit(false)
     await vi.waitFor(() => expect(router.url).toBe('/avent'))
   })
 
@@ -202,7 +206,7 @@ describe('MemberShell', () => {
     await fixture.whenStable()
     fixture.detectChanges()
     expect(fixture.nativeElement.textContent).not.toContain('Avent')
-    expect(fixture.nativeElement.querySelector('#advent-entry-mobile')).toBeNull()
+    expect(fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.adventVisible()).toBe(false)
     expect(router.url).toBe('/agenda')
   })
 
@@ -215,7 +219,7 @@ describe('MemberShell', () => {
     await fixture.whenStable()
     fixture.detectChanges()
     expect(fixture.nativeElement.textContent).not.toContain('Avent')
-    expect(fixture.nativeElement.querySelector('#advent-entry-mobile')).toBeNull()
+    expect(fixture.debugElement.query(By.directive(MemberNav))?.componentInstance.adventVisible()).toBe(false)
     expect(router.url).toBe('/agenda')
   })
 

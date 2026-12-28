@@ -51,9 +51,36 @@ class AdventMemberController(
     private val racePortraitLimiter = AdventRacePortraitLimiter()
     private data class AdventAccess(val troupe: UUID, val guest: Boolean)
 
+    data class ModuleSetting(val enabled: Boolean?)
+
+    private fun configuredTroupe(): UUID? =
+        runCatching { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }.getOrNull()
+
+    private fun requireModuleAdmin(troupeId: UUID, principal: SessionUserPrincipal) {
+        if (configuredTroupe() != troupeId) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        memberships.requireTroupeAdmin(principal.userId, troupeId)
+    }
+
+    @GetMapping("/module/{troupeId}")
+    fun module(@PathVariable troupeId: UUID, @AuthenticationPrincipal principal: SessionUserPrincipal): ModuleSetting {
+        requireModuleAdmin(troupeId, principal)
+        return ModuleSetting(game.moduleEnabled())
+    }
+
+    @PutMapping("/module/{troupeId}")
+    fun changeModule(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+        @RequestBody body: ModuleSetting,
+    ): ModuleSetting {
+        requireModuleAdmin(troupeId, principal)
+        game.setModuleEnabled(body.enabled ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST))
+        return body
+    }
+
     private fun authorize(principal: SessionUserPrincipal): AdventAccess {
-        val troupe = try { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }
-            catch (_: IllegalArgumentException) { throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE) }
+        if (!game.moduleEnabled()) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val troupe = configuredTroupe() ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val role = memberships.adventParticipationRole(principal.userId, troupe)
             ?: throw ResponseStatusException(HttpStatus.FORBIDDEN)
         return AdventAccess(troupe, role == TroupeBaselineRole.EXTERNE)
@@ -240,6 +267,8 @@ class AdventMemberController(
     data class AwardsPublication(val published: Boolean, val filmId: UUID? = null)
 
     private fun requireFilmEditor(principal: SessionUserPrincipal, request: HttpServletRequest): UUID {
+        authorize(principal)
+        if (AdventParisTime.archived(clock.instant())) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         if (!canPublishAwards(principal, request) || preview(principal, request) || activeMode(principal, request) ||
             simulated(principal, request) != null) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         return sessionFor(principal, request)
@@ -314,9 +343,9 @@ class AdventMemberController(
         val access = authorize(principal)
         val capability = canControl(principal, request)
         simulated(principal, request)
-        val editor = canPublishAwards(principal, request)
+        val editor = canPublishAwards(principal, request) && !AdventParisTime.archived(clock.instant())
         val published = game.awardsPublished()
-        val film = if (editor || published) game.film() else null
+        val film = if ((editor || published) && AdventParisTime.gameOpen(clock.instant())) game.film() else null
         return mapOf("testControls" to capability, "productionPreview" to canPreview(principal, request), "quizEditing" to canEdit(principal, request), "sessionId" to game.session(),
             "awardsPublished" to published, "canPublishAwards" to editor,
             "film" to (film ?: emptyMap<String, Any>()),

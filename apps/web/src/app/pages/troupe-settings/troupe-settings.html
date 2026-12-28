@@ -43,6 +43,14 @@
             </mat-slide-toggle>
           </div>
           @if (loadedTroupe()?.membership?.baselineRole === 'TROUPE_ADMIN') {
+            @if (adventEnabled() !== null) {
+              <div class="settings-module">
+                <mat-slide-toggle #adventToggle [checked]="adventEnabled() === true" [disabled]="moduleSaving()"
+                  (change)="changeAdvent(adventToggle, $event.checked)" labelPosition="before">
+                  <span class="module-label"><mat-icon aria-hidden="true">card_giftcard</mat-icon>Avent</span>
+                </mat-slide-toggle>
+              </div>
+            }
             <div class="settings-module calendar-module">
               <button mat-button type="button" [disabled]="!calendarEnabled()" [attr.aria-current]="currentSection() === 'calendar' ? 'page' : null"
                 (click)="openSection('calendar')">

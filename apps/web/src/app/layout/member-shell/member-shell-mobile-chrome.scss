@@ -9,40 +9,15 @@
     --member-shell-corner-top: max(0.25rem, env(safe-area-inset-top, 0px));
   }
 
-  .member-shell__content:has(#advent-entry-mobile):has(
-    .event-detail-header--with-admin,
-    .season-header--with-admin,
-    .troupe-hub__top-actions--with-admin
-  ) {
-    --member-shell-advent-shift: 4rem;
-  }
-
-  .member-shell__content:has(#advent-entry-mobile):has(.event-detail-header--with-admin) {
-    --event-detail-outer-width: 42rem;
-    --member-shell-advent-center-inset: max(0px, (100% - var(--event-detail-outer-width)) / 2);
-  }
-
   .member-shell--with-nav .account-page__header-topline {
     padding-inline-end: var(--member-shell-account-reserve);
-  }
-
-  .member-shell__content:has(#advent-entry-mobile) .poll-header {
-    padding-inline-end: calc(var(--member-shell-account-reserve) + var(--member-shell-corner-size));
-  }
-
-  .member-shell__content:has(#advent-entry-mobile) .poll-detail-page {
-    --event-detail-corner-reserve: calc(var(--member-shell-account-reserve) + var(--member-shell-corner-size));
-  }
-
-  .member-shell__content:has(#advent-entry-mobile) .account-page__header-topline {
-    padding-inline-end: calc(var(--member-shell-account-reserve) + var(--member-shell-corner-size));
   }
 
   /* Engrenage admin saison / spectacle / hub troupe : même rangée que l’avatar fixe (UX-DR22.1 mobile). */
   .member-shell--with-nav .season-header.season-header--with-admin {
     padding-inline-end: calc(
       var(--member-shell-account-reserve, 3.25rem) + var(--member-shell-corner-size, 3rem) +
-        var(--member-shell-corner-gap, 0.35rem) + var(--member-shell-advent-shift, 0px) +
+        var(--member-shell-corner-gap, 0.35rem) +
         env(safe-area-inset-right, 0px)
     );
   }
@@ -86,20 +61,13 @@
     margin-bottom: 0.75rem;
   }
 
-  /* Mon agenda: title shares the top row with the fixed account/gift controls;
+  /* Mon agenda: title shares the top row with the fixed account controls;
      the month and filter controls occupy their own row in the page layout. */
   @media (min-height: 501px), (max-width: 480px) {
     .member-shell--with-nav .user-agenda__title {
       padding-inline-end: calc(var(--member-shell-account-reserve) + env(safe-area-inset-right, 0px));
     }
 
-    .member-shell__content:has(#advent-entry-mobile) .user-agenda__title {
-      padding-inline-end: calc(var(--member-shell-account-reserve) + var(--member-shell-corner-size) + env(safe-area-inset-right, 0px));
-    }
-  }
-
-  .member-shell__content:has(.user-agenda__create-button) {
-    --member-shell-advent-shift: calc(var(--member-shell-corner-size) + var(--member-shell-corner-gap));
   }
 
   .member-shell--with-nav .user-agenda__create-button {
@@ -114,10 +82,6 @@
       padding-inline-end: calc(var(--member-shell-account-reserve) + var(--member-shell-corner-size) + var(--member-shell-corner-gap) + env(safe-area-inset-right, 0px));
     }
 
-    .member-shell__content:has(#advent-entry-mobile):has(.user-agenda__create-button) .user-agenda__title {
-      padding-inline-end: calc(var(--member-shell-account-reserve) + 2 * var(--member-shell-corner-size) + var(--member-shell-corner-gap) + env(safe-area-inset-right, 0px));
-      font-size: clamp(1.5rem, calc(10vw - 0.5rem), 1.75rem);
-    }
   }
 
   /* Filtre : même colonne que l’avatar fixe (sous-titre à gauche, trigger sous l’avatar). */

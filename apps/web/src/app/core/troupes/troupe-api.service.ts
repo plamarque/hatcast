@@ -488,6 +488,22 @@ export class TroupeApiService {
     } catch { return { ok: false, status: 0 } }
   }
 
+  async adventModule(troupeId: string, enabled?: boolean): ApiResult<{ enabled: boolean }> {
+    try {
+      const response = await fetch(`/v1/advent/module/${encodeURIComponent(troupeId)}`, {
+        credentials: 'include',
+        cache: 'no-store',
+        ...(enabled === undefined ? {} : {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+          body: JSON.stringify({ enabled }),
+        }),
+      })
+      if (!response.ok) return { ok: false, status: response.status }
+      return { ok: true, status: response.status, data: await response.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
   async updatePollsModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
     try {
       const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/polls-module`, {

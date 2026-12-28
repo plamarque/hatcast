@@ -663,7 +663,7 @@ class AdventMemberGameTest {
         at("2026-11-30T22:59:59Z")
         assertThrows(ResponseStatusException::class.java) { game.entry(member) }
         at("2027-01-15T23:00:00Z")
-        assertThrows(ResponseStatusException::class.java) { game.entry(member) }
+        assertFalse(game.entry(member).autoOpen)
     }
 
     @Test
@@ -766,7 +766,7 @@ class AdventMemberGameTest {
         at("2027-01-15T22:59:59Z")
         assertEquals("christmas", game.calendar(other).days!![24].state)
         at("2027-01-15T23:00:00Z")
-        assertThrows(ResponseStatusException::class.java) { game.calendar(other) }
+        assertEquals("christmas", game.calendar(other).days!![24].state)
     }
 
     @Test fun `calendar rolls revealed results back to neutral at the server boundary`() {
@@ -1012,8 +1012,14 @@ class AdventMemberGameTest {
             assertNull(game.latestUnseen(other))
         }
         at("2027-01-15T23:00:00Z")
-        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.calendar(other) }.statusCode.value())
-        assertEquals(404, assertThrows(ResponseStatusException::class.java) { game.ranking(other, troupe, excluded) }.statusCode.value())
+        assertEquals("christmas", game.calendar(other).days!![24].state)
+        assertEquals(0, game.ranking(other, troupe, excluded).ranking!!.score)
+        at("2027-07-01T10:00:00Z")
+        assertFalse(game.entry(other).autoOpen)
+        assertEquals(0, game.ranking(other, troupe, excluded).ranking!!.score)
+        assertNotNull(game.history(other, 1).history)
+        assertThrows(ResponseStatusException::class.java) { game.reconcile(other, 1, lateAccess = true) }
+        assertThrows(ResponseStatusException::class.java) { game.confirm(other, 1, 0, UUID.randomUUID()) }
     }
 
     @Test fun `offline game reads the prepared catalogue instead of a demo replacement`() {
@@ -1111,7 +1117,7 @@ class AdventMemberGameTest {
         at("2027-01-15T22:59:59Z")
         assertEquals("2027-01-15", game.today().toString())
         at("2027-01-15T23:00:00Z")
-        assertThrows(ResponseStatusException::class.java) { game.today() }
+        assertEquals("2027-01-16", game.today().toString())
     }
     @Test fun `operator simulation stays local while answers and reset remain shared`() {
         `when`(clock.isolatedControlsAllowed()).thenReturn(true)
