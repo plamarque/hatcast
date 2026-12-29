@@ -124,7 +124,8 @@ export async function expectTroupeHubSeasonChartMobileGeometry(
 ): Promise<void> {
   const chart = page.locator('.troupe-hub__season-chart')
   const months = chart.locator('.member-profile__chart-months')
-  const cta = page.locator('[data-testid=member-apps]:visible')
+  const navigation = page.locator('.member-nav__bottom')
+  const cta = navigation.getByTestId('member-apps')
   await expect(months).toBeVisible()
   await expect(cta).toBeVisible()
 
@@ -173,10 +174,12 @@ export async function expectTroupeHubSeasonChartMobileGeometry(
 
   await cta.scrollIntoViewIfNeeded()
   const ctaBox = await cta.boundingBox()
-  const navigationBox = await page.locator('.member-nav__bottom').boundingBox()
+  const navigationBox = await navigation.boundingBox()
   expect(ctaBox).not.toBeNull()
   expect(navigationBox).not.toBeNull()
-  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(navigationBox!.y)
+  expect(ctaBox!.y).toBeGreaterThanOrEqual(navigationBox!.y)
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(navigationBox!.y + navigationBox!.height)
+  expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(page.viewportSize()!.height)
   await openTroupeHubSeasonStatsFromChart(page, troupeSlug, seasonSlug)
 }
 

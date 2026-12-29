@@ -135,7 +135,7 @@ test('desktop navigation stays clickable and keyboard accessible with the Advent
   await navigate(page, '/agenda')
   await expect(page.getByRole('link', { name: 'Mon agenda' }).filter({ visible: true })).toBeFocused()
   await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Mes stats', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(gift).toBeFocused()
   await page.keyboard.press('Enter')
