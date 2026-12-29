@@ -20,10 +20,7 @@ async function assertMemberMenu(page: Page, troupeSlug: string) {
   const pollLink = grid.getByRole('menuitem', { name: 'Sondages' })
   await expect(pollLink).toHaveCount(polls ? 1 : 0)
   if (polls) await expect(pollLink).toHaveAttribute('href', troupeHubPath(troupeSlug) + '/sondages')
-  await grid.locator('.member-apps__troupe').click()
-  const troupeMenu = page.locator('.mat-mdc-menu-panel:not(.member-apps)').getByRole('menuitem')
-  await expect(troupeMenu).toHaveCount(1)
-  return { troupe: troupeMenu.first(), stats }
+  return { troupe: grid.locator('.member-apps__troupe'), stats }
 }
 
 /** Uses the isolated E1 fixture; menu clicks must navigate without page.goto fallbacks. */
@@ -62,14 +59,8 @@ test.describe('E1 — compact troupe navigation (mobile)', () => {
     await memberBottomShellTab(page, MEMBER_SHELL_TAB.troupe).click()
     const trigger = page.locator('.member-apps__troupe')
     await expect(trigger).toBeVisible()
-    await trigger.click()
-    const first = page.locator('.mat-mdc-menu-panel:not(.member-apps)').getByRole('menuitem')
-    await expect(first).toHaveCount(1)
-    await expect(first).toHaveAttribute('href', /^\/troupes\/[^/]+$/)
+    await expect(trigger).toHaveAttribute('href', /^\/troupes\/[^/]+$/)
     expect(await page.evaluate(() => localStorage.getItem('lastVisitedTroupeSlug'))).toBeNull()
-    await page.keyboard.press('Escape')
-    await expect(first).toHaveCount(0)
-    await expect(trigger).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(memberBottomShellTab(page, MEMBER_SHELL_TAB.troupe)).toBeFocused()

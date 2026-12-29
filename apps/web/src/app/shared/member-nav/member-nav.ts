@@ -1,3 +1,4 @@
+import { troupeAdminSettingsPath } from '../../core/navigation/troupe-routes'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core'
@@ -51,7 +52,7 @@ export class MemberNav {
   private readonly inboxBadge = inject(MemberInboxBadgeService)
   private identityVersion: number | undefined
   private readonly failedLogo = signal<string | null>(null)
-  protected readonly pollPlatformAdmin = signal(false)
+  protected readonly platformAdmin = signal(false)
 
   private readonly currentPath = toSignal(
     this.router.events.pipe(
@@ -78,9 +79,9 @@ export class MemberNav {
           this.previewIdentity.set(null)
           this.identityVersion = identity
           this.troupeMenu.reset()
-          this.pollPlatformAdmin.set(false)
+          this.platformAdmin.set(false)
           void this.auth.ensureHatcastSession().then(session => {
-            if (this.identityVersion === identity) this.pollPlatformAdmin.set(session.ok && session.data?.platformAdmin === true)
+            if (this.identityVersion === identity) this.platformAdmin.set(session.ok && session.data?.platformAdmin === true)
           }).catch(() => undefined)
         }
         void this.troupeMenu.refresh()
@@ -91,6 +92,14 @@ export class MemberNav {
       this.failedLogo.set(null)
     })
   }
+
+  protected readonly troupeSettingsLink = computed(() => {
+    const troupe = this.troupeMenu.troupe()
+    if (!this.troupeMenu.troupeReady() || !troupe?.slug) return null
+    return this.platformAdmin() || troupe.membership.baselineRole === 'TROUPE_ADMIN'
+      ? troupeAdminSettingsPath(troupe.slug)
+      : null
+  })
 
   protected readonly troupeTriggerLabel = computed(() =>
     this.troupeMenu.error() && !this.troupeMenu.troupeReady()
