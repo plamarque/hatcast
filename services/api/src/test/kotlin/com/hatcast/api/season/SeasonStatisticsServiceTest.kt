@@ -470,6 +470,7 @@ class SeasonStatisticsServiceTest {
         val result = service.loadStatistics(seasonId, principal)
 
         assertEquals(1, result.confirmedCompositionsCount)
+        assertEquals(2, result.events.count { it.compositionValidated })
     }
 
     @Test

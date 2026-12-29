@@ -18,6 +18,7 @@ import { AuthApiService, type UserSummary } from '../../core/auth/auth-api.servi
 import { MePreferencesApiService } from '../../core/account/me-preferences-api.service'
 import type { MemberGender } from '../../core/account/member-gender'
 import { AvailabilityApiService } from '../../core/availability/availability-api.service'
+import { eventPublicThumbnailPath } from '../../shared/public-thumbnail/public-thumbnail-panel'
 import type { AvailabilityStatus } from '../../core/availability/availability-status'
 import { CompositionApiService } from '../../core/composition/composition-api.service'
 import { canEditSeasonEvents } from '../../core/permissions/organizer-permissions'
@@ -181,7 +182,10 @@ export class TroupeHub implements OnInit, OnDestroy {
   protected readonly statsRows = signal<ParticipantStatisticsRow[]>([])
   protected readonly statsEvents = signal<StatisticsEvent[]>([])
   protected readonly statsMonthKeys = signal<string[]>([])
-  protected readonly confirmedCompositionsCount = signal(0)
+  protected readonly validatedCompositionsCount = computed(() =>
+    this.statsEvents().filter(event => event.compositionValidated ?? (event.teamStatusBadge?.tone === 'confirmed')).length,
+  )
+  protected readonly eventPublicThumbnailPath = eventPublicThumbnailPath
   protected readonly teaserEvents = signal<EventWithDateParts<EventResponse>[]>([])
   protected readonly categoryLabels = signal<Record<string, string>>({})
 
@@ -549,7 +553,7 @@ export class TroupeHub implements OnInit, OnDestroy {
 
   protected chartBlockTooltip(block: SeasonHubChartBlock): string {
     return seasonHubChartBlockTooltip(
-      block.eventTitle,
+      `${block.eventTitle} · ${new Date(block.startsAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}`,
       block.participationCount,
       block.statusLabel,
     )
@@ -758,7 +762,6 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.statsRows.set([])
     this.statsEvents.set([])
     this.statsMonthKeys.set([])
-    this.confirmedCompositionsCount.set(0)
     this.teaserEvents.set([])
     this.categoryLabels.set({})
   }
@@ -801,13 +804,11 @@ export class TroupeHub implements OnInit, OnDestroy {
       this.statsRows.set(statsResult.data.rows)
       this.statsEvents.set(statsResult.data.events)
       this.statsMonthKeys.set(statsResult.data.monthKeys)
-      this.confirmedCompositionsCount.set(statsResult.data.confirmedCompositionsCount ?? 0)
     } else {
       this.statsLoadError.set(true)
       this.statsRows.set([])
       this.statsEvents.set([])
       this.statsMonthKeys.set([])
-      this.confirmedCompositionsCount.set(0)
     }
 
     if (workspaceResult.ok && workspaceResult.data) {

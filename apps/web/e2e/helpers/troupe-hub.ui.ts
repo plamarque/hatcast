@@ -21,13 +21,6 @@ export async function fetchSeasonStatisticsEvents(
   return body.events ?? []
 }
 
-export function countPastStatisticsEvents(events: SeasonStatsEvent[], now = Date.now()): number {
-  return events.filter((event) => {
-    const startMs = Date.parse(event.startsAt)
-    return !Number.isNaN(startMs) && startMs < now
-  }).length
-}
-
 export function newestPastStatisticsEvent(
   events: SeasonStatsEvent[],
   now = Date.now(),
@@ -95,13 +88,13 @@ export async function expectTroupeHubDashboardSections(page: Page): Promise<void
 export async function expectTroupeHubMetricTiles(page: Page): Promise<void> {
   const metrics = page.locator('.troupe-hub__metrics')
   await expect(metrics).toBeVisible({ timeout: 30_000 })
-  for (const label of ['Spectacles', 'Compos', 'Personnes'] as const) {
+  for (const label of ['Spectacles', 'Compos validées', 'Personnes'] as const) {
     await expect(metrics.getByText(label, { exact: true })).toBeVisible()
   }
   await expect(metrics.locator('.troupe-hub__metric-value').first()).not.toBeEmpty()
 }
 
-/** Story 17.44 — compact month chart under metric tiles (when ≥3 past events). */
+/** Story 17.44 — compact month chart under metric tiles (when published shows exist). */
 export async function expectTroupeHubSeasonChartVisible(page: Page): Promise<void> {
   const chart = page.locator('.troupe-hub__season-chart')
   await expect(chart).toBeVisible({ timeout: 45_000 })
@@ -111,7 +104,7 @@ export async function expectTroupeHubSeasonChartVisible(page: Page): Promise<voi
 export async function expectTroupeHubSeasonChartStatusBlocks(page: Page): Promise<void> {
   const chart = page.locator('.troupe-hub__season-chart')
   const toned = chart.locator(
-    '.troupe-hub__season-chart-block--draft, .troupe-hub__season-chart-block--collecting, .troupe-hub__season-chart-block--preparing, .troupe-hub__season-chart-block--confirmed',
+    '.troupe-hub__season-chart-block--draft, .troupe-hub__season-chart-block--collecting, .troupe-hub__season-chart-block--preparing, .troupe-hub__season-chart-block--confirmed, .troupe-hub__season-chart-block--validated',
   )
   await expect(toned.first()).toBeVisible()
 }

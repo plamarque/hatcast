@@ -35,6 +35,8 @@ Les administrateurs peuvent choisir un logo pour chaque thème dans Général, p
 
 Applications ouvre la grille depuis la barre mobile et le rail ordinateur. Le menu de troupe affiche le nom et le logo ou l’icône de groupe. Il donne accès à Ma troupe. Statistiques ouvre la page de statistiques collectives depuis la grille. Resolve the last accessible remembered troupe, otherwise the newest active membership; within it, use the remembered active accessible season, otherwise the active accessible season with the latest start date. These choices remain browser-local.
 
+Dans Ma troupe, la carte de la saison sélectionnée compte les spectacles publiés non archivés accessibles et, parmi eux, ceux dont la composition est validée, y compris si des confirmations restent attendues. Le compteur de personnes reprend les participants de la saison. Dès le premier spectacle publié, la frise présente les dates passées et à venir par mois. Chaque vignette ouvre le spectacle. L’infobulle indique le titre, la date, le statut de la composition et le nombre de participations. Le jour du mois remplace l’image si elle manque.
+
 The home **Accès rapides** section is removed. The troupe page provides direct season and statistics navigation independently of teaser/chart content, keeps season switching and archives, and places the other-troupes link near its title when several active troupes exist. Personal **Mes stats**, access rights and the multi-troupe scope of home/agenda remain unchanged.
 
 Le parcours est décrit dans la section Applications et accès à l’Avent.

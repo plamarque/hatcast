@@ -163,6 +163,7 @@ class SeasonStatisticsService(
                 templateType = event.templateType,
                 category = event.category,
                 monthKey = monthKey(event),
+                compositionValidated = compositions[event.id]?.validatedAt != null,
                 teamStatusBadge = lifecycleByEvent[event.id]?.teamStatusBadge?.toDto(),
             )
 
@@ -230,6 +231,7 @@ class SeasonStatisticsService(
                 composition = snapshot,
                 slots = slots,
                 roleSlots = event.roleSlots,
+                manualSelection = event.manualSelection,
             ) == CompositionLifecycle.COMPLETE
         }
 

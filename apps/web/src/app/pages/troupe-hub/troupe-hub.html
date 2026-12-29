@@ -152,8 +152,10 @@
               <span class="troupe-hub__metric-value">
                 @if (loadingDashboard() && !statsLoadError()) {
                   <mat-spinner diameter="20" aria-hidden="true" />
+                } @else if (statsLoadError()) {
+                  —
                 } @else {
-                  {{ season.eventCount }}
+                  {{ statsEvents().length }}
                 }
               </span>
               <span class="troupe-hub__metric-label">Spectacles</span>
@@ -165,10 +167,10 @@
                 } @else if (statsLoadError()) {
                   —
                 } @else {
-                  {{ confirmedCompositionsCount() }}
+                  {{ validatedCompositionsCount() }}
                 }
               </span>
-              <span class="troupe-hub__metric-label">Compos</span>
+              <span class="troupe-hub__metric-label">Compos validées</span>
             </div>
             <div class="troupe-hub__metric">
               <span class="troupe-hub__metric-value">{{ season.participantCount }}</span>
@@ -179,7 +181,7 @@
           @if (showSeasonMiniChart()) {
             <div
               class="member-profile__chart troupe-hub__season-chart"
-              aria-label="Répartition des spectacles passés par mois"
+              aria-label="Répartition des spectacles publiés par mois"
             >
               <div class="member-profile__chart-timeline">
                 <div class="member-profile__chart-months">
@@ -196,10 +198,15 @@
                             [attr.aria-label]="chartBlockAriaLabel(block)"
                             (click)="openChartEvent(block.eventSlug)"
                             (keydown)="onChartBlockKeydown($event, block.eventSlug)"
-                          ></button>
+                          >
+                            <img [src]="eventPublicThumbnailPath(season.id, block.eventId) + '?size=small'"
+                              loading="lazy" alt="" (error)="$any($event.target).hidden = true" />
+                            <span aria-hidden="true">{{ block.day }}</span>
+                          </button>
                         }
                       </div>
                       <span class="member-profile__chart-month-label">{{ chartMonthLabel(month.monthKey) }}</span>
+                      <span class="troupe-hub__chart-year">{{ month.monthKey.slice(0, 4) }}</span>
                     </div>
                   }
                 </div>

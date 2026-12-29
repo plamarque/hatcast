@@ -245,7 +245,7 @@ describe('TroupeHub', () => {
     participants: [],
     monthKeys: [],
     events: [],
-    confirmedCompositionsCount: 7,
+    confirmedCompositionsCount: 1,
     rows: [
       {
         participantId: 'p1',
@@ -340,6 +340,7 @@ describe('TroupeHub', () => {
         templateType: 'match',
         category: null,
         monthKey: `2026-${month}`,
+        compositionValidated: index > 0,
         teamStatusBadge: {
           key: tone,
           label: tone,
@@ -522,12 +523,15 @@ describe('TroupeHub', () => {
   })
 
   it('renders metric tiles without active season grid or season CTA', async () => {
-    const { fixture } = await setup()
+    const { fixture } = await setup('MEMBER', false, {
+      loadStatistics: vi.fn().mockResolvedValue({ ok: true, data: statsWithPastEvents(3) }),
+    })
     expect(fixture.nativeElement.textContent).toContain('Spectacles')
     expect(fixture.nativeElement.textContent).toContain('Compos')
     expect(fixture.nativeElement.textContent).toContain('Personnes')
-    expect(fixture.nativeElement.textContent).toContain('24')
-    expect(fixture.nativeElement.textContent).toContain('7')
+    const metrics = fixture.nativeElement.querySelectorAll('.troupe-hub__metric-value')
+    expect(metrics[0].textContent.trim()).toBe('3')
+    expect(metrics[1].textContent.trim()).toBe('2')
     expect(fixture.nativeElement.textContent).not.toContain('Ouvrir la saison')
     const cards = fixture.nativeElement.querySelectorAll('.troupe-hub__archive')
     expect(cards.length).toBe(0)
@@ -656,12 +660,12 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.querySelector('.troupe-hub__section a').textContent).toContain('Voir tous les spectacles')
   })
 
-  it('hides season mini-chart when fewer than three past events', async () => {
+  it('hides season mini-chart when no shows are published', async () => {
     const { fixture } = await setup('MEMBER', false, {
       loadStatistics: vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        data: statsWithPastEvents(2),
+        data: statsWithPastEvents(0),
       }),
     })
     await vi.waitFor(() => {
@@ -766,7 +770,7 @@ describe('TroupeHub', () => {
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
-        data: statsWithPastEvents(2),
+        data: statsWithPastEvents(0),
       })
     const { fixture } = await setup('TROUPE_ADMIN', false, {
       seasons: [activeSeason, secondActiveSeason],

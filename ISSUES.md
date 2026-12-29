@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-317 — Ma troupe affiche des compteurs et une frise de périmètres différents
+
+Statut : corrigé localement, à vérifier sur la saison réelle. Signalement du 29 décembre 2026, La Malice 2026-2027. La carte affiche 23 spectacles, 2 compos et 29 personnes. Les sept blocs marron s’arrêtent en décembre. Le compteur de spectacles incluait les événements non archivés de toute nature, celui des compos exigeait une équipe complète et la frise filtrait les dates futures. La couleur de préparation regroupait plusieurs états dont l’attente de confirmations. Le compteur et la frise utilisent désormais les mêmes spectacles publiés. La validation et la confirmation complète sont distinguées. L’ancien seuil de trois spectacles passés de 17.44 est remplacé par la présence d’un spectacle publié.
+
 ### BUG-315 — Mon agenda ouvre une période vide dans Passés
 
 Statut : corrigé localement, à vérifier en préproduction. Gravité : élevée pour la release. Préproduction 2.16.0 RC2, révision hatcast-v2-staging-00212-vb6, 29 décembre 2026. Le [contrôle E1-MEM-001](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293) échoue deux fois à la recherche de la première carte dans l’historique de saison. Reproduction en lecture seule sur Chromium 402 × 874 avec le compte membre de test, depuis /saison/la-malice/malice-2025-2026?view=history. Mon agenda interroge le 1er septembre au 31 décembre 2026 (HTTP 200, zéro événement). « Période précédente » charge le 1er mai au 31 août 2026 (HTTP 200, 13 événements et 13 cartes). Attendu selon 23.29 : ouvrir la période du dernier événement passé autorisé. Le test attend la carte du dernier événement. La navigation aboutit, contrairement au délai de chargement signalé dans BUG-265.

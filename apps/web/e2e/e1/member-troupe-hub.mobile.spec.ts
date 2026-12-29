@@ -7,7 +7,6 @@ import {
 import { prepareE1Run, resolveE1Context } from '../helpers/e1-staging'
 import {
   clickTroupeHubSeasonChartBlock,
-  countPastStatisticsEvents,
   expectTroupeHubDashboardSections,
   expectTroupeHubLegacyChromeAbsent,
   expectTroupeHubMetricTiles,
@@ -91,12 +90,17 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
     await selectTroupeHubSeason(page, request, fx.seasonId)
     await expectTroupeHubDashboardSections(page)
     await expectTroupeHubMetricTiles(page)
-    if (countPastStatisticsEvents(statsEvents) < 3) {
+    if (!statsEvents.length) {
       await expect(page.locator('.troupe-hub__season-chart')).toHaveCount(0)
       return
     }
     await expectTroupeHubSeasonChartVisible(page)
+    await expect(page.locator('.troupe-hub__season-chart-block')).toHaveCount(statsEvents.length)
     await expectTroupeHubSeasonChartStatusBlocks(page)
+    if (new Set(statsEvents.map(event => event.startsAt.slice(0, 7))).size < 2) {
+      await assertNoHorizontalOverflow(page)
+      return
+    }
     await expectTroupeHubSeasonChartMobileGeometry(page, fx.troupeSlug, fx.seasonSlug)
     await assertNoHorizontalOverflow(page)
   })
@@ -122,10 +126,6 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
   test('E1-MEM-048 — bloc mini-chart → détail spectacle', async ({ page, request }) => {
     const fx = await resolveE1Context(request)
     const statsEvents = await fetchSeasonStatisticsEvents(request, fx.seasonId)
-    test.skip(
-      countPastStatisticsEvents(statsEvents) < 3,
-      'Season has fewer than 3 past events — mini-chart hidden',
-    )
     const pastEvent = newestPastStatisticsEvent(statsEvents)
     test.skip(!pastEvent?.slug, 'No past event slug available for navigation')
 
