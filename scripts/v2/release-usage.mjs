@@ -62,12 +62,13 @@ export function durations(candidate, results) {
   const observed = {}
   const sources = new Map()
   for (const test of results?.playwright?.tests ?? []) {
-    if (!/^e2e\/(?:e1\/)?[\w-]+\.spec\.ts$/.test(test.file)) continue
-    if (!sources.has(test.file)) {
-      const source = execFileSync('git', ['show', candidate + ':apps/web/' + test.file], { encoding: 'utf8' })
-      sources.set(test.file, source.split('\n'))
+    const file = test.file?.replace(/^e2e\//, '')
+    if (!/^(?:e1\/)?[\w-]+(?:\.(?:mobile|desktop))?\.spec\.ts$/.test(file)) continue
+    if (!sources.has(file)) {
+      const source = execFileSync('git', ['show', candidate + ':apps/web/e2e/' + file], { encoding: 'utf8' })
+      sources.set(file, source.split('\n'))
     }
-    const line = sources.get(test.file)[test.line - 1]
+    const line = sources.get(file)[test.line - 1]
     const id = line?.match(/\bE1-(?:MEM|ORG|ADV|SAN|MOB)-\d{3}\b/)?.[0]
     if (!id) continue
     const ms = test.attempts?.reduce((sum, attempt) => sum + attempt.durationMs, 0)

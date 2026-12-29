@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { execFileSync } from 'node:child_process'
 import { manifest, reuse, selection } from './release-selection.mjs'
-import { prioritize, usage } from './release-usage.mjs'
+import { durations, prioritize, usage } from './release-usage.mjs'
 import { preview } from './release-preview.mjs'
 import { assess } from './release-impact.mjs'
 
@@ -67,4 +67,15 @@ test('the exact integration can reuse a fresh plan, but a different base, policy
   assert.equal(reuse(report, base, sha, sha, '2.16.0', Date.now() + 86400001), null)
   assert.equal(reuse({ ...report, candidate: base }, base, base, sha, '2.16.0'), null)
   assert.equal(selection(base, sha, '2.16.0', '', () => plan).source, 'recalcul')
+})
+
+test('Playwright paths relative to the test directory retain the duration of all attempts', () => {
+  const file = 'e1/sanity.mobile.spec.ts'
+  const source = execFileSync('git', ['show', 'HEAD:apps/web/e2e/' + file], { encoding: 'utf8' })
+  const line = source.split('\n').findIndex(row => row.includes('E1-SAN-001')) + 1
+  assert.ok(line)
+  for (const path of [file, 'e2e/' + file]) {
+    const results = { playwright: { tests: [{ file: path, line, attempts: [{ durationMs: 200 }, { durationMs: 300 }] }] } }
+    assert.equal(durations('HEAD', results)['E1-SAN-001'], 500)
+  }
 })
