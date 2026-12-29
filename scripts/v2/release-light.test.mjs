@@ -112,6 +112,15 @@ test('the proposed journeys depend on the complete production delta', () => {
   assert.equal(select([]).profile, 'full')
 })
 
+test('a change to the troupe chart threshold also exercises navigation and the updated metric tiles', () => {
+  const plan = assess([
+    { path: 'apps/web/e2e/e1/member-troupe-hub.mobile.spec.ts', diff: '- countPastStatisticsEvents(statsEvents) < 3' },
+    { path: 'apps/web/e2e/helpers/troupe-hub.ui.ts', diff: "-countPastStatisticsEvents\n+ 'Compos validées'" },
+  ])
+  assert.equal(plan.profile, 'targeted')
+  for (const id of ['E1-MEM-043', 'E1-MEM-046', 'E1-MEM-047', 'E1-MEM-048']) assert.ok(plan.tests.includes(id))
+})
+
 test('follow callers, not the unrelated producers of the data read by the service', () => {
   const service = 'apps/web/src/app/core/seasons/season-statistics-api.service.ts'
   const hub = 'apps/web/src/app/pages/troupe-hub/troupe-hub.ts'

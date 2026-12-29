@@ -69,9 +69,12 @@ export function assess(changes, callers = () => [], exists = () => false) {
   for (const { path, diff } of changes) {
     if (path === 'apps/web/e2e/e1/member-troupe-hub.mobile.spec.ts' ||
         path === 'apps/web/e2e/helpers/troupe-hub.ui.ts') {
-      // Only the two mapped scenarios are covered by this helper change.
+      // Include the affected journey even when the change only alters its fixture conditions.
       if (!/openTroupeHubSeasonStatsFromChart|countPastStatisticsEvents|mobile-table/.test(diff)) unknown.push(path)
-      for (const id of ['E1-MEM-046', 'E1-MEM-047']) if (!tests.has(id)) tests.set(id, path)
+      const scenarios = ['E1-MEM-046', 'E1-MEM-047']
+      if (/E1-MEM-048|countPastStatisticsEvents|clickTroupeHubSeasonChartBlock/.test(diff)) scenarios.push('E1-MEM-048')
+      if (/expectTroupeHubMetricTiles|Compos validées/.test(diff)) scenarios.push('E1-MEM-043')
+      for (const id of scenarios) if (!tests.has(id)) tests.set(id, path)
     } else if (path.startsWith(web) && /\.(ts|html|scss)$/.test(path) && !globalChange.test(diff)) {
       const owner = path.replace(/\.(html|scss)$/, '.ts')
       visit(owner, path)
