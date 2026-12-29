@@ -23,11 +23,13 @@
 - feat(nav): Add app grid and Advent archive
 
 ### 🐛 Bug Fixes
+- fix(agenda): Open latest accessible past period
 - fix(agenda): Collapse active filters into panel
 - fix(dispos): Shorten volunteer label in poll
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- chore(v2): Sync v2.16.0-rc.2 to v2
 - test(e2e): Align five RC1 checks with navigation
 - chore(bmad): Bind ticket for 29-6-organiser-ma-troupe-en-onglets
 - docs(nav): Prepare troupe tabs story 29.6
