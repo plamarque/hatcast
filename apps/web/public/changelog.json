@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.16.0",
+    "date": "2026-12-29",
+    "changes": [
+      "🧭 Applications — retrouve les sondages, les stats collectives et les archives de l’Avent au même endroit.",
+      "🎭 Départs d’impro — tire trois idées au hasard pour lancer une scène. Les admins peuvent activer le jeu pour leur troupe.",
+      "📅 Mon agenda — passe des événements à venir aux événements passés en gardant la même vue, liste ou calendrier.",
+      "📣 Sondages — reçois un rappel si tu n’as pas répondu. Les orgas peuvent aussi relancer les membres et recevoir un bilan.",
+      "👥 Ma troupe — navigue entre les onglets et accède directement aux paramètres depuis le menu de la troupe."
+    ]
+  },
+  {
     "version": "2.15.0",
     "date": "2026-12-27",
     "changes": [

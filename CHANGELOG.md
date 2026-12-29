@@ -1,5 +1,58 @@
 # Changelog
 
+## [2.16.0] - 2026-12-29
+
+### ✨ New Features
+- feat(story): merge 29-6-organiser-ma-troupe-en-onglets
+- feat(nav): Organize troupe pages into five tabs
+- feat(story): merge 29-5-ouvrir-la-troupe-et-ses-parametres
+- feat(nav): Open troupe and settings directly
+- feat(impro): Merge app grid story 29.3
+- feat(impro): Add game to Applications grid
+- feat(impro): Integrate story 29.2
+- feat(impro): Gate the game by troupe
+- feat(impro): Integrate story 29.1
+- feat(impro): Add the shared prompt catalogue
+- feat(dispos): Integrate story 19.27
+- feat(dispos): Enlarge candidate avatars
+- feat(story): merge 23-29-unifier-les-agendas
+- feat(agenda): Unify season and member calendars
+- feat(story): merge 23-28-notifier-les-repondants-et-les-organisateurs-des-sondages
+- feat(polls): Notify members and organizers
+- feat(nav): Integrate app grid and Advent archive
+- feat(nav): Add app grid and Advent archive
+
+### 🐛 Bug Fixes
+- fix(agenda): Collapse active filters into panel
+- fix(dispos): Shorten volunteer label in poll
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- test(e2e): Align five RC1 checks with navigation
+- chore(bmad): Bind ticket for 29-6-organiser-ma-troupe-en-onglets
+- docs(nav): Prepare troupe tabs story 29.6
+- chore(bmad): Bind troupe shortcuts ticket
+- docs(nav): Prepare troupe shortcuts story 29.5
+- chore(bmad): Bind ticket for 29-3-trouver-departs-dimpro-dans-la-grille
+- docs(impro): Refine story 29.3
+- chore(bmad): Bind ticket for 29-2-activer-departs-dimpro-par-troupe
+- docs(impro): Refine story 29.2
+- chore(bmad): Bind ticket for 29-1-jouer-avec-le-catalogue-commun
+- docs(impro): Refine story 29.1
+- chore(bmad): Bind ticket for 23-29-unifier-les-agendas
+- docs(bmad): Add unified agenda story
+- chore(bmad): Add mobile avatar story
+- chore(bmad): Bind ticket for 23-28-notifier-les-repondants-et-les-organisateurs-des-sondages
+- docs(polls): Refine notification story 23.28
+- chore(bmad): Bind ticket for 29-4-ouvrir-avent-et-sondages-depuis-la-grille-des-apps
+- docs(bmad): Refine app grid acceptance criteria
+- docs(bmad): Consolidate app grid planning
+- docs(bmad): Integrate improv planning
+- chore(v2): Sync v2.15.0-rc.2 to v2
+- docs(bmad): Plan improv prompts and navigation
+
+---
+
 ## [2.15.0] - 2026-12-27
 
 ### ✨ New Features

@@ -1,17 +1,16 @@
 import { expect, test } from '@playwright/test'
-import { E1_SEED } from './fixtures/e1-cutover.constants'
 import { prepareE2ePage } from './helpers/e1.ui'
 import { assertNoHorizontalOverflow } from './helpers/e1-layout'
-import { saisonWorkspacePath } from './helpers/e1-routes'
 import { isStagingE2e } from './helpers/e1-staging'
 
 test('creates and edits an ordinary event with wishes in the dedicated responsive editor', async ({ page }) => {
   test.skip(isStagingE2e(), 'Creates fictional data on isolated local E2E servers only')
   await prepareE2ePage(page)
-  const season = saisonWorkspacePath(E1_SEED.troupeSlug, E1_SEED.seasonSlug)
-  await page.goto(season)
-  await page.getByRole('button', { name: 'Administration de la saison' }).click()
-  await page.getByRole('menuitem', { name: 'Nouvel événement' }).click()
+  await page.goto('/agenda')
+  await page.getByRole('button', { name: /^(Créer|Nouvel événement)$/ }).click()
+  const destination = page.getByRole('menuitem').filter({ hasText: /Les Improbots.*2026-2027/ })
+  if (await destination.count()) await destination.click()
+  await page.getByRole('menuitem', { name: 'Événement', exact: true }).click()
   await expect(page).toHaveURL(/\/evenement\/nouveau/)
   await expect(page.locator('app-member-nav')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Créer un événement' })).toBeVisible()
