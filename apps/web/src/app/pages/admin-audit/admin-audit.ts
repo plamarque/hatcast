@@ -1,3 +1,4 @@
+import { TroupeTabs } from '../../shared/troupe-tabs'
 import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
@@ -46,6 +47,7 @@ interface AuditFilterChip {
 @Component({
   selector: 'app-admin-audit',
   imports: [
+    TroupeTabs,
     MatButtonModule,
     MatChipsModule,
     MatFormFieldModule,

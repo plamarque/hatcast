@@ -195,6 +195,17 @@ interface TroupeMembershipRepository : JpaRepository<TroupeMembershipEntity, UUI
         @Param("troupeIds") troupeIds: Collection<UUID>,
     ): List<TroupeMemberCountRow>
 
+    @Query(
+        """
+        SELECT m FROM TroupeMembershipEntity m
+        LEFT JOIN FETCH m.user
+        WHERE m.troupe.id = :troupeId AND m.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+          AND m.baselineRole <> com.hatcast.api.troupe.TroupeBaselineRole.EXTERNE
+        ORDER BY m.displayName, m.id
+        """,
+    )
+    fun findActiveMembersWithUsers(troupeId: UUID): List<TroupeMembershipEntity>
+
     fun findByTroupe_IdAndStatusOrderByDisplayNameAsc(
         troupeId: UUID,
         status: TroupeMembershipStatus,

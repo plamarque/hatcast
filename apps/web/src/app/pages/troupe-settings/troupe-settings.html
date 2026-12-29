@@ -5,6 +5,10 @@
         [troupeSlug]="troupeSlug()!" [troupeLogoUrl]="troupeLogoUrl()" />
     }
   </header>
+  @if (troupeSlug() && canManageTroupe()) {
+    <app-troupe-tabs [slug]="troupeSlug()!" active="parametres" [admin]="true" />
+  }
+
   @if (loading()) {
     <div class="troupe-settings__spinner" role="status"><mat-spinner diameter="40" /></div>
   } @else if (troupeId() && canManageTroupe()) {

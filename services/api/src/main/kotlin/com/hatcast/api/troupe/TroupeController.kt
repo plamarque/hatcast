@@ -13,6 +13,7 @@ import com.hatcast.api.troupe.dto.MemberConversionContextDto
 import com.hatcast.api.troupe.dto.MemberImportResultDto
 import com.hatcast.api.troupe.dto.MembershipSummaryDto
 import com.hatcast.api.troupe.dto.PagedTroupeMembersResponse
+import com.hatcast.api.troupe.dto.TroupePortrait
 import com.hatcast.api.troupe.dto.TroupeMemberAdminDto
 import com.hatcast.api.troupe.dto.PublicTroupeDirectoryItemDto
 import com.hatcast.api.troupe.dto.CategoryDeletePreviewDto
@@ -299,6 +300,12 @@ class TroupeController(
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): MembershipSummaryDto =
         membershipService.updateMyMembership(principal.userId, troupeId, body)
+
+    @GetMapping("/{troupeId}/portraits")
+    fun listPortraits(
+        @PathVariable troupeId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): List<TroupePortrait> = membershipService.listPortraits(troupeId, principal)
 
     @GetMapping("/{troupeId}/members")
     fun listMembers(

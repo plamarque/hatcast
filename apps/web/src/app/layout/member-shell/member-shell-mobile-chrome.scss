@@ -13,7 +13,7 @@
     padding-inline-end: var(--member-shell-account-reserve);
   }
 
-  /* Engrenage admin saison / spectacle / hub troupe : même rangée que l’avatar fixe (UX-DR22.1 mobile). */
+  /* Engrenage admin saison / spectacle : même rangée que l’avatar fixe (UX-DR22.1 mobile). */
   .member-shell--with-nav .season-header.season-header--with-admin {
     padding-inline-end: calc(
       var(--member-shell-account-reserve, 3.25rem) + var(--member-shell-corner-size, 3rem) +
@@ -22,8 +22,7 @@
     );
   }
 
-  .member-shell--with-nav .season-header.season-header--with-admin .season-header__admin,
-  .member-shell--with-nav .troupe-hub__top-actions--with-admin .troupe-hub__hero-admin {
+  .member-shell--with-nav .season-header.season-header--with-admin .season-header__admin {
     position: fixed;
     z-index: 1100;
     top: var(--member-shell-corner-top, max(0.25rem, env(safe-area-inset-top, 0px)));
@@ -40,10 +39,6 @@
     padding: 0;
   }
 
-  .member-shell--with-nav .troupe-hub__top-actions--with-admin .troupe-hub__hero-admin .scope-admin-menu__trigger {
-    margin: 0;
-  }
-
 
   .member-shell--with-nav .season-header,
   .member-shell--with-nav .admin-participants__header,
@@ -56,6 +51,8 @@
     padding-inline-end: calc(var(--member-shell-account-reserve, 3.25rem) + env(safe-area-inset-right, 0px));
   }
 
+  .member-shell--with-nav .troupe-settings__header,
+  .member-shell--with-nav .admin-audit__header,
   .member-shell--with-nav .troupe-hub__top-actions {
     min-height: var(--member-shell-corner-size, 3rem);
     margin-bottom: 0.75rem;

@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { assertMobileViewport, assertNoHorizontalOverflow } from '../helpers/e1-layout'
 import {
-  anyMemberProfileUrlPattern,
   saisonEventPath,
-  seasonWorkspaceUrlPattern,
 } from '../helpers/e1-routes'
 import { prepareE1Run, resolveE1Context } from '../helpers/e1-staging'
 import {
@@ -46,7 +44,7 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
     await assertNoHorizontalOverflow(page)
   })
 
-  test('E1-MEM-044 — section Personnes : avatars ou overflow +N', async ({ page, request }) => {
+  test('E1-MEM-044 — Membres : portraits de la troupe', async ({ page, request }) => {
     const fx = await resolveE1Context(request)
     await assertMobileViewport(page)
 
@@ -55,22 +53,9 @@ test.describe('E1 — membre hub Ma troupe dashboard (mobile)', () => {
     await expectTroupeHubDashboardSections(page)
     await expectTroupeHubPersonnesStrip(page)
 
-    const personnesSection = page.locator('.troupe-hub__section').filter({
-      has: page.getByRole('heading', { name: 'Personnes', exact: true }),
-    })
-    const enabledAvatar = personnesSection.locator('.troupe-hub__avatar-btn:not([disabled])').first()
-    const overflow = personnesSection.locator('.troupe-hub__avatar-overflow').first()
-    if ((await enabledAvatar.count()) > 0) {
-      await enabledAvatar.click()
-      await expect(page).toHaveURL(anyMemberProfileUrlPattern(), { timeout: 30_000 })
-      return
-    }
-    if ((await overflow.count()) > 0) {
-      await overflow.click()
-      await expect(page).toHaveURL(seasonWorkspaceUrlPattern(), {
-        timeout: 30_000,
-      })
-    }
+    const avatar = page.locator('.troupe-hub__avatar-btn').first()
+    await avatar.click()
+    await expect(page.locator('mat-dialog-container').or(page.locator('app-member-season-glance'))).toBeVisible()
   })
 
   test('E1-MEM-045 — navigation saison visible avec ou sans prochains spectacles', async ({

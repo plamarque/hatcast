@@ -1,3 +1,4 @@
+import { TroupeTabs } from '../../shared/troupe-tabs'
 import { NgTemplateOutlet } from '@angular/common'
 import { GoogleCalendarApiService } from '../../core/calendar/google-calendar-api.service'
 import { themedLogo } from '../../core/troupes/themed-logo'
@@ -47,6 +48,7 @@ const SHOW_SECTIONS = [FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 @Component({
   selector: 'app-troupe-settings',
   imports: [
+    TroupeTabs,
     NgTemplateOutlet,
     MatProgressSpinnerModule,
     MatSnackBarModule,

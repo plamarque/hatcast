@@ -172,15 +172,9 @@ export async function clickSeasonCard(
   })
   await expect(page.locator('.troupe-hub__metrics mat-spinner')).toHaveCount(0, { timeout: 45_000 })
 
-  const cta = page.locator('.troupe-hub__season-navigation').getByRole('link', { name: 'Mon agenda', exact: true })
-  const overflow = page.locator('.troupe-hub__avatar-overflow').first()
-
+  const cta = page.locator('.troupe-hub__section').getByRole('link', { name: 'Voir tous les spectacles', exact: true })
   if (await cta.isVisible().catch(() => false)) {
     await cta.click()
-    return
-  }
-  if (await overflow.isVisible().catch(() => false)) {
-    await overflow.click()
     return
   }
   // EVENT-scoped guests may see an empty teaser (no CTA) while the season dashboard is selected.

@@ -19,10 +19,6 @@ import { SeasonStatisticsApiService } from '../../core/seasons/season-statistics
 import { TroupeApiService } from '../../core/troupes/troupe-api.service'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import {
-  participantPreviewCap,
-  PARTICIPANT_DESKTOP_MAX_LINES,
-  PARTICIPANT_DESKTOP_AVATARS_PER_ROW,
-  PARTICIPANT_PREVIEW_CAP_MOBILE,
   pickDefaultSeason,
   TroupeHub,
 } from './troupe-hub'
@@ -50,18 +46,6 @@ const hubSupportProviders = [
     },
   },
 ]
-
-describe('participantPreviewCap', () => {
-  it('returns mobile cap below desktop breakpoint', () => {
-    expect(participantPreviewCap(false)).toBe(PARTICIPANT_PREVIEW_CAP_MOBILE)
-  })
-
-  it('returns up to six rows on desktop dashboard', () => {
-    expect(participantPreviewCap(true)).toBe(
-      PARTICIPANT_DESKTOP_MAX_LINES * PARTICIPANT_DESKTOP_AVATARS_PER_ROW,
-    )
-  })
-})
 
 describe('pickDefaultSeason', () => {
   beforeEach(() => {
@@ -375,6 +359,7 @@ describe('TroupeHub', () => {
     baselineRole: 'MEMBER' | 'TROUPE_ADMIN' | 'EXTERNE' = 'TROUPE_ADMIN',
     platformAdmin = false,
     options: {
+      tab?: string
       seasons?: SeasonResponse[]
       listSeasons?: ReturnType<typeof vi.fn>
       activeTroupes?: ReturnType<typeof defaultTroupes>
@@ -407,7 +392,7 @@ describe('TroupeHub', () => {
         ]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: paramMap$.asObservable() },
+          useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({ onglet: options.tab })) },
         },
         {
           provide: AuthApiService,
@@ -462,6 +447,10 @@ describe('TroupeHub', () => {
         {
           provide: TroupeApiService,
           useValue: {
+            listPortraits: vi.fn().mockResolvedValue({ ok: true, data: [
+              { id: 'm1', displayName: 'Alice', userSlug: 'alice', avatarUrl: null },
+              { id: 'm2', displayName: 'Lou', userSlug: 'lou', avatarUrl: null },
+            ] }),
             updateTroupe: vi.fn(),
             updateMyMembership: vi.fn(),
             listPublicTroupes: vi.fn().mockResolvedValue({ ok: true, status: 200, data: [] }),
@@ -474,8 +463,11 @@ describe('TroupeHub', () => {
     const fixture = TestBed.createComponent(TroupeHub)
     fixture.detectChanges()
     await vi.waitFor(() => {
-      expect(fixture.nativeElement.querySelector('.troupe-hub__title')).not.toBeNull()
+      fixture.detectChanges()
+      expect(fixture.nativeElement.querySelector('app-troupe-tabs')).not.toBeNull()
     })
+    await fixture.whenStable()
+    fixture.detectChanges()
     return { fixture, dialog, patchTroupeProfile, getSeasonWorkspace, loadStatistics }
   }
 
@@ -537,72 +529,40 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.textContent).toContain('24')
     expect(fixture.nativeElement.textContent).toContain('7')
     expect(fixture.nativeElement.textContent).not.toContain('Ouvrir la saison')
-    const cards = fixture.nativeElement.querySelectorAll('app-season-card')
+    const cards = fixture.nativeElement.querySelectorAll('.troupe-hub__archive')
     expect(cards.length).toBe(0)
     expect(fixture.nativeElement.querySelector('a.troupe-hub__season-cta')).toBeNull()
   })
 
   it('toggles archived seasons inline list', async () => {
-    const { fixture } = await setup()
+    const { fixture } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles' })
     const toggle = Array.from(
       fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
     ).find((button) => button.textContent?.includes('Saisons archivées (1)'))!
     toggle.click()
     fixture.detectChanges()
-    const cards = fixture.nativeElement.querySelectorAll('app-season-card')
+    const cards = fixture.nativeElement.querySelectorAll('.troupe-hub__archive')
     expect(cards.length).toBe(1)
     expect(cards[0].textContent).toContain('Ancienne')
   })
 
   it('shows empty state when only archived seasons exist', async () => {
-    const { fixture } = await setup('TROUPE_ADMIN', false, { seasons: [archivedSeason] })
-    expect(fixture.nativeElement.textContent).toContain('Aucune saison en cours pour l\'instant.')
+    const { fixture } = await setup('TROUPE_ADMIN', false, { seasons: [archivedSeason], tab: 'spectacles' })
+    expect(fixture.nativeElement.textContent).toContain('Aucune saison en cours pour l’instant.')
     expect(fixture.nativeElement.textContent).toContain('Saisons archivées (1)')
   })
 
-  it.each(['MEMBER', 'TROUPE_ADMIN'] as const)('shows Sondages without any season for %s', async role => {
-    const { fixture } = await setup(role, false, { seasons: [] })
-    const link = fixture.nativeElement.querySelector('.troupe-hub__polls a') as HTMLAnchorElement | null
-    expect(link?.textContent).toContain('Voir les sondages')
-    expect(link?.getAttribute('href')).toBe('/troupes/les-improbots/sondages')
-  })
-
-  it('expands and collapses the people list without navigating', async () => {
-    const manyRows = Array.from({ length: 14 }, (_, index) => ({
-      participantId: `p${index}`,
-      displayName: `User ${index}`,
-      userSlug: `user-${index}`,
-      avatarUrl: null,
-      annual: { totalJeu: { selections: 1, dispos: 0, declines: 0 } },
-      monthSummary: {},
-      byMonth: {},
-      eventCells: {},
-      eventCellDetails: {},
-    }))
-    const { fixture } = await setup('MEMBER', false, {
-      loadStatistics: vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        data: { ...statsFixture, rows: manyRows },
-      }),
-    })
-    expect(fixture.nativeElement.querySelectorAll('app-user-avatar').length).toBe(12)
-    const overflow = fixture.nativeElement.querySelector(
-      '.troupe-hub__avatar-overflow',
-    ) as HTMLButtonElement
-    expect(overflow.textContent).toContain('+2')
-    overflow.click()
-    fixture.detectChanges()
-    expect(overflow.getAttribute('aria-expanded')).toBe('true')
-    expect(fixture.nativeElement.querySelectorAll('app-user-avatar').length).toBe(14)
-    overflow.click()
-    fixture.detectChanges()
-    expect(fixture.nativeElement.querySelectorAll('app-user-avatar').length).toBe(12)
-    expect(fixture.nativeElement.textContent).not.toContain('Voir tout le monde')
+  it('shows all members even without a season and opens a portrait', async () => {
+    const { fixture, dialog } = await setup('MEMBER', false, { tab: 'membres', seasons: [] })
+    const avatars = fixture.nativeElement.querySelectorAll('.troupe-hub__avatar-btn')
+    expect(avatars.length).toBe(2)
+    avatars[1].click()
+    expect(dialog.open).toHaveBeenCalledWith(expect.anything(), { ariaLabel: 'Lou' })
+    expect(fixture.nativeElement.textContent).not.toContain('Gérer les membres')
   })
 
   it('navigates to member glance when avatar with slug is tapped', async () => {
-    const { fixture } = await setup()
+    const { fixture } = await setup('MEMBER', false, { tab: 'membres' })
     const router = TestBed.inject(Router)
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true)
     const avatarButtons = fixture.nativeElement.querySelectorAll('.troupe-hub__avatar-btn')
@@ -621,12 +581,13 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.textContent).toContain('Gala d’ouverture')
     const agendaLink = Array.from(
       fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>,
-    ).find((link) => link.textContent?.includes('Mon agenda'))
+    ).find((link) => link.textContent?.includes('Voir tous les spectacles'))
     expect(agendaLink?.getAttribute('href')).toBe('/saison/les-improbots/2025-26')
   })
 
   it('exposes season administration from the selected season permissions', async () => {
     const { fixture } = await setup('MEMBER', false, {
+      tab: 'spectacles',
       getSeasonWorkspace: vi.fn().mockResolvedValue({
         ok: true, status: 200, data: {
           ...workspaceFixture,
@@ -636,10 +597,10 @@ describe('TroupeHub', () => {
       }),
     })
     await vi.waitFor(() => {
-      const menu = fixture.nativeElement.querySelector('[aria-label="Administration de la saison"]')
+      const menu = fixture.nativeElement.querySelector('[aria-label="Gérer Saison 2025-26"]')
       expect(menu).not.toBeNull()
     })
-    fixture.nativeElement.querySelector('[aria-label="Administration de la saison"]').click()
+    fixture.nativeElement.querySelector('[aria-label="Gérer Saison 2025-26"]').click()
     fixture.detectChanges()
     const labels = document.querySelector('.scope-admin-menu__panel')?.textContent
     expect(labels).toContain('Modifier')
@@ -688,22 +649,11 @@ describe('TroupeHub', () => {
     ).not.toBeNull()
   })
 
-  it('links directly to season statistics next to the selector', async () => {
-    const { fixture } = await setup('MEMBER', false, {
-      loadStatistics: vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        data: statsWithPastEvents(3),
-      }),
-    })
-    await vi.waitFor(() => {
-      expect(fixture.nativeElement.querySelector('.troupe-hub__season-navigation a:last-child')).not.toBeNull()
-    })
-    const cta = fixture.nativeElement.querySelector(
-      '.troupe-hub__season-navigation a:last-child',
-    ) as HTMLAnchorElement
-    expect(cta.textContent).toContain('Statistiques')
-    expect(cta.getAttribute('href')).toBe('/statistiques/les-improbots/2025-26')
+  it('keeps the agenda link and removes the statistics and poll shortcuts', async () => {
+    const { fixture } = await setup('MEMBER')
+    expect(fixture.nativeElement.querySelector('a[href^="/statistiques"]')).toBeNull()
+    expect(fixture.nativeElement.querySelector('a[href$="/sondages"]')).toBeNull()
+    expect(fixture.nativeElement.querySelector('.troupe-hub__section a').textContent).toContain('Voir tous les spectacles')
   })
 
   it('hides season mini-chart when fewer than three past events', async () => {
@@ -718,30 +668,30 @@ describe('TroupeHub', () => {
       expect(fixture.nativeElement.querySelector('.troupe-hub__metrics')).not.toBeNull()
     })
     expect(fixture.nativeElement.querySelector('.troupe-hub__season-chart')).toBeNull()
-    expect(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a')).toHaveLength(2)
+    expect(fixture.nativeElement.querySelectorAll('.troupe-hub__section a')).toHaveLength(1)
   })
 
   it.each(['EVENTS_ONLY', 'AGENDA_ONLY'] as const)('keeps restricted guest agenda navigation without statistics for %s', async (mode) => {
     const { fixture } = await setup('EXTERNE', false, {
       seasons: [{ ...activeSeason, guestSeasonWorkspaceMode: mode }],
     })
-    const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a') as NodeListOf<HTMLAnchorElement>)
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Mon agenda'])
+    const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__section a') as NodeListOf<HTMLAnchorElement>)
+    expect(links[0].textContent).toContain('Mon agenda')
     expect(links[0].getAttribute('href')).toBe('/saison/les-improbots/2025-26')
   })
 
-  it('retains both navigation links when dashboard requests fail', async () => {
+  it('retains the agenda link when dashboard requests fail', async () => {
     const { fixture } = await setup('MEMBER', false, {
       loadStatistics: vi.fn().mockResolvedValue({ ok: false, status: 500 }),
       getSeasonWorkspace: vi.fn().mockResolvedValue({ ok: false, status: 500 }),
     })
     await vi.waitFor(() => {
       fixture.detectChanges()
-      expect(fixture.nativeElement.textContent).toContain('Impossible de charger les personnes.')
+      expect(fixture.nativeElement.textContent).toContain('Impossible de charger les prochains événements.')
     })
-    const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a') as NodeListOf<HTMLAnchorElement>)
+    const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__section a') as NodeListOf<HTMLAnchorElement>)
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/saison/les-improbots/2025-26', '/statistiques/les-improbots/2025-26',
+      '/saison/les-improbots/2025-26',
     ])
   })
 
@@ -881,9 +831,9 @@ describe('TroupeHub', () => {
       expect(fixture.nativeElement.querySelector('#troupe-season-dashboard-heading')?.textContent).toContain('Latest season')
     })
     expect(listSeasons).toHaveBeenCalledWith('t1', 1, 50)
-    const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__season-navigation a') as NodeListOf<HTMLAnchorElement>)
+    const links = Array.from(fixture.nativeElement.querySelectorAll('.troupe-hub__section a') as NodeListOf<HTMLAnchorElement>)
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/saison/les-improbots/latest', '/statistiques/les-improbots/latest',
+      '/saison/les-improbots/latest',
     ])
     expect(getLastVisitedSeasonSlugForTroupe('t1')).toBe('latest')
   })
@@ -923,24 +873,14 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.querySelector('.troupe-hub__polls')).toBeNull()
   })
 
-  it('shows labeled admin trigger for TROUPE_ADMIN without section Nouvelle saison button', async () => {
-    const { fixture } = await setup('TROUPE_ADMIN')
-    const trigger = fixture.nativeElement.querySelector(
-      '.scope-admin-menu__trigger--stroked',
-    ) as HTMLButtonElement
-    expect(trigger).not.toBeNull()
-    expect(trigger.getAttribute('aria-label')).toBe('Gérer la troupe')
-    expect(trigger.textContent).toContain('Gérer la troupe')
-    const sectionHeaderButton = Array.from(
-      fixture.nativeElement.querySelectorAll('.troupe-hub__dashboard button') as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Nouvelle saison'))
-    expect(sectionHeaderButton).toBeUndefined()
-  })
-
-  it('hides admin trigger for non-admin members', async () => {
-    const { fixture } = await setup('MEMBER')
-    expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).toBeNull()
-  })
+  it.each([['TROUPE_ADMIN', 5], ['MEMBER', 3], ['EXTERNE', 2]] as const)(
+    'shows the authorized tabs and edit action for %s', async (role, count) => {
+      const { fixture } = await setup(role)
+      expect(fixture.nativeElement.querySelectorAll('app-troupe-tabs a').length).toBe(count)
+      expect(!!fixture.nativeElement.querySelector('.troupe-hub__hero button')).toBe(role === 'TROUPE_ADMIN')
+      expect(fixture.nativeElement.querySelector('.scope-admin-menu__trigger')).toBeNull()
+    },
+  )
 
   it('does not navigate when create dialog is cancelled', async () => {
     const { fixture, dialog } = await setup('TROUPE_ADMIN')
@@ -1056,7 +996,7 @@ describe('TroupeHub', () => {
       imports: [TroupeHub, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({})) } },
         {
           provide: AuthApiService,
           useValue: {
@@ -1129,27 +1069,13 @@ describe('TroupeHub', () => {
     paramMap$.next(convertToParamMap({ slug: 'les-improbots' }))
   })
 
-  it('builds admin menu items Modifier, Nouvelle saison, Membres in order', async () => {
-    const { fixture } = await setup('TROUPE_ADMIN')
-    const items = (fixture.componentInstance as unknown as { troupeAdminItems(): { label: string }[] })
-      .troupeAdminItems()
-      .map((item) => item.label)
-    expect(items).toEqual([
-      'Modifier',
-      'Nouvelle saison',
-      'Membres',
-      'Paramètres',
-      "Journal d'audit",
-    ])
-  })
-
   it('shows access denied for public slug without membership', async () => {
     paramMap$.next(convertToParamMap({ slug: 'la-malice' }))
     await TestBed.configureTestingModule({
       imports: [TroupeHub, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({})) } },
         {
           provide: AuthApiService,
           useValue: {
@@ -1208,7 +1134,7 @@ describe('TroupeHub', () => {
       imports: [TroupeHub, NoopAnimationsModule],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({})) } },
         {
           provide: AuthApiService,
           useValue: {
@@ -1263,7 +1189,7 @@ describe('TroupeHub', () => {
       imports: [TroupeHub],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({})) } },
         {
           provide: AuthApiService,
           useValue: {
@@ -1319,6 +1245,7 @@ describe('TroupeHub session gate', () => {
         {
           provide: ActivatedRoute,
           useValue: {
+            queryParamMap: of(convertToParamMap({})),
             paramMap: new BehaviorSubject(convertToParamMap({ slug: 'les-improbots' })).asObservable(),
           },
         },
