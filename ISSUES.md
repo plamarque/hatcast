@@ -10,6 +10,18 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-314 — Cinq échecs Playwright sur le RC1 2.16.0
+
+Statut : corrigé localement. Gravité : élevée pour la release, aucun défaut utilisateur reproduit sur les cinq parcours. Suite locale Chromium du 29 décembre 2026 sur 5987cd35, 153 réussites, 7 tests ignorés et 5 échecs. Rapport local dans apps/web/playwright-report/index.html. Publication interrompue.
+
+- Création d’événement, story-23-19-event-form-page.spec.ts:13. Le bouton « Administration de la saison » attendu pour ouvrir le formulaire reste introuvable pendant 60 secondes.
+- Sondages, story-23-27-polls-module.spec.ts:82. Le lien « Voir les sondages » attendu après réactivation reste introuvable.
+- Sondages, story-23-25-standalone-polls.spec.ts:88. Le contrôle du focus attendu sur « Relancer » échoue car deux boutons correspondent.
+- Accueil, accueil-feedback.spec.ts:140. Le focus attendu sur Applications avec le cadeau Avent échoue au clavier sur ordinateur.
+- Ma troupe, e1/member-troupe-hub.mobile.spec.ts:179. Après défilement, le bas de la cible Applications est à 726 px alors que la barre de navigation commence à 654 px. Le test attend une cible au-dessus de la barre.
+
+Vérification Chromium sur fix/bug-314-rc2 : les cinq parcours et deux préparations passent. Les tests suivent Mon agenda et Applications, distinguent le bouton de relance de sa confirmation et vérifient le retour du focus après fermeture. Au clavier, Applications suit Mes stats. Sur mobile, la cible doit tenir dans la barre de navigation et dans la fenêtre.
+
 ### BUG-313 — Nom de troupe répété dans Applications
 
 Statut : corrigé localement. Gravité : faible. Navigation membre sur mobile, signalement du 29 décembre 2026. Depuis Mon agenda, toucher « La Malice » dans Applications ouvrait un sous-menu dont le seul lien portait le même nom. Le changement c3605cb4 avait retiré le lien vers l’agenda de saison. La ligne ouvre directement la troupe et la roue crantée donne accès à ses paramètres selon les droits.
