@@ -12,9 +12,10 @@ const web = 'apps/web/src/app/'
 const api = 'services/api/src/main/kotlin/'
 const globalChange = /^(?:new|deleted) file mode|^[-+].*(?:@import|@use|::ng-deep|:root|@keyframes|\[routerLink\]|\bpermission|\bauth|\bguard)/im
 const belongsToStats = file => /\/season-home\/(?:season-statistics[.\-]|season-view-toolbar\.|season-view\.types\.|stat-ratio-display\.)/.test(file)
-const full = reasons => ({
+const full = (reasons, identified) => ({
   profile: 'full', reasons, tests: [], webTests: [], apiTests: [],
-  description: 'Suite complète locale et GitHub, Avent, préproduction complète et migration. Recette et accord production distincts.',
+  identified,
+  description: 'Suite complète GitHub, Avent, préproduction complète et migration. Tests locaux à la demande sous mandat.',
 })
 
 export function assess(changes, callers = () => [], exists = () => false) {
@@ -84,12 +85,13 @@ export function assess(changes, callers = () => [], exists = () => false) {
   }
 
   for (const [id, reason] of [...webTests, ...apiTests, ...tests]) reasons.push(id + ' ← ' + reason)
+  const identified = { tests: [...tests.keys()], webTests: [...webTests.keys()], apiTests: [...apiTests.keys()] }
   if (unknown.length || tests.size === 1) return full([
     ...new Set(unknown.map(file => file + ' — dépendance ou couverture non déterminée')),
     ...(tests.size === 1 ? ['Aucun parcours applicatif identifié'] : []),
-  ])
+  ], identified)
   return {
-    profile: 'targeted', tests: [...tests.keys()], webTests: [...webTests.keys()], apiTests: [...apiTests.keys()],
+    profile: 'targeted', ...identified,
     reasons, description: 'Compilation, santé, PWA, connexion, tests et parcours ci-dessous. Suite CI complète en parallèle.',
   }
 }

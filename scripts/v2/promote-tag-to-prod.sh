@@ -20,6 +20,8 @@ FORCE=false
 NO_GITHUB_RELEASE=false
 SKIP_E2E=false
 LIGHT_APPROVED=false
+MANDATE=""
+OBSERVER=""
 
 usage() {
   cat << EOF
@@ -42,6 +44,8 @@ Options:
                     Skip GitHub Release creation (tag push only)
   --force           Allow replacing a mismatched local tag (never rewrites remote tags)
   --light-approved  Après accord production sur le candidat ciblé
+  --mandate=SHA     SHA de v2 autorisé lors du lancement
+  --observer=ID     Rapport A0 de la release complète
   --skip-e2e        Ne pas lancer les E2E locaux avant le push tag (déconseillé)
   --help, -h        Show this help
 
@@ -58,6 +62,8 @@ for arg in "$@"; do
     --no-github-release) NO_GITHUB_RELEASE=true ;;
     --force) FORCE=true ;;
     --light-approved) LIGHT_APPROVED=true ;;
+    --mandate=*) MANDATE="${arg#*=}" ;;
+    --observer=*) OBSERVER="${arg#*=}" ;;
     --skip-e2e) SKIP_E2E=true ;;
     --help|-h)
       usage
@@ -151,6 +157,25 @@ verify_approved_candidate() {
 }
 verify_approved_candidate
 PROFILE="$(git log -1 --format='%(trailers:key=Hatcast-Tests,valueonly)' "$RC_COMMIT")"
+if [[ -n "$MANDATE" ]]; then
+  [[ "$MANDATE" =~ ^[a-f0-9]{40}$ && "$LIGHT_APPROVED" == false && "$SKIP_E2E" == false ]]
+  [[ "$(git log -1 --format='%(trailers:key=Hatcast-Mandate,valueonly)' "$RC_COMMIT")" == "$MANDATE" ]]
+  [[ "$(git rev-parse "$RC_COMMIT^1^2")" == "$MANDATE" ]] || {
+    echo "La fusion du candidat ne correspond pas au mandat." >&2
+    exit 1
+  }
+  if [[ "$PROFILE" == full ]]; then
+    [[ "$OBSERVER" =~ ^[1-9][0-9]*$ ]] || { echo "Rapport A0 requis." >&2; exit 1; }
+    node "$SCRIPT_DIR/release-light.mjs" scope "$RC_COMMIT" "$BASE_VERSION"
+    node "$SCRIPT_DIR/a0-review-automatic.mjs" plamarque/hatcast "$RC_TAG" "$RC_COMMIT" "$OBSERVER" 1 --require-pass
+  elif [[ "$PROFILE" == targeted ]]; then
+    [[ -z "$OBSERVER" ]]
+    LIGHT_APPROVED=true
+  fi
+elif [[ -n "$OBSERVER" ]]; then
+  echo "Le rapport A0 requiert un mandat." >&2
+  exit 1
+fi
 if [[ "$PROFILE" == targeted ]]; then
   if [[ "$LIGHT_APPROVED" != true || "$SKIP_E2E" == true ]]; then
     echo "Accord production explicite requis pour le candidat ciblé (--light-approved)." >&2
@@ -207,8 +232,8 @@ echo "  - Commit source : ${RC_COMMIT}"
 echo "  - Tag prod      : ${PROD_TAG}"
 
 if [[ "${DRY_RUN}" == true ]]; then
-  if [[ "$PROFILE" == targeted ]]; then
-    echo "Simulation : contrôles ciblés vérifiés sur GitHub."
+  if [[ "$PROFILE" == targeted || -n "$MANDATE" ]]; then
+    echo "Simulation : preuves GitHub vérifiées pour le candidat."
   elif [[ "${SKIP_E2E}" == true ]]; then
     echo "🧪 DRY RUN: (E2E locaux ignorés)"
   else
@@ -228,7 +253,7 @@ fi
 hatcast_v2_remember_current_branch
 trap 'if [[ -z "$(git status --porcelain)" ]]; then hatcast_v2_restore_remembered_branch; fi' EXIT
 git checkout --detach "$RC_COMMIT"
-if [[ "$PROFILE" != targeted ]]; then
+if [[ "$PROFILE" != targeted && -z "$MANDATE" ]]; then
   run_pre_push_e2e
 fi
 hatcast_v2_assert_clean

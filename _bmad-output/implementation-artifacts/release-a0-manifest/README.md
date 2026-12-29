@@ -2,6 +2,8 @@
 
 Le schéma v1 suit [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Le fichier porte une version de structure, `schemaVersion`, et une révision d’enregistrement, `recordRevision`. Le contrôleur utilise sur la branche locale `release-evidence` le chemin `manifests/<releaseId>.json`. Le partage distant et ses permissions restent à décider.
 
+**Mandat de production du 29 décembre 2026.** Conserver la décision initiale, son périmètre et les observations réelles. Un scénario Playwright échoué puis réussi à la première relance peut être confirmé par une nouvelle exécution complète, sans relance, dans un nouveau processus. Le rapport filtré `playwright.recheck` doit correspondre au SHA, aux projets et aux identifiants des scénarios. A0 vérifie l’étape GitHub et conserve les tentatives originales. Toute preuve absente, relance supplémentaire, erreur globale ou couverture incomplète reste bloquante. Les décisions humaines et les réserves restent distinctes des preuves automatiques.
+
 | Fichier | Ce qu’il illustre |
 | --- | --- |
 | [Schéma v1](release-manifest.v1.schema.json) | Structure, champs obligatoires, états et formats. |

@@ -178,9 +178,16 @@ async function main() {
   let outputs = ''
   if (phase === 'publish') {
     try {
-      record.image = env.A0_SHA_PUSH_SUCCEEDED === 'true' ? publishedImage(execFileSync('git', ['rev-parse', 'HEAD'], {
+      const checkout = execFileSync('git', ['rev-parse', 'HEAD'], {
         encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim(), env.GITHUB_SHA, readFileSync(join(env.RUNNER_TEMP, 'a0-docker-push.log'), 'utf8')) : null
+      }).trim()
+      if (env.A0_PUBLISHED_DIGEST) {
+        record.image = checkout === env.GITHUB_SHA && shaPattern.test(checkout) && digestPattern.test(env.A0_PUBLISHED_DIGEST)
+          ? { sha: checkout, digest: env.A0_PUBLISHED_DIGEST, source: 'docker-push-sha-tag' } : null
+      } else {
+        record.image = env.A0_SHA_PUSH_SUCCEEDED === 'true'
+          ? publishedImage(checkout, env.GITHUB_SHA, readFileSync(join(env.RUNNER_TEMP, 'a0-docker-push.log'), 'utf8')) : null
+      }
     } catch {
       record.image = null
     }

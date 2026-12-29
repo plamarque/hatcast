@@ -42,7 +42,7 @@ publish_release_candidate() {
   elif [[ "$REMOTE_STAGING" == "$candidate" ]]; then
     git push origin "$RC_REF:$RC_REF"
   else
-    if [[ "$profile" != targeted ]]; then
+    if [[ "$profile" != targeted && -z "${MANDATE:-}" ]]; then
       echo "Tests locaux sur le candidat final $candidate"
       "$HATCAST_V2_PROJECT_ROOT/scripts/run_e2e.sh"
     fi

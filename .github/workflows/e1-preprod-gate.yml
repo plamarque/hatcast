@@ -19,6 +19,9 @@ on:
         type: string
       a0_deployment_attempt:
         type: string
+      mandate:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 concurrency:
@@ -181,6 +184,11 @@ jobs:
               --project=e1-desktop-orga --project=e1-desktop-reminder-organizer
           fi
 
+      - name: Independent retry verification
+        id: recheck
+        if: inputs.mandate && steps.playwright.outcome == 'success'
+        run: node scripts/v2/release-recheck.mjs
+
       - name: Read E1 fixture generation after Playwright
         if: always() && steps.playwright.outcome != '' && steps.playwright.outcome != 'skipped'
         continue-on-error: true
@@ -197,6 +205,7 @@ jobs:
         if: inputs.light
         env:
           HATCAST_TARGETED_TESTS: ${{ inputs.tests }}
+          HATCAST_MANDATE: ${{ inputs.mandate }}
         run: node scripts/v2/release-light.mjs evidence
 
       - name: Upload Playwright report on failure
@@ -212,7 +221,8 @@ jobs:
         continue-on-error: true
         env:
           A0_JOB_STATUS: ${{ job.status }}
-          A0_CHECKS: evidence_setup configuration checkout node dependencies health pwa malice_ready fixture chromium playwright
+          A0_CHECKS: evidence_setup configuration checkout node dependencies health pwa malice_ready fixture chromium playwright recheck
+          A0_STEP_recheck: ${{ steps.recheck.outcome }}
           A0_GATE: e1
           A0_STEP_evidence_setup: ${{ steps.evidence_setup.outcome }}
           A0_STEP_configuration: ${{ steps.configuration.outcome }}

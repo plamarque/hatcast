@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { runSelected } from './release-tests.mjs'
 import { assess } from './release-impact.mjs'
-import { checkEvidence, reviewRuns, verifySelection } from './release-light.mjs'
+import { checkEvidence, reviewRuns, verifySelection, reusableAdvent } from './release-light.mjs'
 
 const sha = 'a'.repeat(40)
 const run = { head_sha: sha, head_branch: 'staging-v2', event: 'push', status: 'completed',
@@ -39,6 +39,19 @@ test('retries are visible, skipped or failed tests and mismatched deployments ar
   assert.throws(() => checkEvidence(observation, observation, 'b'.repeat(40), stats))
 })
 
+test('Avent is reusable only for the exact successful staging campaign', () => {
+  const runs = [{ ...staging, id: 5 }]
+  const jobs = ['api-and-web', 'browser', 'postgres', 'member-shell'].map(name => ({
+    ...run, name: 'advent-regression / ' + name, run_id: 5,
+  }))
+  assert.equal(reusableAdvent(sha, runs, jobs), true)
+  assert.equal(reusableAdvent(sha, runs, jobs.slice(1)), false)
+  assert.equal(reusableAdvent(sha, runs, [...jobs, jobs[0]]), false)
+  assert.equal(reusableAdvent(sha, [{ ...runs[0], run_attempt: 2 }], jobs), false)
+  assert.equal(reusableAdvent('b'.repeat(40), runs, jobs), false)
+  assert.equal(reusableAdvent(sha, runs, jobs.map(job => ({ ...job, conclusion: 'skipped' }))), false)
+})
+
 test('the background runs independently and deployment still requires the standard gates by default', () => {
   const read = name => parse(readFileSync(new URL('../../.github/workflows/' + name, import.meta.url), 'utf8'))
   const deploy = read('deploy-v2-cloud-run.yml').jobs
@@ -58,6 +71,17 @@ test('the background runs independently and deployment still requires the standa
   assert.match(deploy.deploy.if, /needs.advent-regression.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.e2e-smoke.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.selected-tests.result == 'success'/)
+  assert.equal(deploy.build.needs, 'classify-ref')
+  const suite = read('e2e-smoke.yml').jobs['e2e-smoke']
+  const preview = suite.steps.find(step => step.id === 'preview')
+  assert.match(preview.if, /refs\/heads\/v2/)
+  assert.match(preview.if, /always\(\)/)
+  assert.equal(preview['continue-on-error'], true)
+  assert.match(preview.run, /release-preview.mjs/)
+  assert.equal(suite.steps.find(step => step.id === 'recheck').run, 'node scripts/v2/release-recheck.mjs')
+  assert.match(deploy.deploy.if, /needs.build.result == 'success'/)
+  assert.match(deploy.deploy.steps.find(step => step.id === 'cloud_run_deploy').run, /--image "\$\{IMAGE_REF\}"/)
+  assert.doesNotMatch(deploy.build.steps.find(step => step.id === 'push_image').run, /:latest/)
   const stagingGate = deploy['e1-preprod-gate']
   assert.match(stagingGate.with.light, /outputs.light/)
   // A skipped full-suite ancestor must not implicitly skip the targeted gate.

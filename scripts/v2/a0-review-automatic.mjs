@@ -43,7 +43,7 @@ export async function reviewAutomatic(source, sha, observerId, attempt) {
     stagingRunId: data.runId, stagingAttempt: data.attempt, migrationRunId: data.migrationRunId, verdict: report?.verdict ?? data.verdict,
     reason: data.reason, checks: report?.checks?.map(check => ({
       id: check.checkId, verdict: check.verdict, reasons: check.reasons,
-      attempts: check.attempts?.map(row => ({ attempt: row.attempt, reasons: row.reasons })),
+      attempts: check.attempts?.map(row => ({ attempt: row.attempt, reasons: row.reasons, confirmedRetries: row.confirmedRetries })),
     })) }
   if (summary.verdict !== 'pass') return summary
   if (observer.run.conclusion !== 'success' || attempt !== 1 || data.migrationRunId === observerId ||
@@ -78,7 +78,7 @@ export async function reviewAutomatic(source, sha, observerId, attempt) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [repo, tag, sha, id, attempt] = process.argv.slice(2)
+  const [repo, tag, sha, id, attempt, mode] = process.argv.slice(2)
   const tmp = mkdtempSync(join(tmpdir(), 'hatcast-a0-review-'))
   try {
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !/^v\d+\.\d+\.\d+-rc\.[1-9]\d*$/.test(tag) ||
@@ -89,7 +89,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (local !== sha) throw new Error('Le tag local ne correspond pas au candidat')
     const summary = await reviewAutomatic(liveSource(repo, tmp), sha, id, Number(attempt))
     console.log(JSON.stringify(summary, null, 2))
-    if (summary.verdict === 'failed') process.exitCode = 1
+    if (summary.verdict === 'failed' || (mode === '--require-pass' && summary.verdict !== 'pass')) process.exitCode = 1
     else if (summary.verdict !== 'pass') console.warn('A0 : avertissement à examiner avant production.')
   } catch (error) {
     console.error('A0 à examiner avant production : ' + error.message)

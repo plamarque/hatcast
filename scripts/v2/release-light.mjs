@@ -3,17 +3,22 @@ import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { dependencies } from './release-graph.mjs'
 import { assess } from './release-impact.mjs'
+import { confirmedRetries, scenarios } from './release-recheck.mjs'
 
 const workflow = 'deploy-v2-cloud-run.yml'
 const background = 'release-light-background.yml'
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8' }))
 
-// The first pilot also installs the release tooling. Show this delta separately
-// for explicit review, and reject any other changes to the application.
+// Release tooling changes have their own checks. Unknown application changes
+// still force a complete suite.
 const tooling = new Set([
-  '.github/workflows/' + workflow, '.github/workflows/' + background,
+  '.github/workflows/' + workflow, '.github/workflows/' + background, '.github/workflows/e2e-smoke.yml',
   '.github/workflows/e1-preprod-gate.yml', 'apps/web/e2e/e1/sanity.mobile.spec.ts',
+  'scripts/v2/release-preview.mjs', 'scripts/v2/release-preview.test.mjs',
+  'scripts/v2/release-recheck.mjs', 'scripts/v2/release-recheck.test.mjs',
+  'scripts/v2/collect-ci-evidence.mjs', 'scripts/v2/a0-preflight.mjs',
+  'scripts/v2/collect-cloud-run-evidence.mjs',
   'scripts/release_version.sh', 'scripts/deploy_prod.sh',
   'scripts/v2/release-staging.sh', 'scripts/v2/lib/release-publication.sh',
   'scripts/v2/promote-tag-to-prod.sh', 'scripts/v2/release-light.mjs',
@@ -26,7 +31,7 @@ const tooling = new Set([
 
 export function verifyScope(base, candidate, version) {
   execFileSync('git', ['merge-base', '--is-ancestor', base, candidate])
-  const paths = git('diff', '--no-renames', '--name-only', base, candidate).split('\n')
+  const paths = git('diff', '--no-renames', '--name-only', base, candidate).split('\n').filter(Boolean)
   const metadata = new Set(['CHANGELOG.md', 'CHANGELOG_FR.md', 'apps/web/public/changelog.json',
     'apps/web/public/version.txt', 'scripts/v2/changelog-entries/v' + version + '-cutover.json'])
   const changes = []
@@ -49,7 +54,7 @@ export function verifyScope(base, candidate, version) {
   return { paths, releaseChecks, ...plan }
 }
 
-function verifyProduction() {
+export function verifyProduction() {
   const [version, channel, build] = execFileSync('curl', ['-fsS', '--max-time', '15',
     'https://hatcast.app/version.txt'], { encoding: 'utf8' }).split(/\r?\n/)
   if (!/^\d+\.\d+\.\d+$/.test(version) || !channel.startsWith('Production build') ||
@@ -80,6 +85,29 @@ export function reviewRuns(candidate, runs, jobs) {
   }
   return { staging: staging[0].html_url, readyAt: jobs.find(job => job.name === 'e1-preprod-gate / e1-preprod-gate').completed_at,
     background: full[0].html_url, status: full[0].status, completedAt: full[0].status === 'completed' ? full[0].updated_at : null }
+}
+
+export function reusableAdvent(candidate, runs, jobs) {
+  const [run] = runs
+  const required = ['api-and-web', 'browser', 'postgres', 'member-shell']
+  return runs.length === 1 && run.head_sha === candidate && run.head_branch === 'staging-v2' &&
+    run.path === '.github/workflows/' + workflow && run.event === 'push' && run.status === 'completed' &&
+    run.conclusion === 'success' && run.run_attempt === 1 &&
+    required.every(name => {
+      const matches = jobs.filter(job => job.name === 'advent-regression / ' + name)
+      return matches.length === 1 && matches[0].head_sha === candidate &&
+        matches[0].run_id === run.id && matches[0].status === 'completed' && matches[0].conclusion === 'success'
+    })
+}
+
+function reuseAdvent(candidate) {
+  const runs = gh('api', 'repos/{owner}/{repo}/actions/workflows/' + workflow +
+    '/runs?head_sha=' + candidate + '&event=push&branch=staging-v2&per_page=100').workflow_runs
+  if (runs.length !== 1) return false
+  const jobs = gh('api', 'repos/{owner}/{repo}/actions/runs/' + runs[0].id + '/jobs?per_page=100').jobs
+  if (!reusableAdvent(candidate, runs, jobs)) return false
+  console.log('Campagne Avent déjà vérifiée : ' + runs[0].html_url)
+  return true
 }
 
 function review(candidate) {
@@ -128,8 +156,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const report = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/a0-ci-raw/playwright.json'))
     verifySelection(report.suites, process.env.HATCAST_TARGETED_TESTS.split('|'))
     if (checkEvidence(before, after, process.env.GITHUB_SHA, report.stats)) {
-      console.log('::warning::Le contrôle ciblé a réussi après une relance. Vérifier les tentatives.')
+      if (process.env.HATCAST_MANDATE === 'true') {
+        const proof = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/a0-ci-raw/recheck.json'))
+        const confirmed = confirmedRetries({ tests: scenarios(report) }, proof, process.env.GITHUB_SHA)
+        if (confirmed.length !== report.stats.flaky) {
+          throw new Error('Vérification indépendante incomplète')
+        }
+        console.log('Relances vérifiées : ' + confirmed.length)
+      } else {
+        console.log('::warning::Le contrôle ciblé a réussi après une relance. Vérifier les tentatives.')
+      }
     }
+  } else if (operation === 'advent-proof') {
+    if (!/^[a-f0-9]{40}$/.test(candidate) || !reuseAdvent(candidate)) process.exitCode = 1
   } else {
     if (!['simulate', 'select', 'scope', 'review', 'ci'].includes(operation)) throw new Error('Opération inconnue')
     if (!/^[a-f0-9]{40}$/.test(candidate) || !/^\d+\.\d+\.\d+$/.test(version)) {

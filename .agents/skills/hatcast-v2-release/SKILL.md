@@ -29,24 +29,33 @@ when selecting, running, or recording a human staging smoke.
 
 ## Modes and authority
 
-| Mode | Trigger | External effect |
+| Mode | Trigger | Authority |
 |---|---|---|
-| `scope` | “Quels tests jouer ?”, “blast radius” or impact review alone | Read-only test proposal. Stop before notes, candidate creation and execution. |
-| `preview` | default release request or “dry run” | Read-only preflight and bilingual notes in chat. |
-| `stage` | explicit request to create/apply the RC or promote to staging, after Gate A/B | May invoke the staging/RC scripts that push staging and RC refs. |
-| `promote` | explicit “OK prod” after all staging gates | May invoke `deploy_prod.sh`; creates the production tag and GitHub Release. |
+| `scope` | Impact review or test proposal | Read-only. |
+| `preview` | Dry run, preparation discussion or ambiguous release request | Read-only preflight and bilingual notes. |
+| `stage` | Explicit staging-only request | Prepare and deploy the requested RC, then stop after staging checks. |
+| `promote` | Explicit production approval for an existing RC | Verify that candidate and promote within the stated scope. |
+| `mandate` | Explicit instruction to release to production, e.g. « Publie la 2.16.0 en prod » | One authorization from preparation to verified production. |
 
-Never infer `stage` from approval of notes, nor `promote` from approval of a
-smoke. Ask for the missing explicit authorization at the relevant gate. A user
-may authorize both staging and RC in one request; production remains a separate
-authorization.
+A mandate covers only the specified version and the cumulative changes at the initial v2 SHA. Record the request, exact SHA, baseline, start time and scope. No second approval for notes, tests, staging, routine corrections, another RC within the same scope or promotion. Keep the operator informed without waiting for replies. A request to prepare a candidate, a test proposal or staging approval alone does not grant production authority.
+
+## Mandate — end-to-end execution
+
+1. Read the cumulative delta. Use the latest `release-preview` from the exact v2 push if available. Recompute the plan against live production. Treat review suggestions as leads. Examine failed or flaky tests early. Resolve obsolete expectations and add missing regression checks before creating a candidate. Match the user's scope and protect unrelated changes. Use a clean, synchronized v2 checkout.
+2. Draft the FR/EN notes using the editorial rules below. Write the cutover JSON outside the checkout. Run `./scripts/release_version.sh --minor --mandate=V2_SHA --notes=/absolute/path/to/notes.json` with the requested bump. The script prepares the RC, verifies the scope, publishes staging and synchronizes v2. Use the full path if dependencies or coverage are unclear. Local suites are available on demand.
+3. Follow the exact runs as described below. Verify staging identity, the selected assertions, fixture safety, migration when required and the automated evidence. A single failed-then-passed Playwright test is acceptable only after an independent execution of the complete scenario on the same candidate succeeds without retry. Keep both attempts and the confirmation. A skipped, missing or repeatedly failing required test blocks promotion.
+4. Perform the relevant staging smoke, retain the video and the results. Reuse an automated observation only when it proves the same outcome, role and persistence. Record any unverified paths explicitly. Do not write to shared fixtures or send real notifications without a reversible, authorized test. If a necessary risk decision remains, report one consolidated blocker.
+5. For a defect within the authorized scope, diagnose and correct it, test the fix and prepare a new RC under the same mandate. Verify the intervening v2 diff contains only the release metadata and the scoped corrections. Use the updated v2 SHA with `--mandate` and no bump for the next RC. Stop on unrelated changes, an unresolved failure, a scope change or an irreversible action outside the authorization. Never transfer an exception to a new candidate.
+6. Verify the production prerequisites below. For a complete release use `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --mandate=V2_SHA --observer=RUN_ID` with the exact A0 observation run. For a targeted release omit the observer. Use the SHA of v2 used to prepare that RC. Record the original mandate separately from the automated evidence. Verify production, follow independent runs through completion and send one final report. The target is 15 minutes from instruction to verified production with zero further user interventions. Track actual time, retries, corrective work and any interruptions.
+
+The separate approval steps below apply to requests that explicitly limit the scope to a preview, a staging action or promotion of an existing candidate.
 
 ## Test scope — standalone or within a release
 
 Use [test selection](references/test-selection.md) to review the computed plan
 against the actual changes. In scope-only mode, return the proposal and stop.
-For a release, review the final candidate again before staging. Scope approval
-is specific to the candidate and separate from authority to deploy.
+For a release, review the final candidate again before staging. Under a mandate
+the release operator selects the tests and resolves any missing coverage.
 
 ## 1. Preview — preflight and release notes
 
@@ -59,7 +68,7 @@ is specific to the candidate and separate from authority to deploy.
 4. Draft `changes` in French and `changes_en` in English, each with at most
    five customer-visible bullets. Read `argil-editorial.md`,
    `argil-editorial-en.md`, and `examples.md` before drafting.
-5. Present Gate A: explicit approval of both note sets. Until then, do not
+5. Outside a mandate, present Gate A: explicit approval of both note sets. Until then, do not
    write a cutover, commit, tag, push, or invoke a release script without
    `--dry-run`.
 
@@ -118,7 +127,7 @@ For each release follow the [scope procedure](../../../docs/v2/technical/DEPLOYM
    Once complete, run `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA OBSERVER_RUN ATTEMPT`
    with the recorded values. Check the original report, retries, skips,
    migration and current served revision. Record the timings and run links.
-   Report every problem to Patrice before asking for production approval.
+   Under a mandate, resolve routine failures and report unresolved risks for decision.
    A missing or ambiguous report needs explicit review. Never infer approval
    from the technical result. Use the same checks for later releases.
 
@@ -140,8 +149,8 @@ evidence link or event, result, and any mutation/cleanup. Distinguish:
 - **blocked** — fixture, access, or staging state prevented execution;
 - **waived** — an explicit user decision, with reason and residual risk.
 
-Present Gate C only when all required paths pass or have an explicit waiver. Gate C
-approves the staging smoke; it is not production authorization.
+Outside a mandate, present Gate C only when all required paths pass or have an explicit waiver.
+Under a mandate, record the results without creating a separate human acceptance.
 
 For full releases, record the actual smoke observations and the user's decisions using the A0
 manifest procedure. The automatic report covers the automated evidence only;
@@ -157,8 +166,8 @@ recorded smoke disposition. Recheck A0 on the full path, or the selected tests
 and independent run on the targeted path, for changed staging or missing evidence. Present any problem before production. Run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --dry-run` first if
 the user requests a preview or if the target is ambiguous.
 
-Gate D requires an explicit user instruction such as “OK prod” or “promote to
-production”. Only then run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` with that exact tag and full SHA. Add `--light-approved` for the targeted plan only.
+Gate D requires explicit production authority, supplied at launch under a mandate.
+For a separate promotion run `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` with that exact tag and full SHA. Add `--light-approved` for the targeted plan only.
 This creates/pushes the production tag and GitHub Release; report both as
 external effects. Then verify the production deploy/run and perform a minimal,
 read-only production reachability check. Do not create data, change settings,
@@ -169,8 +178,9 @@ or run a mutating production journey as a smoke.
 - Never use the V1 `scripts/release-version.sh` or the Firebase staging branch.
 - Never hand-edit `staging-v2`, tags, changelog JSON, or a production release to
   bypass the supported scripts.
-- Stop on a dirty tree, divergent tag, failed required CI/E1 path, failed P0
-  smoke path, unknown fixture mutation, or docs/code conflict.
+- Suspend publication on a dirty tree, divergent tag, failed required CI/E1 path,
+  failed P0 smoke path, unknown fixture mutation, or docs/code conflict. Under a
+  mandate, investigate and correct recoverable defects before preparing another RC.
 - Do not push, deploy, create a tag, create a GitHub Release, or dismiss an E1
   warning without the specific authority required above.
 - A passing local E2E suite, PostHog ranking, or automated staging gate does not

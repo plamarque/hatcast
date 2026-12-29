@@ -51,6 +51,7 @@ function fixture(t, light = false) {
     '.github/workflows/deploy-v2-cloud-run.yml', '.github/workflows/advent-regression.yml',
     'scripts/release_version.sh', 'scripts/lib/version-changelog.sh', 'scripts/v2/branches.env',
     'scripts/v2/release-graph.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
+    'scripts/v2/release-recheck.mjs',
     'scripts/v2/lib/git-branches.sh', 'scripts/v2/lib/version-txt.sh', 'scripts/v2/lib/release-publication.sh',
   ]) {
     mkdirSync(dirname(join(local, file)), { recursive: true })
@@ -90,6 +91,24 @@ function fixture(t, light = false) {
   const log = name => readFileSync(join(temp, name), 'utf8').trim().split('\n')
   return { temp, local, remote, git, ref, prepare, resume, release, base, log, command }
 }
+
+test('a mandate publishes the exact v2 scope once without a local suite or approval round trip', t => {
+  const f = fixture(t)
+  const head = f.git('rev-parse', 'HEAD')
+  assert.match(f.prepare(['--patch', '--mandate=' + f.base], false), /SHA de v2 a changé/)
+  assert.equal(f.ref(staging), f.base)
+  const notes = join(f.temp, 'notes.json')
+  copyFileSync(join(f.local, 'scripts/v2/changelog-entries/v2.99.1-cutover.json'), notes)
+  f.prepare(['--patch', '--mandate=' + head, '--notes=' + notes])
+  assert.equal(f.ref(staging), f.ref(rc + '^{commit}'))
+  assert.equal(f.git('log', '-1', '--format=%(trailers:key=Hatcast-Mandate,valueonly)', rc), head)
+  assert.throws(() => f.log('tested'), /ENOENT/)
+  assert.equal(f.log('observed').length, 2)
+  const prod = ['scripts/deploy_prod.sh', '--rc-tag=' + rc, '--sha=' + f.ref(staging)]
+  f.command(f.local, 'bash', [...prod, '--mandate=' + f.base, '--observer=123'], false)
+  assert.match(f.command(f.local, 'bash', [...prod, '--mandate=' + head], false), /Rapport A0 requis/)
+  f.command(f.remote, 'git', ['show-ref', '--verify', 'refs/tags/v2.99.1'], false)
+})
 
 test('one staging publication, exact local test and automatic A0 dispatch, then idempotent resume', t => {
   const f = fixture(t)

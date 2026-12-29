@@ -2,8 +2,8 @@
 
 Produce a test proposal for a specific candidate. The scripts determine the
 automated selection. Review its sufficiency against the actual changes and
-recommend any missing checks. The user approves the scope and staging separately
-from production. A request to review impact alone authorizes only read access.
+recommend any missing checks. Under a production mandate the operator owns the selection.
+A request to review impact alone authorizes only read access.
 
 ## Establish the baseline
 
@@ -57,6 +57,17 @@ that consumes the same result. Re-test voting or assignment only if an affected
 dependency changes those flows. Check that the mobile test reaches the detail
 view and that the desktop test still shows the correct season.
 
+## Background preparation on v2
+
+The `e2e-smoke` run on v2 publishes `release-preview-SHA-attempt-N` with the
+production baseline, proposed scope, affected test files, failures and retries.
+Use it to examine changed assertions while the development deployment proceeds.
+Compare its base and SHA to the live production tag and the intended integration
+commit. A missing, stale or partial report requires a fresh calculation. A
+review hint is not a successful execution. Report recurring failures and propose
+repairs at integration time. Keep repairs in a dedicated branch and check
+the current behavior before updating any expected result.
+
 ## Proposal to Patrice
 
 Use concise French. State the source and candidate versions, affected features
@@ -68,5 +79,5 @@ human evidence. Give duration estimates only when supported by comparable
 measurements. In scope-only mode, stop here.
 
 For a real release, re-run the review on the final candidate and compare its
-selection with the proposal. Reconfirm any change to the candidate or scope
-before staging. Follow the separate production decision in the main skill.
+selection with the proposal. Under a mandate, correct gaps and proceed within
+scope. Ask only for a change of product scope or an unresolved risk.

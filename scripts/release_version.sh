@@ -29,6 +29,8 @@ Options :
   --patch, --minor, --major   Bump semver produit
   --dry-run, -n               Simulation
   --approve-tests=SHA         Avec --resume, après validation du périmètre
+  --mandate=SHA               Mandat production explicite sur v2, publication staging directe
+  --notes=PATH                Fichier FR/EN hors dépôt pour ce mandat
   --resume=TAG                Reprendre le candidat déjà préparé
   --no-user-changelog         Ne pas modifier apps/web/public/changelog.json
   --help, -h                  Aide
