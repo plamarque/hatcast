@@ -347,7 +347,8 @@ if [[ -n "$MANDATE" ]]; then
   mandate_trailer=$'\n'"Hatcast-Mandate: $MANDATE"
 fi
 git commit -m "$COMMIT_MSG" -m "Hatcast-Tests: $profile
-Hatcast-Base: $base$mandate_trailer"
+Hatcast-Base: $base
+Hatcast-Integration: $INTEGRATION$mandate_trailer"
 node "$SCRIPT_DIR/release-light.mjs" scope "$(git rev-parse HEAD)" "$NEW_VERSION"
 git tag -a "$RELEASE_TAG_NAME" -m "Staging RC $RELEASE_TAG_NAME ($BUILD_DATE, $GIT_HASH)" \
   -m "Staging-base: $STAGING_BASE"

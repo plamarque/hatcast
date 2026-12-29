@@ -164,6 +164,16 @@ jobs:
             echo "requires_smoke=${requires_smoke}"
           } >> "${GITHUB_OUTPUT}"
 
+      - name: Conserver la sélection du candidat
+        if: github.ref == 'refs/heads/staging-v2' && github.event_name == 'push' && steps.classify.outputs.light == 'true'
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: release-selection-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-selection.json
+          if-no-files-found: error
+          retention-days: 14
+
   selected-tests:
     needs: classify-ref
     if: needs.classify-ref.outputs.light == 'true' && needs.classify-ref.outputs.target_env == 'staging'

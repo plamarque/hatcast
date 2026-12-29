@@ -1,0 +1,77 @@
+import { execFileSync } from 'node:child_process'
+
+const journeys = {
+  availability: ['E1-MEM-030', 'Disponibilités (premières saisies)'],
+  composition: ['E1-ORG-001', 'Composition (orgas)'],
+  ranking: ['E1-ADV-001', 'Palmarès'],
+  quiz: ['E1-ADV-002', 'Quiz'],
+}
+
+// Only aggregate counts leave PostHog. The role is inferred from the action.
+const query = `SELECT
+  uniqExactIf(distinct_id, event = 'availability_first_submission' AND properties.is_proxy = false),
+  uniqExactIf(distinct_id, event = 'composition_workspace_opened'),
+  uniqExactIf(distinct_id, event = 'advent_screen_viewed' AND properties.screen = 'ranking'),
+  uniqExactIf(distinct_id, event = 'advent_screen_viewed' AND properties.screen = 'quiz' AND timestamp >= now() - INTERVAL 3 DAY)
+FROM events
+WHERE timestamp >= now() - INTERVAL 7 DAY
+  AND properties.$host = 'hatcast.app'
+  AND coalesce(properties.is_demo_troupe, false) = false
+  AND event IN ('availability_first_submission', 'composition_workspace_opened', 'advent_screen_viewed')`
+
+export async function usage(request = fetch, env = process.env) {
+  const project = env.HATCAST_POSTHOG_PROJECT_ID
+  const key = env.HATCAST_POSTHOG_PERSONAL_API_KEY
+  if (!/^\d+$/.test(project) || !key) return null
+  try {
+    const response = await request('https://eu.posthog.com/api/projects/' + project + '/query/', {
+      method: 'POST', signal: AbortSignal.timeout(6000),
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: { kind: 'HogQLQuery', query } }),
+    })
+    if (!response.ok) return null
+    const [counts] = (await response.json()).results
+    if (counts.length !== Object.keys(journeys).length || !counts.every(n => Number.isSafeInteger(n) && n >= 0)) return null
+    return { measuredAt: new Date().toISOString(), days: 7,
+      people: Object.fromEntries(Object.keys(journeys).map((name, i) => [name, counts[i]])) }
+  } catch {
+    return null
+  }
+}
+
+export function prioritize(plan, snapshot, now = Date.now()) {
+  const age = now - Date.parse(snapshot?.measuredAt)
+  const valid = age >= 0 && age <= 86400000 && snapshot.days === 7 &&
+    Object.keys(journeys).every(name => Number.isSafeInteger(snapshot.people?.[name]) && snapshot.people[name] >= 0)
+  const usage = valid ? snapshot : null
+  if (plan.profile !== 'targeted' || !usage) return { ...plan, usage }
+  const tests = new Set(plan.tests)
+  const reasons = [...plan.reasons]
+  const adventPeak = Math.max(usage.people.ranking, usage.people.quiz)
+  for (const [name, [id, label]] of Object.entries(journeys)) {
+    const count = usage.people[name]
+    if (count > 0 && (!['ranking', 'quiz'].includes(name) || count >= adventPeak / 5)) {
+      tests.add(id)
+      reasons.push(id + ' ← ' + label + ' · ' + count + ' comptes distincts sur ' + (name === 'quiz' ? 3 : 7) + ' jours')
+    }
+  }
+  return { ...plan, usage, tests: [...tests], reasons }
+}
+
+export function durations(candidate, results) {
+  const observed = {}
+  const sources = new Map()
+  for (const test of results?.playwright?.tests ?? []) {
+    if (!/^e2e\/(?:e1\/)?[\w-]+\.spec\.ts$/.test(test.file)) continue
+    if (!sources.has(test.file)) {
+      const source = execFileSync('git', ['show', candidate + ':apps/web/' + test.file], { encoding: 'utf8' })
+      sources.set(test.file, source.split('\n'))
+    }
+    const line = sources.get(test.file)[test.line - 1]
+    const id = line?.match(/\bE1-(?:MEM|ORG|ADV|SAN|MOB)-\d{3}\b/)?.[0]
+    if (!id) continue
+    const ms = test.attempts?.reduce((sum, attempt) => sum + attempt.durationMs, 0)
+    if (Number.isSafeInteger(ms) && ms >= 0) observed[id] = Math.max(observed[id] ?? 0, ms)
+  }
+  return observed
+}

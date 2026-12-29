@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { manifest } from './release-selection.mjs'
+import { durations, prioritize, usage } from './release-usage.mjs'
 import { verifyProduction, verifyScope } from './release-light.mjs'
 
 // These links are review suggestions. They never authorize a reduced release.
@@ -23,8 +25,8 @@ const modules = [
   ['Audit', /\/(?:audit|admin-audit|audit-journal-list)[/.]/, ['e1/orga-stats-audit.desktop', 'migration/migration-consultation.desktop']],
 ]
 
-export function preview(base, candidate, version, results) {
-  const plan = verifyScope(base, candidate, version)
+export function preview(base, candidate, version, results, snapshot) {
+  const plan = prioritize(verifyScope(base, candidate, version), snapshot)
   const files = new Set(execFileSync('git', ['ls-tree', '-r', '--name-only', candidate, '--', 'apps/web/e2e'],
     { encoding: 'utf8' }).split('\n'))
   const suggestions = new Map()
@@ -50,7 +52,8 @@ export function preview(base, candidate, version, results) {
     }
   }
   const review = [...suggestions].map(([file, reasons]) => ({ file, present: files.has(file), reasons: [...reasons] }))
-  return { base, candidate, profile: plan.profile, reasons: plan.reasons, paths: plan.paths,
+  const selection = manifest(base, candidate, plan, durations(candidate, results))
+  return { selection, base, candidate, profile: plan.profile, reasons: plan.reasons, paths: plan.paths,
     identified: plan.identified ?? { tests: plan.tests, webTests: plan.webTests, apiTests: plan.apiTests },
     review, failures, resultsAvailable: Boolean(results?.playwright?.available) }
 }
@@ -60,13 +63,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!/^[a-f0-9]{40}$/.test(candidate)) throw new Error('SHA complet requis')
   const version = JSON.parse(execFileSync('git', ['show', candidate + ':package.json'], { encoding: 'utf8' })).version
   const results = details && existsSync(details) ? JSON.parse(readFileSync(details)).results : undefined
-  const report = preview(verifyProduction(), candidate, version, results)
+  const report = preview(verifyProduction(), candidate, version, results, await usage())
   const json = JSON.stringify(report, null, 2)
   if (output) writeFileSync(output, json)
   else console.log(json)
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = ['## Préparation de release', 'Production ' + report.base + ' → v2 ' + report.candidate,
       'Parcours proposé : ' + report.profile, 'Résultats Playwright : ' + (report.resultsAvailable ? 'disponibles' : 'indisponibles'),
+      'Usage : ' + (report.selection.plan.usage ? 'mesuré' : 'indisponible'),
+      ...report.selection.plan.reasons.map(reason => '- ' + reason),
+      ...report.selection.plan.tests.map(id => '- ' + id + ' · ' + (report.selection.durations[id] == null ? 'durée inconnue' : report.selection.durations[id] + ' ms')),
       ...report.failures.map(row => '- ' + row.project + ' · ' + row.file + ':' + row.line + ' · ' + row.outcome),
       ...report.review.map(row => '- ' + row.file + ' — ' + row.reasons.join(', ') + (row.present ? '' : ' (absent)'))]
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n')

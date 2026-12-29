@@ -62,7 +62,7 @@ view and that the desktop test still shows the correct season.
 The `e2e-smoke` run on v2 publishes `release-preview-SHA-attempt-N` with the
 production baseline, proposed scope, affected test files, failures and retries.
 Use it to examine changed assertions while the development deployment proceeds.
-Compare its base and SHA to the live production tag and the intended integration
+The report includes a targeted selection with aggregate usage and observed durations. Staging checks and consumes it automatically. Compare its base and SHA to the live production tag and the intended integration
 commit. A missing, stale or partial report requires a fresh calculation. A
 review hint is not a successful execution. Report recurring failures and propose
 repairs at integration time. Keep repairs in a dedicated branch and check
@@ -78,6 +78,6 @@ code or test where useful. Distinguish simulated selection, executed tests and
 human evidence. Give duration estimates only when supported by comparable
 measurements. In scope-only mode, stop here.
 
-For a real release, re-run the review on the final candidate and compare its
+For a real release, check the staging release-selection artifact for the actual targeted list. Re-run the review on the final candidate and compare its
 selection with the proposal. Under a mandate, correct gaps and proceed within
 scope. Ask only for a change of product scope or an unresolved risk.

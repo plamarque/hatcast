@@ -176,6 +176,7 @@ jobs:
           if [[ "$HATCAST_TARGETED" == true ]]; then
             test -n "$HATCAST_TARGETED_TESTS"
             projects=(--project=e1-mobile-member)
+            if [[ "$HATCAST_TARGETED_TESTS" == *E1-ADV-* ]]; then projects+=(--project=chromium-advent-answer); fi
             if [[ "$HATCAST_TARGETED_TESTS" == *E1-ORG-* ]]; then projects+=(--project=e1-desktop-orga); fi
             npm run test:e2e -- --reporter=github,html,json "${projects[@]}" --grep "$HATCAST_TARGETED_TESTS"
           else

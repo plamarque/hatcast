@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { selection } from './release-selection.mjs'
 import { dependencies } from './release-graph.mjs'
 import { assess } from './release-impact.mjs'
 import { confirmedRetries, scenarios } from './release-recheck.mjs'
@@ -15,6 +16,7 @@ const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8' }
 const tooling = new Set([
   '.github/workflows/' + workflow, '.github/workflows/' + background, '.github/workflows/e2e-smoke.yml',
   '.github/workflows/e1-preprod-gate.yml', 'apps/web/e2e/e1/sanity.mobile.spec.ts',
+  'scripts/v2/release-selection.mjs', 'scripts/v2/release-usage.mjs',
   'scripts/v2/release-preview.mjs', 'scripts/v2/release-preview.test.mjs',
   'scripts/v2/release-recheck.mjs', 'scripts/v2/release-recheck.test.mjs',
   'scripts/v2/collect-ci-evidence.mjs', 'scripts/v2/a0-preflight.mjs',
@@ -175,13 +177,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new Error('SHA complet et version requis')
     }
     const base = verifyProduction()
-    const plan = verifyScope(base, candidate, version)
+    const trailer = key => git('log', '-1', '--format=%(trailers:key=' + key + ',valueonly)', candidate)
+    const plan = operation === 'ci' && process.env.GITHUB_REF === 'refs/heads/staging-v2'
+      ? selection(base, candidate, version, trailer('Hatcast-Integration'), verifyScope)
+      : verifyScope(base, candidate, version)
     if (operation === 'simulate') {
       console.log(JSON.stringify({ base, candidate, ...plan }, null, 2))
     } else if (operation === 'select') {
       console.log(plan.profile + ' ' + base)
     } else {
-      const trailer = key => git('log', '-1', '--format=%(trailers:key=' + key + ',valueonly)', candidate)
       if (trailer('Hatcast-Base') !== base || trailer('Hatcast-Tests') !== plan.profile) {
         throw new Error('Le périmètre a changé. Préparer un nouveau candidat.')
       }
@@ -190,6 +194,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log('Justification des tests :\n' + plan.reasons.join('\n'))
       console.log('Tests proposés : ' + plan.description)
       if (plan.tests.length) console.log('Scénarios : ' + plan.tests.join(', '))
+      if (operation === 'ci' && process.env.GITHUB_REF === 'refs/heads/staging-v2') {
+        writeFileSync(process.env.RUNNER_TEMP + '/release-selection.json', JSON.stringify({ base, candidate, ...plan }, null, 2))
+        console.log('Sélection : ' + plan.source)
+      }
       if (operation === 'ci' && plan.profile === 'targeted') {
         appendFileSync(process.env.GITHUB_OUTPUT, 'release-checks=' + Boolean(plan.releaseChecks.length) + '\n')
         appendFileSync(process.env.GITHUB_OUTPUT, 'tests=' + plan.tests.join('|') + '\n')

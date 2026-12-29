@@ -67,7 +67,7 @@ test('the background runs independently and deployment still requires the standa
   assert.deepEqual(regression.on.push.branches, ['staging-v2'])
   assert.deepEqual(Object.keys(regression.jobs), ['e2e-smoke', 'advent-regression'])
   for (const job of Object.values(regression.jobs)) assert.match(job.if, /Hatcast-Tests: targeted/)
-  assert.match(deploy['classify-ref'].steps.at(-1).run, /light=false/)
+  assert.match(deploy['classify-ref'].steps.find(step => step.id === 'classify').run, /light=false/)
   assert.match(deploy.deploy.if, /needs.advent-regression.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.e2e-smoke.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.selected-tests.result == 'success'/)

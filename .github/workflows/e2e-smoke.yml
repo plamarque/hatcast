@@ -225,6 +225,9 @@ jobs:
       - name: Préparer les tests de la prochaine release
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/v2' && steps.checkout.outcome == 'success'
         id: preview
+        env:
+          HATCAST_POSTHOG_PROJECT_ID: ${{ vars.HATCAST_POSTHOG_PROJECT_ID || secrets.HATCAST_POSTHOG_PROJECT_ID }}
+          HATCAST_POSTHOG_PERSONAL_API_KEY: ${{ secrets.HATCAST_POSTHOG_PERSONAL_API_KEY }}
         continue-on-error: true
         run: |
           git fetch --unshallow --tags origin
