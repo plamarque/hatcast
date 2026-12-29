@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-309 — Bandeau d’installation sur Départs d’impro
+
+Statut : corrigé localement. Gravité : moyenne. Écran : /departs-impro. En recette locale du 29 décembre 2026, sur Chromium mobile et ordinateur, le bandeau d’installation recouvre le message « Départs d’impro est indisponible pour cette troupe » à l’ouverture du lien dans une troupe désactivée. Le refus HTTP 403 fonctionne. Le message doit rester lisible avec le bandeau affiché. Fermer le bandeau rend le message visible. Le bandeau occupe désormais sa hauteur réelle. Sur Chromium 390 × 844 et 1280 × 800, le texte commence 18 px sous le bandeau, y compris après rechargement.
+
 ### BUG-308 — Libellé bénévole dans le sondage Dispos
 
 Statut : corrigé localement. Gravité : mineure. Écran : détail du spectacle, onglet Dispos.

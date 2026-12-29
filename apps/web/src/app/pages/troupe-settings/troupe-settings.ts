@@ -94,6 +94,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly calendarWriter = signal<string | null>(null)
   protected readonly adventEnabled = signal<boolean | null>(null)
   protected readonly pollsEnabled = signal(true)
+  protected readonly improEnabled = signal(false)
   protected readonly moduleSaving = signal(false)
   protected readonly isAssociation = signal(false)
   protected readonly currentSection = computed(() => {
@@ -253,6 +254,22 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.snack.open(result.data.enabled ? 'Avent activé' : 'Avent désactivé', 'OK', { duration: 3000 })
   }
 
+  protected async changeImpro(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    toggle.checked = this.improEnabled()
+    const id = this.troupeId()
+    if (!id || !this.isTroupeAdmin() || this.moduleSaving() || enabled === this.improEnabled()) return
+    this.moduleSaving.set(true)
+    const result = await this.api.updateImproModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier Départs d’impro.', 'OK', { duration: 5000 })
+      return
+    }
+    this.improEnabled.set(result.data.enabled)
+    this.troupeContext.updateImproState(id, result.data.enabled)
+  }
+
   protected async changePolls(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
     toggle.checked = this.pollsEnabled()
     if (this.moduleSaving() || enabled === this.pollsEnabled() || !this.canManageTroupe()) return
@@ -320,6 +337,7 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.isTroupeAdmin.set(isTroupeAdmin)
     this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
     this.pollsEnabled.set(troupe.pollsEnabled !== false)
+    this.improEnabled.set(troupe.improEnabled === true)
     this.adventEnabled.set(null)
     if (isTroupeAdmin) {
       void this.api.adventModule(troupe.id).then(result => {

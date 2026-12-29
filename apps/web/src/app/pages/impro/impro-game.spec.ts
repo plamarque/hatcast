@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { available, draw, Ingredient, types } from './impro-game'
-import { catalogue } from './impro-catalogue'
+import data from '../../../../../../services/api/src/main/resources/impro-catalogue.json'
+
+const catalogue = data as Ingredient[]
 
 describe('Départs d’impro', () => {
   it('couvre les neuf types avec des identités uniques', () => {

@@ -82,6 +82,7 @@ describe('TroupeSettings', () => {
             resolveTroupeBySlug: vi.fn().mockResolvedValue(troupe),
             selectTroupe: vi.fn(),
             updatePollsState: vi.fn(),
+            updateImproState: vi.fn(),
           },
         },
         {
@@ -102,6 +103,7 @@ describe('TroupeSettings', () => {
               ? { ok: false, status: 404 }
               : { ok: true, status: 200, data: { enabled: enabled ?? adventEnabled } })),
             updatePollsModule: vi.fn().mockImplementation((_id, enabled) => Promise.resolve({ ok: true, status: 200, data: { enabled } })),
+            updateImproModule: vi.fn().mockImplementation((_id, enabled) => Promise.resolve({ ok: true, status: 200, data: { enabled } })),
             drawSettings: vi.fn().mockImplementation((_id, draft) => Promise.resolve({
               ok: true, status: 200, data: draft ?? {
                 enabledByDefault,
@@ -123,6 +125,7 @@ describe('TroupeSettings', () => {
           resolveTroupeBySlug: vi.fn().mockResolvedValue(troupe),
           selectTroupe: vi.fn(),
           updatePollsState: vi.fn(),
+          updateImproState: vi.fn(),
         },
       })
       .overrideProvider(AuthApiService, {
@@ -190,12 +193,31 @@ describe('TroupeSettings', () => {
     expect(fixture.nativeElement.textContent).toContain('Catégories')
   })
 
+  it('restores Départs d’impro after a failed request and applies a successful change', async () => {
+    const { fixture } = await setup()
+    fixture.detectChanges()
+    const api = TestBed.inject(TroupeApiService)
+    vi.mocked(api.updateImproModule).mockResolvedValueOnce({ ok: false, status: 403 })
+    const switches = [...fixture.nativeElement.querySelectorAll('mat-slide-toggle')] as HTMLElement[]
+    const button = switches.find(item => item.textContent?.includes('Départs d’impro'))!.querySelector('button')!
+    expect(button.getAttribute('aria-checked')).toBe('false')
+    button.click()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(button.getAttribute('aria-checked')).toBe('false')
+    button.click()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(api.updateImproModule).toHaveBeenCalledWith('t1', true)
+    expect(button.getAttribute('aria-checked')).toBe('true')
+  })
+
   it('confirms disabling standalone polls independently of Spectacles', async () => {
     const { fixture } = await setup()
     fixture.detectChanges()
     const root = fixture.nativeElement as HTMLElement
     const toggles = root.querySelectorAll<HTMLButtonElement>('.settings-module [role="switch"]')
-    expect(toggles.length).toBe(3)
+    expect(toggles.length).toBe(4)
     expect(toggles[2].getAttribute('aria-checked')).toBe('false')
     expect(toggles[1].getAttribute('aria-checked')).toBe('true')
     toggles[1].click()

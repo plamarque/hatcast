@@ -1,3 +1,4 @@
+import type { Ingredient } from '../../pages/impro/impro-game'
 import { Injectable } from '@angular/core'
 
 import type { MemberGender } from '../account/member-gender'
@@ -56,6 +57,7 @@ export interface TroupeListItem {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  improEnabled?: boolean
   googleCalendarEnabled?: boolean
 }
 
@@ -76,6 +78,7 @@ export interface TroupeAdminSummary {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  improEnabled?: boolean
   googleCalendarEnabled?: boolean
   id: string
   name: string
@@ -501,6 +504,29 @@ export class TroupeApiService {
       })
       if (!response.ok) return { ok: false, status: response.status }
       return { ok: true, status: response.status, data: await response.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
+  async improCatalogue(troupeId: string, signal: AbortSignal): ApiResult<readonly Ingredient[]> {
+    try {
+      const response = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/impro-catalogue`, {
+        credentials: 'include', cache: 'no-store', signal,
+      })
+      if (!response.ok) return { ok: false, status: response.status }
+      return { ok: true, status: response.status, data: await response.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
+  async updateImproModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/impro-module`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: JSON.stringify({ enabled }),
+      })
+      if (!res.ok) return { ok: false, status: res.status }
+      this.invalidateCache()
+      return { ok: true, status: res.status, data: await res.json() }
     } catch { return { ok: false, status: 0 } }
   }
 

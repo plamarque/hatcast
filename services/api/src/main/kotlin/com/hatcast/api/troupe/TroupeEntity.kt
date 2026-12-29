@@ -66,6 +66,8 @@ class TroupeEntity(
     val spectaclesEnabled: Boolean = creationProfile == GroupCreationProfile.SHOW_TROUPE,
     @Column(name = "polls_enabled", nullable = false, updatable = false)
     val pollsEnabled: Boolean = true,
+    @Column(name = "impro_enabled", nullable = false, updatable = false)
+    val improEnabled: Boolean = false,
     @Column(name = "google_calendar_enabled", nullable = false)
     val googleCalendarEnabled: Boolean = false,
 ) {

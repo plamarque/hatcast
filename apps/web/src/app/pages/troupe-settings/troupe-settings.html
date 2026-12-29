@@ -43,6 +43,12 @@
             </mat-slide-toggle>
           </div>
           @if (loadedTroupe()?.membership?.baselineRole === 'TROUPE_ADMIN') {
+            <div class="settings-module">
+              <mat-slide-toggle #improToggle [checked]="improEnabled()" [disabled]="moduleSaving()"
+                (change)="changeImpro(improToggle, $event.checked)" labelPosition="before">
+                <span class="module-label"><mat-icon aria-hidden="true">casino</mat-icon>Départs d’impro</span>
+              </mat-slide-toggle>
+            </div>
             @if (adventEnabled() !== null) {
               <div class="settings-module">
                 <mat-slide-toggle #adventToggle [checked]="adventEnabled() === true" [disabled]="moduleSaving()"

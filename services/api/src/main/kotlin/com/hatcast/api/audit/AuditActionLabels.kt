@@ -29,6 +29,7 @@ object AuditActionLabels {
             AuditActionType.TROUPE_EVENT_TYPE_ARCHIVED -> "Type archivé"
             AuditActionType.TROUPE_DRAW_SETTINGS_UPDATED -> "Réglages du tirage modifiés"
             AuditActionType.TROUPE_SPECTACLES_MODULE_UPDATED -> "Module Spectacles modifié"
+            AuditActionType.TROUPE_IMPRO_MODULE_UPDATED -> "Module Départs d’impro modifié"
             AuditActionType.TROUPE_POLLS_MODULE_UPDATED -> "Module Sondages modifié"
             AuditActionType.TROUPE_GOOGLE_CALENDAR_MODULE_UPDATED -> "Module Google Agenda modifié"
             AuditActionType.TROUPE_ROLE_CREATED -> "Rôle créé"
