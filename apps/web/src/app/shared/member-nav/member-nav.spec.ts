@@ -40,6 +40,7 @@ describe('MemberNav', () => {
     troupeLink: signal(['/troupes', 'malice']), seasonLink: signal(['/statistiques', 'malice', '2026-27']),
     error: signal<string | null>(null), refresh: vi.fn().mockResolvedValue(undefined),
   }
+  const selectTroupe = vi.fn().mockReturnValue(true)
   let router: Router
   const membership: TroupeListItem['membership'] = {
     id: 'm1', displayName: 'Patrice', status: 'ACTIVE', baselineRole: 'MEMBER', createdAt: '', updatedAt: '',
@@ -79,6 +80,7 @@ describe('MemberNav', () => {
       imports: [MemberNav, NoopAnimationsModule],
       providers: [
         provideRouter([
+          { path: 'departs-impro', component: MemberNav },
           { path: 'accueil', component: MemberNav },
           { path: 'agenda', component: MemberNav },
           { path: 'statistiques/:troupeSlug/:seasonSlug', component: MemberNav },
@@ -120,6 +122,7 @@ describe('MemberNav', () => {
         {
           provide: TroupeContextService,
           useValue: {
+            selectTroupe,
             currentUserDisplayLabel: (u: { displayName?: string | null; email?: string | null }) =>
               u?.displayName ?? u?.email ?? 'Compte',
           },
@@ -299,6 +302,32 @@ describe('MemberNav', () => {
     const troupeLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.mat-mdc-menu-panel:not(.member-apps) a'))
     return [...troupeLinks, ...gridLinks]
   }
+
+  it('réserve le jeu aux membres actifs de la troupe confirmée et sélectionne celle-ci au clic', async () => {
+    await renderAt('/accueil')
+    const trigger = fixture.nativeElement.querySelector('.member-nav__bottom [data-testid="member-apps"]')
+    trigger.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    const tile = () => {
+      fixture.detectChanges()
+      return document.querySelector<HTMLButtonElement>('.member-apps button.member-app-tile')
+    }
+    const troupe = { ...menu.troupe(), improEnabled: true }
+    expect(tile()).toBeNull()
+    menu.troupe.set(troupe)
+    menu.troupeReady.set(false)
+    expect(tile()).toBeNull()
+    menu.troupeReady.set(true)
+    menu.troupe.set({ ...troupe, membership: { ...membership, baselineRole: 'EXTERNE' } })
+    expect(tile()).toBeNull()
+    menu.troupe.set(troupe)
+    expect(tile()?.textContent).toContain('Départs d’impro')
+    tile()!.click()
+    await fixture.whenStable()
+    expect(selectTroupe).toHaveBeenCalledWith('malice')
+    expect(router.url).toBe('/departs-impro')
+  })
 
   it('uses the troupe logo in the menu and falls back when it cannot load', async () => {
     await renderAt('/agenda')

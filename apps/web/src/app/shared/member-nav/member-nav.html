@@ -139,6 +139,7 @@
     </a>
     <button type="button"
       mat-tab-link
+      (keydown.enter)="$event.preventDefault()"
       [matMenuTriggerFor]="applications"
       (menuOpened)="openApplications()"
       role="button"
@@ -189,6 +190,13 @@
     </button>
   }
   @if (troupeMenu.troupe(); as troupe) {
+    @if (troupeMenu.troupeReady() && troupe.improEnabled === true &&
+      troupe.membership.status === 'ACTIVE' && troupe.membership.baselineRole !== 'EXTERNE') {
+      <button mat-menu-item class="member-app-tile" (click)="openImpro(troupe.id)">
+        <mat-icon aria-hidden="true">casino</mat-icon>
+        <span>Départs d’impro</span>
+      </button>
+    }
     @if (troupeMenu.troupeReady() && troupe.slug && troupe.pollsEnabled !== false &&
       (troupe.membership.baselineRole !== 'EXTERNE' || pollPlatformAdmin())) {
       <a mat-menu-item class="member-app-tile" [routerLink]="['/troupes', troupe.slug, 'sondages']"

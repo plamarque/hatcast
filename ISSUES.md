@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-311 — Ouverture au clavier de la grille mobile
+
+Statut : corrigé localement. Gravité : moyenne. Navigation membre à 390 × 844. Entrée sur Applications ouvrait puis refermait la grille à cause du clic synthétique de Material suivi du clic natif. La grille doit rester ouverte. Le bouton neutralise le second clic.
+
+### BUG-312 — Bouton Nouvelle impro recouvert sur mobile
+
+Statut : corrigé localement. Gravité : moyenne. Écran : /departs-impro. Après intégration à la navigation membre, le bouton de compte recouvrait la fin du libellé Nouvelle impro à 390 × 844. Le titre et la commande doivent rester lisibles. L’en-tête réserve désormais la place du compte et permet le retour à la ligne.
+
 ### BUG-310 — Encombrement des filtres de Mon agenda
 
 Statut : corrigé localement et validé sur mobile le 29 décembre 2026. Gravité : mineure. Écran : Mon agenda.
