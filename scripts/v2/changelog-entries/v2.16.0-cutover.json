@@ -1,0 +1,20 @@
+{
+  "version": "2.16.0",
+  "date": "__BUILD_DATE__",
+  "source": "curated-release",
+  "notes": "Product release",
+  "changes": [
+    "🧭 Applications — retrouve les sondages, les stats collectives et les archives de l’Avent au même endroit.",
+    "🎭 Départs d’impro — tire trois idées au hasard pour lancer une scène. Les admins peuvent activer le jeu pour leur troupe.",
+    "📅 Mon agenda — passe des événements à venir aux événements passés en gardant la même vue, liste ou calendrier.",
+    "📣 Sondages — reçois un rappel si tu n’as pas répondu. Les orgas peuvent aussi relancer les membres et recevoir un bilan.",
+    "👥 Ma troupe — navigue entre les onglets et accède directement aux paramètres depuis le menu de la troupe."
+  ],
+  "changes_en": [
+    "🧭 Apps — find polls, group stats and the Advent archive in one place.",
+    "🎭 Improv prompts — draw three random ideas to start a scene. Admins can enable the game for their troupe.",
+    "📅 My calendar — switch between upcoming and past events while keeping your list or calendar view.",
+    "📣 Polls — get a reminder if you haven’t voted. Organizers can also send reminders and receive a summary.",
+    "👥 My troupe — switch between tabs and open settings directly from the troupe menu."
+  ]
+}
