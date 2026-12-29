@@ -297,3 +297,8 @@ Les POST authentifiés avec CSRF `/v1/invitations/preview` et `/send` sous le m�
 ### Réglage de l’Avent de La Malice
 
 La migration V131 ajoute `module_enabled` à la ligne unique de `advent_member_lock`, initialisée à vrai pour l’édition 2026. Elle conserve les tables de contenu, les réponses, les récompenses et les identifiants de session. Le serveur lit ce réglage à chaque autorisation membre. Seul un administrateur actif de la troupe configurée par `hatcast.advent.troupe-id` peut lire ou modifier le réglage via GET et PUT sur `/v1/advent/module/{troupeId}`. Le serveur refuse les autres identifiants. Les vérifications d’identité d’Avent-première restent indépendantes. Les dates de consultation et de jeu sont évaluées en heure de Paris.
+
+
+### Portraits de troupe
+
+GET /v1/troupes/{troupeId}/portraits vérifie l’appartenance active hors Externe ou le droit plateforme. Il renvoie les identifiants de membres, noms, avatars et références de profil des membres actifs hors Externe. Le client rapproche les références des participants de la saison sélectionnée. La liste administrative conserve son contrôle d’accès.

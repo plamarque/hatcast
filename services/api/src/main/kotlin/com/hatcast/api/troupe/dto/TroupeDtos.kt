@@ -108,6 +108,13 @@ data class TroupeListItemDto(
     }
 }
 
+data class TroupePortrait(
+    val id: UUID,
+    val displayName: String,
+    val avatarUrl: String?,
+    val userSlug: String?,
+)
+
 data class TroupeMemberAdminDto(
     val id: UUID,
     val userId: UUID?,

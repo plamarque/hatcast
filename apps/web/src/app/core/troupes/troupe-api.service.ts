@@ -8,6 +8,13 @@ import { csrfHeaders } from '../http/hatcast-csrf'
 export type TroupeMembershipStatus = 'ACTIVE' | 'INACTIVE'
 export type TroupeBaselineRole = 'MEMBER' | 'TROUPE_ADMIN' | 'EXTERNE'
 
+export interface TroupePortrait {
+  id: string
+  displayName: string
+  avatarUrl: string | null
+  userSlug: string | null
+}
+
 export interface MembershipSummary {
   id: string
   displayName: string
@@ -751,6 +758,16 @@ export class TroupeApiService {
       )
       if (!res.ok) return { ok: false, status: res.status }
       return { ok: true, status: res.status, data: (await res.json()) as MembershipSummary }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
+   async listPortraits(troupeId: string): ApiResult<TroupePortrait[]> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/portraits`, { credentials: 'include' })
+      if (!res.ok) return { ok: false, status: res.status }
+      return { ok: true, status: res.status, data: await res.json() }
     } catch {
       return { ok: false, status: 0 }
     }
