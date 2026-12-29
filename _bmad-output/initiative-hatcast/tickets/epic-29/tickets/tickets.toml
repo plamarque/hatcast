@@ -45,3 +45,12 @@ hitl = true
 risk = "medium"
 refine = true
 verify = "Comparer deux troupes avec Sondages actif dans une seule. Tester la bascule globale de l’Avent, les liens directs, les droits d’Avent-première et la consultation sans échéance sur mobile et ordinateur."
+
+[[entry]]
+id = 5
+type = "story"
+title = "Ouvrir la troupe et ses paramètres"
+description = "Dans Applications, ouvrir directement la troupe affichée. Réserver la roue crantée aux administrateurs autorisés."
+verify = "Sur mobile et ordinateur, vérifier les deux destinations et l’absence de roue pour un membre."
+after = [3]
+risk = "low"
