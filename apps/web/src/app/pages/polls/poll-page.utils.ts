@@ -14,6 +14,7 @@ export function pollDeadlineLabel(deadline: string | null): string {
 
 export function pollReturnPath(query: ParamMap, slug: string | null): string[] {
   const origin = query.get('returnTo')
+  if (origin === 'troupe' && slug) return ['/troupes', slug]
   if (origin === 'agenda' || origin === 'accueil') return ['/', origin]
   const season = query.get('returnSeasonSlug')
   if (origin === 'season' && slug && season) return saisonWorkspacePath(slug, season)
@@ -30,8 +31,10 @@ export function pollReturnQuery(query: ParamMap): Record<string, string> {
       returnTo: origin,
       ...(troupeId ? { returnTroupeId: troupeId } : {}),
       ...(seasonId ? { returnSeasonId: seasonId } : {}),
+      ...(query.get('returnView') === 'history' ? { returnView: 'history' } : {}),
     }
   }
+  if (origin === 'troupe') return { returnTo: 'troupe' }
   if (origin === 'season') {
     const season = query.get('returnSeasonSlug')
     const view = query.get('returnView')
@@ -50,6 +53,7 @@ export function pollReturnParams(query: ParamMap): Record<string, string> {
     return {
       ...(values['returnTroupeId'] ? { troupeId: values['returnTroupeId'] } : {}),
       ...(values['returnSeasonId'] ? { seasonId: values['returnSeasonId'] } : {}),
+      ...(values['returnView'] === 'history' ? { view: 'history' } : {}),
     }
   }
   if (values['returnTo'] === 'season' && values['returnView']) return { view: values['returnView'] }

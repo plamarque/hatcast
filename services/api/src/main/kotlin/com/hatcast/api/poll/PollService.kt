@@ -33,6 +33,7 @@ class PollService(
     private val platformAdmin: PlatformAdminService,
     private val clock: PollClock,
     private val module: PollsModuleService,
+    private val notifications: PollNotifications,
 ) {
     private data class Membership(val userId: UUID, val admin: Boolean)
 
@@ -159,6 +160,7 @@ class PollService(
             )
         }
         audit(pollId, "CREATED", principal.userId, now)
+        notifications.open(pollId, principal.userId, now)
         return detail(load(troupeId, pollId, member), member, true, now)
     }
 
@@ -233,9 +235,11 @@ class PollService(
         requireRevision(poll, body.revision)
         if (!poll.isClosed(now)) throw ResponseStatusException(HttpStatus.CONFLICT, "Ce sondage est déjà ouvert.")
         val deadline = futureDeadline(body.deadlineDate, body.deadlineTime, now)
+        notifications.check(pollId, now, closing = true)
         jdbc.update("UPDATE polls SET closed_at = NULL, deadline = ?, revision = revision + 1 WHERE id = ?",
             deadline?.sqlTime(), pollId)
         audit(pollId, "REOPENED", principal.userId, now)
+        notifications.open(pollId, principal.userId, now)
         return detail(load(troupeId, pollId, member), member, true, now)
     }
 
@@ -296,7 +300,21 @@ class PollService(
             )
         }
         audit(pollId, "RESPONDED", null, now)
+        notifications.check(pollId, now)
         return detail(poll.copy(answered = true), member, member.admin || platformAdmin.isPlatformAdmin(principal), now)
+    }
+
+    @Transactional
+    fun remind(troupeId: UUID, pollId: UUID, principal: SessionUserPrincipal, revision: Long?): PollReminderResult {
+        requireAdmin(membership(troupeId, principal), principal)
+        module.requireEnabled(troupeId, lock = true)
+        lockPoll(troupeId, pollId)
+        val member = membership(troupeId, principal, lock = true)
+        requireAdmin(member, principal)
+        val poll = load(troupeId, pollId, member)
+        requireRevision(poll, revision)
+        if (poll.isClosed(clock.now())) throw ResponseStatusException(HttpStatus.CONFLICT, "Le sondage est clôturé.")
+        return notifications.remind(pollId)
     }
 
     @Transactional
@@ -312,6 +330,7 @@ class PollService(
         revision?.let { requireRevision(poll, it) }
         jdbc.update("UPDATE polls SET closed_at = ?, revision = revision + 1 WHERE id = ?", now.sqlTime(), pollId)
         audit(pollId, "CLOSED", principal.userId, now)
+        notifications.check(pollId, now, closing = true)
         return detail(poll.copy(closedAt = now, revision = poll.revision + 1), member, true, now)
     }
 

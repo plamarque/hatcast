@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
-import { saisonWorkspacePath, seasonWorkspaceUrlPattern, troupeHubPath } from './e1-routes'
+import { seasonWorkspaceUrlPattern, troupeHubPath } from './e1-routes'
 
 export type SeasonStatsEvent = {
   slug: string
@@ -81,32 +81,9 @@ export async function selectTroupeHubSeason(page: Page, request: APIRequestConte
   await expectTroupeHubDashboardSections(page)
 }
 
-/** MT-AC12 / CAP-3 — hero admin trigger « Gérer la troupe » (orga). */
-export async function expectTroupeHubLabeledAdminTrigger(
-  page: Page,
-  options?: { visibleLabel?: boolean },
-): Promise<void> {
-  const trigger = page.locator('.troupe-hub__hero-admin .scope-admin-menu__trigger')
-  await expect(trigger).toBeVisible({ timeout: 15_000 })
-  await expect(trigger).toHaveAttribute('aria-label', 'Gérer la troupe')
-
-  const label = trigger.locator('.scope-admin-menu__trigger-label')
-  if (options?.visibleLabel === false) {
-    await expect(label).toHaveCount(0)
-    await expect(trigger.locator('mat-icon')).toBeVisible()
-  } else {
-    await expect(trigger).toHaveClass(/scope-admin-menu__trigger--stroked/)
-    await expect(label).toBeVisible()
-    await expect(label).toHaveText('Gérer la troupe')
-  }
-}
-
 /** Waits for season dashboard sections after metrics load. */
 export async function expectTroupeHubDashboardSections(page: Page): Promise<void> {
   await expect(page.locator('#troupe-season-dashboard-heading')).toBeVisible({ timeout: 45_000 })
-  await expect(page.getByRole('heading', { name: 'Personnes', exact: true })).toBeVisible({
-    timeout: 45_000,
-  })
   await expect(page.getByRole('heading', { name: 'Prochains événements', exact: true })).toBeVisible({
     timeout: 45_000,
   })
@@ -147,7 +124,7 @@ export async function expectTroupeHubSeasonChartMobileGeometry(
 ): Promise<void> {
   const chart = page.locator('.troupe-hub__season-chart')
   const months = chart.locator('.member-profile__chart-months')
-  const cta = page.getByRole('link', { name: 'Statistiques', exact: true })
+  const cta = page.locator('[data-testid=member-apps]:visible')
   await expect(months).toBeVisible()
   await expect(cta).toBeVisible()
 
@@ -200,8 +177,7 @@ export async function expectTroupeHubSeasonChartMobileGeometry(
   expect(ctaBox).not.toBeNull()
   expect(navigationBox).not.toBeNull()
   expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(navigationBox!.y)
-  await cta.click()
-  await expect(page).toHaveURL(seasonWorkspaceUrlPattern(troupeSlug, seasonSlug), { timeout: 30_000 })
+  await openTroupeHubSeasonStatsFromChart(page, troupeSlug, seasonSlug)
 }
 
 export async function openTroupeHubSeasonStatsFromChart(
@@ -209,11 +185,12 @@ export async function openTroupeHubSeasonStatsFromChart(
   troupeSlug: string,
   seasonSlug: string,
 ): Promise<void> {
-  const cta = page.getByRole('link', { name: 'Statistiques', exact: true })
+  await page.locator('[data-testid=member-apps]:visible').click()
+  const cta = page.getByRole('menuitem', { name: 'Statistiques', exact: true })
   await expect(cta).toBeVisible({ timeout: 30_000 })
   await cta.click()
-  const path = saisonWorkspacePath(troupeSlug, seasonSlug).replace(/\//g, '\\/')
-  await expect(page).toHaveURL(new RegExp(`${path}\\?[^#]*view=stats`), { timeout: 30_000 })
+  await expect(page).toHaveURL(`/statistiques/${troupeSlug}/${seasonSlug}`, { timeout: 30_000 })
+
   await expect(page.locator('app-season-header')).toBeVisible({ timeout: 30_000 })
   await expect(
     page.locator('.season-statistics__table, .season-statistics__empty, .mobile-table .grid, .mobile-table > [role=status]'),
@@ -239,19 +216,8 @@ export async function expectTroupeHubLegacyChromeAbsent(page: Page): Promise<voi
 }
 
 export async function expectTroupeHubPersonnesStrip(page: Page): Promise<void> {
-  const section = page.locator('.troupe-hub__section').filter({
-    has: page.getByRole('heading', { name: 'Personnes', exact: true }),
-  })
-  await expect(section).toBeVisible()
-  const avatars = section.locator('.troupe-hub__avatar-btn')
-  const overflow = section.locator('.troupe-hub__avatar-overflow')
-  const empty = section.getByText("Aucune personne pour l'instant.")
-  const error = section.getByText('Impossible de charger les personnes.')
-  const avatarCount = await avatars.count()
-  const overflowCount = await overflow.count()
-  const hasEmpty = (await empty.count()) > 0
-  const hasError = (await error.count()) > 0
-  expect(avatarCount > 0 || overflowCount > 0 || hasEmpty || hasError).toBe(true)
+  await page.locator('app-troupe-tabs').getByRole('link', { name: 'Membres' }).click()
+  await expect(page.locator('.troupe-hub__avatar-btn').first()).toBeEnabled()
 }
 
 export async function openTroupeHubTeaserWorkspace(
@@ -259,11 +225,11 @@ export async function openTroupeHubTeaserWorkspace(
   troupeSlug: string,
   seasonSlug: string,
 ): Promise<void> {
-  const cta = page.getByRole('link', { name: 'Voir la saison', exact: true })
+  const cta = page.locator('.troupe-hub__section').getByRole('link', { name: 'Voir tous les spectacles', exact: true })
   await expect(cta).toBeVisible({ timeout: 30_000 })
   await cta.click()
-  await expect(page).toHaveURL(seasonWorkspaceUrlPattern(troupeSlug, seasonSlug), {
+  await expect(page).toHaveURL(seasonWorkspaceUrlPattern(), {
     timeout: 30_000,
   })
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 30_000 })
 }

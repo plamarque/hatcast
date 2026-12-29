@@ -46,10 +46,7 @@
       </div>
     </section>
   } @else if (troupe(); as t) {
-    <div
-      class="troupe-hub__top-actions"
-      [class.troupe-hub__top-actions--with-admin]="troupeAdminItems().length > 0"
-    >
+    <div class="troupe-hub__top-actions">
       @if (showTroupesBackLink()) {
         <a
           mat-icon-button
@@ -61,17 +58,13 @@
           <mat-icon aria-hidden="true">arrow_back</mat-icon>
         </a>
       }
-      @if (troupeAdminItems().length > 0) {
-        <div class="troupe-hub__hero-admin">
-          <app-scope-admin-menu
-            scope="troupe"
-            [items]="troupeAdminItems()"
-            triggerVariant="stroked"
-            [triggerLabel]="t.creationProfile === 'ASSOCIATION' ? 'Gérer l’association' : 'Gérer la troupe'"
-          />
-        </div>
-      }
+      <span class="troupe-hub__page-title">Ma troupe</span>
     </div>
+    <app-troupe-tabs [slug]="t.slug" [active]="tab()" [admin]="canManageTroupe()" [showMembers]="showMembers()" />
+    @if (isGuestViewer()) {
+      <p class="troupe-hub__guest-hint" role="note">Saisons où tu es invité·e.</p>
+    }
+    @if (tab() === 'troupe') {
     <div class="troupe-hub__hero">
       <span class="troupe-hub__logo" aria-hidden="true">
         @if (showHubLogo(t)) {
@@ -86,6 +79,11 @@
           <p class="troupe-hub__description">{{ description }}</p>
         }
       </div>
+      @if (canManageTroupe()) {
+        <button mat-icon-button aria-label="Modifier l’identité" (click)="openEditTroupe()">
+          <mat-icon>edit</mat-icon>
+        </button>
+      }
     </div>
 
     @if (isDemoTroupe()) {
@@ -94,20 +92,7 @@
       </p>
     }
 
-    @if (isGuestViewer()) {
-      <p class="troupe-hub__guest-hint" role="note">Saisons où tu es invité·e.</p>
-    }
-
-    @if (t.pollsEnabled !== false && (!isGuestViewer() || platformAdmin())) {
-      <section class="troupe-hub__polls" aria-labelledby="troupe-polls-heading">
-        <h2 id="troupe-polls-heading" class="troupe-hub__section-title">Sondages</h2>
-        <a mat-stroked-button [routerLink]="['/troupes', t.slug, 'sondages']">
-          <mat-icon aria-hidden="true">poll</mat-icon>Voir les sondages
-        </a>
-      </section>
-    }
-
-    <section class="troupe-hub__dashboard" aria-labelledby="troupe-season-dashboard-heading">
+    <section class="troupe-hub__dashboard" aria-label="Aperçu de la saison">
       @if (loadingSeasons()) {
         <div class="troupe-hub__spinner" role="status">
           <mat-spinner diameter="32" aria-label="Chargement des saisons" />
@@ -116,28 +101,10 @@
         <p class="troupe-hub__status">Impossible de charger les saisons.</p>
       } @else if (activeSeasons().length === 0) {
         <p class="troupe-hub__status">Aucune saison en cours pour l'instant.</p>
-        @if (archivedSeasons().length > 0) {
-          <button mat-button type="button" class="troupe-hub__archived-toggle" (click)="toggleArchived()">
-            {{ archivedToggleLabel() }}
-          </button>
-          @if (showArchived()) {
-            <div class="troupe-hub__archived-list">
-              @for (season of archivedSeasons(); track season.id) {
-                <app-season-card
-                  [title]="season.title"
-                  [slug]="season.slug"
-                  [troupeSlug]="t.slug"
-                  [startDate]="season.startDate"
-                  [endDate]="season.endDate"
-                  [eventCount]="season.eventCount"
-                  [participantCount]="season.participantCount"
-                  [archived]="season.archived"
-                />
-              }
-            </div>
-          }
-        }
+        <a mat-button [routerLink]="[]" [queryParams]="{ onglet: 'spectacles' }">Voir les saisons</a>
       } @else if (selectedSeason(); as season) {
+        <div class="troupe-hub__overview">
+        <div>
         <div class="troupe-hub__season-header">
           <h2 id="troupe-season-dashboard-heading" class="troupe-hub__season-title">
             {{ season.title }}
@@ -176,13 +143,6 @@
                 }
               </mat-menu>
             }
-          }
-        </div>
-
-        <div class="troupe-hub__season-navigation" aria-label="Navigation de la saison">
-          <a mat-stroked-button [routerLink]="seasonWorkspaceLink(season)" [queryParams]="{ view: 'agenda' }">Voir la saison</a>
-          @if (canOpenSeasonStatistics(season)) {
-            <a mat-stroked-button [routerLink]="seasonWorkspaceLink(season)" [queryParams]="{ view: 'stats' }">Statistiques</a>
           }
         </div>
 
@@ -248,79 +208,7 @@
           }
         </div>
 
-        @if (archivedSeasons().length > 0) {
-          <button mat-button type="button" class="troupe-hub__archived-toggle" (click)="toggleArchived()">
-            {{ archivedToggleLabel() }}
-          </button>
-          @if (showArchived()) {
-            <div class="troupe-hub__archived-list">
-              @for (archived of archivedSeasons(); track archived.id) {
-                <app-season-card
-                  [title]="archived.title"
-                  [slug]="archived.slug"
-                  [troupeSlug]="t.slug"
-                  [startDate]="archived.startDate"
-                  [endDate]="archived.endDate"
-                  [eventCount]="archived.eventCount"
-                  [participantCount]="archived.participantCount"
-                  [archived]="archived.archived"
-                />
-              }
-            </div>
-          }
-        }
-
-        <div class="troupe-hub__sections">
-          <section class="troupe-hub__section" aria-labelledby="troupe-participants-heading">
-            <h2 id="troupe-participants-heading" class="troupe-hub__section-title">Personnes</h2>
-            @if (loadingDashboard() && participantPreview().length === 0) {
-              <div class="troupe-hub__inline-spinner" role="status">
-                <mat-spinner diameter="24" aria-label="Chargement des personnes" />
-              </div>
-            } @else if (statsLoadError()) {
-              <p class="troupe-hub__status">Impossible de charger les personnes.</p>
-            } @else if (participantPreview().length === 0) {
-              <p class="troupe-hub__status">Aucune personne pour l'instant.</p>
-            } @else {
-              <div
-                class="troupe-hub__avatar-row"
-                [class.troupe-hub__avatar-row--desktop]="isDesktopDashboardLayout()"
-                role="group"
-                [attr.aria-label]="statsRows().length + ' personnes'"
-              >
-                @for (row of participantPreview(); track row.participantId) {
-                  <button
-                    type="button"
-                    class="troupe-hub__avatar-btn"
-                    [disabled]="!row.userSlug"
-                    [attr.aria-label]="row.userSlug ? 'Voir le profil de ' + row.displayName : row.displayName"
-                    (click)="openParticipantPreview(row)"
-                  >
-                    <app-user-avatar
-                      class="troupe-hub__avatar"
-                      [displayName]="row.displayName"
-                      [avatarUrl]="row.avatarUrl ?? null"
-                      [gender]="row.gender ?? null"
-                      [size]="56"
-                      [clickable]="false"
-                    />
-                  </button>
-                }
-                @if (participantOverflowCount() > 0) {
-                  <button
-                    type="button"
-                    class="troupe-hub__avatar-overflow"
-                    [attr.aria-expanded]="peopleExpanded()"
-                    [attr.aria-label]="peopleExpanded() ? 'Réduire la liste des personnes' : 'Voir les ' + statsRows().length + ' personnes'"
-                    (click)="peopleExpanded.set(!peopleExpanded())"
-                  >
-                    {{ peopleExpanded() ? '−' : '+' + participantOverflowCount() }}
-                  </button>
-                }
-              </div>
-            }
-          </section>
-
+        </div>
           <section class="troupe-hub__section" aria-labelledby="troupe-teaser-heading">
             <h2 id="troupe-teaser-heading" class="troupe-hub__section-title">Prochains événements</h2>
             @if (loadingDashboard() && teaserMonthGroups().length === 0) {
@@ -343,12 +231,97 @@
                 (participationClick)="openTeaserParticipation($event)"
               />
             }
+            <a mat-button [routerLink]="seasonWorkspaceLink(season)">
+              <mat-icon>calendar_month</mat-icon>{{ isGuestViewer() ? "Mon agenda" : "Voir tous les spectacles" }}
+            </a>
           </section>
         </div>
       } @else if (activeSeasons().length > 0) {
         <p class="troupe-hub__status">Impossible d'afficher la saison sélectionnée.</p>
       }
     </section>
-
+    } @else if (tab() === 'spectacles') {
+      <div class="troupe-hub__heading">
+        <h2>Saisons</h2>
+        @if (canManageTroupe()) {
+          <button mat-flat-button (click)="openCreateSeason()"><mat-icon>add</mat-icon>Nouvelle saison</button>
+        }
+      </div>
+      @if (loadingSeasons()) {
+        <mat-spinner diameter="32" aria-label="Chargement des saisons" />
+      } @else if (seasonsLoadError()) {
+        <p role="alert">Impossible de charger les saisons.</p>
+      } @else {
+        @for (season of activeSeasons(); track season.id) {
+          <article class="troupe-hub__season-card">
+            <div class="troupe-hub__heading">
+              <div>
+                <h3>{{ season.title }}</h3>
+                <span>{{ season.eventCount }} {{ season.eventCount > 1 ? 'spectacles' : 'spectacle' }}</span>
+              </div>
+              <app-scope-admin-menu scope="saison" [items]="seasonAdminItems(season)" [triggerLabel]="'Gérer ' + season.title" />
+            </div>
+            <div class="troupe-hub__actions">
+              <a mat-button [routerLink]="seasonWorkspaceLink(season)"><mat-icon>calendar_month</mat-icon>Agenda</a>
+              @if (canCreateShow(season)) {
+                <a mat-flat-button [routerLink]="saisonEventCreatePath(t.slug, season.slug)" [queryParams]="{ kind: 'SHOW' }"
+                   [attr.aria-label]="'Ajouter un spectacle · ' + season.title">
+                  <mat-icon>add</mat-icon>Ajouter un spectacle
+                </a>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p>Aucune saison en cours pour l’instant.</p>
+        }
+        @if (archivedSeasons().length) {
+          <button mat-button [attr.aria-expanded]="showArchived()" (click)="toggleArchived()">
+            <mat-icon>{{ showArchived() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ archivedToggleLabel() }}
+          </button>
+          @if (showArchived()) {
+            @for (season of archivedSeasons(); track season.id) {
+              <a class="troupe-hub__archive" mat-button [routerLink]="seasonWorkspaceLink(season)">
+                {{ season.title }} · {{ season.eventCount }} spectacles
+              </a>
+            }
+          }
+        }
+      }
+    } @else {
+      <div class="troupe-hub__heading">
+        <h2>{{ portraits()?.length ?? '' }} Membres</h2>
+        @if (canManageTroupe()) {
+          <a mat-flat-button [routerLink]="troupeAdminMembresPath(t.slug)">
+            <mat-icon>manage_accounts</mat-icon>Gérer les membres
+          </a>
+        }
+      </div>
+      @if (portraitsError()) {
+        <p role="alert">Impossible de charger les membres.</p>
+        <button mat-button (click)="portraitsError.set(false)">Réessayer</button>
+      } @else if (portraits(); as members) {
+        <div class="troupe-hub__portraits">
+          @for (member of members; track member.id) {
+            <button mat-button class="troupe-hub__avatar-btn" [attr.aria-label]="member.displayName" [disabled]="loadingDashboard()" (click)="openPortrait(member, portrait)">
+              <span>
+                <app-user-avatar [displayName]="member.displayName" [avatarUrl]="member.avatarUrl" [size]="56" style="--user-avatar-size: 56px" [clickable]="false" />
+                {{ member.displayName }}
+              </span>
+            </button>
+            <ng-template #portrait>
+              <mat-dialog-content class="troupe-hub__portrait">
+                <app-user-avatar [displayName]="member.displayName" [avatarUrl]="member.avatarUrl" [size]="112" style="--user-avatar-size: 112px" [clickable]="false" />
+                <h2>{{ member.displayName }}</h2>
+              </mat-dialog-content>
+              <mat-dialog-actions align="end"><button mat-button mat-dialog-close>Fermer</button></mat-dialog-actions>
+            </ng-template>
+          } @empty {
+            <p>Aucun membre.</p>
+          }
+        </div>
+      } @else {
+        <mat-spinner diameter="32" aria-label="Chargement des membres" />
+      }
+    }
   }
 </div>

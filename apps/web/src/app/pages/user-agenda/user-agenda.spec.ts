@@ -285,6 +285,40 @@ describe('UserAgenda', () => {
     expect(fixture.componentInstance['selectedSeasonId']()).toBe(SEASON_A)
   })
 
+  it('keeps the restricted guest calendar on upcoming events', async () => {
+    const catalog = sampleParticipationFilters()
+    const season = { ...catalog.seasons[0], historyAllowed: false }
+    agendaApi.listAgenda.mockResolvedValue({
+      ok: true, status: 200, data: agendaResponse([], {
+        participationFilters: { troupes: [catalog.troupes[0]], seasons: [season] },
+      }),
+    })
+    await settle(fixture)
+    expect(fixture.componentInstance['historyAvailable']()).toBe(false)
+    await fixture.componentInstance['chooseDate']('2025-12-10')
+    expect(fixture.componentInstance['history']()).toBe(false)
+    expect(fixture.nativeElement.textContent).not.toContain('Passés')
+  })
+
+  it('switches the calendar and list to past events without enabling participation actions', async () => {
+    const past = agendaItem('past', 'Hier', '2025-12-31T18:00:00Z')
+    const upcoming = agendaItem('next', 'Demain', '2026-01-02T18:00:00Z')
+    agendaApi.listAgenda.mockResolvedValue({ ok: true, status: 200, data: agendaResponse([past, upcoming]) })
+    await settle(fixture)
+    expect(fixture.componentInstance['displayedItems']()).toEqual([upcoming])
+    await fixture.componentInstance['setPeriod'](true)
+    await settle(fixture)
+    expect(fixture.componentInstance['displayedItems']()).toEqual([past])
+    expect(fixture.componentInstance['timelineDays']().map(day => day.date)).toEqual(['2025-12-31'])
+    expect(fixture.componentInstance['canEditAvailabilityForItem'](past)).toBe(false)
+    expect(fixture.componentInstance['canConfirmParticipationForItem'](past)).toBe(false)
+    expect(fixture.nativeElement.textContent).toContain('Hier')
+    expect(fixture.nativeElement.textContent).not.toContain('Demain')
+    await fixture.componentInstance['chooseDate']('2026-01-02')
+    await settle(fixture)
+    expect(fixture.componentInstance['history']()).toBe(false)
+  })
+
   it('loads all pages and counts an ongoing event once per covered day', async () => {
     const stage = agendaItem('stage', 'Stage', '2026-01-09T10:00:00Z', { endDate: '2026-01-10' })
     const show = agendaItem('show', 'Spectacle', '2026-01-10T18:00:00Z')
@@ -582,7 +616,7 @@ describe('UserAgenda', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/saison', 'la-bim', 'ligue-espace', 'event', 'event-space'])
   })
 
-  it('masque la barre de filtres quand filterBarVisible est false', async () => {
+  it('propose uniquement la période dans le panneau sans autre filtre', async () => {
     agendaApi.listAgenda.mockResolvedValue({
       ok: true,
       status: 200,
@@ -593,7 +627,16 @@ describe('UserAgenda', () => {
 
     await settle(fixture)
 
-    expect(fixture.nativeElement.querySelector('[data-testid="filter-trigger"]')).toBeNull()
+    const agenda: HTMLElement = fixture.nativeElement
+    const trigger = agenda.querySelector<HTMLButtonElement>('[data-testid="filter-trigger"]')!
+    expect(agenda.querySelector('.agenda-period')).toBeNull()
+    trigger.click()
+    await settle(fixture)
+    expect(agenda.querySelector('[data-testid="user-agenda-criteria-panel"] .agenda-period')).not.toBeNull()
+    expect(agenda.querySelector('app-filter-criteria-bar')).toBeNull()
+    trigger.click()
+    await settle(fixture)
+    expect(agenda.querySelector('.agenda-period')).toBeNull()
     expect(fixture.nativeElement.textContent).not.toContain('Tout effacer')
   })
 
@@ -641,9 +684,20 @@ describe('UserAgenda', () => {
       expect.objectContaining({ seasonId: SEASON_A }),
     )
 
-    agendaApi.listAgenda.mockClear()
-    await fixture.componentInstance['onClearFilters']()
+    const agenda: HTMLElement = fixture.nativeElement
+    const column = agenda.querySelector('[data-testid="filter-trigger-column"]')!
+    expect(column.classList.contains('has-active-filters')).toBe(true)
+    expect(agenda.textContent).not.toContain('Festibask 2026')
+    expect(agenda.textContent).not.toContain('Tout effacer')
+
+    column.querySelector<HTMLButtonElement>('button')!.click()
     await settle(fixture)
+    const panel = agenda.querySelector('[data-testid="user-agenda-criteria-panel"]')!
+    expect(panel.textContent).toContain('Festibask 2026')
+    agendaApi.listAgenda.mockClear()
+    panel.querySelector<HTMLButtonElement>('[data-testid="filter-clear-all"]')!.click()
+    await settle(fixture)
+    expect(column.classList.contains('has-active-filters')).toBe(false)
 
     expect(agendaApi.listAgenda).toHaveBeenCalledWith(expect.objectContaining({
       page: 0,

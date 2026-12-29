@@ -128,7 +128,7 @@ test('desktop navigation stays clickable and keyboard accessible with the Advent
   const state = await prepare(page)
   await page.goto('/accueil')
   await release(state)
-  const gift = page.getByRole('button', { name: 'Ouvrir le quiz de l’Avent' })
+  const gift = page.locator('[data-testid=member-apps]:visible')
   await expect(gift).toBeVisible()
   await gift.focus()
   await expect(gift).toBeFocused()
@@ -139,10 +139,11 @@ test('desktop navigation stays clickable and keyboard accessible with the Advent
   await page.keyboard.press('Tab')
   await expect(gift).toBeFocused()
   await page.keyboard.press('Enter')
+  await page.getByRole('menuitem', { name: 'Avent', exact: true }).click()
   await expect(page).toHaveURL(/\/avent$/)
   await page.goBack()
-  await expect(gift).toBeVisible()
   await gift.click()
+  await page.getByRole('menuitem', { name: 'Avent', exact: true }).click()
   await expect(page).toHaveURL(/\/avent$/)
 })
 
@@ -154,9 +155,7 @@ test('BUG-250 — agenda controls clear the mobile gift and account menu', async
   const header = page.locator('.user-agenda__header')
   const month = header.getByRole('button', { name: 'Mois', exact: true })
   const filter = header.getByTestId('filter-trigger')
-  const gift = page.locator('#advent-entry-mobile')
   const account = page.locator('.member-shell__account-trigger')
-  await expect(gift).toBeVisible()
   await expect(account).toBeVisible()
   await expect(month).toBeVisible()
   await expect(filter).toBeVisible()
@@ -166,11 +165,10 @@ test('BUG-250 — agenda controls clear the mobile gift and account menu', async
     await page.setViewportSize({ width, height: 874 })
     const monthBox = (await month.boundingBox())!
     const filterBox = (await filter.boundingBox())!
-    const giftBox = (await gift.boundingBox())!
     const accountBox = (await account.boundingBox())!
     expect(monthBox.x + monthBox.width).toBeLessThan(filterBox.x)
     expect(monthBox.y).toBe(filterBox.y)
-    expect(monthBox.y).toBeGreaterThanOrEqual(giftBox.y + giftBox.height)
+    expect(monthBox.y).toBeGreaterThanOrEqual(accountBox.y + accountBox.height)
     expect(filterBox.y).toBeGreaterThanOrEqual(accountBox.y + accountBox.height)
     await month.click()
     await expect(page.locator('#agenda-calendar')).toBeVisible()

@@ -10,6 +10,10 @@ export function troupeHubPath(slug: string): string[] {
 }
 
 /** Season workspace — troupe slug is globally unique (ADR 0013 + disambiguation). */
+export function seasonStatisticsPath(troupeSlug: string, seasonSlug: string): string[] {
+  return ['/statistiques', troupeSlug.trim(), seasonSlug.trim()]
+}
+
 export function saisonWorkspacePath(troupeSlug: string, seasonSlug: string): string[] {
   return ['/saison', troupeSlug.trim(), seasonSlug.trim()]
 }

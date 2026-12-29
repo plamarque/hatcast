@@ -320,7 +320,14 @@ object AdventParisTime {
     fun isFinal(instant: Instant): Boolean = !instant.atZone(paris).toLocalDate().isBefore(LocalDate.of(2026, 12, 25))
     fun memberAccessOpen(instant: Instant): Boolean {
         val date = instant.atZone(paris).toLocalDate()
-        return !date.isBefore(LocalDate.of(2026, 12, 1)) && date.isBefore(LocalDate.of(2027, 1, 16))
+        return !date.isBefore(LocalDate.of(2026, 12, 1))
+    }
+
+    fun archived(instant: Instant): Boolean =
+        !instant.atZone(paris).toLocalDate().isBefore(LocalDate.of(2027, 1, 16))
+
+    fun gameOpen(instant: Instant): Boolean {
+        return memberAccessOpen(instant) && !archived(instant)
     }
 }
 

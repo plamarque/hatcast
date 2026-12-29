@@ -11,6 +11,7 @@ export interface OrgaNotificationPreferenceUiCopy {
 /** Shipped organizer intents only (rule A1 — no teaser rows). */
 export const DISPATCHED_ORGA_NOTIFICATION_PREFERENCE_KEYS: readonly OrgaNotificationPreferenceKey[] = [
   'ORG_TEAM_REGRESSED',
+  'ORG_POLL_RESULTS',
   'ORG_TEAM_COMPLETE',
   'ORG_DRAFT_COMPOSITION',
   'ORG_EVENT_DRAFT_CREATED',
@@ -21,6 +22,7 @@ export const DISPATCHED_ORGA_NOTIFICATION_PREFERENCE_KEYS: readonly OrgaNotifica
 
 export const ORGA_IMMEDIATE_SIGNAL_KEYS: readonly OrgaNotificationPreferenceKey[] = [
   'ORG_TEAM_REGRESSED',
+  'ORG_POLL_RESULTS',
   'ORG_TEAM_COMPLETE',
   'ORG_DRAFT_COMPOSITION',
   'ORG_EVENT_DRAFT_CREATED',
@@ -35,6 +37,10 @@ export const ORGANIZER_NOTIFICATION_PREFERENCE_UI_COPY: Record<
   OrgaNotificationPreferenceKey,
   OrgaNotificationPreferenceUiCopy
 > = {
+  ORG_POLL_RESULTS: {
+    title: 'Bilans des sondages',
+    description: 'Me prévenir quand tout le monde a répondu et à la clôture du sondage.',
+  },
   ORG_TEAM_REGRESSED: {
     title: 'Équipe plus complète',
     description:

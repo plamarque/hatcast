@@ -42,11 +42,12 @@
           <mat-icon>calendar_month</mat-icon>Mois<mat-icon>{{ calendarOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
         </button>
       }
-      @if (!loadingSession() && !loadError() && filterBarVisible()) {
-        <div class="user-agenda__header-actions" data-testid="filter-trigger-column">
+      @if (!loadingSession() && !loadError() && (filterBarVisible() || historyAvailable())) {
+        <div class="user-agenda__header-actions" data-testid="filter-trigger-column"
+          [class.has-active-filters]="hasActiveFilters() || history()">
           <app-filter-trigger
             [visible]="true"
-            [activeCount]="activeFilterChips().length"
+            [activeCount]="activeFilterChips().length + (history() ? 1 : 0)"
             [expanded]="filterPanelOpen()"
             (open)="toggleCriteriaPanel()"
           />
@@ -55,36 +56,36 @@
     </div>
   </header>
 
-  @if (!loadingSession() && !loadError() && filterBarVisible()) {
+  @if (!loadingSession() && !loadError() && (filterBarVisible() || historyAvailable())) {
     @if (filterPanelOpen()) {
       <div class="user-agenda__criteria-panel" data-testid="user-agenda-criteria-panel">
-        <app-filter-criteria-bar
-          [dimensions]="hubDimensions()"
-          [chips]="activeFilterChips()"
-          (openDimension)="onOpenFilterDimension($event)"
-          (removeDimension)="onRemoveFilterDimension($event)"
-          (clearAll)="onClearFilters()"
-        />
-      </div>
-    } @else if (activeFilterChips().length > 0) {
-      <div class="user-agenda__chips-row" data-testid="user-agenda-chips-row">
-        <app-active-filter-chips
-          [chips]="activeFilterChips()"
-          (removeDimension)="onRemoveFilterDimension($event)"
-          (openDimension)="onOpenFilterDimension($event)"
-          (clearAll)="onClearFilters()"
-        />
+        @if (historyAvailable()) {
+          <mat-button-toggle-group class="agenda-period" aria-label="Période de l’agenda"
+            [value]="history()" (change)="setPeriod($event.value)" hideSingleSelectionIndicator>
+            <mat-button-toggle [value]="false">À venir</mat-button-toggle>
+            <mat-button-toggle [value]="true">Passés</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+        @if (filterBarVisible()) {
+          <app-filter-criteria-bar
+            [dimensions]="hubDimensions()"
+            [chips]="activeFilterChips()"
+            (openDimension)="onOpenFilterDimension($event)"
+            (removeDimension)="onRemoveFilterDimension($event)"
+            (clearAll)="onClearFilters()"
+          />
+        }
       </div>
     }
   }
 
   @if (!loadingSession() && calendarOpen()) {
     <div id="agenda-calendar">
-      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="items()" [polls]="pollDeadlines()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
+      <app-agenda-month [selected]="selectedDate()" [today]="today" [events]="displayedItems()" [polls]="displayedPolls()" [loading]="loadingAgenda()" [failed]="loadError()" (choose)="chooseDate($event)" />
     </div>
   }
   </aside>
-  <div class="user-agenda__timeline" #timeline (scroll)="timelineScrolled()">
+  <div class="user-agenda__timeline" [class.history]="history()" #timeline (scroll)="timelineScrolled()">
   @if (loadingSession()) {
     <p class="user-agenda__status" role="status">Vérification de la session…</p>
   } @else if (loadingAgenda()) {
@@ -127,7 +128,12 @@
       </div>
     </section>
   } @else {
-    <button mat-button class="period-link" (click)="changePeriod(-1)"><mat-icon>expand_less</mat-icon> Période précédente</button>
+    @if (history() && rangeEnd() < today) {
+      <button mat-button class="period-link" (click)="changePeriod(1)"><mat-icon>expand_less</mat-icon> Période suivante</button>
+    }
+    @if (!history() && rangeStart() > today) {
+      <button mat-button class="period-link" (click)="changePeriod(-1)"><mat-icon>expand_less</mat-icon> Période précédente</button>
+    }
     @for (day of timelineDays(); track day.date) {
       <section class="user-agenda__day" [attr.data-date]="day.date">
         @if (day.monthLabel; as month) {
@@ -152,7 +158,11 @@
         }
       </section>
     }
-    <button mat-button class="period-link" (click)="changePeriod(1)">Période suivante <mat-icon>expand_more</mat-icon></button>
+    @if (history()) {
+      <button mat-button class="period-link" (click)="changePeriod(-1)">Période précédente <mat-icon>expand_more</mat-icon></button>
+    } @else {
+      <button mat-button class="period-link" (click)="changePeriod(1)">Période suivante <mat-icon>expand_more</mat-icon></button>
+    }
   }
   </div>
 </div>

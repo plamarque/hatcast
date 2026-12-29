@@ -108,3 +108,86 @@ app-root:has(app-advent-test) .pwa-system-banner.pwa-system-banner {
   position: relative;
   top: 0 !important; /* Also cancels the fixed-banner stacking offset when both are shown. */
 }
+
+.mat-mdc-menu-panel.member-apps {
+  width: min(22.5rem, calc(100vw - 2rem));
+  max-width: none;
+  margin-inline-end: 1rem;
+  border-radius: 1.375rem;
+
+  .mat-mdc-menu-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.5rem;
+  }
+
+  .member-apps__header {
+    grid-column: 1 / -1;
+    display: flex;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .member-apps__settings {
+    flex: 0 0 3rem;
+    padding: 0;
+    justify-content: center;
+
+    mat-icon {
+      margin: 0;
+    }
+  }
+
+  .member-apps__troupe {
+    flex: 1;
+    min-width: 0;
+    min-height: 3.5rem;
+    font: var(--mat-sys-title-medium);
+
+    img {
+      width: 2.5rem;
+      height: 2.5rem;
+      object-fit: contain;
+      margin-inline-end: 0.75rem;
+    }
+  }
+
+  .member-app-tile {
+    min-height: 5.875rem;
+    justify-content: center;
+    border-radius: 1rem;
+    padding: 0.5rem 0.125rem;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+
+    .mat-mdc-menu-item-text {
+      display: grid;
+      justify-items: center;
+      gap: 0.5rem;
+      font: var(--mat-sys-label-large);
+      text-align: center;
+    }
+
+    img, mat-icon {
+      width: 2.75rem;
+      height: 2.75rem;
+      margin: 0;
+      object-fit: contain;
+    }
+
+    mat-icon {
+      display: grid;
+      place-items: center;
+      border-radius: 1rem;
+      color: var(--mat-sys-primary);
+      background: var(--mat-sys-primary-container);
+    }
+  }
+
+  @media (min-width: 840px) {
+    width: 17rem;
+    margin-inline: 5.25rem 0;
+  }
+}

@@ -35,11 +35,13 @@ test('guest direct link keeps the play notice through daily and Christmas questi
     if (path === '/v1/advent/ranking') return route.fulfill({ json: { ranking: { score: null, rank: null, entries: [{ name: 'Membre fictif', score: 11, rank: 1, mine: false }] } } })
     return route.fulfill({ json: {} })
   })
-  const entry = page.getByRole('button', { name: 'Ouvrir le quiz de l’Avent' })
+  const entry = page.getByRole('menuitem', { name: 'Avent', exact: true })
   await page.goto('/troupes')
+  await page.locator('[data-testid=member-apps]:visible').click()
   await expect(entry).toHaveCount(0)
   granted = true
   await page.reload()
+  await page.locator('[data-testid=member-apps]:visible').click()
   await expect(entry).toBeVisible()
 
   signedIn = false
@@ -958,11 +960,11 @@ test('ordinary navigation stays silent when the entry request fails', async ({ p
       await page.goto('/accueil')
       await expect.poll(() => checks).toBeGreaterThan(previous)
       if (state === 'timeout') await expect(page.locator('html')).toHaveAttribute('data-advent-timed-out', 'true')
-      await expect(page.locator('#advent-entry-mobile, #advent-entry-desktop')).toHaveCount(0)
+      await expect(page.locator('.member-apps img[src*="gift-closed"]')).toHaveCount(0)
       await expect(page.getByText(/quiz de l’avent|calendrier de l’avent/i)).toHaveCount(0)
       await expect(page).not.toHaveURL(/\/avent/)
       await page.reload()
-      await expect(page.locator('#advent-entry-mobile, #advent-entry-desktop')).toHaveCount(0)
+      await expect(page.locator('.member-apps img[src*="gift-closed"]')).toHaveCount(0)
     }
   }
 })

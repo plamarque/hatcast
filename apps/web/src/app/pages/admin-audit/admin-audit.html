@@ -22,6 +22,10 @@
       }
     }
   </header>
+  @if (troupeSlug() && scope() === 'troupe' && canView() && !forbidden()) {
+    <app-troupe-tabs [slug]="troupeSlug()!" active="journal" [admin]="true" />
+  }
+
 
   @if (loading()) {
     <div class="admin-audit__spinner" role="status">

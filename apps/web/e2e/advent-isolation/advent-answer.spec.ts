@@ -33,16 +33,6 @@ async function settleHome(page: Page) {
 
 async function giftPosition(page: Page, gift: Locator) {
   await expect(gift).toBeVisible()
-  const mobileGift = page.locator('#advent-entry-mobile')
-  if (await mobileGift.isVisible()) {
-    const settings = page.locator('.member-shell__account-trigger button')
-    await expect(settings).toBeVisible()
-    await expect.poll(async () => {
-      const giftBox = await mobileGift.boundingBox()
-      const settingsBox = await settings.boundingBox()
-      return giftBox !== null && settingsBox !== null && giftBox.x + giftBox.width <= settingsBox.x
-    }).toBe(true)
-  }
   return gift.boundingBox()
 }
 
@@ -76,11 +66,9 @@ test(`Advent preserves the HatCast home at ${width}px`, async ({ page }, testInf
 
   await page.goto('/accueil')
   const before = await settleHome(page)
-  const gift = page.getByRole('button', { name: 'Ouvrir le quiz de l’Avent', exact: true })
+  const gift = page.locator('[data-testid=member-apps]:visible')
   const initialGiftPosition = await giftPosition(page, gift)
-  // The gift artwork can rasterize differently after navigation. Check its
-  // position separately and compare the rest of the home page pixel for pixel.
-  const homeScreenshot = { animations: 'disabled', fullPage: true, mask: [gift.locator('img')] } as const
+  const homeScreenshot = { animations: 'disabled', fullPage: true } as const
   const headingStyles = await styles(before.heading)
   const buttonStyles = await styles(before.button)
   expect(headingStyles.advent).toBe('')

@@ -40,6 +40,10 @@ export const routes: Routes = [
     component: MemberShell,
     canActivate: [memberShellBootstrapGuard],
     children: [
+      {
+        path: 'departs-impro',
+        loadChildren: () => import('./pages/impro/impro.routes').then(m => m.improRoutes),
+      },
       { path: 'accueil', component: MemberHomeTodo },
       { path: 'compte/a-propos', pathMatch: 'full', redirectTo: '/a-propos' },
       {
@@ -207,6 +211,11 @@ export const routes: Routes = [
       },
       {
         path: 'saison/:troupeSlug/:seasonSlug',
+        loadComponent: () =>
+          import('./pages/season-home/season-redirect').then((m) => m.SeasonRedirect),
+      },
+      {
+        path: 'statistiques/:troupeSlug/:seasonSlug',
         loadComponent: () =>
           import('./pages/season-home/season-home').then((m) => m.SeasonHome),
       },

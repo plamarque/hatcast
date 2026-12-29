@@ -58,33 +58,10 @@ describe('SeasonViewToolbar', () => {
     expect(el.textContent).not.toContain('Exporter')
   })
 
-  it('renders agenda, history and statistics toggles', () => {
-    const el = fixture.nativeElement as HTMLElement
-    const toggles = el.querySelectorAll('mat-button-toggle')
-    expect(toggles.length).toBe(3)
-    expect(el.textContent).toContain('Agenda')
-    expect(el.textContent).toContain('Historique')
-    expect(el.textContent).toContain('Statistiques')
-  })
-
-  it('hides Historique for AGENDA_ONLY guest workspace', () => {
-    fixture.componentRef.setInput('agendaOnlyGuest', true)
-    fixture.componentRef.setInput('partialGuestWorkspace', true)
+  it('keeps the statistics toolbar independent from agenda navigation', () => {
+    fixture.componentRef.setInput('seasonView', 'stats')
     fixture.detectChanges()
-    const el = fixture.nativeElement as HTMLElement
-    expect(el.textContent).toContain('Agenda')
-    expect(el.textContent).not.toContain('Historique')
-    expect(el.textContent).not.toContain('Statistiques')
-  })
-
-  it('shows Agenda and Historique but hides Stats for EVENTS_ONLY guest workspace', () => {
-    fixture.componentRef.setInput('agendaOnlyGuest', false)
-    fixture.componentRef.setInput('partialGuestWorkspace', true)
-    fixture.detectChanges()
-    const el = fixture.nativeElement as HTMLElement
-    expect(el.textContent).toContain('Agenda')
-    expect(el.textContent).toContain('Historique')
-    expect(el.textContent).not.toContain('Statistiques')
+    expect(fixture.nativeElement.querySelector('mat-button-toggle-group')).toBeNull()
   })
 
   it('shows details on stats view without export button', () => {

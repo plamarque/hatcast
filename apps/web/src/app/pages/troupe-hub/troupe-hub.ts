@@ -1,6 +1,6 @@
 import { themedLogo } from '../../core/troupes/themed-logo'
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core'
+import { Component, TemplateRef, computed, effect, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatBottomSheet, MatBottomSheetModule } from '@angular/material/bottom-sheet'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog, MatDialogModule } from '@angular/material/dialog'
@@ -20,6 +20,9 @@ import type { MemberGender } from '../../core/account/member-gender'
 import { AvailabilityApiService } from '../../core/availability/availability-api.service'
 import type { AvailabilityStatus } from '../../core/availability/availability-status'
 import { CompositionApiService } from '../../core/composition/composition-api.service'
+import { canEditSeasonEvents } from '../../core/permissions/organizer-permissions'
+import { OrganizerApiService, type MySeasonPermissions } from '../../core/permissions/organizer-api.service'
+import { TroupeTabs } from '../../shared/troupe-tabs'
 import { normalizeRoleSlots } from '../../core/events/event-types'
 import { openAgendaAvailabilityDialog } from '../../shared/availability/open-agenda-availability-dialog'
 import { openAgendaParticipationDialog } from '../../shared/composition/open-agenda-participation-dialog'
@@ -29,14 +32,16 @@ import {
   getLastVisitedSeasonSlugForTroupe,
   rememberLastVisitedSeasonSlug,
 } from '../../core/navigation/last-visited-season-storage'
-import { canOpenSeason, canOpenSeasonStatistics, selectMemberSeason } from '../../core/navigation/member-troupe-selection'
+import { canOpenSeason, selectMemberSeason } from '../../core/navigation/member-troupe-selection'
 import { rememberLastVisitedTroupeSlug } from '../../core/navigation/last-visited-troupe-storage'
 import {
+  saisonAdminAuditPath,
+  saisonAdminMembresPath,
+  saisonAdminParticipantsPath,
+  saisonEventCreatePath,
   saisonEventPath,
   saisonWorkspacePath,
-  troupeAdminAuditPath,
   troupeAdminMembresPath,
-  troupeAdminSettingsPath,
   troupesListPath,
 } from '../../core/navigation/troupe-routes'
 import {
@@ -50,13 +55,12 @@ import {
 } from '../../core/seasons/season-statistics-api.service'
 import { type EventResponse } from '../../core/events/event-api.service'
 import { MemberProfileService } from '../../core/member-profile/member-profile.service'
-import { type TroupeListItem, TroupeApiService } from '../../core/troupes/troupe-api.service'
+import { type TroupeListItem, type TroupePortrait, TroupeApiService } from '../../core/troupes/troupe-api.service'
 import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import {
   ScopeAdminMenu,
   type ScopeAdminMenuItem,
 } from '../../shared/scope-admin-menu/scope-admin-menu'
-import { SeasonCard } from '../../shared/season-card/season-card'
 import { UserAvatarComponent } from '../../shared/user-avatar/user-avatar'
 import {
   SeasonFormDialog,
@@ -87,20 +91,7 @@ import {
 
 const SEASONS_PAGE_SIZE = 50
 const MOBILE_BREAKPOINT = '(max-width: 480px)'
-const DESKTOP_DASHBOARD_BREAKPOINT = '(min-width: 840px)'
-/** Mobile : bandeau compact (story 17.42). */
-export const PARTICIPANT_PREVIEW_CAP_MOBILE = 12
-/** Desktop 2 colonnes : jusqu’à 6 lignes × 6 avatars (colonne Participant·es). */
-export const PARTICIPANT_DESKTOP_MAX_LINES = 6
-export const PARTICIPANT_DESKTOP_AVATARS_PER_ROW = 6
 const TEASER_EVENT_CAP = 3
-
-/** Exported for unit tests. */
-export function participantPreviewCap(isDesktopDashboard: boolean): number {
-  return isDesktopDashboard
-    ? PARTICIPANT_DESKTOP_MAX_LINES * PARTICIPANT_DESKTOP_AVATARS_PER_ROW
-    : PARTICIPANT_PREVIEW_CAP_MOBILE
-}
 
 /** Exported for unit tests (story 17.42 — default season resolution). */
 export function pickDefaultSeason(
@@ -123,8 +114,8 @@ export function pickDefaultSeason(
     MatTooltipModule,
     RouterLink,
     ScopeAdminMenu,
+    TroupeTabs,
     SeasonAgenda,
-    SeasonCard,
     UserAvatarComponent,
   ],
   templateUrl: './troupe-hub.html',
@@ -161,11 +152,6 @@ export class TroupeHub implements OnInit, OnDestroy {
   protected readonly isMobileLayout = toSignal(
     this.breakpoint.observe(MOBILE_BREAKPOINT).pipe(map((state) => state.matches)),
     { initialValue: this.breakpoint.isMatched(MOBILE_BREAKPOINT) },
-  )
-
-  protected readonly isDesktopDashboardLayout = toSignal(
-    this.breakpoint.observe(DESKTOP_DASHBOARD_BREAKPOINT).pipe(map((state) => state.matches)),
-    { initialValue: this.breakpoint.isMatched(DESKTOP_DASHBOARD_BREAKPOINT) },
   )
 
   protected readonly sessionUser = signal<UserSummary | null>(null)
@@ -227,23 +213,8 @@ export class TroupeHub implements OnInit, OnDestroy {
     return this.allSeasons().find((season) => season.id === id) ?? null
   })
 
-  protected readonly canOpenSeasonStatistics = canOpenSeasonStatistics
 
   protected readonly showSeasonSwitcher = computed(() => this.activeSeasons().length > 1)
-
-  protected readonly participantPreviewCap = computed(() =>
-    participantPreviewCap(this.isDesktopDashboardLayout()),
-  )
-
-  protected readonly peopleExpanded = signal(false)
-
-  protected readonly participantPreview = computed(() =>
-    this.peopleExpanded() ? this.statsRows() : this.statsRows().slice(0, this.participantPreviewCap()),
-  )
-
-  protected readonly participantOverflowCount = computed(() =>
-    Math.max(0, this.statsRows().length - this.participantPreviewCap()),
-  )
 
   protected readonly seasonMonthlyChart = computed(() => {
     if (this.loadingDashboard() || this.statsLoadError()) {
@@ -277,49 +248,53 @@ export class TroupeHub implements OnInit, OnDestroy {
     )
   })
 
-  protected readonly canViewAuditTroupe = computed(
-    () => this.canManageTroupe() || this.platformAdmin(),
-  )
-
-  protected readonly troupeAdminItems = computed<ScopeAdminMenuItem[]>(() => {
-    if (!this.canManageTroupe()) {
-      return []
-    }
-    const slug = this.slug()
-    if (!slug) {
-      return []
-    }
-    const items: ScopeAdminMenuItem[] = [
-      {
-        label: 'Modifier',
-        icon: 'edit',
-        action: () => this.openEditTroupe(),
-      },
-      {
-        label: 'Nouvelle saison',
-        icon: 'add',
-        action: () => this.openCreateSeason(),
-      },
-      {
-        label: 'Membres',
-        icon: 'groups',
-        routerLink: troupeAdminMembresPath(slug),
-      },
-      {
-        label: 'Paramètres',
-        icon: 'settings',
-        routerLink: troupeAdminSettingsPath(slug),
-      },
-    ]
-    if (this.canViewAuditTroupe()) {
-      items.push({
-        label: "Journal d'audit",
-        icon: 'history',
-        routerLink: troupeAdminAuditPath(slug),
-      })
-    }
-    return items
+  protected readonly troupeAdminMembresPath = troupeAdminMembresPath
+  protected readonly saisonEventCreatePath = saisonEventCreatePath
+  private readonly organizerApi = inject(OrganizerApiService)
+  private readonly requestedTab = toSignal(this.route.queryParamMap.pipe(map(params => params.get('onglet'))))
+  protected readonly tab = computed(() => {
+    const current = this.requestedTab()
+    if (current === 'spectacles') return current
+    if (current === 'membres' && this.showMembers()) return current
+    return 'troupe'
   })
+  protected readonly showMembers = computed(() => !this.isGuestViewer() || this.platformAdmin())
+  protected readonly portraits = signal<TroupePortrait[] | null>(null)
+  protected readonly portraitsError = signal(false)
+  private portraitsLoading = false
+  private readonly permissionsBySeason = signal(new Map<string, MySeasonPermissions>())
+  private readonly loadingPermissions = new Set<string>()
+
+  private async loadPortraits(troupeId: string): Promise<void> {
+    const requestId = this.slugRequestId
+    this.portraitsLoading = true
+    const result = await this.troupeApi.listPortraits(troupeId)
+    if (!this.isCurrentSlugRequest(requestId)) return
+    this.portraitsLoading = false
+    this.portraits.set(result.data ?? null)
+    this.portraitsError.set(!result.ok)
+  }
+
+  private async loadPermissions(season: SeasonResponse): Promise<void> {
+    const requestId = this.slugRequestId
+    this.loadingPermissions.add(season.id)
+    const result = await this.organizerApi.mySeasonPermissions(season.id)
+    if (!this.isCurrentSlugRequest(requestId)) return
+    this.loadingPermissions.delete(season.id)
+    const permissions = result.data
+    if (permissions) {
+      this.permissionsBySeason.update(values => new Map(values).set(season.id, permissions))
+    }
+  }
+
+  protected canCreateShow(season: SeasonResponse): boolean {
+    return this.troupe()?.spectaclesEnabled !== false &&
+      canEditSeasonEvents(this.seasonPermissions(season), { platformAdmin: this.platformAdmin() })
+  }
+
+  private seasonPermissions(season: SeasonResponse): MySeasonPermissions | null {
+    return this.permissionsBySeason().get(season.id) ?? null
+  }
 
   protected readonly troupesListLink = troupesListPath()
 
@@ -327,6 +302,21 @@ export class TroupeHub implements OnInit, OnDestroy {
     effect(() => {
       themedLogo(this.troupe())
       this.hubLogoLoadFailed.set(false)
+    })
+    effect(() => {
+      const troupe = this.troupe()
+      if (!troupe) return
+      if (this.tab() === 'membres' && !this.portraitsLoading && !this.portraits() && !this.portraitsError()) {
+        void this.loadPortraits(troupe.id)
+      }
+      if (this.tab() === 'spectacles') {
+        for (const season of this.activeSeasons()) {
+          if (season.id === this.selectedSeasonId() && this.loadingDashboard()) continue
+          if (!this.seasonPermissions(season) && !this.loadingPermissions.has(season.id)) {
+            void this.loadPermissions(season)
+          }
+        }
+      }
     })
   }
 
@@ -376,6 +366,12 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.notFound.set(false)
     this.accessDenied.set(false)
     this.accessCheckError.set(false)
+    this.troupe.set(null)
+    this.portraitsLoading = false
+    this.portraits.set(null)
+    this.portraitsError.set(false)
+    this.permissionsBySeason.set(new Map())
+    this.loadingPermissions.clear()
     this.showArchived.set(false)
     this.allSeasons.set([])
     this.selectedSeasonId.set(null)
@@ -478,6 +474,52 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.clearDashboardContent()
     this.selectedSeasonId.set(season.id)
     void this.loadSeasonDashboard(season.id, this.slugRequestId)
+  }
+
+
+  protected seasonAdminItems(season: SeasonResponse): ScopeAdminMenuItem[] {
+    const troupe = this.troupe()
+    const permissions = this.seasonPermissions(season)
+    if (!troupe || !permissions) return []
+    const admin = this.platformAdmin()
+    const items: ScopeAdminMenuItem[] = []
+    const { slug } = troupe
+    if (admin || permissions.canManageSeasons) {
+      items.push({ label: 'Modifier', icon: 'edit', action: () => this.editSeason(season) })
+    }
+    if (canEditSeasonEvents(permissions, { platformAdmin: admin })) {
+      const routerLink = saisonEventCreatePath(slug, season.slug)
+      items.push({ label: 'Nouvel événement', icon: 'add', routerLink, queryParams: { kind: 'EVENT' } })
+    }
+    if (admin || permissions.canManageSeasonParticipants) {
+      items.push({ label: 'Participants', icon: 'groups', routerLink: saisonAdminParticipantsPath(slug, season.slug) })
+    }
+    if (admin || permissions.canManageSeasonOrganizers) {
+      items.push({
+        label: 'Organisateur·ices', icon: 'supervisor_account',
+        routerLink: saisonAdminMembresPath(slug, season.slug), queryParams: { onglet: 'organisateurs' },
+      })
+    }
+    if (admin || permissions.canViewAuditSeason) {
+      items.push({ label: "Journal d'audit", icon: 'history', routerLink: saisonAdminAuditPath(slug, season.slug) })
+    }
+    return items
+  }
+
+  private editSeason(season: SeasonResponse): void {
+    const ref = this.dialog.open<SeasonFormDialog, SeasonFormDialogData, SeasonResponse>(SeasonFormDialog, {
+      data: { mode: 'edit', troupeId: season.troupeId, season },
+      width: 'min(100vw - 2rem, 28rem)',
+    })
+    this.dialogSubscriptions.add(ref.afterClosed().subscribe(updated => {
+      if (!updated || this.troupe()?.id !== season.troupeId) return
+      this.allSeasons.update(seasons => seasons.map(item => item.id === updated.id ? updated : item))
+      if (this.selectedSeasonId() === updated.id) {
+        rememberLastVisitedSeasonSlug(updated.slug, updated.troupeId)
+        void this.loadSeasonDashboard(updated.id, this.slugRequestId)
+      }
+      this.snack.open('Saison mise à jour.', 'OK', { duration: 4000 })
+    }))
   }
 
   protected seasonWorkspaceLink(season: SeasonResponse): string[] {
@@ -602,17 +644,16 @@ export class TroupeHub implements OnInit, OnDestroy {
     )
   }
 
-  protected openParticipantPreview(row: ParticipantStatisticsRow): void {
-    if (!row.userSlug) {
+  protected openPortrait(member: TroupePortrait, portrait: TemplateRef<unknown>): void {
+    if (member.userSlug && this.statsRows().some(row => row.userSlug === member.userSlug)) {
+      this.memberProfile.navigateToMemberGlance({
+        userSlug: member.userSlug,
+        troupeId: this.troupe()?.id,
+        seasonId: this.selectedSeasonId() ?? undefined,
+      })
       return
     }
-    const troupe = this.troupe()
-    const season = this.selectedSeason()
-    this.memberProfile.navigateToMemberGlance({
-      userSlug: row.userSlug,
-      troupeId: troupe?.id,
-      seasonId: season?.id,
-    })
+    this.dialog.open(portrait, { ariaLabel: member.displayName })
   }
 
   protected openEditTroupe(): void {
@@ -693,6 +734,7 @@ export class TroupeHub implements OnInit, OnDestroy {
       this.seasonsLoadError.set(true)
       return
     }
+    this.permissionsBySeason.set(new Map())
     this.allSeasons.set(seasons)
     const picked = pickDefaultSeason(this.activeSeasons(), troupeId)
     if (picked) {
@@ -713,7 +755,6 @@ export class TroupeHub implements OnInit, OnDestroy {
   private clearDashboardContent(): void {
     this.statsLoadError.set(false)
     this.workspaceLoadError.set(false)
-    this.peopleExpanded.set(false)
     this.statsRows.set([])
     this.statsEvents.set([])
     this.statsMonthKeys.set([])
@@ -770,6 +811,8 @@ export class TroupeHub implements OnInit, OnDestroy {
     }
 
     if (workspaceResult.ok && workspaceResult.data) {
+      const permissions = workspaceResult.data.permissions
+      this.permissionsBySeason.update(values => new Map(values).set(seasonId, permissions))
       const labels: Record<string, string> = {}
       for (const category of workspaceResult.data.categories) {
         labels[category.slug] = category.label

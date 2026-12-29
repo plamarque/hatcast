@@ -17,8 +17,8 @@ export async function gotoSeasonAgenda(
   fx: AgendaParticipationCellFixture,
 ): Promise<void> {
   await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=agenda`)
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
-  await expect(page.locator('app-season-agenda')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByText('Chargement de l’agenda…')).toHaveCount(0, { timeout: 45_000 })
 }
 
 export async function gotoSeasonHistory(
@@ -26,8 +26,8 @@ export async function gotoSeasonHistory(
   fx: AgendaParticipationCellFixture,
 ): Promise<void> {
   await page.goto(`${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=history`)
-  await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
-  await expect(page.locator('app-season-agenda')).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByText('Chargement de l’agenda…')).toHaveCount(0, { timeout: 45_000 })
 }
 
 export function agendaCardForEvent(page: Page, title: string) {

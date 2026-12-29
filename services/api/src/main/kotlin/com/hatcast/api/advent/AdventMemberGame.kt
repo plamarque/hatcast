@@ -24,7 +24,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     @Transactional
     fun reminderPreference(user: UUID, expected: UUID): Boolean {
-        if (!AdventParisTime.memberAccessOpen(realClock.instant())) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (!AdventParisTime.gameOpen(realClock.instant())) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         now(expected)
         return jdbc.query("SELECT enabled FROM advent_reminder_preferences WHERE user_id = ?", { rs, _ -> rs.getBoolean(1) }, user).singleOrNull() ?: false
     }
@@ -37,7 +37,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     @Transactional
     fun setReminderPreference(user: UUID, expected: UUID, enabled: Boolean, endpoint: String?): Boolean {
-        if (!AdventParisTime.memberAccessOpen(realClock.instant())) throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (!AdventParisTime.gameOpen(realClock.instant())) throw ResponseStatusException(HttpStatus.NOT_FOUND)
         now(expected)
         if (enabled && (endpoint.isNullOrBlank() || jdbc.queryForObject(
                 "SELECT COUNT(*) FROM advent_reminder_devices WHERE user_id = ? AND endpoint = ?", Int::class.java, user, endpoint
@@ -55,6 +55,18 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
                 throw ResponseStatusException(HttpStatus.LOCKED, "Offline content requires reconciliation")
         }
         return quizzes.quiz(day, bonus)
+    }
+
+    fun moduleEnabled(): Boolean =
+        jdbc.queryForObject("SELECT module_enabled FROM advent_member_lock WHERE id = 1", Boolean::class.java) == true
+
+    @Transactional
+    fun setModuleEnabled(enabled: Boolean) {
+        jdbc.update("UPDATE advent_member_lock SET module_enabled = ? WHERE id = 1", enabled)
+    }
+
+    private fun requireGameOpen(time: Instant) {
+        if (AdventParisTime.archived(time)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
     }
 
     private fun now(expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false): Instant {
@@ -77,7 +89,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     @Transactional
     fun discovery(user: UUID, expected: UUID, simulated: LocalDate? = null, preview: Boolean = false): DiscoveryState {
-        now(expected, simulated, preview)
+        if (AdventParisTime.archived(now(expected, simulated, preview))) return DiscoveryState(true)
         val actual = clock.instant()
         jdbc.update("DELETE FROM advent_member_discovery_attempts WHERE expires_at <= ?", Timestamp.from(actual))
         val discovered = jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_discoveries WHERE user_id = ?", Int::class.java, user) != 0
@@ -91,6 +103,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun discover(user: UUID, attempt: UUID, expected: UUID, simulated: LocalDate? = null, preview: Boolean = false, testFuture: Boolean = false): AdventCalendarResponse? {
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         jdbc.update("DELETE FROM advent_member_discovery_attempts WHERE expires_at <= ?", Timestamp.from(clock.instant()))
         val issued = jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_discovery_attempts WHERE user_id = ? AND attempt_id = ?", Int::class.java, user, attempt) != 0
         val existing = jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_discoveries WHERE user_id = ?", Int::class.java, user) != 0
@@ -105,7 +118,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun entry(user: UUID, expected: UUID? = null, simulated: LocalDate? = null): EntryState {
         val today = date(now(expected, simulated))
-        if (today.monthValue != 12 || today.dayOfMonth > 24) return EntryState(false)
+        if (today.year != 2026 || today.monthValue != 12 || today.dayOfMonth > 24) return EntryState(false)
         val day = today.dayOfMonth
         val dismissed = jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_dismissals WHERE user_id = ? AND dismissed_on = ?", Int::class.java, user, today) != 0
         return EntryState(!dismissed && stateAt(user, day, today.atStartOfDay(paris).toInstant()).status == "available")
@@ -114,6 +127,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun dismiss(user: UUID, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false) {
         val today = date(now(expected, simulated, preview))
+        if (today.year != 2026) return
         if (jdbc.queryForObject("SELECT COUNT(*) FROM advent_member_dismissals WHERE user_id = ? AND dismissed_on = ?", Int::class.java, user, today) == 0)
             jdbc.update("INSERT INTO advent_member_dismissals (user_id, dismissed_on) VALUES (?, ?)", user, today)
     }
@@ -178,6 +192,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     }
 
     private fun stateFor(user: UUID, day: Int, time: Instant, operator: Boolean, preview: Boolean = false, bonus: Boolean = false): AnswerState {
+        if (AdventParisTime.archived(time)) return AnswerState("closed")
         val state = stateAt(user, day, time, preview, bonus)
         if (state.status != "recorded") return state
         val table = if (bonus) "advent_bonus_answers" else "advent_member_answers"
@@ -210,6 +225,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun reconcile(user: UUID, day: Int, operator: Boolean = false, expected: UUID? = null, simulated: LocalDate? = null, lateAccess: Boolean = false, preview: Boolean = false, testFuture: Boolean = false, bonus: Boolean = false): AnswerState {
         checkDay(day)
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         val access = preview || (testFuture && LocalDate.of(2026, 12, day).isAfter(date(time)))
         jdbc.update("UPDATE ${if (bonus) "advent_bonus_attempts" else "advent_member_attempts"} SET cancelled = TRUE WHERE user_id = ? AND quiz_day = ? AND cancelled = FALSE", user, day)
         val state = stateAt(user, day, time, access, bonus)
@@ -230,6 +246,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun reserve(user: UUID, day: Int, id: UUID, generation: UUID, operator: Boolean = false, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, testFuture: Boolean = false, bonus: Boolean = false): AnswerState {
         checkDay(day)
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         val access = preview || (testFuture && LocalDate.of(2026, 12, day).isAfter(date(time)))
         val state = stateAt(user, day, time, access, bonus)
         if (state.status != "available") return stateFor(user, day, time, operator, access, bonus)
@@ -250,6 +267,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         checkDay(day)
         if (choice !in 0..2) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         val access = preview || (testFuture && LocalDate.of(2026, 12, day).isAfter(date(time)))
         val current = stateAt(user, day, time, access, bonus)
         if (current.status != "available") return stateFor(user, day, time, operator, access, bonus)
@@ -297,7 +315,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     @Transactional
     fun latestUnseen(user: UUID, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false): AdventResult? =
-        latestUnseenAt(user, now(expected, simulated, preview), preview)
+        now(expected, simulated, preview).takeUnless(AdventParisTime::archived)?.let { latestUnseenAt(user, it, preview) }
 
     @Transactional
     fun result(user: UUID, day: Int, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, testFuture: Boolean = false, bonus: Boolean = false): AdventResult? {
@@ -371,6 +389,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun acknowledge(user: UUID, day: Int, answerId: UUID, expected: UUID? = null, simulated: LocalDate? = null, preview: Boolean = false, testFuture: Boolean = false, bonus: Boolean = false) {
         checkDay(day)
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         val access = preview
         if (jdbc.update("UPDATE ${if (bonus) "advent_bonus_answers" else "advent_member_answers"} SET seen_at = COALESCE(seen_at, ?) WHERE user_id = ? AND quiz_day = ? AND answer_id = ? AND (reveal_at <= ? OR ? = TRUE)", Timestamp.from(clock.instant()), user, day, answerId, Timestamp.from(time), access) == 0)
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
@@ -411,7 +430,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
             if (clock.isolatedControlsAllowed()) return ChristmasMatchingView("summary")
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         }
-        latestUnseenAt(user, time, preview)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
+        if (!AdventParisTime.archived(time)) latestUnseenAt(user, time, preview)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
         val submission = if (preview) null else christmasSubmission(user, expected)
         val revealed = !preview && today >= christmasMatchingReveal
         if (!revealed && submission != null) return ChristmasMatchingView("waiting")
@@ -464,9 +483,10 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun confirmChristmasMatching(user: UUID, expected: UUID, simulated: LocalDate?, pairs: List<ChristmasPair?>?, preview: Boolean = false): ChristmasMatchingView {
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         val today = date(time)
         if (!preview && today.isBefore(christmasMatchingDay)) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        latestUnseenAt(user, time, preview)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
+        if (!AdventParisTime.archived(time)) latestUnseenAt(user, time, preview)?.let { return ChristmasMatchingView("priority", priorityResult = it) }
         // The shared lifecycle lock above serializes validation and insertion with reset and ranking.
         if (!preview && christmasSubmission(user, expected) != null) return christmasView(user, time, expected, false).withChristmasClock(time)
         if (!preview && today != christmasMatchingDay) throw ResponseStatusException(HttpStatus.NOT_FOUND)
@@ -494,7 +514,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         val time = now(expected, simulated, preview)
         if ("offline" in environment.activeProfiles && jdbc.queryForObject("SELECT COUNT(*) FROM advent_offline_content_conflicts", Int::class.java) != 0)
             throw ResponseStatusException(HttpStatus.LOCKED, "Offline content requires reconciliation")
-        val unseen = latestUnseenAt(user, time, preview)
+        val unseen = if (!AdventParisTime.archived(time)) latestUnseenAt(user, time, preview) else null
         if (unseen != null) return AdventRankingResponse(priorityResult = unseen)
         if (excludedIds.size != 2 || excludedIds.any { id -> jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id = ?", Int::class.java, id) != 1 }) throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         val portraitRefs = releasedRacePortraits()
@@ -543,6 +563,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     fun personalFilm(user: UUID, expected: UUID? = null): PersonalFilm? = personalFilmAt(user, now(expected))
 
     private fun personalFilmAt(user: UUID, time: Instant): PersonalFilm? {
+        requireGameOpen(time)
         val film = jdbc.query(
             "SELECT quiz_day, bonus, display_name FROM advent_personal_films WHERE user_id = ? AND publish_at <= ?",
             { rs, _ -> PersonalFilm(rs.getInt(1), rs.getBoolean(2), rs.getString(3)) }, user, Timestamp.from(time)
@@ -608,6 +629,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
     @Transactional
     fun filmAccess(user: UUID, id: UUID, privatePreview: Boolean): Film {
         val time = now()
+        requireGameOpen(time)
         val current = film() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         if (current.id != id || (!privatePreview && (!awardsPublished() || date(time) < christmasMatchingReveal ||
             latestUnseenAt(user, time, false) != null))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
@@ -623,6 +645,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         val current = film()
         if (published && (current == null || current.id != id || !current.previewed))
             throw ResponseStatusException(HttpStatus.CONFLICT)
+        requireGameOpen(now(expected))
         if (date(now(expected)) < christmasMatchingReveal) throw ResponseStatusException(HttpStatus.CONFLICT)
         jdbc.update("UPDATE advent_member_lock SET awards_published = ? WHERE id = 1", published)
         return published
@@ -679,6 +702,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     @Transactional
     fun adoptPortrait(user: UUID, day: Int, expected: UUID, bonus: Boolean, save: (String) -> Unit): Int {
+        requireGameOpen(now(expected))
         val content = quiz(day, expected, bonus = bonus, user = user)
         val ref = content?.portraitRef?.takeIf { ownsElfPortrait(user, it) }
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
@@ -780,7 +804,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
 
     private fun calendarAt(user: UUID, time: Instant, initialDiscovery: Boolean, preview: Boolean = false, testFuture: Boolean = false): AdventCalendarResponse {
         val today = date(time)
-        val unseen = latestUnseenAt(user, time, preview)
+        val unseen = if (!AdventParisTime.archived(time)) latestUnseenAt(user, time, preview) else null
         if (unseen != null && !initialDiscovery) return AdventCalendarResponse(priorityResult = unseen)
         val answered = jdbc.query("SELECT quiz_day, reveal_at, choice, correct_choice FROM advent_member_answers WHERE user_id = ?", { rs, _ ->
             val outcome = if ((!preview && rs.getTimestamp(2).toInstant().isAfter(time))) "pending" else if (rs.getInt(3) == rs.getInt(4)) "correct" else "incorrect"
@@ -817,7 +841,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         checkDay(day)
         val time = now(expected, simulated, preview)
         if (!preview && !LocalDate.of(2026, 12, day).isBefore(date(time))) throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        val unseen = latestUnseenAt(user, time, preview)
+        val unseen = if (!AdventParisTime.archived(time)) latestUnseenAt(user, time, preview) else null
         if (unseen != null) return AdventHistoryRead(priorityResult = unseen)
         if (bonus && stateAt(user, day, time, preview, true).status == "unavailable") return AdventHistoryRead()
         val quiz = memberQuiz(day, bonus) ?: return AdventHistoryRead()
@@ -850,6 +874,7 @@ class AdventMemberGame(private val jdbc: JdbcTemplate, private val clock: Advent
         checkDay(day)
         requireSession(expected)
         val time = now(expected, simulated, preview)
+        requireGameOpen(time)
         val access = preview || (testFuture && LocalDate.of(2026, 12, day).isAfter(date(time)))
         if (closeOnly) {
             val unseen = latestUnseenAt(user, time, false)

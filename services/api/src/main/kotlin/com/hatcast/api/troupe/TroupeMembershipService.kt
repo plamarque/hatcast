@@ -13,6 +13,8 @@ import com.hatcast.api.troupe.dto.MemberImportResultDto
 import com.hatcast.api.troupe.dto.MemberImportSummaryDto
 import com.hatcast.api.troupe.dto.MembershipSummaryDto
 import com.hatcast.api.troupe.dto.PagedTroupeMembersResponse
+import com.hatcast.api.participant.ParticipantRowPresentation
+import com.hatcast.api.troupe.dto.TroupePortrait
 import com.hatcast.api.troupe.dto.TroupeMemberAdminDto
 import com.hatcast.api.troupe.dto.TroupeListItemDto
 import com.hatcast.api.troupe.dto.UpdateMyMembershipRequest
@@ -278,6 +280,21 @@ class TroupeMembershipService(
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Accès réservé aux administrateurs de troupe.")
         }
         return membership
+    }
+
+    @Transactional(readOnly = true)
+    fun listPortraits(troupeId: UUID, principal: SessionUserPrincipal): List<TroupePortrait> {
+        if (!platformAdminService.isPlatformAdmin(principal)) {
+            requireActiveMemberMembership(principal.userId, troupeId)
+        }
+        return membershipRepository.findActiveMembersWithUsers(troupeId).map { member ->
+            TroupePortrait(
+                id = member.id,
+                displayName = member.displayName,
+                avatarUrl = member.user?.let { ParticipantRowPresentation.avatarUrl(avatarService, it) },
+                userSlug = member.user?.slug?.trim()?.takeIf { it.isNotEmpty() },
+            )
+        }
     }
 
     @Transactional(readOnly = true)

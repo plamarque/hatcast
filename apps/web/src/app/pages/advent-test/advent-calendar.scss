@@ -167,3 +167,13 @@
 .advent__calendar-cell:has(.advent__bonus-portrait) .advent__gift-caption {
   margin-top: 1.15rem;
 }
+
+.advent__calendar-cell--archive .advent__bonus-portrait {
+  position: relative;
+  top: auto;
+  right: auto;
+}
+
+.advent__calendar-cell--archive:has(.advent__bonus-portrait) .advent__gift-caption {
+  margin-top: 0;
+}

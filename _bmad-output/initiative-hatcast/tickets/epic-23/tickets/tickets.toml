@@ -374,3 +374,22 @@ hitl = false
 risk = "medium"
 done_checkpoint = true
 v6_key = "23-27-activer-ou-désactiver-le-module-sondages"
+
+[[entry]]
+id = 28
+type = "story"
+title = "Notifier les répondants et les organisateurs des sondages"
+description = "Prévoir des notifications pour les répondants et les organisateurs, avec des relances pour les personnes qui n’ont pas encore répondu."
+after = [25]
+refine = true
+
+[[entry]]
+id = 29
+type = "story"
+title = "Unifier les agendas"
+description = "En tant que membre, je veux retrouver les événements de mes troupes dans Mon agenda, y compris les événements passés. Les statistiques collectives et la gestion de saison ont leurs propres accès."
+verify = "1. Mon agenda propose À venir et Passés en lecture seule. La liste et le calendrier respectent les filtres. Troupe apparaît dès deux troupes, Saison dès plusieurs saisons pertinentes. Conserver les filtres par événement et participant, les actions autorisées, les échéances de sondages et la création.\n2. Vérifier la visibilité pour les membres, les invités à accès limité et les orgas sans participation personnelle. Préserver les restrictions sur les brouillons et les données de tiers.\n3. Statistiques collectives ouvre depuis Applications une page dédiée avec choix de saison, filtres, détails et export selon les droits.\n4. Ma troupe donne accès à la modification de saison, aux participants, aux organisateurs et au journal d’audit selon les droits. Conserver les créations de spectacle, événement et sondage selon les modules.\n5. Retirer la page Agenda de saison et son entrée du menu. Les anciens liens, les fils d’Ariane et les retours ouvrent la destination pertinente avec la bonne saison et la vue demandée. Préserver les fiches et les routes d’administration.\n6. Vérifier les parcours sur téléphone et ordinateur, avec une ou plusieurs troupes, les liens directs et les refus d’accès. Appliquer M3-1 à M3-5 et UX-DR11, contrôler clavier, focus, contrastes et débordements. Mettre à jour SPEC.md."
+after = [20, 22, "29.4"]
+hitl = true
+risk = "high"
+done_checkpoint = true

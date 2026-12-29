@@ -1,0 +1,66 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Jouer avec le catalogue commun"
+description = "Un membre compose une impro à partir du catalogue validé et adapte son tirage en cours de jeu."
+covers = ["E29-REQ-01","E29-REQ-02","E29-REQ-03","E29-REQ-04","E29-REQ-05","E29-REQ-06","E29-REQ-07","E29-REQ-08","E29-REQ-09","E29-REQ-10"]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+verify = "Choisir un cockpit, tirer trois ingrédients supplémentaires, remplacer un seul élément puis démarrer une impro vide."
+
+[[entry]]
+id = 2
+type = "story"
+title = "Activer Départs d’impro par troupe"
+description = "Les administrateurs règlent l’accès au jeu pour leur troupe. Chaque troupe active utilise le même catalogue."
+covers = ["E29-REQ-11","E29-REQ-12","E29-REQ-13","E29-REQ-14","E29-REQ-15"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+verify = "Avec le même compte membre de deux troupes, activer le module dans une seule. Vérifier le jeu, le lien direct et la lecture du catalogue dans chaque contexte."
+
+[[entry]]
+id = 3
+type = "story"
+title = "Trouver Départs d’impro dans la grille"
+description = "Un membre trouve Départs d’impro dans la grille de 29.4 lorsque sa troupe a activé le jeu."
+covers = ["E29-REQ-22", "E29-REQ-23", "E29-REQ-28"]
+after = [2, 4]
+hitl = true
+risk = "medium"
+refine = true
+verify = "Depuis l’accueil, laisser un membre trouver seul le jeu. Observer deux impros successives et relever les interruptions."
+
+[[entry]]
+id = 4
+type = "story"
+title = "Ouvrir Avent et Sondages depuis la grille des apps"
+description = "En tant que membre, je veux retrouver les anecdotes et le classement de l’Avent 2026 après le 15 janvier et ouvrir les sondages de ma troupe depuis la même grille."
+covers = ["E29-REQ-16", "E29-REQ-17", "E29-REQ-18", "E29-REQ-19", "E29-REQ-20", "E29-REQ-21", "E29-REQ-24", "E29-REQ-25", "E29-REQ-26", "E29-REQ-27", "E29-REQ-29"]
+after = ["23.27"]
+hitl = true
+risk = "medium"
+refine = true
+verify = "Comparer deux troupes avec Sondages actif dans une seule. Tester la bascule globale de l’Avent, les liens directs, les droits d’Avent-première et la consultation sans échéance sur mobile et ordinateur."
+
+[[entry]]
+id = 5
+type = "story"
+title = "Ouvrir la troupe et ses paramètres"
+description = "Dans Applications, ouvrir directement la troupe affichée. Réserver la roue crantée aux administrateurs autorisés."
+verify = "Sur mobile et ordinateur, vérifier les deux destinations et l’absence de roue pour un membre."
+after = [3]
+risk = "low"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Organiser Ma troupe en onglets"
+description = "Retrouver l’identité et l’aperçu dans Troupe, gérer les saisons et leurs spectacles dans Spectacles, consulter les avatars de toute la troupe dans Membres. Accéder aux écrans Paramètres et Journal selon les droits."
+after = [5]
+risk = "medium"
+hitl = true
+verify = "Filmer mobile et ordinateur. Vérifier les droits, les archives, les créations par saison, les profils et les membres sans saison, puis les raccourcis Applications."

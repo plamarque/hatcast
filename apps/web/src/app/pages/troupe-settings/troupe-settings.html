@@ -5,6 +5,10 @@
         [troupeSlug]="troupeSlug()!" [troupeLogoUrl]="troupeLogoUrl()" />
     }
   </header>
+  @if (troupeSlug() && canManageTroupe()) {
+    <app-troupe-tabs [slug]="troupeSlug()!" active="parametres" [admin]="true" />
+  }
+
   @if (loading()) {
     <div class="troupe-settings__spinner" role="status"><mat-spinner diameter="40" /></div>
   } @else if (troupeId() && canManageTroupe()) {
@@ -43,6 +47,20 @@
             </mat-slide-toggle>
           </div>
           @if (loadedTroupe()?.membership?.baselineRole === 'TROUPE_ADMIN') {
+            <div class="settings-module">
+              <mat-slide-toggle #improToggle [checked]="improEnabled()" [disabled]="moduleSaving()"
+                (change)="changeImpro(improToggle, $event.checked)" labelPosition="before">
+                <span class="module-label"><mat-icon aria-hidden="true">casino</mat-icon>Départs d’impro</span>
+              </mat-slide-toggle>
+            </div>
+            @if (adventEnabled() !== null) {
+              <div class="settings-module">
+                <mat-slide-toggle #adventToggle [checked]="adventEnabled() === true" [disabled]="moduleSaving()"
+                  (change)="changeAdvent(adventToggle, $event.checked)" labelPosition="before">
+                  <span class="module-label"><mat-icon aria-hidden="true">card_giftcard</mat-icon>Avent</span>
+                </mat-slide-toggle>
+              </div>
+            }
             <div class="settings-module calendar-module">
               <button mat-button type="button" [disabled]="!calendarEnabled()" [attr.aria-current]="currentSection() === 'calendar' ? 'page' : null"
                 (click)="openSection('calendar')">

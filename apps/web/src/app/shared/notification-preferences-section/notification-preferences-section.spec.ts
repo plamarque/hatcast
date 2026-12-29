@@ -254,7 +254,7 @@ describe('NotificationPreferencesSection', () => {
     const text = fixture.nativeElement.textContent ?? ''
 
     expect(text).toContain('Alertes organisateur')
-    expect(text).toContain('Pour les spectacles où tu organises. Active seulement ce dont tu as besoin.')
+    expect(text).toContain('Pour les spectacles et les sondages que tu organises. Active seulement ce dont tu as besoin.')
     expect(text).toContain('Équipe plus complète')
     expect(text).toContain("Me prévenir quand une équipe confirmée n'est plus complète")
     expect(fixture.nativeElement.querySelectorAll('.notification-preferences__section-title').length).toBe(3)

@@ -72,6 +72,7 @@ data class TroupeListItemDto(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
     val pollsEnabled: Boolean = true,
+    val improEnabled: Boolean = false,
     val googleCalendarEnabled: Boolean = false,
 ) {
     companion object {
@@ -101,10 +102,18 @@ data class TroupeListItemDto(
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
                 pollsEnabled = troupe.pollsEnabled,
+                improEnabled = troupe.improEnabled,
                 googleCalendarEnabled = troupe.googleCalendarEnabled,
             )
     }
 }
+
+data class TroupePortrait(
+    val id: UUID,
+    val displayName: String,
+    val avatarUrl: String?,
+    val userSlug: String?,
+)
 
 data class TroupeMemberAdminDto(
     val id: UUID,
@@ -161,6 +170,7 @@ data class TroupeAdminSummaryDto(
     val creationProfile: GroupCreationProfile = GroupCreationProfile.SHOW_TROUPE,
     val spectaclesEnabled: Boolean = true,
     val pollsEnabled: Boolean = true,
+    val improEnabled: Boolean = false,
     val googleCalendarEnabled: Boolean = false,
 ) {
     companion object {
@@ -174,6 +184,7 @@ data class TroupeAdminSummaryDto(
                 creationProfile = troupe.creationProfile,
                 spectaclesEnabled = troupe.spectaclesEnabled,
                 pollsEnabled = troupe.pollsEnabled,
+                improEnabled = troupe.improEnabled,
                 googleCalendarEnabled = troupe.googleCalendarEnabled,
             )
     }

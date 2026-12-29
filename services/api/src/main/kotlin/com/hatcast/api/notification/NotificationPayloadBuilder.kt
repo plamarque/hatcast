@@ -225,6 +225,11 @@ class NotificationPayloadBuilder {
                     body = "$eventTitle le $eventDate n'a plus lieu (archivé).",
                     url = "/saison/$seasonSlug/event/$eventSlug?tab=infos",
                 )
+            NotificationIntent.POLL_INVITATION,
+            NotificationIntent.POLL_MANUAL_REMINDER,
+            NotificationIntent.POLL_AUTO_REMINDER,
+            NotificationIntent.POLL_ALL_ANSWERED,
+            NotificationIntent.POLL_CLOSED,
             NotificationIntent.ORGANIZER_SCOPE_GRANTED ->
                 error("ORGANIZER_SCOPE_GRANTED is built by OrganizerScopeGrantedNotificationService")
         }
@@ -295,6 +300,11 @@ class NotificationPayloadBuilder {
                 "📅 ${words.eventTitle} modifié · $eventTitle ($eventDate)"
             NotificationIntent.EVENT_ARCHIVED ->
                 "🚫 ${words.eventTitle} archivé · $eventTitle ($eventDate)"
+            NotificationIntent.POLL_INVITATION,
+            NotificationIntent.POLL_MANUAL_REMINDER,
+            NotificationIntent.POLL_AUTO_REMINDER,
+            NotificationIntent.POLL_ALL_ANSWERED,
+            NotificationIntent.POLL_CLOSED,
             NotificationIntent.ORGANIZER_SCOPE_GRANTED ->
                 error("ORGANIZER_SCOPE_GRANTED is built by OrganizerScopeGrantedNotificationService")
         }

@@ -1,0 +1,17 @@
+{
+  "command": "HATCAST_E2E_NO_BROWSER_INSTALL=1 PLAYWRIGHT_REUSE_SERVERS=0 scripts/run_e2e.sh -- --project=chromium-29-3",
+  "discovered": [
+    "project:chromium-29-3",
+    "spec:apps/web/e2e/story-29-3-impro.spec.ts"
+  ],
+  "disposition": "run",
+  "outcome": "passed",
+  "rationale": "Grille Applications et jeu pour un membre de deux troupes sur mobile et ordinateur",
+  "report_reference": "apps/web/playwright-report/index.html",
+  "schema": "hatcast.story-e2e-evidence.v1",
+  "selection": [
+    "project:chromium-29-3"
+  ],
+  "story_key": "29-3-trouver-departs-dimpro-dans-la-grille",
+  "target": "29-3"
+}

@@ -84,6 +84,21 @@ class TroupeMembershipIntegrationTest {
     private val mapper = ObjectMapper()
 
     @Test
+    fun `portraits are available to active members without administrative details`() {
+        val member = signInAndJoin("sub-portraits", "portraits@example.com", "Portrait Test")
+        val outsider = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-portrait-outsider")
+        val url = "/v1/troupes/$seedTroupeId/portraits"
+        mockMvc.perform(get(url).cookie(outsider)).andExpect(status().isForbidden)
+        mockMvc.perform(get(url).cookie(member))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[*].displayName").isNotEmpty)
+            .andExpect(jsonPath("$[*].email").doesNotExist())
+            .andExpect(jsonPath("$[*].baselineRole").doesNotExist())
+        mockMvc.perform(get("/v1/troupes/$seedTroupeId/members").cookie(member))
+            .andExpect(status().isForbidden)
+    }
+
+    @Test
     fun `join seed troupe is idempotent and lists membership troupes only`() {
         val cookie = TestAuthSupport.sessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-membership-1")
 

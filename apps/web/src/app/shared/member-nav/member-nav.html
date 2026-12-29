@@ -59,27 +59,18 @@
     <button type="button"
       mat-list-item
       class="member-nav__rail-link"
-      [matMenuTriggerFor]="troupeNavigation"
-      (menuOpened)="openTroupeMenu()"
+      [matMenuTriggerFor]="applications"
+      (menuOpened)="openApplications()"
       role="button"
       tabindex="0"
       [class.member-nav__link--active]="isTroupeTabActive()"
-      data-testid="member-group-menu"
-      [attr.aria-label]="troupeTriggerAriaLabel()"
-      [title]="troupeTriggerLabel()"
-      [attr.aria-current]="isTroupeTabActive() ? 'page' : null"
+      data-testid="member-apps"
+      aria-label="Applications"
+      title="Applications"
     >
       <span class="member-nav__rail-item">
-        <span class="member-nav__rail-icon-wrap" [class.member-nav__rail-icon-wrap--logo]="!!troupeLogoUrl()">
-          @if (troupeLogoUrl(); as url) {
-            <img class="member-nav__group-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
-          } @else {
-            <mat-icon aria-hidden="true">groups</mat-icon>
-          }
-        </span>
-        @if (!troupeLogoUrl()) {
-          <span class="member-nav__rail-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
-        }
+        <mat-icon aria-hidden="true">apps</mat-icon>
+        <span class="member-nav__rail-label">Applications</span>
       </span>
     </button>
     </mat-nav-list>
@@ -148,68 +139,82 @@
     </a>
     <button type="button"
       mat-tab-link
-      [matMenuTriggerFor]="troupeNavigation"
-      (menuOpened)="openTroupeMenu()"
+      (keydown.enter)="$event.preventDefault()"
+      [matMenuTriggerFor]="applications"
+      (menuOpened)="openApplications()"
       role="button"
       tabindex="0"
       [active]="isTroupeTabActive()"
-      data-testid="member-group-menu"
-      [attr.aria-label]="troupeTriggerAriaLabel()"
-      [title]="troupeTriggerLabel()"
-      [attr.aria-current]="isTroupeTabActive() ? 'page' : null"
+      data-testid="member-apps"
+      aria-label="Applications"
+      title="Applications"
     >
-      <span class="member-nav__bottom-item member-nav__bottom-item--group">
-        @if (troupeLogoUrl(); as url) {
-          <img class="member-nav__group-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
-        } @else {
-          <mat-icon aria-hidden="true">groups</mat-icon>
-        }
-        @if (!troupeLogoUrl()) {
-          <span class="member-nav__bottom-label member-nav__group-label">{{ troupeTriggerLabel() }}</span>
-        }
+      <span class="member-nav__bottom-item">
+        <mat-icon aria-hidden="true">apps</mat-icon>
+        <span class="member-nav__bottom-label">Applications</span>
       </span>
     </button>
   </nav>
   <mat-tab-nav-panel #bottomPanel class="member-nav__bottom-panel" />
 </div>
 
-<mat-menu #troupeNavigation="matMenu">
-  <a mat-menu-item [routerLink]="troupeMenu.troupeReady() ? troupeMenu.troupeLink() : null"
-    routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
-    ariaCurrentWhenActive="page"
-    [disabled]="!troupeMenu.troupeReady()" [attr.aria-label]="troupeMenu.troupeLabel()">
-    <span matMenuItemIcon class="member-nav__menu-icon" aria-hidden="true">
+<mat-menu #applications="matMenu" class="member-apps" [yPosition]="desktop() ? 'below' : 'above'" [overlapTrigger]="desktop()">
+  <div class="member-apps__header">
+    <a mat-menu-item class="member-apps__troupe"
+      [routerLink]="troupeMenu.troupeReady() ? troupeMenu.troupeLink() : null"
+      [disabled]="!troupeMenu.troupeReady()"
+      routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page">
       @if (troupeLogoUrl(); as url) {
-        <img class="member-nav__menu-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
+        <img [src]="url" alt="" (error)="onTroupeLogoError(url)" />
       } @else {
-        <mat-icon>groups</mat-icon>
+        <mat-icon aria-hidden="true">groups</mat-icon>
       }
-    </span>
-    <span>{{ troupeMenu.troupeLabel() }}</span>
-  </a>
+      <span class="member-nav__group-label">{{ troupeTriggerLabel() }}</span>
+    </a>
+    @if (troupeSettingsLink(); as settingsLink) {
+      <a mat-menu-item class="member-apps__settings" [routerLink]="settingsLink"
+        [attr.aria-label]="'Paramètres de ' + troupeMenu.troupeLabel()"
+        routerLinkActive="member-nav__menu-item--active" ariaCurrentWhenActive="page">
+        <mat-icon aria-hidden="true">settings</mat-icon>
+      </a>
+    }
+  </div>
+  @if (adventVisible()) {
+    <button mat-menu-item class="member-app-tile" (click)="advent.emit(false)">
+      <img src="/advent/gifts/gift-closed-v1.png" alt="" />
+      <span>Avent</span>
+    </button>
+  }
   @if (troupeMenu.troupe(); as troupe) {
+    @if (troupeMenu.troupeReady() && troupe.improEnabled === true &&
+      troupe.membership.status === 'ACTIVE' && troupe.membership.baselineRole !== 'EXTERNE') {
+      <button mat-menu-item class="member-app-tile" (click)="openImpro(troupe.id)">
+        <mat-icon aria-hidden="true">casino</mat-icon>
+        <span>Départs d’impro</span>
+      </button>
+    }
     @if (troupeMenu.troupeReady() && troupe.slug && troupe.pollsEnabled !== false &&
-      (troupe.membership.baselineRole !== 'EXTERNE' || pollPlatformAdmin())) {
-      <a mat-menu-item [routerLink]="['/troupes', troupe.slug, 'sondages']"
+      (troupe.membership.baselineRole !== 'EXTERNE' || platformAdmin())) {
+      <a mat-menu-item class="member-app-tile" [routerLink]="['/troupes', troupe.slug, 'sondages']"
         routerLinkActive="member-nav__menu-item--active" ariaCurrentWhenActive="page">
         <mat-icon aria-hidden="true">poll</mat-icon>
         <span>Sondages</span>
       </a>
     }
   }
-  <a mat-menu-item [routerLink]="troupeMenu.seasonReady() ? troupeMenu.seasonLink() : null"
-    [queryParams]="{ view: 'agenda' }" [disabled]="!troupeMenu.seasonReady()"
-    routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
-    ariaCurrentWhenActive="page"
-    [attr.aria-label]="troupeMenu.seasonLabel()">
-    <mat-icon aria-hidden="true">calendar_month</mat-icon>
-    <span>{{ troupeMenu.seasonLabel() }}</span>
-  </a>
-  <a mat-menu-item [routerLink]="troupeMenu.statisticsReady() ? troupeMenu.seasonLink() : null"
-    [queryParams]="{ view: 'stats' }" [disabled]="!troupeMenu.statisticsReady()"
-    routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
-    ariaCurrentWhenActive="page">
-    <mat-icon aria-hidden="true">bar_chart</mat-icon>
-    <span>Statistiques</span>
-  </a>
+  @if (troupeMenu.statisticsReady()) {
+    <a mat-menu-item class="member-app-tile" [routerLink]="troupeMenu.seasonLink()"
+      routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page">
+      <mat-icon aria-hidden="true">bar_chart</mat-icon>
+      <span>Statistiques</span>
+    </a>
+  }
+  @if (previewAllowed()) {
+    <button mat-menu-item class="member-app-tile" (click)="advent.emit(true)">
+      <mat-icon aria-hidden="true">play_arrow</mat-icon>
+      <span>Avent-première</span>
+    </button>
+  }
 </mat-menu>

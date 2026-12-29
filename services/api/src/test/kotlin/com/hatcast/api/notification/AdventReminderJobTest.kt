@@ -32,6 +32,7 @@ class AdventReminderJobTest {
             "CREATE TABLE users (id UUID PRIMARY KEY)",
         ).forEach(jdbc::execute)
         jdbc.execute(javaClass.getResource("/db/migration/V130__advent_personal_films.sql")!!.readText())
+        jdbc.execute(javaClass.getResource("/db/migration/V131__advent_module.sql")!!.readText())
         val troupe = UUID.randomUUID()
         val users = (1..8).associateWith { UUID.randomUUID() }
         val eligible = users.getValue(1)
@@ -132,7 +133,7 @@ class AdventReminderJobTest {
         val clock = mock<AdventRealClock>()
         whenever(clock.instant()).thenReturn(Instant.parse("2026-12-01T09:00:00Z"))
         val tx = TransactionTemplate(DataSourceTransactionManager(ds))
-        fun job(profile: String) = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString()).apply { setActiveProfiles(profile) }, tx, sender, clock, memberships, mock())
+        fun job(profile: String) = AdventReminderJob(jdbc, AdventTestAnswers(jdbc), MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString()).apply { setActiveProfiles(profile) }, tx, sender, clock, memberships, mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) })
 
         job("dev").run()
         job("test").run()

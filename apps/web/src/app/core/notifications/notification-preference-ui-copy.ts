@@ -9,6 +9,7 @@ export const MEMBER_HIDDEN_NOTIFICATION_PREFERENCE_KEYS: ReadonlySet<Notificatio
 /** UX as-shipped order (API enum order differs — TEAM_CONFIRMED predates 8.8 categories). */
 export const MEMBER_NOTIFICATION_CATEGORY_ORDER: readonly NotificationPreferenceKey[] = [
   'AVAILABILITY_REQUEST',
+  'POLL_REQUEST',
   'CONFIRMATION_REQUEST',
   'EVENT_DETAILS_CHANGED',
   'EVENT_ARCHIVED',
@@ -17,6 +18,7 @@ export const MEMBER_NOTIFICATION_CATEGORY_ORDER: readonly NotificationPreference
 
 export const MEMBER_REMINDER_CATEGORY_ORDER: readonly NotificationPreferenceKey[] = [
   'AVAILABILITY_WEEKLY_REMINDER',
+  'POLL_REMINDER',
   'REMINDER_7_DAYS',
   'REMINDER_1_DAY',
 ]
@@ -36,6 +38,14 @@ export const NOTIFICATION_PREFERENCE_UI_COPY: Record<
   VisibleNotificationPreferenceKey,
   NotificationPreferenceUiCopy
 > = {
+  POLL_REQUEST: {
+    title: 'Sondages',
+    description: 'Me prévenir quand je suis invité à répondre ou relancé par un organisateur.',
+  },
+  POLL_REMINDER: {
+    title: 'Relances automatiques des sondages',
+    description: 'Me relancer toutes les 24 h sans réponse, trois fois au maximum sans échéance.',
+  },
   AVAILABILITY_REQUEST: {
     title: 'Disponibilités',
     description: 'Me prévenir quand on attend ma dispo ou qu’une dispo est enregistrée pour moi.',

@@ -49,7 +49,7 @@ describeMigration('MIG E2E — consultation Malice (mobile, staging)', () => {
     await assertMobileViewport(page)
 
     await gotoMigrationRoute(page, `${saisonWorkspacePath(fx.troupeSlug, fx.seasonSlug)}?view=history`)
-    await expect(page.locator('.season-agenda')).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('.agenda-card').first()).toBeVisible({ timeout: 30_000 })
 
     await gotoMigrationRoute(page, saisonEventPath(fx.troupeSlug, fx.seasonSlug, fx.archivedEventSlug, { tab: 'activite' }))

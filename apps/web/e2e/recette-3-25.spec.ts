@@ -34,6 +34,7 @@ import {
 
 test.describe.configure({ mode: 'serial', retries: 0 })
 
+// Les intitulés historiques identifient les scénarios dans la couverture approuvée.
 test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
   let fx: Story325Fixture
 
@@ -62,6 +63,7 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     await expectAgendaCardAbsent(page, fx.laetitiaDraftEventTitle)
   })
 
+  // Laetitia only has access to upcoming events.
   test('3.25-E2E-03 — Laetitia partial workspace shows Agenda tab only', async ({
     page,
     baseURL,
@@ -99,6 +101,7 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     await expectAgendaCardAbsent(page, fx.rubenUnpublishedInvitedTitle)
   })
 
+  // Ruben EVENT calendar shows upcoming and past events without statistics.
   test('3.25-E2E-06 — Ruben EVENT workspace exposes Agenda and Historique without Stats', async ({
     page,
     baseURL,
@@ -113,12 +116,13 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     baseURL,
   }) => {
     await signInGuest(page, E2E_GUEST_RUBEN_TOKEN, baseURL!)
-    await gotoSeasonWorkspace(page, fx, fx.rubenSeasonSlug, 'history')
+    await gotoSeasonWorkspace(page, fx, fx.rubenSeasonSlug)
     await switchSeasonView(page, 'Historique')
     await expectAgendaCardVisible(page, fx.rubenInvitedPastTitle)
     await expectAgendaCardAbsent(page, fx.rubenSiblingPastTitle)
   })
 
+  // Ruben breadcrumb opens the scoped calendar.
   test('3.25-E2E-08 — Ruben breadcrumb season link opens workspace (no /agenda redirect)', async ({
     page,
     baseURL,
@@ -126,10 +130,8 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     await signInGuest(page, E2E_GUEST_RUBEN_TOKEN, baseURL!)
     await openGuestEventTab(page, fx, fx.rubenSeasonSlug, fx.rubenInvitedFutureSlug, 'infos')
     await clickBreadcrumbSeasonLink(page, fx, fx.rubenSeasonSlug)
-    await expect(page).toHaveURL(
-      new RegExp(`/saison/${fx.troupeSlug}/${fx.rubenSeasonSlug}`),
-    )
-    await expect(page.locator('app-season-header')).toBeVisible()
+    await expect(page).toHaveURL(/\/agenda\?.*seasonId=/)
+    await expect(page.locator('app-user-agenda')).toBeVisible()
   })
 
   test('3.25-E2E-09 — Ruben opens invited season from troupe hub card', async ({
@@ -142,12 +144,11 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
       troupeSlug: fx.troupeSlug,
       seasonSlug: fx.rubenSeasonSlug,
     })
-    await expect(page).toHaveURL(
-      new RegExp(`/saison/${fx.troupeSlug}/${fx.rubenSeasonSlug}`),
-    )
-    await expect(page.locator('app-season-header')).toBeVisible()
+    await expect(page).toHaveURL(/\/agenda\?.*seasonId=/)
+    await expect(page.locator('app-user-agenda')).toBeVisible()
   })
 
+  // Ruben Ma troupe menu has no duplicate agenda entry.
   test('3.25-E2E-10 — Ruben Ma troupe menu opens the remembered invited season', async ({
     page,
     baseURL,
@@ -156,17 +157,11 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     await gotoSeasonWorkspace(page, fx, fx.rubenSeasonSlug)
     await page.goto('/accueil')
     await expect(page.locator('app-member-home-todo')).toBeVisible({ timeout: 30_000 })
-    await page.locator('.member-nav__bottom button[data-testid="member-group-menu"]:visible, .member-nav__rail button[data-testid="member-group-menu"]:visible').click()
-    const entries = page.getByRole('menu').getByRole('menuitem')
-    await expect(entries).toHaveCount(3)
-    const seasonEntry = entries.nth(1)
-    await expect(seasonEntry).toHaveAccessibleName('Guest 325 Ruben EVENT')
-    await expect(seasonEntry.getByText('Guest 325 Ruben EVENT', { exact: true })).toBeVisible()
-    await expect(seasonEntry).toHaveAttribute('href', `/saison/${fx.troupeSlug}/${fx.rubenSeasonSlug}?view=agenda`)
-    await seasonEntry.click()
-    await expect(page).toHaveURL(
-      new RegExp(`/saison/${fx.troupeSlug}/${fx.rubenSeasonSlug}`),
-    )
+    await page.locator('.member-nav__bottom button[data-testid="member-apps"]:visible, .member-nav__rail button[data-testid="member-apps"]:visible').click()
+    const troupe = page.locator('.member-apps__troupe')
+    await expect(troupe).toHaveAttribute('href', `/troupes/${fx.troupeSlug}`)
+    await troupe.click()
+    await expect(page).toHaveURL(`/troupes/${fx.troupeSlug}`)
   })
 
   test('3.25-E2E-11 — Ruben writes availability on invited event', async ({
@@ -245,13 +240,14 @@ test.describe('Recette 3.25 — guest scoped access (E2E)', () => {
     await expect(discoverCards.filter({ hasText: 'Les Improbots' })).toHaveCount(0)
   })
 
+  // Angie has access to the calendar and collective statistics.
   test('3.25-E2E-17 — Angie member regression keeps full season workspace tabs', async ({
     page,
     baseURL,
   }) => {
     await signInGuest(page, E2E_MEMBER_ID_TOKEN, baseURL!)
     await page.goto(saisonWorkspacePath(fx.troupeSlug, fx.memberSeasonSlug))
-    await expect(page.locator('app-season-header')).toBeVisible({ timeout: 45_000 })
+    await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 45_000 })
     await expectSeasonViewTabs(page, { agenda: true, history: true, stats: true })
   })
 

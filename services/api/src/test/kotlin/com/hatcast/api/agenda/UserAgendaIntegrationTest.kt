@@ -594,6 +594,20 @@ class UserAgendaIntegrationTest {
   }
 
   @Test
+  fun `calendar includes the season for an organizer without personal participation`() {
+    val organizer = signInAdmin("agenda-orga", "agenda-orga@example.com", "Orga")
+    val season = createDirectSeason(title = "Orga season")
+    val event = createDirectEvent(season, "Orga event")
+    createDirectEvent(createDirectSeason(TestAuthSupport.isolatedTroupe(troupeRepository), "Other"), "Other event")
+
+    mockMvc.perform(get("/v1/me/agenda?scope=range&fromDate=2030-06-01&toDate=2030-06-30").cookie(organizer.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.content.length()").value(1))
+      .andExpect(jsonPath("$.content[0].eventId").value(event.id.toString()))
+      .andExpect(jsonPath("$.participationFilters.seasons[0].id").value(season.id.toString()))
+  }
+
+  @Test
   fun `range includes historical and ongoing events across civil month boundary with pagination`() {
     val member = signIn("agenda-range", "agenda-range@example.com", "Agenda Range")
     val season = createDirectSeason(title = "Agenda range")
@@ -604,7 +618,7 @@ class UserAgendaIntegrationTest {
     val show = createDirectEvent(season, "Spectacle", Instant.parse("2021-01-01T22:59:59Z"))
     createDirectEvent(season, "Jour suivant", Instant.parse("2021-01-02T23:00:00Z"))
     createDirectEvent(season, "Archivé", Instant.parse("2021-01-01T10:00:00Z"), archived = true)
-    val hiddenSeason = createDirectSeason(title = "Non accessible")
+    val hiddenSeason = createDirectSeason(TestAuthSupport.isolatedTroupe(troupeRepository), "Non accessible")
     createDirectEvent(hiddenSeason, "Masqué", Instant.parse("2021-01-01T10:00:00Z"))
     linkDirectSeasonParticipant(season, member)
 

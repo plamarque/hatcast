@@ -209,6 +209,40 @@ export class PollDetailPage implements OnInit, OnDestroy {
     })
   }
 
+  protected async confirmReminder(): Promise<void> {
+    const poll = this.poll()
+    if (!poll?.canClose || this.submitting()) return
+    const generation = this.generation
+    const confirm = await firstValueFrom(this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+      data: {
+        title: 'Relancer les membres sans réponse ?',
+        message: 'Chaque membre sans réponse sera relancé selon ses préférences de notification. Tu peux aussi recevoir cette relance.',
+        confirmLabel: 'Relancer',
+      },
+      width: 'min(calc(100vw - 2rem), 28rem)',
+    }).afterClosed())
+    if (!confirm || this.submitting() || generation !== this.generation || !this.poll()?.canClose) return
+    this.submitting.set(true)
+    this.error.set('')
+    this.feedback.set('')
+    try {
+      const { eligible, sent } = await this.api.remind(poll.troupeId, poll.id, poll.revision)
+      if (generation !== this.generation) return
+      this.feedback.set(eligible === 0
+        ? 'Tous les membres ont répondu.'
+        : `Relances envoyées à ${sent} sur ${eligible} · Sans envoi : ${eligible - sent}.`)
+    } catch (error) {
+      if (generation !== this.generation || this.handleAccessLoss(error)) return
+      if (error instanceof PollApiError && error.status === 409) {
+        await this.reloadClosedPoll(poll, generation)
+      } else {
+        this.error.set(error instanceof Error ? error.message : 'Impossible de relancer les membres.')
+      }
+    } finally {
+      if (generation === this.generation) this.submitting.set(false)
+    }
+  }
+
   protected async confirmClose(): Promise<void> {
     const poll = this.poll()
     if (!poll?.canClose || this.submitting()) return

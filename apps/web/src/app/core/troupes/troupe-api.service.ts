@@ -1,3 +1,4 @@
+import type { Ingredient } from '../../pages/impro/impro-game'
 import { Injectable } from '@angular/core'
 
 import type { MemberGender } from '../account/member-gender'
@@ -6,6 +7,13 @@ import { csrfHeaders } from '../http/hatcast-csrf'
 
 export type TroupeMembershipStatus = 'ACTIVE' | 'INACTIVE'
 export type TroupeBaselineRole = 'MEMBER' | 'TROUPE_ADMIN' | 'EXTERNE'
+
+export interface TroupePortrait {
+  id: string
+  displayName: string
+  avatarUrl: string | null
+  userSlug: string | null
+}
 
 export interface MembershipSummary {
   id: string
@@ -56,6 +64,7 @@ export interface TroupeListItem {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  improEnabled?: boolean
   googleCalendarEnabled?: boolean
 }
 
@@ -76,6 +85,7 @@ export interface TroupeAdminSummary {
   creationProfile?: GroupCreationProfile
   spectaclesEnabled?: boolean
   pollsEnabled?: boolean
+  improEnabled?: boolean
   googleCalendarEnabled?: boolean
   id: string
   name: string
@@ -488,6 +498,45 @@ export class TroupeApiService {
     } catch { return { ok: false, status: 0 } }
   }
 
+  async adventModule(troupeId: string, enabled?: boolean): ApiResult<{ enabled: boolean }> {
+    try {
+      const response = await fetch(`/v1/advent/module/${encodeURIComponent(troupeId)}`, {
+        credentials: 'include',
+        cache: 'no-store',
+        ...(enabled === undefined ? {} : {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+          body: JSON.stringify({ enabled }),
+        }),
+      })
+      if (!response.ok) return { ok: false, status: response.status }
+      return { ok: true, status: response.status, data: await response.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
+  async improCatalogue(troupeId: string, signal: AbortSignal): ApiResult<readonly Ingredient[]> {
+    try {
+      const response = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/impro-catalogue`, {
+        credentials: 'include', cache: 'no-store', signal,
+      })
+      if (!response.ok) return { ok: false, status: response.status }
+      return { ok: true, status: response.status, data: await response.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
+  async updateImproModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/impro-module`, {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: JSON.stringify({ enabled }),
+      })
+      if (!res.ok) return { ok: false, status: res.status }
+      this.invalidateCache()
+      return { ok: true, status: res.status, data: await res.json() }
+    } catch { return { ok: false, status: 0 } }
+  }
+
   async updatePollsModule(troupeId: string, enabled: boolean): ApiResult<{ enabled: boolean }> {
     try {
       const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/polls-module`, {
@@ -709,6 +758,16 @@ export class TroupeApiService {
       )
       if (!res.ok) return { ok: false, status: res.status }
       return { ok: true, status: res.status, data: (await res.json()) as MembershipSummary }
+    } catch {
+      return { ok: false, status: 0 }
+    }
+  }
+
+   async listPortraits(troupeId: string): ApiResult<TroupePortrait[]> {
+    try {
+      const res = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/portraits`, { credentials: 'include' })
+      if (!res.ok) return { ok: false, status: res.status }
+      return { ok: true, status: res.status, data: await res.json() }
     } catch {
       return { ok: false, status: 0 }
     }

@@ -225,6 +225,20 @@ app-user-avatar.composition-draw-animation__segment-avatar {
   opacity: 0.8;
 }
 
+.composition-draw-animation--dispos .composition-draw-animation__segment--flow {
+  padding-inline: 0.1875rem;
+  min-width: min(100%, calc(2rem + 7ch + 0.5625rem));
+
+  .composition-draw-animation__segment-content {
+    gap: 0.1875rem;
+  }
+
+  .composition-draw-animation__segment-avatar {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
 // Dispos candidate badges: one fewer per mobile row and a 48 dp touch target.
 @media (max-width: 480px) {
   .composition-draw-animation--dispos .composition-draw-animation__segment--flow {

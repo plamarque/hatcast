@@ -38,6 +38,7 @@ class AdventReminderJob(
         // Development and local previews never send, irrespective of their simulated clock.
         val profiles = environment.activeProfiles.toSet()
         if (profiles.any { it in setOf("test", "dev", "offline") }) return null
+        if (!game.moduleEnabled()) return null
         if ("prod" !in profiles && !(profiles == setOf("cloud") && environment.getProperty("K_SERVICE") == "hatcast-v2")) return null
         return runCatching { UUID.fromString(environment.getProperty("hatcast.advent.troupe-id", "")) }.getOrNull()
     }

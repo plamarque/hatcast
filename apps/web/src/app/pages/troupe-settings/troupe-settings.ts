@@ -1,3 +1,4 @@
+import { TroupeTabs } from '../../shared/troupe-tabs'
 import { NgTemplateOutlet } from '@angular/common'
 import { GoogleCalendarApiService } from '../../core/calendar/google-calendar-api.service'
 import { themedLogo } from '../../core/troupes/themed-logo'
@@ -47,6 +48,7 @@ const SHOW_SECTIONS = [FORMATS_TAB, ROLES_TAB, FORMULAS_TAB]
 @Component({
   selector: 'app-troupe-settings',
   imports: [
+    TroupeTabs,
     NgTemplateOutlet,
     MatProgressSpinnerModule,
     MatSnackBarModule,
@@ -92,7 +94,9 @@ export class TroupeSettings implements OnDestroy, OnInit {
   protected readonly sharingReady = signal(false)
   protected readonly syncState = signal<string | undefined>(undefined)
   protected readonly calendarWriter = signal<string | null>(null)
+  protected readonly adventEnabled = signal<boolean | null>(null)
   protected readonly pollsEnabled = signal(true)
+  protected readonly improEnabled = signal(false)
   protected readonly moduleSaving = signal(false)
   protected readonly isAssociation = signal(false)
   protected readonly currentSection = computed(() => {
@@ -235,6 +239,39 @@ export class TroupeSettings implements OnDestroy, OnInit {
     }
   }
 
+  protected async changeAdvent(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    const id = this.troupeId()
+    const previous = this.adventEnabled()
+    toggle.checked = previous === true
+    if (!id || previous === null || !this.isTroupeAdmin() || this.moduleSaving() || previous === enabled) return
+    this.moduleSaving.set(true)
+    const result = await this.api.adventModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier le module Avent.', 'OK', { duration: 5000 })
+      return
+    }
+    this.adventEnabled.set(result.data.enabled)
+    this.snack.open(result.data.enabled ? 'Avent activé' : 'Avent désactivé', 'OK', { duration: 3000 })
+  }
+
+  protected async changeImpro(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
+    toggle.checked = this.improEnabled()
+    const id = this.troupeId()
+    if (!id || !this.isTroupeAdmin() || this.moduleSaving() || enabled === this.improEnabled()) return
+    this.moduleSaving.set(true)
+    const result = await this.api.updateImproModule(id, enabled)
+    this.moduleSaving.set(false)
+    if (id !== this.troupeId()) return
+    if (!result.ok || !result.data) {
+      this.snack.open('Impossible de modifier Départs d’impro.', 'OK', { duration: 5000 })
+      return
+    }
+    this.improEnabled.set(result.data.enabled)
+    this.troupeContext.updateImproState(id, result.data.enabled)
+  }
+
   protected async changePolls(toggle: MatSlideToggle, enabled: boolean): Promise<void> {
     toggle.checked = this.pollsEnabled()
     if (this.moduleSaving() || enabled === this.pollsEnabled() || !this.canManageTroupe()) return
@@ -302,6 +339,15 @@ export class TroupeSettings implements OnDestroy, OnInit {
     this.isTroupeAdmin.set(isTroupeAdmin)
     this.spectaclesEnabled.set(troupe.spectaclesEnabled !== false)
     this.pollsEnabled.set(troupe.pollsEnabled !== false)
+    this.improEnabled.set(troupe.improEnabled === true)
+    this.adventEnabled.set(null)
+    if (isTroupeAdmin) {
+      void this.api.adventModule(troupe.id).then(result => {
+        if (requestId === this.loadRequestId && result.ok && result.data) {
+          this.adventEnabled.set(result.data.enabled)
+        }
+      })
+    }
     this.calendarEnabled.set(troupe.googleCalendarEnabled === true)
     this.calendarWriter.set(null)
     this.sharingEnabled.set(false)

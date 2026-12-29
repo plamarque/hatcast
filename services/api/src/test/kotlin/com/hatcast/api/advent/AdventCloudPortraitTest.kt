@@ -119,6 +119,7 @@ class AdventCloudPortraitTest {
         val quiz = AdventQuiz("Fictional", "elf.png", listOf("A", "B", "C"), 0, null)
         val history = AdventHistoryRead(AdventHistory(quiz, null, 0))
         val game = spy(AdventMemberGame(mock(), mock(), mock(), env))
+        org.mockito.Mockito.doReturn(true).`when`(game).moduleEnabled()
         doReturn(quiz).whenever(game).quiz(1, session)
         doReturn(history).whenever(game).history(owner.userId, 1, session)
         doReturn(history).whenever(game).history(otherMember.userId, 1, session)
@@ -144,7 +145,7 @@ class AdventCloudPortraitTest {
         val troupe = UUID.randomUUID()
         val principal = TestAuthSupport.testPrincipal()
         val memberships = memberService()
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
             .withProperty("hatcast.advent.gift-illustrations", "elf.png=elf-with-gift.png")
@@ -172,7 +173,7 @@ class AdventCloudPortraitTest {
         val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
         val principal = TestAuthSupport.testPrincipal()
         val memberships = memberService()
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         val source = BufferedImage(1200, 800, BufferedImage.TYPE_INT_ARGB)
         val original = ByteArrayOutputStream()
@@ -201,7 +202,7 @@ class AdventCloudPortraitTest {
         val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
         val principal = TestAuthSupport.testPrincipal()
         val memberships = memberService()
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         val image = BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB)
         image.setRGB(16, 16, 0xffff0000.toInt())
@@ -221,7 +222,7 @@ class AdventCloudPortraitTest {
     }
 
     @Test fun `calendar uses the square thumbnail and never loads the full length portrait`() {
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         val env = MockEnvironment()
             .withProperty("hatcast.advent.troupe-id", UUID.randomUUID().toString())
@@ -244,7 +245,7 @@ class AdventCloudPortraitTest {
         val troupe = UUID.randomUUID()
         val rider = UUID.randomUUID()
         val excluded = setOf(UUID.randomUUID(), UUID.randomUUID())
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         val bytes = byteArrayOf(1, 2, 3)
         whenever(game.racePortrait(troupe, rider, excluded)).thenReturn("example.png")
@@ -262,7 +263,7 @@ class AdventCloudPortraitTest {
         val troupe = UUID.randomUUID()
         val session = UUID.randomUUID()
         val memberships = memberService()
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         val bytes = byteArrayOf(1, 2, 3)
         whenever(storage.read("private-bucket", "portraits/example.png")).thenReturn(bytes)
@@ -280,7 +281,7 @@ class AdventCloudPortraitTest {
     @Test fun `authorized door uses shared bucket by default`() {
         val troupe = UUID.randomUUID()
         val session = UUID.randomUUID()
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         val storage = mock<AdventMemberPortraitStorage>()
         whenever(storage.read("impro-selector-avent-content-private", "portraits/example.png")).thenReturn(byteArrayOf(1))
         whenever(game.quiz(1, session)).thenReturn(AdventQuiz("Fictional", "example.png", listOf("A", "B", "C"), 0, null))
@@ -295,7 +296,7 @@ class AdventCloudPortraitTest {
         val troupe = UUID.randomUUID()
         val session = UUID.randomUUID()
         val principal = TestAuthSupport.testPrincipal()
-        val game = mock<AdventMemberGame>()
+        val game = mock<AdventMemberGame>().also { whenever(it.moduleEnabled()).thenReturn(true) }
         whenever(game.quiz(1, session)).thenReturn(AdventQuiz("Fictional", "missing.png", listOf("A", "B", "C"), 0, null))
         whenever(game.ownsElfPortrait(principal.userId, "missing.png")).thenReturn(true)
         val env = MockEnvironment().withProperty("hatcast.advent.troupe-id", troupe.toString())
