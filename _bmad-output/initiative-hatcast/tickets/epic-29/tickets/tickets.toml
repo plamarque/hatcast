@@ -54,3 +54,13 @@ description = "Dans Applications, ouvrir directement la troupe affichée. Réser
 verify = "Sur mobile et ordinateur, vérifier les deux destinations et l’absence de roue pour un membre."
 after = [3]
 risk = "low"
+
+[[entry]]
+id = 6
+type = "story"
+title = "Organiser Ma troupe en onglets"
+description = "Retrouver l’identité et l’aperçu dans Troupe, gérer les saisons et leurs spectacles dans Spectacles, consulter les avatars de toute la troupe dans Membres. Accéder aux écrans Paramètres et Journal selon les droits."
+after = [5]
+risk = "medium"
+hitl = true
+verify = "Filmer mobile et ordinateur. Vérifier les droits, les archives, les créations par saison, les profils et les membres sans saison, puis les raccourcis Applications."
