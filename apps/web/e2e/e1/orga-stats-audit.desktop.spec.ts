@@ -22,9 +22,11 @@ test.describe('E1 — orga stats saison & audit (desktop)', () => {
 
   test('E1-ORG-011 — journal audit saison', async ({ page, request }) => {
     const fx = await resolveE1Context(request)
-    await page.goto(saisonAdminAuditPath(fx.troupeSlug, fx.seasonSlug))
+    await page.goto(saisonAdminAuditPath(fx.troupeSlug, fx.seasonSlug), { waitUntil: 'domcontentloaded' })
     await expectAuditJournalReady(page)
     await expect(page.locator('.admin-audit__filters')).toBeVisible()
+    await expect(page.locator('.audit-journal-list__entry, .audit-journal-list__message').first()).toBeVisible()
+    await expect(page.locator('.audit-journal-list__message--error')).toHaveCount(0)
   })
 
   test('E1-ORG-012 — journal audit troupe', async ({ page, request }) => {

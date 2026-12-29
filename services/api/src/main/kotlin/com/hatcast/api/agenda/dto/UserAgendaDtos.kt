@@ -99,4 +99,5 @@ data class UserAgendaResponse(
   val pollDeadlines: List<PollSummary> = emptyList(),
   val pollGroups: List<PollTarget> = emptyList(),
   val pollEventFilters: UserAgendaParticipationFiltersDto? = null,
+  val previousEventDate: java.time.LocalDate? = null,
 )

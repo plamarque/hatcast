@@ -29,6 +29,7 @@ class UserAgendaController(
     @RequestParam(required = false) seasonId: UUID?,
     @RequestParam(required = false) fromDate: LocalDate?,
     @RequestParam(required = false) toDate: LocalDate?,
+    @RequestParam(defaultValue = "false") includePreviousEvent: Boolean,
   ): UserAgendaResponse {
     val parsedScope =
       when (scope.lowercase()) {
@@ -50,6 +51,7 @@ class UserAgendaController(
       seasonId = seasonId,
       fromDate = fromDate,
       toDate = toDate,
+      includePreviousEvent = includePreviousEvent,
       pollGroupIds = groups.map { it.id }.toSet(),
       hasDatedPolls = groups.isNotEmpty() && polls.hasDatedPolls(principal),
     )
