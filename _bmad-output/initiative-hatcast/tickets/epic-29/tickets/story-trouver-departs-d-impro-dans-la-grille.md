@@ -8,7 +8,7 @@ okrs: ["OKR-1"]
 invariants: ["INV-1","INV-2","INV-3","INV-4"]
 context: ["docs/v2/technical/FRONTEND_UI.md","_bmad-output/planning-artifacts/ux-hub-a-faire.md"]
 after: [2, 4]
-refined: false
+refined: true
 hitl: true
 risk: medium
 ---
@@ -29,6 +29,13 @@ Un membre trouve Départs d’impro dans la grille de 29.4 lorsque sa troupe a a
 ## Invariants & Boundaries
 
 - INV-1, INV-2, INV-3, INV-4 — Voir les règles de l’epic.
+
+## Critères d’acceptation
+
+- AC1 (22, 28) — Depuis Accueil, un membre actif ouvre Applications et trouve Départs d’impro avec son icône. L’entrée ouvre /departs-impro dans sa troupe. Les accès existants et Mes stats restent disponibles selon leurs droits.
+- AC2 (28) — Pour le même compte dans deux troupes, seule la troupe activée propose le jeu. Vérifier la réouverture de la grille après changement de troupe, désactivation et réactivation. Sans accès confirmé, masquer l’entrée. Le contrôle serveur de 29.2 reste applicable au lien direct.
+- AC3 (23) — Observer deux impros successives avec ajout et remplacement. Consigner les demandes d’aide et interruptions, et distinguer la recette filmée de l’observation en atelier.
+- AC4 — Filmer sur mobile et ordinateur le parcours depuis Accueil, la grille dans les deux troupes et le jeu. Vérifier le clavier, le retour du focus et les cibles tactiles selon UX-DR11.
 
 ## Verification
 
