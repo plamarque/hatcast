@@ -319,6 +319,27 @@ describe('UserAgenda', () => {
     expect(fixture.componentInstance['history']()).toBe(false)
   })
 
+  it('opens the last populated period across a gap and respects explicit period changes', async () => {
+    await settle(fixture)
+    const past = agendaItem('past', 'Dernier spectacle', '2025-08-10T18:00:00Z')
+    agendaApi.listAgenda.mockResolvedValueOnce({
+      ok: true, status: 200, data: agendaResponse([], { previousEventDate: '2025-08-10' }),
+    }).mockResolvedValueOnce({ ok: true, status: 200, data: agendaResponse([past]) })
+    await fixture.componentInstance['setPeriod'](true)
+    await settle(fixture)
+    expect(agendaApi.listAgenda).toHaveBeenLastCalledWith(expect.objectContaining({
+      fromDate: '2025-05-01', toDate: '2025-08-31', includePreviousEvent: false,
+    }))
+    expect(fixture.componentInstance['selectedDate']()).toBe('2025-08-10')
+    expect(fixture.nativeElement.textContent).toContain('Dernier spectacle')
+    agendaApi.listAgenda.mockResolvedValue({ ok: true, status: 200, data: agendaResponse([]) })
+    fixture.componentInstance['changePeriod'](-1)
+    await settle(fixture)
+    expect(agendaApi.listAgenda).toHaveBeenLastCalledWith(expect.objectContaining({
+      toDate: '2025-04-30', includePreviousEvent: false,
+    }))
+  })
+
   it('loads all pages and counts an ongoing event once per covered day', async () => {
     const stage = agendaItem('stage', 'Stage', '2026-01-09T10:00:00Z', { endDate: '2026-01-10' })
     const show = agendaItem('show', 'Spectacle', '2026-01-10T18:00:00Z')

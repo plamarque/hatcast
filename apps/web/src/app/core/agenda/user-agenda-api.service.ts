@@ -68,6 +68,7 @@ export interface UserAgendaResponse {
   pollGroups?: PollGroup[]
   /** Event scopes when a poll member needs the filter catalog beyond the legacy visible bar. */
   pollEventFilters?: UserAgendaParticipationFilters | null
+  previousEventDate?: string | null
 }
 
 export interface UserAgendaListParams {
@@ -76,6 +77,7 @@ export interface UserAgendaListParams {
   scope?: 'upcoming' | 'range'
   fromDate?: string
   toDate?: string
+  includePreviousEvent?: boolean
   troupeId?: string
   seasonId?: string
 }
@@ -92,6 +94,7 @@ export class UserAgendaApiService {
     })
     if (params.fromDate) q.set('fromDate', params.fromDate)
     if (params.toDate) q.set('toDate', params.toDate)
+    if (params.includePreviousEvent) q.set('includePreviousEvent', 'true')
     if (params.troupeId) {
       q.set('troupeId', params.troupeId)
     }

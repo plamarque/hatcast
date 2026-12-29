@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 interface ParticipatingTroupeCatalogRow {
@@ -112,7 +113,43 @@ private const val USER_AGENDA_LINKED_SEASON_PARTICIPANT =
   )
   """
 
+interface PreviousAgendaEvent {
+  val latestStart: Instant?
+  val latestEnd: LocalDate?
+}
+
+private const val USER_AGENDA_VISIBILITY = """
+      AND (s.id IN :memberSeasonIds OR $USER_AGENDA_GUEST_EVENT_VISIBILITY)
+      AND (:troupeId IS NULL OR t.id = :troupeId)
+      AND (:seasonId IS NULL OR s.id = :seasonId)
+      AND $EVENT_LIST_VISIBILITY_JPQL
+    """
+
 interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
+  @Query("""
+    SELECT MAX(e.startsAt) AS latestStart, MAX(CAST(e.scheduleEndDate AS LocalDate)) AS latestEnd
+    FROM EventEntity e
+    JOIN e.season s
+    JOIN s.troupe t
+    WHERE e.archived = false
+      AND s.archived = false
+      AND e.startsAt < :before
+      AND (e.scheduleEndDate IS NULL OR e.scheduleEndDate < :beforeDate)
+      AND s.id IN :historySeasonIds
+      $USER_AGENDA_VISIBILITY
+    """)
+  fun findPreviousEvent(
+    @Param("userId") userId: UUID,
+    @Param("viewerUserId") viewerUserId: UUID,
+    @Param("applyDraftVisibility") applyDraftVisibility: Boolean,
+    @Param("memberSeasonIds") memberSeasonIds: Set<UUID>,
+    @Param("historySeasonIds") historySeasonIds: Set<UUID>,
+    @Param("troupeId") troupeId: UUID?,
+    @Param("seasonId") seasonId: UUID?,
+    @Param("before") before: Instant,
+    @Param("beforeDate") beforeDate: LocalDate,
+  ): PreviousAgendaEvent
+
   @Query(
     value =
     """
@@ -144,10 +181,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
       AND (:bounded = false OR e.startsAt < :untilExclusive)
       AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
-      AND (s.id IN :memberSeasonIds OR $USER_AGENDA_GUEST_EVENT_VISIBILITY)
-      AND (:troupeId IS NULL OR t.id = :troupeId)
-      AND (:seasonId IS NULL OR s.id = :seasonId)
-      AND $EVENT_LIST_VISIBILITY_JPQL
+      $USER_AGENDA_VISIBILITY
     ORDER BY e.startsAt ASC, e.id ASC
     """,
     countQuery =
@@ -160,10 +194,7 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
       AND (e.startsAt >= :fromInclusive OR COALESCE(e.scheduleEndDate, e.scheduleStartDate) >= :fromDate)
       AND (:bounded = false OR e.startsAt < :untilExclusive)
       AND (:includeInformational = true OR e.participationMode <> 'INFORMATION')
-      AND (s.id IN :memberSeasonIds OR $USER_AGENDA_GUEST_EVENT_VISIBILITY)
-      AND (:troupeId IS NULL OR t.id = :troupeId)
-      AND (:seasonId IS NULL OR s.id = :seasonId)
-      AND $EVENT_LIST_VISIBILITY_JPQL
+      $USER_AGENDA_VISIBILITY
     """,
   )
   fun findUpcomingForUser(

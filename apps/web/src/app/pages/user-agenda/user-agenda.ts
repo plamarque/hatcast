@@ -508,7 +508,9 @@ export class UserAgenda implements OnInit {
       troupeId: this.selectedTroupeId() ?? undefined,
       seasonId: this.selectedSeasonId() ?? undefined,
     }
-    const r = await this.api.listAgenda({ ...params, page: 0 })
+    // Only the initial history view may jump across an empty period.
+    const includePreviousEvent = this.showLatestPast() && this.anchorDate() === shiftDay(this.today, -1)
+    const r = await this.api.listAgenda({ ...params, page: 0, includePreviousEvent })
     if (generation !== this.loadGeneration || this.destroyRef.destroyed) return
     const items = [...(r.data?.content ?? [])]
     let failure = r.ok && r.data ? null : r
@@ -538,6 +540,11 @@ export class UserAgenda implements OnInit {
 
       if (this.history() && !this.historyAvailable()) {
         await this.setPeriod(false)
+        return
+      }
+      const previous = r.data.previousEventDate
+      if (includePreviousEvent && previous && previous < params.fromDate && !this.displayedItems().length) {
+        await this.chooseDate(previous, true)
         return
       }
       const focusSeasonId = this.focusSeasonId()
