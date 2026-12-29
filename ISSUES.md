@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-313 — Nom de troupe répété dans Applications
+
+Statut : corrigé localement. Gravité : faible. Navigation membre sur mobile, signalement du 29 décembre 2026. Depuis Mon agenda, toucher « La Malice » dans Applications ouvrait un sous-menu dont le seul lien portait le même nom. Le changement c3605cb4 avait retiré le lien vers l’agenda de saison. La ligne ouvre directement la troupe et la roue crantée donne accès à ses paramètres selon les droits.
+
 ### BUG-311 — Ouverture au clavier de la grille mobile
 
 Statut : corrigé localement. Gravité : moyenne. Navigation membre à 390 × 844. Entrée sur Applications ouvrait puis refermait la grille à cause du clic synthétique de Material suivi du clic natif. La grille doit rester ouverte. Le bouton neutralise le second clic.

@@ -262,26 +262,6 @@
 }
 
 
-.member-nav__menu-icon {
-  display: inline-flex;
-  flex: 0 0 1.5rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-inline-end: 0.75rem;
-
-  mat-icon {
-    margin: 0;
-  }
-}
-
-.member-nav__menu-logo {
-  display: block;
-  width: 1.5rem;
-  height: 1.5rem;
-  object-fit: contain;
-  background: transparent;
-}
-
 .member-nav__group-label {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -289,7 +269,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   overflow: hidden;
-  text-align: center;
+  text-align: start;
 }
 
 

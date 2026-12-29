@@ -121,10 +121,26 @@ app-root:has(app-advent-test) .pwa-system-banner.pwa-system-banner {
     padding: 0.5rem;
   }
 
-  .member-apps__troupe {
+  .member-apps__header {
     grid-column: 1 / -1;
-    min-height: 3.5rem;
+    display: flex;
     border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  .member-apps__settings {
+    flex: 0 0 3rem;
+    padding: 0;
+    justify-content: center;
+
+    mat-icon {
+      margin: 0;
+    }
+  }
+
+  .member-apps__troupe {
+    flex: 1;
+    min-width: 0;
+    min-height: 3.5rem;
     font: var(--mat-sys-title-medium);
 
     img {

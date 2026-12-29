@@ -158,31 +158,28 @@
   <mat-tab-nav-panel #bottomPanel class="member-nav__bottom-panel" />
 </div>
 
-<mat-menu #troupeNavigation="matMenu">
-  <a mat-menu-item [routerLink]="troupeMenu.troupeReady() ? troupeMenu.troupeLink() : null"
-    routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
-    ariaCurrentWhenActive="page"
-    [disabled]="!troupeMenu.troupeReady()" [attr.aria-label]="troupeMenu.troupeLabel()">
-    <span matMenuItemIcon class="member-nav__menu-icon" aria-hidden="true">
-      @if (troupeLogoUrl(); as url) {
-        <img class="member-nav__menu-logo" [src]="url" alt="" (error)="onTroupeLogoError(url)" />
-      } @else {
-        <mat-icon>groups</mat-icon>
-      }
-    </span>
-    <span>{{ troupeMenu.troupeLabel() }}</span>
-  </a>
-</mat-menu>
-
 <mat-menu #applications="matMenu" class="member-apps" [yPosition]="desktop() ? 'below' : 'above'" [overlapTrigger]="desktop()">
-  <button mat-menu-item [matMenuTriggerFor]="troupeNavigation" class="member-apps__troupe">
-    @if (troupeLogoUrl(); as url) {
-      <img [src]="url" alt="" (error)="onTroupeLogoError(url)" />
-    } @else {
-      <mat-icon aria-hidden="true">groups</mat-icon>
+  <div class="member-apps__header">
+    <a mat-menu-item class="member-apps__troupe"
+      [routerLink]="troupeMenu.troupeReady() ? troupeMenu.troupeLink() : null"
+      [disabled]="!troupeMenu.troupeReady()"
+      routerLinkActive="member-nav__menu-item--active" [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page">
+      @if (troupeLogoUrl(); as url) {
+        <img [src]="url" alt="" (error)="onTroupeLogoError(url)" />
+      } @else {
+        <mat-icon aria-hidden="true">groups</mat-icon>
+      }
+      <span class="member-nav__group-label">{{ troupeTriggerLabel() }}</span>
+    </a>
+    @if (troupeSettingsLink(); as settingsLink) {
+      <a mat-menu-item class="member-apps__settings" [routerLink]="settingsLink"
+        [attr.aria-label]="'Paramètres de ' + troupeMenu.troupeLabel()"
+        routerLinkActive="member-nav__menu-item--active" ariaCurrentWhenActive="page">
+        <mat-icon aria-hidden="true">settings</mat-icon>
+      </a>
     }
-    <span>{{ troupeTriggerLabel() }}</span>
-  </button>
+  </div>
   @if (adventVisible()) {
     <button mat-menu-item class="member-app-tile" (click)="advent.emit(false)">
       <img src="/advent/gifts/gift-closed-v1.png" alt="" />
@@ -198,7 +195,7 @@
       </button>
     }
     @if (troupeMenu.troupeReady() && troupe.slug && troupe.pollsEnabled !== false &&
-      (troupe.membership.baselineRole !== 'EXTERNE' || pollPlatformAdmin())) {
+      (troupe.membership.baselineRole !== 'EXTERNE' || platformAdmin())) {
       <a mat-menu-item class="member-app-tile" [routerLink]="['/troupes', troupe.slug, 'sondages']"
         routerLinkActive="member-nav__menu-item--active" ariaCurrentWhenActive="page">
         <mat-icon aria-hidden="true">poll</mat-icon>

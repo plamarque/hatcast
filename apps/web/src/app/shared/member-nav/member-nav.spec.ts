@@ -88,6 +88,7 @@ describe('MemberNav', () => {
           { path: 'membre/:userSlug', component: MemberNav },
           { path: 'troupes/:slug/sondages/:pollId', component: MemberNav },
           { path: 'troupes/:slug/sondages', component: MemberNav },
+          { path: 'troupes/:slug/admin/parametres', component: MemberNav },
           { path: 'troupes/:slug', component: MemberNav },
           { path: 'saison/:troupeSlug/:seasonSlug', component: MemberNav },
           { path: 'troupes', component: MemberNav },
@@ -210,6 +211,7 @@ describe('MemberNav', () => {
     fixture.detectChanges()
     const troupe = document.querySelector('.member-apps__troupe')!
     expect(troupe.textContent).toContain('La Malice')
+    expect(document.querySelector('.member-apps__settings')).toBeNull()
     expect(troupe.querySelector('img')?.getAttribute('src')).toBe('/logo.png')
     troupe.querySelector('img')?.dispatchEvent(new Event('error'))
     fixture.detectChanges()
@@ -294,14 +296,20 @@ describe('MemberNav', () => {
     fixture.detectChanges()
     await fixture.whenStable()
     fixture.detectChanges()
-    const gridLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.member-apps a'))
-    document.querySelector<HTMLButtonElement>('.member-apps__troupe')!.click()
-    fixture.detectChanges()
-    await fixture.whenStable()
-    fixture.detectChanges()
-    const troupeLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.mat-mdc-menu-panel:not(.member-apps) a'))
-    return [...troupeLinks, ...gridLinks]
+    return Array.from(document.querySelectorAll<HTMLAnchorElement>('.member-apps a'))
   }
+
+  it.each(['.member-nav__bottom', '.member-nav__rail'])('ouvre les paramètres de la troupe pour un admin depuis %s', async (surface) => {
+    menu.troupe.set({ ...menu.troupe(), membership: { ...membership, baselineRole: 'TROUPE_ADMIN' } })
+    await renderAt('/agenda')
+    const links = await openMenu(`${surface} [data-testid="member-apps"]`)
+    expect(links[0].getAttribute('href')).toBe('/troupes/malice')
+    expect(links[1].getAttribute('aria-label')).toBe('Paramètres de La Malice')
+    expect(links[1].getAttribute('href')).toBe('/troupes/malice/admin/parametres')
+    links[1].click()
+    await fixture.whenStable()
+    expect(router.url).toBe('/troupes/malice/admin/parametres')
+  })
 
   it('réserve le jeu aux membres actifs de la troupe confirmée et sélectionne celle-ci au clic', async () => {
     await renderAt('/accueil')
@@ -380,7 +388,7 @@ describe('MemberNav', () => {
     const panel = document.querySelector('.mat-mdc-menu-panel') as HTMLElement
     expect(panel).not.toBeNull()
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    expect(Array.from(panel.querySelectorAll('[role="menuitem"]')).map((item) => item.getAttribute('aria-disabled'))).toEqual(['false'])
+    expect(Array.from(panel.querySelectorAll('[role="menuitem"]')).map((item) => item.getAttribute('aria-disabled'))).toEqual(['true'])
 
     finishResolution()
     await fixture.whenStable()
@@ -446,7 +454,7 @@ describe('MemberNav', () => {
     })
     await renderAt('/accueil')
     const links = await openMenu(`${surface} [data-testid="member-apps"]`)
-    expect(links.map(link => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', 'Statistiques'])
+    expect(links.map(link => link.querySelector('.mat-mdc-menu-item-text')?.textContent?.trim())).toEqual(['La Malice', '', 'Statistiques'])
   })
 
   it('omits standalone polls for an external guest', async () => {
@@ -463,7 +471,8 @@ describe('MemberNav', () => {
     })
     await renderAt('/accueil')
     const links = await openMenu()
-    expect(links[1].getAttribute('href')).toBe('/troupes/malice/sondages')
+    expect(links[1].getAttribute('href')).toBe('/troupes/malice/admin/parametres')
+    expect(links[2].getAttribute('href')).toBe('/troupes/malice/sondages')
   })
 
   it('does not mark the group trigger active on troupes list', async () => {
