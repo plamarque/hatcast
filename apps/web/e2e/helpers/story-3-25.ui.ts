@@ -126,6 +126,8 @@ export async function expectSeasonViewTabs(
 ): Promise<void> {
   await waitForAgendaLoadingDone(page)
   await expect(page.locator('app-user-agenda')).toBeVisible()
+  const filters = page.getByTestId('filter-trigger')
+  if (await filters.isVisible() && await filters.getAttribute('aria-expanded') === 'false') await filters.click()
   await expect(seasonViewToggle(page, 'Historique')).toHaveCount(expected.history ? 1 : 0)
   await page.locator('button[data-testid="member-apps"]:visible').click()
   await expect(page.locator('.member-apps').getByRole('menuitem', { name: 'Statistiques' })).toHaveCount(expected.stats ? 1 : 0)
@@ -208,6 +210,8 @@ export async function switchSeasonView(
   page: Page,
   label: 'Agenda' | 'Historique' | 'Statistiques',
 ): Promise<void> {
+  const filters = page.getByTestId('filter-trigger')
+  if (await filters.isVisible() && await filters.getAttribute('aria-expanded') === 'false') await filters.click()
   const toggle = seasonViewToggle(page, label)
   await expect(toggle).toBeVisible({ timeout: 15_000 })
   await toggle.click()

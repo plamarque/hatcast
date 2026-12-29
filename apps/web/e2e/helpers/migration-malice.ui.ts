@@ -32,6 +32,7 @@ export async function expectSeasonAgendaLoaded(page: Page, minCards = 1): Promis
 }
 
 export async function openSeasonHistoryView(page: Page): Promise<void> {
+  await page.getByTestId('filter-trigger').click()
   await page.getByRole('button', { name: 'Passés' }).click()
   await expect(page.locator('app-user-agenda')).toBeVisible({ timeout: 30_000 })
 }

@@ -70,9 +70,20 @@
   overflow-x: clip;
 }
 
-.user-agenda__chips-row {
-  display: flex;
-  width: 100%;
+.user-agenda__header-actions.has-active-filters {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--mat-sys-primary);
+    pointer-events: none;
+  }
 }
 
 .user-agenda__title {

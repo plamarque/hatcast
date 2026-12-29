@@ -616,7 +616,7 @@ describe('UserAgenda', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/saison', 'la-bim', 'ligue-espace', 'event', 'event-space'])
   })
 
-  it('masque la barre de filtres quand filterBarVisible est false', async () => {
+  it('propose uniquement la période dans le panneau sans autre filtre', async () => {
     agendaApi.listAgenda.mockResolvedValue({
       ok: true,
       status: 200,
@@ -627,7 +627,16 @@ describe('UserAgenda', () => {
 
     await settle(fixture)
 
-    expect(fixture.nativeElement.querySelector('[data-testid="filter-trigger"]')).toBeNull()
+    const agenda: HTMLElement = fixture.nativeElement
+    const trigger = agenda.querySelector<HTMLButtonElement>('[data-testid="filter-trigger"]')!
+    expect(agenda.querySelector('.agenda-period')).toBeNull()
+    trigger.click()
+    await settle(fixture)
+    expect(agenda.querySelector('[data-testid="user-agenda-criteria-panel"] .agenda-period')).not.toBeNull()
+    expect(agenda.querySelector('app-filter-criteria-bar')).toBeNull()
+    trigger.click()
+    await settle(fixture)
+    expect(agenda.querySelector('.agenda-period')).toBeNull()
     expect(fixture.nativeElement.textContent).not.toContain('Tout effacer')
   })
 
@@ -675,9 +684,20 @@ describe('UserAgenda', () => {
       expect.objectContaining({ seasonId: SEASON_A }),
     )
 
-    agendaApi.listAgenda.mockClear()
-    await fixture.componentInstance['onClearFilters']()
+    const agenda: HTMLElement = fixture.nativeElement
+    const column = agenda.querySelector('[data-testid="filter-trigger-column"]')!
+    expect(column.classList.contains('has-active-filters')).toBe(true)
+    expect(agenda.textContent).not.toContain('Festibask 2026')
+    expect(agenda.textContent).not.toContain('Tout effacer')
+
+    column.querySelector<HTMLButtonElement>('button')!.click()
     await settle(fixture)
+    const panel = agenda.querySelector('[data-testid="user-agenda-criteria-panel"]')!
+    expect(panel.textContent).toContain('Festibask 2026')
+    agendaApi.listAgenda.mockClear()
+    panel.querySelector<HTMLButtonElement>('[data-testid="filter-clear-all"]')!.click()
+    await settle(fixture)
+    expect(column.classList.contains('has-active-filters')).toBe(false)
 
     expect(agendaApi.listAgenda).toHaveBeenCalledWith(expect.objectContaining({
       page: 0,

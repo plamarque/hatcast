@@ -36,24 +36,18 @@
         </mat-menu>
       }
     </div>
-    @if (!loadingSession() && historyAvailable()) {
-      <mat-button-toggle-group class="agenda-period" aria-label="Période de l’agenda"
-        [value]="history()" (change)="setPeriod($event.value)" hideSingleSelectionIndicator>
-        <mat-button-toggle [value]="false">À venir</mat-button-toggle>
-        <mat-button-toggle [value]="true">Passés</mat-button-toggle>
-      </mat-button-toggle-group>
-    }
     <div class="user-agenda__header-subline">
       @if (!loadingSession()) {
         <button mat-stroked-button type="button" class="month-toggle" [attr.aria-expanded]="calendarOpen()" aria-controls="agenda-calendar" (click)="toggleCalendar()">
           <mat-icon>calendar_month</mat-icon>Mois<mat-icon>{{ calendarOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
         </button>
       }
-      @if (!loadingSession() && !loadError() && filterBarVisible()) {
-        <div class="user-agenda__header-actions" data-testid="filter-trigger-column">
+      @if (!loadingSession() && !loadError() && (filterBarVisible() || historyAvailable())) {
+        <div class="user-agenda__header-actions" data-testid="filter-trigger-column"
+          [class.has-active-filters]="hasActiveFilters() || history()">
           <app-filter-trigger
             [visible]="true"
-            [activeCount]="activeFilterChips().length"
+            [activeCount]="activeFilterChips().length + (history() ? 1 : 0)"
             [expanded]="filterPanelOpen()"
             (open)="toggleCriteriaPanel()"
           />
@@ -62,25 +56,25 @@
     </div>
   </header>
 
-  @if (!loadingSession() && !loadError() && filterBarVisible()) {
+  @if (!loadingSession() && !loadError() && (filterBarVisible() || historyAvailable())) {
     @if (filterPanelOpen()) {
       <div class="user-agenda__criteria-panel" data-testid="user-agenda-criteria-panel">
-        <app-filter-criteria-bar
-          [dimensions]="hubDimensions()"
-          [chips]="activeFilterChips()"
-          (openDimension)="onOpenFilterDimension($event)"
-          (removeDimension)="onRemoveFilterDimension($event)"
-          (clearAll)="onClearFilters()"
-        />
-      </div>
-    } @else if (activeFilterChips().length > 0) {
-      <div class="user-agenda__chips-row" data-testid="user-agenda-chips-row">
-        <app-active-filter-chips
-          [chips]="activeFilterChips()"
-          (removeDimension)="onRemoveFilterDimension($event)"
-          (openDimension)="onOpenFilterDimension($event)"
-          (clearAll)="onClearFilters()"
-        />
+        @if (historyAvailable()) {
+          <mat-button-toggle-group class="agenda-period" aria-label="Période de l’agenda"
+            [value]="history()" (change)="setPeriod($event.value)" hideSingleSelectionIndicator>
+            <mat-button-toggle [value]="false">À venir</mat-button-toggle>
+            <mat-button-toggle [value]="true">Passés</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+        @if (filterBarVisible()) {
+          <app-filter-criteria-bar
+            [dimensions]="hubDimensions()"
+            [chips]="activeFilterChips()"
+            (openDimension)="onOpenFilterDimension($event)"
+            (removeDimension)="onRemoveFilterDimension($event)"
+            (clearAll)="onClearFilters()"
+          />
+        }
       </div>
     }
   }

@@ -10,6 +10,11 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-310 — Encombrement des filtres de Mon agenda
+
+Statut : corrigé localement et validé sur mobile le 29 décembre 2026. Gravité : mineure. Écran : Mon agenda.
+Sur mobile, la bascule « À venir / Passés » occupe une rangée permanente au-dessus de Mois (capture du 29 décembre 2026). La saison active et « Tout effacer » occupent une deuxième rangée sous Mois. Ces commandes doivent apparaître uniquement dans le panneau ouvert, avec une pastille sur l’icône pour signaler les filtres actifs.
+
 ### BUG-309 — Bandeau d’installation sur Départs d’impro
 
 Statut : corrigé localement. Gravité : moyenne. Écran : /departs-impro. En recette locale du 29 décembre 2026, sur Chromium mobile et ordinateur, le bandeau d’installation recouvre le message « Départs d’impro est indisponible pour cette troupe » à l’ouverture du lien dans une troupe désactivée. Le refus HTTP 403 fonctionne. Le message doit rester lisible avec le bandeau affiché. Fermer le bandeau rend le message visible. Le bandeau occupe désormais sa hauteur réelle. Sur Chromium 390 × 844 et 1280 × 800, le texte commence 18 px sous le bandeau, y compris après rechargement.

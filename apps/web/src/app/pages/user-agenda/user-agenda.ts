@@ -40,7 +40,6 @@ import {
   buildAgendaHubDimensions,
   resolveAgendaPanelSeason,
 } from '../../shared/filters/filter-builders'
-import { ActiveFilterChips } from '../../shared/filters/active-filter-chips'
 import { FilterCriteriaBar } from '../../shared/filters/filter-criteria-bar'
 import { FilterPanelService } from '../../shared/filters/filter-panel.service'
 import { FilterTrigger } from '../../shared/filters/filter-trigger'
@@ -74,7 +73,6 @@ const EMPTY_PARTICIPATION_FILTERS: UserAgendaParticipationFilters = {
     MatProgressSpinnerModule,
     MatSnackBarModule,
     RouterLink,
-    ActiveFilterChips,
     FilterCriteriaBar,
     FilterTrigger,
     AgendaEventCard,
@@ -641,9 +639,6 @@ export class UserAgenda implements OnInit {
   }
 
   protected toggleCriteriaPanel(): void {
-    if (!this.filterBarVisible()) {
-      return
-    }
     this.filterPanelOpen.update((open) => !open)
   }
 

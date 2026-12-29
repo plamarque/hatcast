@@ -86,6 +86,7 @@ test.describe('E1 — compact troupe navigation (mobile)', () => {
     await expect(page.locator('app-season-header')).toBeVisible()
     await memberBottomShellTab(page, MEMBER_SHELL_TAB.agenda).click()
     await expect(page.locator('app-user-agenda')).toBeVisible()
+    await page.getByTestId('filter-trigger').click()
     await page.getByText('Passés', { exact: true }).click()
     await expect(page).toHaveURL(/\/agenda\?.*view=history/)
   })
