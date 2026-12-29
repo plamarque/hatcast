@@ -28,6 +28,7 @@
 
 ### 📝 Other Changes
 - chore(v2): Merge integration for release
+- test(e2e): Align five RC1 checks with navigation
 - chore(bmad): Bind ticket for 29-6-organiser-ma-troupe-en-onglets
 - docs(nav): Prepare troupe tabs story 29.6
 - chore(bmad): Bind troupe shortcuts ticket
