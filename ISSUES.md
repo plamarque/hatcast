@@ -10,6 +10,18 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-315 — Mon agenda ouvre une période vide dans Passés
+
+Statut : corrigé localement, à vérifier en préproduction. Gravité : élevée pour la release. Préproduction 2.16.0 RC2, révision hatcast-v2-staging-00212-vb6, 29 décembre 2026. Le [contrôle E1-MEM-001](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293) échoue deux fois à la recherche de la première carte dans l’historique de saison. Reproduction en lecture seule sur Chromium 402 × 874 avec le compte membre de test, depuis /saison/la-malice/malice-2025-2026?view=history. Mon agenda interroge le 1er septembre au 31 décembre 2026 (HTTP 200, zéro événement). « Période précédente » charge le 1er mai au 31 août 2026 (HTTP 200, 13 événements et 13 cartes). Attendu selon 23.29 : ouvrir la période du dernier événement passé autorisé. Le test attend la carte du dernier événement. La navigation aboutit, contrairement au délai de chargement signalé dans BUG-265.
+
+Vérification locale : 24 tests d’intégration API, 45 tests Angular et un parcours Chromium mobile avec une horloge avancée de trois ans. Le premier intervalle vide ouvre directement la période du dernier événement accessible. L’API renvoie sa date de fin en heure de Paris, en respectant les droits et les filtres.
+
+### BUG-316 — Délai de chargement du journal de saison en préproduction
+
+Statut : à surveiller. Gravité : faible. Contrôle E1-ORG-011 sur le [RC2 2.16.0](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293), le 29 décembre 2026. La navigation au journal d’audit de saison attend le chargement complet et dépasse le délai du test de 60 s. La seconde tentative réussit en 36 s. Attendu : ouverture et filtres du journal accessibles au premier passage. Cause indéterminée.
+
+Trois consultations en lecture seule sur RC2 avec le compte organisateur ont affiché les filtres et quatre entrées en moins de deux secondes chacune. Le contrôle automatisé attend désormais le document puis le contenu du journal et vérifie l’absence d’erreur. Parcours local E1-ORG-011 réussi.
+
 ### BUG-314 — Cinq échecs Playwright sur le RC1 2.16.0
 
 Statut : corrigé localement. Gravité : élevée pour la release, aucun défaut utilisateur reproduit sur les cinq parcours. Suite locale Chromium du 29 décembre 2026 sur 5987cd35, 153 réussites, 7 tests ignorés et 5 échecs. Rapport local dans apps/web/playwright-report/index.html. Publication interrompue.

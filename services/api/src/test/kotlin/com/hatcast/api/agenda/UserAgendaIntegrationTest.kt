@@ -631,6 +631,14 @@ class UserAgendaIntegrationTest {
     mockMvc.perform(get("$range&page=1").cookie(member.cookie))
       .andExpect(status().isOk)
       .andExpect(jsonPath("$.content[0].eventId").value(show.id.toString()))
+    val later = "/v1/me/agenda?scope=range&fromDate=2021-06-01&toDate=2021-09-30&includePreviousEvent=true"
+    mockMvc.perform(get(later).cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.totalElements").value(0))
+      .andExpect(jsonPath("$.previousEventDate").value("2021-01-03"))
+    mockMvc.perform(get("$later&seasonId=${hiddenSeason.id}").cookie(member.cookie))
+      .andExpect(status().isOk)
+      .andExpect(jsonPath("$.previousEventDate").doesNotExist())
     mockMvc.perform(get("/v1/me/agenda?scope=range&fromDate=2021-01-02&toDate=2021-01-01").cookie(member.cookie))
       .andExpect(status().isBadRequest)
   }

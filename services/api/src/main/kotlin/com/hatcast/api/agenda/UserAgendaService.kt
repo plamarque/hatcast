@@ -52,6 +52,7 @@ class UserAgendaService(
     toDate: LocalDate? = null,
     pollGroupIds: Set<UUID> = emptySet(),
     hasDatedPolls: Boolean = false,
+    includePreviousEvent: Boolean = false,
   ): UserAgendaResponse {
     validatePagination(page, size)
     if (scope == UserAgendaScope.RANGE &&
@@ -109,6 +110,29 @@ class UserAgendaService(
       )
 
     val countsByEvent = availabilityService.simpleAvailabilityCountsByEvent(eventsById.values)
+    val filters = if (page == 0 && (filterBarVisible || scope == UserAgendaScope.RANGE)) {
+      participationFilters(
+        troupeIds = participationContext.troupeIds,
+        seasonIds = participationContext.seasonIds,
+        rangeUserId = principal.userId.takeIf { scope == UserAgendaScope.RANGE },
+        memberSeasonIds = memberSeasonIds,
+      )
+    } else null
+    val previousEventDate = if (includePreviousEvent && fromDate != null && page == 0) {
+      val historySeasonIds = filters?.seasons.orEmpty().filter { it.historyAllowed }.map { it.id }.toSet()
+      val previous = userAgendaRepository.findPreviousEvent(
+        userId = principal.userId,
+        viewerUserId = principal.userId,
+        applyDraftVisibility = applyDraftVisibility,
+        memberSeasonIds = memberSeasonIds,
+        historySeasonIds = historySeasonIds,
+        troupeId = troupeId,
+        seasonId = seasonId,
+        before = from,
+        beforeDate = fromDate,
+      )
+      listOfNotNull(previous.latestStart?.atZone(AgendaTimeBoundary.ZONE)?.toLocalDate(), previous.latestEnd).maxOrNull()
+    } else null
     return UserAgendaResponse(
       content =
         visibleRows.map { event ->
@@ -126,17 +150,8 @@ class UserAgendaService(
       totalPages = eventsPage.totalPages,
       filterBarVisible = filterBarVisible,
       noParticipation = participationContext.noParticipation,
-      participationFilters =
-        if (page == 0 && (filterBarVisible || scope == UserAgendaScope.RANGE)) {
-          participationFilters(
-            troupeIds = participationContext.troupeIds,
-            seasonIds = participationContext.seasonIds,
-            rangeUserId = principal.userId.takeIf { scope == UserAgendaScope.RANGE },
-            memberSeasonIds = memberSeasonIds,
-          )
-        } else {
-          null
-        },
+      participationFilters = filters,
+      previousEventDate = previousEventDate,
       // A historically hidden single event scope becomes relevant with another
       // association membership, or with deadlines independent of that season.
       pollEventFilters =
