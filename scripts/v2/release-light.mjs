@@ -26,10 +26,21 @@ const tooling = new Set([
   'scripts/v2/promote-tag-to-prod.sh', 'scripts/v2/release-light.mjs',
   'scripts/v2/release-graph.mjs', 'scripts/v2/release-tests.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.test.mjs', 'scripts/v2/release-a1.test.mjs',
   'scripts/v2/a0-observation-workflow.test.mjs', 'scripts/v2/a0-review-automatic.mjs',
-  'scripts/v2/a0-review-automatic.test.mjs', 'ARCH.md', 'PLAN.md',
+  'scripts/v2/a0-review-automatic.test.mjs', 'ARCH.md', 'PLAN.md', 'AGENTS.md',
   '_bmad-output/implementation-artifacts/release-a0-manifest/README.md',
   'docs/v2/technical/DEPLOYMENT_WORKFLOW.md',
 ])
+
+export function adventLabelOnly(path, diff) {
+  const id = {
+    'apps/web/e2e/advent-member.spec.ts': 'E1-ADV-001',
+    'apps/web/e2e/advent-answer.spec.ts': 'E1-ADV-002',
+  }[path]
+  if (!id) return false
+  const lines = diff.split('\n').filter(line => /^[+-]/.test(line) && !/^(?:--- |\+\+\+ )/.test(line))
+  if (lines.length !== 2 || !lines[0].startsWith("-test('")) return false
+  return lines[1] === lines[0].replace("-test('", "+test('" + id + ' — ')
+}
 
 export function verifyScope(base, candidate, version) {
   execFileSync('git', ['merge-base', '--is-ancestor', base, candidate])
@@ -48,7 +59,7 @@ export function verifyScope(base, candidate, version) {
       if (after.version === version && JSON.stringify({ ...before, version }) === JSON.stringify(after)) continue
     }
     const diff = git('diff', '--no-ext-diff', '--unified=0', base, candidate, '--', path)
-    changes.push({ path, diff })
+    if (!adventLabelOnly(path, diff)) changes.push({ path, diff })
   }
   const files = new Set(git('ls-tree', '-r', '--name-only', candidate).split('\n'))
   const plan = assess(changes, dependencies(candidate), file => files.has(file))

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { runSelected } from './release-tests.mjs'
 import { assess } from './release-impact.mjs'
-import { checkEvidence, reviewRuns, verifySelection, reusableAdvent } from './release-light.mjs'
+import { adventLabelOnly, checkEvidence, reviewRuns, verifySelection, reusableAdvent } from './release-light.mjs'
 
 const sha = 'a'.repeat(40)
 const run = { head_sha: sha, head_branch: 'staging-v2', event: 'push', status: 'completed',
@@ -148,4 +148,13 @@ test('the targeted result must include every selected scenario exactly once', ()
   verifySelection([{ specs }], ['E1-SAN-001'])
   assert.throws(() => verifySelection([{ specs }], ['E1-SAN-001', 'E1-MEM-020']))
   assert.throws(() => verifySelection([{ specs }, { specs }], ['E1-SAN-001']))
+})
+
+test('adding a journey identifier alone does not hide a change to the Advent test', () => {
+  const path = 'apps/web/e2e/advent-member.spec.ts'
+  const diff = "-test('Final film', async () => {\n+test('E1-ADV-001 — Final film', async () => {"
+  assert.equal(adventLabelOnly(path, diff), true)
+  assert.equal(adventLabelOnly(path, diff + '\n+  expect(result).toBe(true)'), false)
+  assert.equal(adventLabelOnly(path, diff.replace('001', '002')), false)
+  assert.equal(adventLabelOnly('apps/web/e2e/advent-answer.spec.ts', diff), false)
 })
