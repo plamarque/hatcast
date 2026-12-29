@@ -29,6 +29,7 @@ const AUTH_PATHS_WITHOUT_NAV = new Set([
 /** Paths that show the global member nav (Accueil · Mon agenda · Mes stats · Applications), including admin screens. */
 const MEMBER_NAV_PATH_PATTERNS: RegExp[] = [
   /^\/accueil$/,
+  /^\/departs-impro$/,
   /^\/agenda$/,
   /^\/statistiques\/[^/]+\/[^/]+$/,
   /^\/a-propos$/,

@@ -19,6 +19,9 @@ h1, h2 {
 }
 header {
   margin-bottom: 16px;
+  @media (max-width: 839px) {
+    padding-inline-end: 3rem;
+  }
 }
 .game, section, ul {
   display: grid;

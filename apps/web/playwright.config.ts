@@ -110,6 +110,12 @@ export default defineConfig({
       dependencies: ['setup-admin', 'setup-member'],
     },
     {
+      name: 'chromium-29-3',
+      testMatch: /story-29-3-impro\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },
+      dependencies: ['setup-admin', 'setup-member'],
+    },
+    {
       name: 'chromium-23-27',
       testMatch: /story-23-27-polls-module\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.auth/admin.json' },

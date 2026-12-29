@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-311 — Ouverture au clavier de la grille mobile
+
+Statut : corrigé localement. Gravité : moyenne. Navigation membre à 390 × 844. Entrée sur Applications ouvrait puis refermait la grille à cause du clic synthétique de Material suivi du clic natif. La grille doit rester ouverte. Le bouton neutralise le second clic.
+
+### BUG-310 — Bouton Nouvelle impro recouvert sur mobile
+
+Statut : corrigé localement. Gravité : moyenne. Écran : /departs-impro. Après intégration à la navigation membre, le bouton de compte recouvrait la fin du libellé Nouvelle impro à 390 × 844. Le titre et la commande doivent rester lisibles. L’en-tête réserve désormais la place du compte et permet le retour à la ligne.
+
 ### BUG-309 — Bandeau d’installation sur Départs d’impro
 
 Statut : corrigé localement. Gravité : moyenne. Écran : /departs-impro. En recette locale du 29 décembre 2026, sur Chromium mobile et ordinateur, le bandeau d’installation recouvre le message « Départs d’impro est indisponible pour cette troupe » à l’ouverture du lien dans une troupe désactivée. Le refus HTTP 403 fonctionne. Le message doit rester lisible avec le bandeau affiché. Fermer le bandeau rend le message visible. Le bandeau occupe désormais sa hauteur réelle. Sur Chromium 390 × 844 et 1280 × 800, le texte commence 18 px sous le bandeau, y compris après rechargement.

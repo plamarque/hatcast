@@ -1,3 +1,4 @@
+import { TroupeContextService } from '../../core/troupes/troupe-context.service'
 import { themedLogo } from '../../core/troupes/themed-logo'
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
@@ -40,6 +41,7 @@ import { lastVisitedSeasonVersion } from '../../core/navigation/last-visited-sea
   styleUrl: './member-nav.scss',
 })
 export class MemberNav {
+  private readonly context = inject(TroupeContextService)
   private readonly router = inject(Router)
   private readonly auth = inject(AuthApiService)
   protected readonly statsShortcut = inject(MemberStatsShortcutService)
@@ -150,6 +152,18 @@ export class MemberNav {
     }
     return 'Accueil'
   })
+
+  protected openImpro(troupeId: string): void {
+    if (this.context.selectTroupe(troupeId)) {
+      void this.router.navigateByUrl('/departs-impro')
+      return
+    }
+    void this.context.reloadAndSelect(troupeId).then(loaded => {
+      if (loaded && this.context.selectedTroupe()?.id === troupeId) {
+        void this.router.navigateByUrl('/departs-impro')
+      }
+    })
+  }
 
   protected async openApplications(): Promise<void> {
     this.applicationsOpened.emit()
