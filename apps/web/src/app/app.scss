@@ -3,21 +3,24 @@ app-pwa-install-banner:has(.pwa-system-banner) ~ app-pwa-update-banner .pwa-syst
   top: calc(3.25rem + env(safe-area-inset-top, 0));
 }
 
-/* Reserve banners’ actual height on About and the full-page event editor. */
+/* Reserve banners’ actual height on About, the full-page event editor and Départs d’impro. */
 :host:has(app-account-about-tab) > div:has(.pwa-system-banner),
-:host:has(app-event-form-page) > div:has(.pwa-system-banner) {
+:host:has(app-event-form-page) > div:has(.pwa-system-banner),
+:host:has(app-impro-access) > div:has(.pwa-system-banner) {
   position: sticky;
   top: 0;
   z-index: 100000;
 }
 
 :host:has(app-account-about-tab) ::ng-deep .pwa-system-banner,
-:host:has(app-event-form-page) ::ng-deep .pwa-system-banner {
+:host:has(app-event-form-page) ::ng-deep .pwa-system-banner,
+:host:has(app-impro-access) ::ng-deep .pwa-system-banner {
   position: static;
 }
 
 /* Keep mobile shortcuts fixed below the measured banner stack when scrolling. */
-:host:has(app-account-about-tab) ::ng-deep .member-shell__account-trigger {
+:host:has(app-account-about-tab) ::ng-deep .member-shell__account-trigger,
+:host:has(app-impro-access) ::ng-deep .member-shell__account-trigger {
   position: fixed;
   top: calc(var(--about-banner-height, 0px) + 0.25rem);
 }

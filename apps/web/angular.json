@@ -84,10 +84,6 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
-                },
-                {
-                  "replace": "src/app/pages/impro/impro.routes.ts",
-                  "with": "src/app/pages/impro/impro.routes.development.ts"
                 }
               ]
             }

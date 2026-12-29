@@ -169,6 +169,32 @@ class PollIntegrationTest {
     }
 
     @Test
+    fun `impro catalogue requires active membership and independent troupe activation`() {
+        val admin = session("impro-admin")
+        val member = session("impro-member")
+        val first = group(admin)
+        val second = group(admin)
+        join(first, member)
+        join(second, member)
+        val firstUrl = "/v1/troupes/$first"
+        val secondUrl = "/v1/troupes/$second"
+        val enable = """{"enabled":true}"""
+        request(get("$firstUrl/impro-catalogue"), member, 403)
+        request(put("$firstUrl/impro-module"), member, 403, enable)
+        request(put("$firstUrl/impro-module"), admin, 400, "{}")
+        request(put("$firstUrl/impro-module"), admin, body = enable)
+        val catalogue = request(get("$firstUrl/impro-catalogue"), member)
+        assertEquals(358, catalogue.size())
+        request(get("$firstUrl/impro-catalogue"), session("impro-outsider"), 403)
+        request(get("$secondUrl/impro-catalogue"), member, 403)
+        request(put("$secondUrl/impro-module"), admin, body = enable)
+        assertEquals(catalogue, request(get("$secondUrl/impro-catalogue"), member))
+        request(put("$firstUrl/impro-module"), admin, body = """{"enabled":false}""")
+        request(get("$firstUrl/impro-catalogue"), member, 403)
+        assertEquals(catalogue, request(get("$secondUrl/impro-catalogue"), member))
+    }
+
+    @Test
     fun `disabled module suspends all autonomous poll access and preserves votes and deadlines`() {
         val admin = session("module-admin")
         val member = session("module-member")

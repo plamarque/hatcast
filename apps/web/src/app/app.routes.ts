@@ -1,4 +1,3 @@
-import { isDevMode } from '@angular/core'
 import { Routes } from '@angular/router';
 
 import { memberShellBootstrapGuard } from './core/member-shell/member-shell-bootstrap.guard';
@@ -41,10 +40,10 @@ export const routes: Routes = [
     component: MemberShell,
     canActivate: [memberShellBootstrapGuard],
     children: [
-      ...(isDevMode() ? [{
+      {
         path: 'departs-impro',
         loadChildren: () => import('./pages/impro/impro.routes').then(m => m.improRoutes),
-      }] : []),
+      },
       { path: 'accueil', component: MemberHomeTodo },
       { path: 'compte/a-propos', pathMatch: 'full', redirectTo: '/a-propos' },
       {
