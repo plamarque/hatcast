@@ -10,6 +10,12 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-331 — Ouverture intermittente du portrait dans Ma troupe sur mobile
+
+Le [second passage E1](https://github.com/plamarque/hatcast/actions/runs/52843194401/attempts/2) a réussi les 34 contrôles applicables, y compris E1-MEM-044 au premier essai. La [migration indépendante](https://github.com/plamarque/hatcast/actions/runs/52848504096) a passé les six contrôles sur la même révision. L’observation automatique initiale reste bloquée.
+
+Statut : à diagnostiquer. Sévérité moyenne. Préproduction V2, `v2.16.1-rc.2`, révision `hatcast-v2-staging-00214-77v`. Le [contrôle E1-MEM-044](https://github.com/plamarque/hatcast/actions/runs/52843194401/attempts/1) a échoué le 30 décembre 2026. Le premier clic sur un portrait n’a pas affiché la fiche ou le dialogue sous 5 s. La relance a dépassé le délai pendant la recherche du spectacle de test. La reproduction indépendante du clic a affiché la fiche en 1,3 s. L’échec E1 a bloqué les deux workflows A0 avant la migration.
+
 ### BUG-330 — Nouvelle préparation après un candidat local
 
 Statut : corrigé localement. Sévérité moyenne. Release V2. Après une première préparation locale de la 2.16.1, le script réutilisait le numéro du tag déjà présent. Une nouvelle préparation doit conserver le premier tag et numéroter le candidat suivant. Si le précédent candidat est uniquement local et hors de l’historique de v2, le journal reprend le cumul depuis la version précédente. Le contrôle d’ascendance reste obligatoire pour un tag publié.
@@ -21,6 +27,8 @@ Statut : correction vérifiée en dev. Gravité : faible. Le fichier `/version.t
 Le [déploiement du 30 décembre 2026](https://github.com/plamarque/hatcast/actions/runs/52838017336) a réussi. La révision `hatcast-v2-dev-00387-pgf` servait 100 % du trafic avec l’image du commit `183ba1be`. Le fichier `/version.txt` renvoyait HTTP 200 avec `Git: 183ba1be` et `Build: 2026-12-30T20:56:07.922Z`.
 
 ### BUG-328 — Dépassement du seuil de performance Neon pour l’agenda et les disponibilités
+
+Suivi du candidat `v2.16.1-rc.2` (`c713134c`) : dépassement intermittent du seuil de l’agenda, à surveiller. Sur Neon local, premier passage à 524 ms (4/5), puis 454 ms après réexécution complète (5/5). Résumé à 400 puis 395 ms, composition à 371 puis 405 ms. Aucun test ignoré. Le code API est identique à celui du premier candidat.
 
 Statut : corrigé localement. Sévérité moyenne. API V2, contrôle préalable à la préproduction 2.16.1 du 30 décembre 2026 sur `4449039a`. Branche Neon `local` vérifiée, profil `dev`, données Improbots, `HATCAST_NEON_PERF_TEST=true`. Gradle a exécuté les deux classes `NeonAgendaPerformanceIntegrationTest` et `NeonCompositionSummaryPerformanceIntegrationTest` (5 tests, 3 réussis, 2 en échec, aucun ignoré).
 
@@ -47,6 +55,8 @@ Statut : correction vérifiée en dev. Le commit `ef6ab50c` remplace la suppress
 Historique. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
 
 ### BUG-324 — Réponse JSON vide dans la recette Avent
+
+Nouvelle occurrence du 30 décembre 2026 sur [7da12549](https://github.com/plamarque/hatcast/actions/runs/52839474919), étape « Real API preview and ordinary-member journey », erreur `Unexpected end of JSON input`. Le parcours a réussi sur [34ccdd5c](https://github.com/plamarque/hatcast/actions/runs/52840006480).
 
 Statut : à surveiller. Le [workflow Avent](https://github.com/plamarque/hatcast/actions/runs/52747505270) a reçu une réponse vide lors du chargement de la prévisualisation dans `full-stack-preview.smoke.cjs` sur `3c7c734e`. Le même parcours a réussi dans le workflow de déploiement. La cause reste à établir.
 
