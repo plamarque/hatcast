@@ -112,7 +112,7 @@ export function assess(changes, callers = () => [], exists = () => false, regist
   ], identified)
   return {
     profile: 'targeted', ...identified,
-    reasons, description: 'Compilation, santé, PWA, connexion, tests et parcours ci-dessous. Suite CI complète en parallèle.',
+    reasons, description: 'Compilation, santé, PWA, connexion, tests et parcours ci-dessous. Contrôle Avent indépendant en parallèle.',
   }
 }
 

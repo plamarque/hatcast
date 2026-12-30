@@ -17,6 +17,7 @@ const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8' }
 const tooling = new Set([
   '.github/workflows/' + workflow, '.github/workflows/' + background, '.github/workflows/e2e-smoke.yml',
   '.github/workflows/e1-preprod-gate.yml', 'apps/web/e2e/e1/sanity.mobile.spec.ts',
+  'scripts/v2/release-push.mjs', 'scripts/v2/release-push.test.mjs',
   'scripts/v2/release-journeys.mjs', 'scripts/v2/release-journeys.test.mjs',
   'scripts/v2/story-checks.py', 'scripts/v2/story-coverage.mjs',
   'scripts/v2/release-selection.mjs', 'scripts/v2/release-usage.mjs',
@@ -45,7 +46,7 @@ export function adventLabelOnly(path, diff) {
   return lines[1] === lines[0].replace("-test('", "+test('" + id + ' — ')
 }
 
-export function verifyScope(base, candidate, version) {
+export function verifyScope(base, candidate, version, { push = false } = {}) {
   execFileSync('git', ['merge-base', '--is-ancestor', base, candidate])
   const paths = git('diff', '--no-renames', '--name-only', base, candidate).split('\n').filter(Boolean)
   const metadata = new Set(['CHANGELOG.md', 'CHANGELOG_FR.md', 'apps/web/public/changelog.json',
@@ -55,7 +56,11 @@ export function verifyScope(base, candidate, version) {
   for (const path of paths) {
     if (tooling.has(path) && /^(?:scripts\/|\.github\/)/.test(path)) releaseChecks.push(path)
     if (/^\.agents\/skills\/hatcast-v2-release\/(?:references\/)?[\w-]+\.md$/.test(path)) continue
-    if (path === catalogPath) continue
+    if (path === catalogPath) {
+      releaseChecks.push(path)
+      continue
+    }
+    if (path === '_bmad/custom/story-branch-workflow.md') continue
     if (metadata.has(path) || tooling.has(path) || /^(?:_bmad-output\/|docs\/|(?:SPEC|DOMAIN|ISSUES)\.md$)/.test(path)) continue
     if (['package.json', 'apps/web/package.json'].includes(path)) {
       const before = JSON.parse(git('show', base + ':' + path))
@@ -68,6 +73,10 @@ export function verifyScope(base, candidate, version) {
   const files = new Set(git('ls-tree', '-r', '--name-only', candidate).split('\n'))
   const exists = file => files.has(file)
   const entries = exists(catalogPath) ? validateCatalog(catalog(candidate), exists) : {}
+  if (push && !changes.length) {
+    return { profile: 'tooling', paths, releaseChecks, tests: [], webTests: [], apiTests: [],
+      reasons: ['Aucun changement applicatif dans ce push'] }
+  }
   const plan = assess(changes, dependencies(candidate), exists, entries)
   if (releaseChecks.length) plan.reasons.push('Contrôles du mécanisme de release ← ' + releaseChecks.join(', '))
   return { paths, releaseChecks, registered: entries, ...plan }
@@ -91,19 +100,19 @@ export function verifyProduction() {
 export function reviewRuns(candidate, runs, jobs) {
   const match = run => run.head_sha === candidate && run.head_branch === 'staging-v2' && run.event === 'push'
   const staging = runs.filter(run => match(run) && run.path === '.github/workflows/' + workflow)
-  const full = runs.filter(run => match(run) && run.path === '.github/workflows/' + background)
+  const advent = runs.filter(run => match(run) && run.path === '.github/workflows/' + background)
   if (staging.length !== 1 || staging[0].conclusion !== 'success' || staging[0].status !== 'completed' ||
       staging[0].run_attempt !== 1 || !['selected-tests', 'deploy', 'e1-preprod-gate / e1-preprod-gate'].every(name =>
         jobs.some(job => job.name === name && job.conclusion === 'success'))) {
     throw new Error('Déploiement et recette ciblée du candidat à vérifier')
   }
-  if (full.length !== 1 || full[0].run_attempt !== 1 ||
-      !['queued', 'in_progress', 'completed'].includes(full[0].status) ||
-      (full[0].status === 'completed' && full[0].conclusion !== 'success')) {
-    throw new Error('Suite complète absente ou en échec. Examiner le résultat avant promotion.')
+  if (advent.length !== 1 || advent[0].run_attempt !== 1 ||
+      !['queued', 'in_progress', 'completed'].includes(advent[0].status) ||
+      (advent[0].status === 'completed' && advent[0].conclusion !== 'success')) {
+    throw new Error('Contrôle Avent indépendant absent ou en échec. Examiner le résultat avant promotion.')
   }
   return { staging: staging[0].html_url, readyAt: jobs.find(job => job.name === 'e1-preprod-gate / e1-preprod-gate').completed_at,
-    background: full[0].html_url, status: full[0].status, completedAt: full[0].status === 'completed' ? full[0].updated_at : null }
+    background: advent[0].html_url, status: advent[0].status, completedAt: advent[0].status === 'completed' ? advent[0].updated_at : null }
 }
 
 export function reusableAdvent(candidate, runs, jobs) {

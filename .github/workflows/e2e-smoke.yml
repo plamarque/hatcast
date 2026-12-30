@@ -5,6 +5,9 @@ name: e2e-smoke (V2)
 on:
   workflow_call:
     inputs:
+      nightly:
+        type: boolean
+        default: false
       mandate:
         type: boolean
         default: false
@@ -19,18 +22,77 @@ on:
       - 'package-lock.json'
       - '.github/workflows/e2e-smoke.yml'
   push:
-    branches: [v2, main]
-    paths:
-      - 'apps/web/**'
-      - 'services/api/**'
-      - 'scripts/v2/**'
-      - '.github/workflows/deploy-v2-cloud-run.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/e2e-smoke.yml'
+    branches: [v2]
+
+permissions:
+  contents: read
 
 jobs:
+  prepare:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      profile: ${{ steps.preview.outputs.profile }}
+      tests: ${{ steps.preview.outputs.tests }}
+      checks: ${{ steps.preview.outputs.checks }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Préparer les tests de la prochaine release
+        id: preview
+        env:
+          HATCAST_POSTHOG_PROJECT_ID: ${{ vars.HATCAST_POSTHOG_PROJECT_ID || secrets.HATCAST_POSTHOG_PROJECT_ID }}
+          HATCAST_POSTHOG_RELEASE_QUERY_KEY: ${{ secrets.HATCAST_POSTHOG_RELEASE_QUERY_KEY }}
+        continue-on-error: true
+        run: |
+          node scripts/v2/release-preview.mjs "$GITHUB_SHA" "" "$RUNNER_TEMP/release-preview.json" "${{ github.event.before }}"
+          node scripts/v2/release-push.mjs plan "$RUNNER_TEMP/release-preview.json"
+
+      - name: Publier la sélection et les tests à revoir
+        if: always() && steps.preview.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-preview-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-preview.json
+          if-no-files-found: error
+          retention-days: 14
+
+  tooling:
+    needs: prepare
+    if: needs.prepare.outputs.checks == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/v2/release-*.test.mjs scripts/v2/a0-*.test.mjs
+      - name: Check the journey catalog when changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- scripts/v2/release-journeys.json; then
+            node scripts/v2/story-coverage.mjs "$BEFORE" scripts/v2/release-journeys.json
+          fi
+
   e2e-smoke:
+    needs: prepare
+    if: always() && !cancelled() && needs.prepare.outputs.profile != 'tooling'
+    env:
+      HATCAST_PUSH_PROFILE: ${{ needs.prepare.outputs.profile }}
+      HATCAST_TARGETED_TESTS: ${{ needs.prepare.outputs.tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -54,6 +116,10 @@ jobs:
 
       - id: checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.nightly && 'v2' || github.sha }}
+      - name: Identify the tested revision
+        run: git rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
 
       - id: java
         uses: actions/setup-java@v4
@@ -95,6 +161,7 @@ jobs:
 
       - name: Verify mobile hub season selection
         id: multiseason
+        if: env.HATCAST_PUSH_PROFILE != 'targeted'
         working-directory: apps/web
         env:
           CI: 'true'
@@ -109,7 +176,12 @@ jobs:
           CI: 'true'
           PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/a0-ci-raw/playwright.json
-        run: npm run test:e2e -- --reporter=github,html,json
+        run: |
+          if [[ "$HATCAST_PUSH_PROFILE" == targeted ]]; then
+            node ../../scripts/v2/release-push.mjs playwright
+          else
+            npm run test:e2e -- --reporter=github,html,json
+          fi
 
       - name: Independent retry verification
         id: recheck
@@ -147,6 +219,7 @@ jobs:
         if: always()
         continue-on-error: true
         env:
+          A0_TESTED_SHA: ${{ steps.checkout.outputs.commit }}
           A0_JOB_STATUS: ${{ job.status }}
           A0_CHECKS: evidence_setup checkout java node dependencies node_specs postgres chromium multiseason playwright reminders recheck
           A0_STEP_recheck: ${{ steps.recheck.outcome }}
@@ -194,6 +267,7 @@ jobs:
             workflowRef: env.GITHUB_WORKFLOW_REF,
             workflowSha: env.GITHUB_WORKFLOW_SHA,
             triggerSha: env.GITHUB_SHA,
+            testedSha: env.A0_TESTED_SHA,
             jobStatus: env.A0_JOB_STATUS,
             runner: {
               os: env.RUNNER_OS ?? null,
@@ -221,24 +295,3 @@ jobs:
           name: a0-t1-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/a0-ci-evidence/
           if-no-files-found: error
-
-      - name: Préparer les tests de la prochaine release
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/v2' && steps.checkout.outcome == 'success'
-        id: preview
-        env:
-          HATCAST_POSTHOG_PROJECT_ID: ${{ vars.HATCAST_POSTHOG_PROJECT_ID || secrets.HATCAST_POSTHOG_PROJECT_ID }}
-          HATCAST_POSTHOG_RELEASE_QUERY_KEY: ${{ secrets.HATCAST_POSTHOG_RELEASE_QUERY_KEY }}
-        continue-on-error: true
-        run: |
-          git fetch --unshallow --tags origin
-          node scripts/v2/release-preview.mjs "$GITHUB_SHA" "$RUNNER_TEMP/a0-ci-evidence/details.json" "$RUNNER_TEMP/release-preview.json"
-
-      - name: Publier la sélection et les tests à revoir
-        if: always() && steps.preview.outcome == 'success'
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-preview-${{ github.sha }}-attempt-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/release-preview.json
-          if-no-files-found: error
-          retention-days: 14

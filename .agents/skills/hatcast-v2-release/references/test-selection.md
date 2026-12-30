@@ -60,9 +60,9 @@ view and that the desktop test still shows the correct season.
 ## Background preparation on v2
 
 The `e2e-smoke` run on v2 publishes `release-preview-SHA-attempt-N` with the
-production baseline, proposed scope, affected test files, failures and retries.
+production baseline, proposed scope and affected test files before running Playwright. Check the separate CI evidence for durations, failures and retries.
 Use it to examine changed assertions while the development deployment proceeds.
-The report includes a targeted selection with aggregate usage and observed durations. Staging checks and consumes it automatically. Compare its base and SHA to the live production tag and the intended integration
+The report includes a targeted selection with aggregate usage. Staging checks and consumes it automatically. Compare its base and SHA to the live production tag and the intended integration
 commit. A missing, stale or partial report requires a fresh calculation. A
 review hint is not a successful execution. Report recurring failures and propose
 repairs at integration time. Keep repairs in a dedicated branch and check

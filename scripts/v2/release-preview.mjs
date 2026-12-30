@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { catalog } from './release-journeys.mjs'
+import { pushPlan } from './release-push.mjs'
 import { manifest } from './release-selection.mjs'
 import { durations, prioritize, usage } from './release-usage.mjs'
 import { verifyProduction, verifyScope } from './release-light.mjs'
@@ -60,17 +61,19 @@ export function preview(base, candidate, version, results, snapshot) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [candidate, details, output] = process.argv.slice(2)
+  const [candidate, details, output, before] = process.argv.slice(2)
   if (!/^[a-f0-9]{40}$/.test(candidate)) throw new Error('SHA complet requis')
   const version = JSON.parse(execFileSync('git', ['show', candidate + ':package.json'], { encoding: 'utf8' })).version
   const results = details && existsSync(details) ? JSON.parse(readFileSync(details)).results : undefined
   const report = preview(verifyProduction(), candidate, version, results, await usage(fetch, process.env, console.warn, catalog(candidate)))
+  if (before !== undefined) report.push = pushPlan(before, candidate, version)
   const json = JSON.stringify(report, null, 2)
   if (output) writeFileSync(output, json)
   else console.log(json)
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = ['## Préparation de release', 'Production ' + report.base + ' → v2 ' + report.candidate,
-      'Parcours proposé : ' + report.profile, 'Résultats Playwright : ' + (report.resultsAvailable ? 'disponibles' : 'indisponibles'),
+      ...(report.push ? ['Contrôles du push : ' + report.push.profile, ...report.push.reasons] : []),
+      'Parcours proposé pour la release : ' + report.profile, 'Résultats Playwright : ' + (report.resultsAvailable ? 'disponibles' : 'indisponibles'),
       'Usage : ' + (report.selection.plan.usage ? 'mesuré' : 'indisponible'),
       ...report.selection.plan.reasons.map(reason => '- ' + reason),
       ...report.selection.plan.tests.map(id => '- ' + id + ' · ' + (report.selection.durations[id] == null ? 'durée inconnue' : report.selection.durations[id] + ' ms')),

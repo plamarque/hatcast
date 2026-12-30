@@ -94,7 +94,7 @@ For each release follow the [scope procedure](../../../docs/v2/technical/DEPLOYM
    of this scope and staging, then use `--resume=RC --approve-tests=SHA`.
    If a required automated check is missing, verify it separately with evidence
    for this SHA or correct the selection before staging. Do not silently drop it.
-   For a targeted release, record the targeted run, human recipe and background run
+   For a targeted release, record the targeted run, human recipe and independent Advent run
    status. Use `node scripts/v2/release-light.mjs review SHA X.Y.Z` for the report.
    Follow the independent run to completion. Use the standard A0 steps only for the
    full plan. Use `./scripts/deploy_staging.sh` only for an explicitly
