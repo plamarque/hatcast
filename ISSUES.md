@@ -12,7 +12,7 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-321 — Deux identifiants Playwright Avent divergent du socle A0
 
-Statut : ouvert. Gravité : élevée pour la clôture de stories avec tests E2E. Sur `v2` (7a028b09), `node scripts/v2/story-coverage.mjs` signale deux tests approuvés absents dans `chromium-advent-answer`. Les titres ont reçu les préfixes E1-ADV-001 et E1-ADV-002 dans 0759371f, ce qui a modifié leurs identifiants Playwright. Les deux scénarios sont toujours découverts. Attendu : faire correspondre les preuves aux scénarios approuvés. Les deux correspondances restent à valider avant modification du socle A0.
+Statut : corrigé et vérifié localement. Gravité : élevée pour la clôture de stories avec tests E2E. Sur `v2` (7a028b09), `node scripts/v2/story-coverage.mjs` signale deux tests approuvés absents dans `chromium-advent-answer`. Les titres ont reçu les préfixes E1-ADV-001 et E1-ADV-002 dans 0759371f, ce qui a modifié leurs identifiants Playwright. Les deux scénarios sont toujours découverts. Attendu : faire correspondre les preuves aux scénarios approuvés. Après validation de Patrice, les deux identifiants ont été remplacés dans le socle A0. La découverte Playwright ne signale plus de test approuvé absent. Le contrôleur BMad a validé la clôture après inscription du scénario dans un dépôt de test.
 
 ### BUG-317 — Ma troupe affiche des compteurs et une frise de périmètres différents
 
