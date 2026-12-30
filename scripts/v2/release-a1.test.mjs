@@ -20,7 +20,10 @@ function fixture(t, light = false) {
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
   }
   function command(cwd, executable, args, success = true) {
-    const result = spawnSync(executable, args, { cwd, env, encoding: 'utf8', input: 'y\n' })
+    // Only the release script can prompt. Git may close stdin before the write.
+    const options = { cwd, env, encoding: 'utf8' }
+    if (executable === 'bash') options.input = 'y\n'
+    const result = spawnSync(executable, args, options)
     assert.ifError(result.error)
     assert.equal(result.status === 0, success, result.stdout + result.stderr)
     return result.stdout.trim() + '\n' + result.stderr.trim()
