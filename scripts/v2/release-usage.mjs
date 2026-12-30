@@ -19,6 +19,20 @@ WHERE timestamp >= now() - INTERVAL 7 DAY
   AND coalesce(properties.is_demo_troupe, false) = false
   AND event IN ('availability_first_submission', 'composition_workspace_opened', 'advent_screen_viewed')`
 
+// Only fixed categories and known scope names can reach the workflow log.
+async function forbiddenReason(response) {
+  if (response.headers?.get('content-type')?.includes('text/html')) return 'réponse HTML en amont'
+  const body = await response.json().catch(() => null)
+  const detail = String(body?.detail ?? '').toLowerCase()
+  const scopes = ['query:read', 'query:write', 'event:read', 'project:read', 'insight:read']
+    .filter(scope => detail.includes(scope))
+  if (scopes.length) return 'permission indiquée par PostHog : ' + scopes.join(', ')
+  if (/scope|permission/.test(detail)) return 'permission ou périmètre insuffisant'
+  if (/project|organization|team/.test(detail)) return 'accès au projet ou à l’organisation refusé'
+  if (/token|api key|authenticat|credential/.test(detail)) return 'authentification refusée'
+  return 'motif non identifié'
+}
+
 export async function usage(request = fetch, env = process.env, warn = console.warn) {
   const project = env.HATCAST_POSTHOG_PROJECT_ID
   const key = env.HATCAST_POSTHOG_PERSONAL_API_KEY
@@ -33,6 +47,7 @@ export async function usage(request = fetch, env = process.env, warn = console.w
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: { kind: 'HogQLQuery', query } }),
     })
+    if (response.status === 403 && response.json) return unavailable('HTTP 403 · ' + await forbiddenReason(response))
     if (!response.ok) return unavailable('HTTP ' + response.status)
     const counts = (await response.json()).results?.[0]
     if (!Array.isArray(counts) || counts.length !== Object.keys(journeys).length ||

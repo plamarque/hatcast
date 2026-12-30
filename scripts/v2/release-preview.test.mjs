@@ -59,6 +59,9 @@ test('only aggregate PostHog counts enter the report and errors leave usage unkn
   assert.deepEqual(warnings, ['PostHog : requête ou lecture impossible', 'PostHog : HTTP 403',
     'PostHog : délai de 30 secondes dépassé'])
   assert.equal(await usage(async () => ({ ok: true, json: async () => ({ results: [[1, 2]] }) }), env, warn), null)
+  const forbidden = { ok: false, status: 403, json: async () => ({ detail: 'Missing query:read for private value' }) }
+  assert.equal(await usage(async () => forbidden, env, warn), null)
+  assert.equal(warnings.at(-1), 'PostHog : HTTP 403 · permission indiquée par PostHog : query:read')
 })
 
 test('the exact integration can reuse a fresh plan, but a different base, policy or code forces recalculation', () => {
