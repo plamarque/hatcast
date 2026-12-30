@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-321 — Deux identifiants Playwright Avent divergent du socle A0
+
+Statut : corrigé et vérifié localement. Gravité : élevée pour la clôture de stories avec tests E2E. Sur `v2` (7a028b09), `node scripts/v2/story-coverage.mjs` signale deux tests approuvés absents dans `chromium-advent-answer`. Les titres ont reçu les préfixes E1-ADV-001 et E1-ADV-002 dans 0759371f, ce qui a modifié leurs identifiants Playwright. Les deux scénarios sont toujours découverts. Attendu : faire correspondre les preuves aux scénarios approuvés. Après validation de Patrice, les deux identifiants ont été remplacés dans le socle A0. La découverte Playwright ne signale plus de test approuvé absent. Le contrôleur BMad a validé la clôture après inscription du scénario dans un dépôt de test.
+
 ### BUG-318 — Compteur de participants de saison périmé
 
 Statut : corrigé localement dans la vue Spectacles de Ma troupe. Gravité : moyenne. Sur le jeu hors ligne du 30 décembre 2026, Apérock 2026 affiche un effectif enregistré de zéro alors que la liste d’administration synchronisée contient 32 personnes. Attendu : même nombre sur la carte et dans la liste. La carte utilise désormais l’effectif de la liste autorisée. Le compteur enregistré peut encore être périmé sur d’autres vues.

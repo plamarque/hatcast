@@ -194,6 +194,28 @@ git fetch origin
 git rebase origin/v2
 ```
 
+## Inscription des parcours de release
+
+Avant la clôture, déclarer chaque nouveau scénario Playwright dans
+[`scripts/v2/release-journeys.json`](../../scripts/v2/release-journeys.json).
+Le titre du test commence par son identifiant stable, suivi d’un espace.
+L’entrée indique `spec` (chemin relatif à `apps/web/e2e`) et `sources`
+(fichiers applicatifs couverts, relatifs à la racine). Exemple réel avec
+`E1-MEM-022` pour l’activité d’un spectacle. Si le test dépend d’un nouveau
+projet Playwright, l’ajouter à `apps/web/playwright.config.ts`.
+
+- Pour un scénario compatible avec la préproduction, utiliser un identifiant
+  libre `E1-MEM-NNN`, `E1-ORG-NNN` ou `E1-ADV-NNN` selon le projet.
+  Ajouter `event` uniquement si un événement PostHog de production mesure
+  ce parcours. Les tests concernés par le code sont retenus dès l’intégration.
+- Pour un scénario qui exige la pile locale, utiliser `HC-<identifiant>`.
+  Un changement qui le touche déclenche la suite complète.
+- Vérifier avec `python3 scripts/v2/story-checks.py`. Le contrôleur compare
+  les scénarios découverts à ceux de l’ancêtre commun avec `v2`. Il vérifie
+  les identifiants, les fichiers et la disponibilité en préproduction avant
+  de passer la story à `done`. Les contrôles A0 continuent de s’appliquer
+  aux modifications de tests et de configuration Playwright.
+
 ## Vérifications avant clôture
 
 Dans le worktree de la story, passer le ticket à `done` avec

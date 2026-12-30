@@ -18,13 +18,24 @@ const full = (reasons, identified) => ({
   description: 'Suite complète GitHub, Avent, préproduction complète et migration. Tests locaux à la demande sous mandat.',
 })
 
-export function assess(changes, callers = () => [], exists = () => false) {
+export function assess(changes, callers = () => [], exists = () => false, registered = {}) {
   const tests = new Map([['E1-SAN-001', 'Ouverture de l’application et navigation membre']])
   const webTests = new Map()
   const apiTests = new Map()
   const reasons = []
   const unknown = []
   const visited = new Set()
+
+  function addRegistered(file, origin) {
+    let matched = false
+    for (const [id, entry] of Object.entries(registered)) {
+      if (!entry.sources.includes(file) && file !== 'apps/web/e2e/' + entry.spec) continue
+      matched = true
+      tests.set(id, 'Parcours inscrit ← ' + origin)
+      if (id.startsWith('HC-')) unknown.push(file + ' — parcours local ' + id)
+    }
+    return matched
+  }
 
   function addJourney(area, source) {
     const journey = journeys[area]
@@ -53,20 +64,22 @@ export function assess(changes, callers = () => [], exists = () => false) {
       return
     }
     if (file === web + 'app.routes.ts' && file !== origin) return
+    const covered = addRegistered(file, origin)
     const area = page(file)
     const component = pathName(file)
     const direct = area && (component === area || belongsToStats(file))
-    if (direct && !addJourney(area, origin)) unknown.push(file)
+    if (direct && !addJourney(area, origin) && !covered) unknown.push(file)
     const refs = callers(file)
     if (file.startsWith(web)) {
       const spec = file.replace(/\.ts$/, '.spec.ts')
       if (exists(spec)) webTests.set(spec.slice('apps/web/'.length), file)
     }
-    if (!direct && !refs.length) unknown.push(file)
+    if (!direct && !refs.length && !covered) unknown.push(file)
     for (const ref of refs) visit(ref, origin)
   }
 
   for (const { path, diff } of changes) {
+    const covered = addRegistered(path, path)
     if (path === 'apps/web/e2e/e1/member-troupe-hub.mobile.spec.ts' ||
         path === 'apps/web/e2e/helpers/troupe-hub.ui.ts') {
       // Include the affected journey even when the change only alters its fixture conditions.
@@ -75,6 +88,9 @@ export function assess(changes, callers = () => [], exists = () => false) {
       if (/E1-MEM-048|countPastStatisticsEvents|clickTroupeHubSeasonChartBlock/.test(diff)) scenarios.push('E1-MEM-048')
       if (/expectTroupeHubMetricTiles|Compos validées/.test(diff)) scenarios.push('E1-MEM-043')
       for (const id of scenarios) if (!tests.has(id)) tests.set(id, path)
+    } else if (path.startsWith('apps/web/e2e/') && covered) {
+      // Only a change confined to registered scenarios can use the staging filter.
+      if (!exists(path) || /deleted file mode/.test(diff)) unknown.push(path)
     } else if (path.startsWith(web) && /\.(ts|html|scss)$/.test(path) && !globalChange.test(diff)) {
       const owner = path.replace(/\.(html|scss)$/, '.ts')
       visit(owner, path)
@@ -90,6 +106,7 @@ export function assess(changes, callers = () => [], exists = () => false) {
   for (const [id, reason] of [...webTests, ...apiTests, ...tests]) reasons.push(id + ' ← ' + reason)
   const identified = { tests: [...tests.keys()], webTests: [...webTests.keys()], apiTests: [...apiTests.keys()] }
   if (unknown.length || tests.size === 1) return full([
+    ...reasons,
     ...new Set(unknown.map(file => file + ' — dépendance ou couverture non déterminée')),
     ...(tests.size === 1 ? ['Aucun parcours applicatif identifié'] : []),
   ], identified)

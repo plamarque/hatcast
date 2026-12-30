@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { catalog } from './release-journeys.mjs'
 import { manifest } from './release-selection.mjs'
 import { durations, prioritize, usage } from './release-usage.mjs'
 import { verifyProduction, verifyScope } from './release-light.mjs'
@@ -63,7 +64,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!/^[a-f0-9]{40}$/.test(candidate)) throw new Error('SHA complet requis')
   const version = JSON.parse(execFileSync('git', ['show', candidate + ':package.json'], { encoding: 'utf8' })).version
   const results = details && existsSync(details) ? JSON.parse(readFileSync(details)).results : undefined
-  const report = preview(verifyProduction(), candidate, version, results, await usage())
+  const report = preview(verifyProduction(), candidate, version, results, await usage(fetch, process.env, console.warn, catalog(candidate)))
   const json = JSON.stringify(report, null, 2)
   if (output) writeFileSync(output, json)
   else console.log(json)

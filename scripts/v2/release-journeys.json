@@ -1,0 +1,6 @@
+{
+  "E1-MEM-022": {
+    "spec": "e1/member-event-activite.mobile.spec.ts",
+    "sources": ["apps/web/src/app/shared/availability/event-activite-tab.ts"]
+  }
+}
