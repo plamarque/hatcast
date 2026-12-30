@@ -267,6 +267,21 @@ test('resuming a failed dev sync publishes only its original merge without a sec
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
 })
 
+test('a new patch candidate preserves the unpublished RC and the entire changelog', t => {
+  const f = fixture(t)
+  f.prepare(['--patch'])
+  const original = f.git('rev-parse', rc)
+  f.git('commit', '--allow-empty', '-m', 'fix: Correct vote')
+  f.git('push', 'origin', 'v2')
+  const proposal = f.prepare(['--patch'])
+  assert.match(proposal, /--resume=v2\.99\.1-rc\.2 /)
+  assert.equal(f.git('rev-parse', rc), original)
+  assert.equal(f.ref(staging), f.base)
+  const log = f.git('show', 'v2.99.1-rc.2:CHANGELOG.md')
+  assert.match(log, /feat: Add polls/)
+  assert.match(log, /fix: Correct vote/)
+})
+
 test('a later RC replaces duplicate version sections and keeps the full history once', t => {
   const f = fixture(t)
   writeFileSync(join(f.local, 'CHANGELOG_FR.md'), '# Journal des modifications (FR)\n\n')

@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-330 — Nouvelle préparation après un candidat local
+
+Statut : corrigé localement. Sévérité moyenne. Release V2. Après une première préparation locale de la 2.16.1, le script réutilisait le numéro du tag déjà présent. Une nouvelle préparation doit conserver le premier tag et numéroter le candidat suivant. Si le précédent candidat est uniquement local et hors de l’historique de v2, le journal reprend le cumul depuis la version précédente. Le contrôle d’ascendance reste obligatoire pour un tag publié.
+
 ### BUG-329 — SHA de la dernière release affiché en développement
 
 Statut : correction vérifiée en dev. Gravité : faible. Le fichier `/version.txt` et la page À propos identifient le build de développement. Sur la révision `hatcast-v2-dev-00382-cvf`, la ligne Git indiquait `be086938` pour une image construite depuis `2f133833`. Le script Docker adaptait uniquement le canal. Le workflow transmet désormais le SHA de la source et le build de développement actualise le hash court et la date dans l’image.
