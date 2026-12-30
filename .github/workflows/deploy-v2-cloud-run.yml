@@ -556,9 +556,22 @@ jobs:
             || echo "::warning::Public invoker IAM not applied — set manually if users get 403 Forbidden"
 
       - name: Update latest after successful deployment
+        env:
+          IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
         run: |
-          gcloud artifacts docker tags add "${IMAGE_TAG%:*}@${{ needs.build.outputs.digest }}" \
-            "${IMAGE_TAG%:*}:latest" --quiet
+          # docker tags add deletes an existing tag before creating it again.
+          IFS=/ read -r host project repository package <<< "${IMAGE_TAG%:*}"
+          location="${host%-docker.pkg.dev}"
+          scope=(--project="$project" --location="$location" --repository="$repository" --package="$package")
+          tag="projects/$project/locations/$location/repositories/$repository/packages/$package/tags/latest"
+          current=$(gcloud artifacts tags list "${scope[@]}" --filter="name=$tag" --format='value(version.basename())')
+          if [[ -z "$current" ]]; then
+            gcloud artifacts tags create latest "${scope[@]}" --version="$IMAGE_DIGEST" --quiet
+          elif [[ "$current" != "$IMAGE_DIGEST" ]]; then
+            gcloud artifacts tags update latest "${scope[@]}" --version="$IMAGE_DIGEST" --quiet
+          fi
+          actual=$(gcloud artifacts tags list "${scope[@]}" --filter="name=$tag" --format='value(version.basename())')
+          [[ "$actual" == "$IMAGE_DIGEST" ]]
 
       - name: Observe staging after traffic update
         id: a0_deployed

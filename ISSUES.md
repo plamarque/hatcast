@@ -10,13 +10,17 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-326 — Playwright ne démarre pas sur un push v2 ciblé
+
+Statut : corrigé localement. Le script conserve désormais le répertoire du workflow. Le parcours E1-SAN-001 et sa préparation ont réussi localement en mode ciblé. Historique. Sur [le push 2f133833](https://github.com/plamarque/hatcast/actions/runs/52806328994), l’étape Playwright échoue avec `spawnSync npm ENOENT`. Le workflow `e2e-smoke.yml` lance `release-push.mjs playwright` depuis `apps/web`. Le script utilise ensuite `cwd: 'apps/web'`, ce qui donne `apps/web/apps/web`. Reproduction locale avec `spawnSync` et `npm --version` : succès dans `apps/web`, ENOENT dans le répertoire imbriqué. Le profil complet appelle directement npm.
+
 ### BUG-325 — Échecs des tests API sur le push v2 du 30 décembre 2026
 
 Statut : ouvert. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Reproduction ciblée en Java 21 sur le même commit. Le résumé des disponibilités effectue 11 requêtes SQL pour un plafond de 10. Le test du sondage sans date attend un filtre de participation nul. Deux scénarios de passage de membre à externe attendent un HTTP 200 pour une saison archivée et la création d’un événement dans celle-ci. Les deux appels renvoient 404. Vérifier ces attentes avec la règle d’accès aux archives de la story 23.31. Le test d’audit de l’administrateur plateforme sans appartenance à la troupe a réussi en local.
 
 ### BUG-323 — Mise à jour du tag latest refusée après déploiement dev
 
-Statut : ouvert. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
+Statut : corrigé localement. Le workflow met désormais à jour le tag sur place et vérifie son empreinte après déploiement. Validation sur le prochain déploiement de développement. Historique. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
 
 ### BUG-324 — Réponse JSON vide dans la recette Avent
 
