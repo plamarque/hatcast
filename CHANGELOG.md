@@ -1,5 +1,57 @@
 # Changelog
 
+## [2.16.1] - 2026-12-30
+
+### ✨ New Features
+- feat(story): Integrate show header 17.51
+- feat(event): Compact show header and actions
+- feat(story): Integrate show banner 17.50
+- feat(event): Reorder the show banner
+- feat(story): merge 23-31-reserver-les-saisons-archivees-aux-admins
+- feat(seasons): Restrict archives to admins
+- feat(release): Map tests and link five journeys
+- feat(release): Integrate journey registration at closure
+- feat(story): merge 23-30-unifier-la-gestion-des-saisons
+- feat(seasons): Unify season management
+- feat(release): Register journeys at story closure
+- feat(release): Reuse usage-based test selections
+- feat(release): Automate a single production mandate
+
+### 🐛 Bug Fixes
+- fix(release): Preserve unpublished candidates
+- fix(dev): Stamp version with deployed Git SHA
+- fix(api): Preserve seasons and reduce Neon reads
+- fix(test): Isolate the audit admin identity
+- fix(api): Reduce summary queries and align tests
+- fix(deploy): Update latest without deleting it
+- fix(ci): Run targeted tests from the web root
+- fix(ci): Send test input only to release scripts
+- fix(release): Show both test scopes in the map
+- fix(release): Reconcile approved Advent test IDs
+- fix(release): Use a dedicated PostHog query key
+- fix(release): Identify PostHog access denials
+- fix(release): Diagnose PostHog query failures
+- fix(release): Read Playwright journey durations
+- fix(release): Recognize Advent test labels
+- fix(release): Cover troupe chart navigation
+- fix(troupe): Show all published shows and teams
+
+### 📝 Other Changes
+- chore(v2): Merge integration for release
+- docs(issues): Confirm BUG-329 fix in dev
+- docs(issues): Confirm BUG-323 fix in dev
+- docs(v2): Add approved 2.16.1 release notes
+- docs: Update HatCast issue tracking
+- chore(qa): Configure TEA for HatCast releases
+- ci(v2): Publish early plans and target push tests
+- chore(bmad): Bind ticket for 23-31-reserver-les-saisons-archivees-aux-admins
+- docs(bmad): Plan admin-only season archives
+- chore(bmad): Bind ticket for 23-30-unifier-la-gestion-des-saisons
+- docs(bmad): Plan unified season management
+- chore(v2): Sync v2.16.0-rc.3 to v2
+
+---
+
 ## [2.16.0] - 2026-12-29
 
 ### ✨ New Features

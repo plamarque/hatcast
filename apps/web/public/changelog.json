@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.16.1",
+    "date": "2026-12-30",
+    "changes": [
+      "✨ Ma troupe — gère tes saisons depuis Spectacles. Les admins peuvent consulter et réactiver les saisons archivées.",
+      "🐛 Ma troupe — retrouve tous les spectacles publiés de la saison et le nombre de compos validées.",
+      "🔧 Spectacle — retrouve la date, le lieu et les actions dans un bandeau compact que tu peux déplier.",
+      "🐛 Saisons — quand tu actives une saison, les autres restent actives.",
+      "🔧 L’agenda, le résumé des dispos et la compo s’affichent plus vite."
+    ]
+  },
+  {
     "version": "2.16.0",
     "date": "2026-12-29",
     "changes": [
