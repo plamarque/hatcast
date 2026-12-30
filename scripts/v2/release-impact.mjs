@@ -1,6 +1,6 @@
 // The UI journeys are explicit. The set of impacted consumers and their
 // unit tests is computed from the candidate, not from a risk score.
-const journeys = {
+export const journeys = {
   'user-agenda': { label: 'Mon agenda et calendrier', tests: ['E1-MEM-001'] },
   'member-season-glance': { label: 'Mes Stats', tests: ['E1-MEM-020', 'E1-MEM-021'] },
   'troupe-hub': { label: 'Accueil de la troupe', tests: ['E1-MEM-043', 'E1-MEM-044', 'E1-MEM-045'] },

@@ -45,7 +45,12 @@ test('the exact filter discovers each selected journey once, including combined 
 
 test('the early artifact precedes Playwright and manual, scheduled and reusable runs keep the full path', () => {
   const workflow = parse(readFileSync('.github/workflows/e2e-smoke.yml', 'utf8'))
-  const { prepare, 'e2e-smoke': suite } = workflow.jobs
+  const { prepare, 'e2e-smoke': suite, 'test-map': map } = workflow.jobs
+  assert.equal(map.needs, 'prepare')
+  assert.match(map.if, /github.event_name == 'push'.*refs\/heads\/v2/)
+  assert.equal(map.steps.find(step => step.id === 'report').with.name, prepare.steps.at(-1).with.name)
+  assert.equal(map.steps.find(step => step.id === 'report')['continue-on-error'], true)
+  assert.match(map.steps.at(-1).with.name, /^test-map-/)
   assert.deepEqual(workflow.on.push.branches, ['v2'])
   assert.ok('workflow_dispatch' in workflow.on && 'workflow_call' in workflow.on)
   assert.match(prepare.if, /github.event_name == 'push'/)

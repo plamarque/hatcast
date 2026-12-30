@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { catalog } from './release-journeys.mjs'
 
-const journeys = {
+export const journeys = {
   availability: ['E1-MEM-030', 'Disponibilités (premières saisies)'],
   composition: ['E1-ORG-001', 'Composition (orgas)'],
   ranking: ['E1-ADV-001', 'Palmarès'],

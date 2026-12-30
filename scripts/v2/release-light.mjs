@@ -18,6 +18,7 @@ const tooling = new Set([
   '.github/workflows/' + workflow, '.github/workflows/' + background, '.github/workflows/e2e-smoke.yml',
   '.github/workflows/e1-preprod-gate.yml', 'apps/web/e2e/e1/sanity.mobile.spec.ts',
   'scripts/v2/release-push.mjs', 'scripts/v2/release-push.test.mjs',
+  'scripts/v2/release-map.mjs', 'scripts/v2/release-map.html',
   'scripts/v2/release-journeys.mjs', 'scripts/v2/release-journeys.test.mjs',
   'scripts/v2/story-checks.py', 'scripts/v2/story-coverage.mjs',
   'scripts/v2/release-selection.mjs', 'scripts/v2/release-usage.mjs',

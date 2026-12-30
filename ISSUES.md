@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-322 — Identifiant de parcours E1-ORG-013 partagé par deux tests
+
+Statut : corrigé localement. Gravité : moyenne pour la sélection ciblée. Dans le projet Playwright `e1-desktop-orga`, l’activité orga en mode Tous et les onglets du hub en largeur réduite utilisaient le même identifiant. Le premier conserve `E1-ORG-013`. Le second utilise `E1-ORG-014`. Les deux scénarios sont maintenant distingués dans les inventaires local et préproduction et la référence A0 couvre les deux.
+
 ### BUG-321 — Deux identifiants Playwright Avent divergent du socle A0
 
 Statut : corrigé et vérifié localement. Gravité : élevée pour la clôture de stories avec tests E2E. Sur `v2` (7a028b09), `node scripts/v2/story-coverage.mjs` signale deux tests approuvés absents dans `chromium-advent-answer`. Les titres ont reçu les préfixes E1-ADV-001 et E1-ADV-002 dans 0759371f, ce qui a modifié leurs identifiants Playwright. Les deux scénarios sont toujours découverts. Attendu : faire correspondre les preuves aux scénarios approuvés. Après validation de Patrice, les deux identifiants ont été remplacés dans le socle A0. La découverte Playwright ne signale plus de test approuvé absent. Le contrôleur BMad a validé la clôture après inscription du scénario dans un dépôt de test.

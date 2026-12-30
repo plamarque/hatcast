@@ -39,7 +39,7 @@ test.describe('E1 — orga stats saison & audit (desktop)', () => {
     await expectAuditJournalReady(page)
   })
 
-  test('E1-ORG-013 — hub troupe : onglets visibles en viewport <= 839px', async ({ page, request }) => {
+  test('E1-ORG-014 — hub troupe : onglets visibles en viewport <= 839px', async ({ page, request }) => {
     const fx = await resolveE1Context(request)
     await page.setViewportSize({ width: 839, height: 900 })
     await gotoTroupeHub(page, fx.troupeSlug)

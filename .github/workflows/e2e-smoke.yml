@@ -64,6 +64,44 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  test-map:
+    needs: prepare
+    if: always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Retrieve the selection for this push
+        id: report
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: release-preview-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/selection
+      - name: Generate the test map
+        env:
+          REPORT_AVAILABLE: ${{ steps.report.outcome == 'success' }}
+        run: |
+          report=""
+          if [[ "$REPORT_AVAILABLE" == true ]]; then
+            report="$RUNNER_TEMP/selection/release-preview.json"
+          fi
+          node scripts/v2/release-map.mjs "$report" "$RUNNER_TEMP/hatcast-tests.html"
+      - name: Publish the test map
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-map-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hatcast-tests.html
+          if-no-files-found: error
+          retention-days: 14
+
   tooling:
     needs: prepare
     if: needs.prepare.outputs.checks == 'true'
@@ -83,8 +121,8 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- scripts/v2/release-journeys.json; then
-            node scripts/v2/story-coverage.mjs "$BEFORE" scripts/v2/release-journeys.json
+          if ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- scripts/v2/release-journeys.json scripts/v2/a0-approved-coverage.json; then
+            node scripts/v2/story-coverage.mjs "$BEFORE" scripts/v2/release-journeys.json scripts/v2/a0-approved-coverage.json
           fi
 
   e2e-smoke:

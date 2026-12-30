@@ -8,6 +8,8 @@ Une demande explicite de production couvre la version et les changements de `v2`
 
 **À chaque push sur `v2`.** Le job `prepare` de [e2e-smoke](../../../.github/workflows/e2e-smoke.yml) publie `release-preview-<SHA>-attempt-<n>` avant les tests, indépendamment du déploiement dev. Le champ `push` compare le SHA précédent au SHA poussé et sélectionne les parcours touchés. Si seuls les outils de release ont changé, leurs tests dédiés suffisent. Un historique absent, un périmètre incertain ou une préparation indisponible déclenche la suite complète. Le champ `selection` compare la production servie au SHA poussé et ajoute les parcours d’usage pour la prochaine release. Les résultats, durées et relances du push sont publiés ensuite dans l’artefact de preuves CI. Le rapport initial est une proposition.
 
+**Carte des tests.** À chaque push sur `v2`, le job `test-map` publie l’artefact `test-map-<SHA>-attempt-<n>` pendant 14 jours. Télécharger l’archive dans GitHub Actions et ouvrir `hatcast-tests.html`. La découverte Playwright, les règles de sélection et le catalogue sont relus sur le commit testé. Le rapport du même push enrichit la carte avec les chiffres d’usage et les scénarios retenus. En son absence, l’inventaire reste disponible. Depuis la racine du dépôt, `node scripts/v2/release-map.mjs` produit la carte locale. Le premier argument facultatif est le chemin vers un rapport JSON.
+
 **Suite complète.** Le lanceur `hatcast-v2-nightly.yml` de la branche par défaut `main` appelle le workflow de `v2` chaque nuit à 02 h 17, heure de Paris, ou sur demande via Actions → HatCast V2 — suite complète → Run workflow. Il teste la pointe de `v2` et consigne son SHA. Les pull requests et les candidats de périmètre incertain conservent leurs contrôles complets. La campagne Avent reste indépendante. L’activation nécessite la publication des deux branches concernées. Le push de `main` déclenche aussi le déploiement historique.
 
 **Usage et sélection.** Le rapport explique pourquoi chaque test est retenu. PostHog fournit uniquement des décomptes de comptes distincts sur hatcast.app, hors troupe démo. Les premières saisies de disponibilités hors procuration et les ouvertures de composition par les orgas ajoutent chacune leur parcours dès un compte sur sept jours. Pour l’Avent, le classement (sept jours) et le quiz (trois jours) sont retenus dès un compte et à partir de 20 % du plus fréquenté des deux. Les parcours touchés par le code restent prioritaires. Une modification du quiz déclenche la suite complète. Les contrôles Avent restent indépendants.
@@ -166,6 +168,13 @@ Une simple demande de prévisualisation reste en lecture seule. Une demande expl
 Principes éditoriaux : [Argil — product updates](https://www.argil.io/playbooks/product/writing-product-updates-and-releases). FR : `argil-editorial.md` ; EN : `argil-editorial-en.md`. Exemples : `v2/changelog-entries/v2.1.0-cutover.json`, `v2.2.0-cutover.json`.
 
 **Pas de GitHub Release sur les tags RC** — uniquement sur `vX.Y.Z` lors de `deploy_prod.sh`. Prérequis : `gh` installé et authentifié (`gh auth login`).
+
+## Repères de la release
+
+- **Préprod unique (A1)** — Déployer une seule fois le candidat avec ses notes définitives.
+- **Parcours préprod (E1)** — Vérifier les parcours membre et orga sur le candidat déployé. Le mode ciblé utilise la sélection du candidat.
+- **Preuves (A0)** — Vérifier les résultats et leur rattachement au candidat complet.
+- **Passage en prod (E3)** — Promouvoir la version validée. E3 désignait le jalon historique de la bascule v2.0.0.
 
 ## Contrôle A0 des releases staging
 

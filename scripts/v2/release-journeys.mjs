@@ -54,7 +54,15 @@ export function scenariosIn(report) {
 }
 
 export function checkRegistration(entries, current, previous, staging, changed) {
-  const known = new Set(previous.map(test => JSON.stringify([test.file, test.project, test.title])))
+  // An identifier-only correction preserves the existing scenario and its project.
+  const identity = test => JSON.stringify([test.file, test.project, test.title.replace(/^E1-[A-Z]+-\d{3} /, '')])
+  const known = new Set(previous.map(identity))
+  const ids = new Set()
+  for (const test of current) {
+    if (!test.id) continue
+    if (ids.has(test.id)) throw new Error(test.id + ' : un seul scénario attendu')
+    ids.add(test.id)
+  }
   const discovered = new Set(current.map(test => 'apps/web/e2e/' + test.file))
   for (const file of changed) {
     if (file.startsWith('apps/web/e2e/') && file.endsWith('.spec.ts') && existsSync(file) && !discovered.has(file)) {
@@ -62,7 +70,7 @@ export function checkRegistration(entries, current, previous, staging, changed) 
     }
   }
   for (const test of current) {
-    if (test.file.endsWith('.setup.ts') || known.has(JSON.stringify([test.file, test.project, test.title]))) continue
+    if (test.file.endsWith('.setup.ts') || known.has(identity(test))) continue
     if (!test.id || !Object.hasOwn(entries, test.id)) {
       throw new Error(test.file + ' : inscrire le nouveau parcours « ' + test.title + ' » dans ' + catalogPath)
     }

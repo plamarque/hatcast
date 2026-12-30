@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HatCast · Carte des tests et des releases</title>
+<style>
+:root{--ink:#172e3c;--muted:#546875;--line:#d6e0e4;--green:#00695b;--bg:#f4f7f8;--blue:#254b8b;--amber:#91460d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1180px;margin:auto;padding:0 28px}header{background:#122c3a;color:white;padding:28px 0 0}
+h1,h2,h3,p{margin:0 0 .65rem}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.02em}h3{font-size:17px}
+header p{color:#c7dee5;font-size:14px}nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}button,input,select{font:inherit;color:inherit}
+button,select,input{border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 14px}button,summary,select{cursor:pointer}
+nav button{background:transparent;color:#e0ebee;border:none;border-radius:0;border-bottom:3px solid transparent;padding:12px 8px}nav button[aria-pressed=true]{border-color:#67ddd2;color:white;font-weight:650}
+main{padding-top:24px;padding-bottom:60px}section[hidden]{display:none}
+.box,details{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px 0}
+.note{border-left:4px solid #d88c47;padding:10px 14px;background:#fff4e7;color:#714117;border-radius:5px;margin-bottom:20px}
+.dim,small{color:var(--muted);font-size:13px}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}strong{font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.stage{background:#fff;border:1px solid var(--line);padding:16px;border-radius:10px;position:relative}
+.stage b{display:block;color:var(--green);font-size:13px;margin-bottom:7px}.stage p{font-size:14px}
+.stage:not(:last-child):after{content:'→';position:absolute;right:-18px;top:44%;font-size:22px;color:var(--green);background:var(--bg);z-index:1}
+.tag{display:inline-block;font-size:12px;font-weight:600;line-height:1.55;border-radius:5px;padding:2px 6px;margin:2px;background:#e8eef2;color:#435969}
+.green{background:#dff4ee;color:var(--green)}.blue{background:#e5edfc;color:var(--blue)}.amber{background:#fff0dd;color:var(--amber)}
+table{border-collapse:collapse;width:100%;text-align:left}th{color:var(--muted);font-size:13px;font-weight:550}td,th{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}
+.scroll{overflow:auto}summary{font-weight:650;overflow-wrap:anywhere}details{padding:13px 16px;margin:8px 0}details[open] summary{margin-bottom:12px}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0}input{flex:1;min-width:170px}select{max-width:100%}
+button.action{color:var(--green);font-weight:600}button.action:hover{background:#e5f7f1}
+a{color:var(--blue)}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.counter{font-size:24px;font-weight:700;letter-spacing:-.03em}.test{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.test .dim{display:block}.stat{font-size:14px}.test code{font-size:12px}ul{padding-left:20px}li{margin:7px 0}
+.flow{background:#e8eff2;border-radius:16px;padding:20px;margin:12px 0;display:grid;gap:8px}.lane{display:grid;grid-template-columns:110px 1fr 30px 1fr 30px 1fr;align-items:stretch;gap:6px}.pin{font-size:13px;font-weight:700;color:white;background:#193b4a;border-radius:9px;display:grid;place-items:center}.node{background:white;border:1px solid #d5e0e5;border-radius:9px;padding:12px;display:grid;align-content:center;gap:3px}.node span{font-size:13px;line-height:1.35}.lane i{display:grid;place-items:center;font-size:23px;font-style:normal;color:#476976}.node.green{background:#d7f0e9;border-color:#a6d8cb}.node.amber{background:#fff0d9;border-color:#ebd1af}.node.blue{background:#e3ecfe;border-color:#bdcff3}.link{padding-left:122px;font-size:13px;font-weight:600;color:#476976}.side{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;padding:12px 0 0}.side strong{color:var(--green)}
+@media(max-width:740px){.flow{padding:10px}.lane{grid-template-columns:1fr;gap:3px}.pin{padding:6px}.lane i{transform:rotate(90deg);height:22px;font-size:17px}.lane i[style]{transform:none}.link{padding-left:8px}.side{gap:7px;flex-direction:column}}
+@media(max-width:850px){.stage:not(:last-child):after{display:none}main,header>div{padding-left:16px;padding-right:16px}.box{padding:12px}td,th{padding:7px}.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:580px){.grid{grid-template-columns:1fr}.filters>*{width:100%}nav{gap:4px}nav button{font-size:13px}table{font-size:13px}}
+@media print{body{background:white}header{color:var(--ink);background:white}header p{color:var(--muted)}nav,.filters,button{display:none}section[hidden]{display:block}.stage,.box,details{break-inside:avoid}}
+</style></head>
+<body><header><div><h1>HatCast · Tests et releases</h1><p id="snapshot"></p><nav aria-label="Rubriques">
+<button data-go="process" aria-pressed="true">Processus</button><button data-go="map">Carte Playwright</button><button data-go="selection">Sélection dynamique</button><button data-go="files">Fichiers de tests</button></nav></div></header>
+<main><div id="state" class="note"></div>
+<section id="process">
+<h2>Du développement à la production</h2>
+<div class="flow" aria-label="Schéma du processus de release">
+ <div class="lane"><div class="pin">Story</div><div class="node"><b>Développer</b><span>Angular · API</span></div><i>→</i><div class="node"><b>Tester et recetter</b><span>Playwright · revue humaine</span></div><i>→</i><div class="node"><b>Inscrire le parcours</b><span>Identifiant · sources · usage</span></div></div>
+ <div class="link">↓ Intégration dans v2</div>
+ <div class="lane"><div class="pin">Push</div><div class="node"><b>Depuis le push précédent</b><span>Fichiers touchés et dépendances</span></div><i>→</i><div class="node green"><b>Tests ciblés</b><span>Scénarios concernés</span></div><i style="font-size:13px;font-weight:600">ou</i><div class="node amber"><b>Suite complète</b><span>Si le périmètre est incertain</span></div></div>
+ <div class="lane"><div class="pin">Rapport</div><div class="node"><b>Depuis la production</b><span>Changements cumulés</span></div><i>+</i><div class="node blue"><b>Usage réel</b><span>PostHog · comptes distincts</span></div><i>→</i><div class="node green"><b>Liste pour la release</b><span>Publiée avant les tests</span></div></div>
+ <div class="link">↓ Mandat unique · candidat exact</div>
+ <div class="lane"><div class="pin">Préprod</div><div class="node"><b>Contrôles du candidat</b><span>Angular · Gradle · build</span></div><i>→</i><div class="node"><b>Déployer</b><span>Cloud Run · staging-v2</span></div><i>→</i><div class="node green"><b>Vérifier les parcours</b><span>Parcours préprod (E1) · recette</span></div></div>
+ <div class="link">↓ Validation des preuves et de la révision</div>
+ <div class="lane"><div class="pin">Production</div><div class="node"><b>Promouvoir</b><span>Tag de version</span></div><i>→</i><div class="node"><b>Contrôler</b><span>Révision · trafic · santé</span></div><i>→</i><div class="node blue"><b>Observer</b><span>Usage · incidents · reprise</span></div></div>
+ <div class="side"><strong>En parallèle</strong><span>Campagne Avent indépendante</span><span>Suite complète la nuit ou à la demande</span></div>
+</div>
+<p class="dim" id="push"></p>
+<div class="box"><h2>Les quatre repères de la release</h2>
+<div class="lane"><div class="node"><b>Préprod unique (A1)</b><span>Un seul déploiement du candidat avec ses notes définitives.</span></div><div class="node"><b>Parcours préprod (E1)</b><span>Vérifier les parcours membre et orga sur le site déployé.</span></div><div class="node"><b>Preuves (A0)</b><span>Contrôler les résultats et la révision du candidat complet avant promotion.</span></div><div class="node"><b>Passage en prod (E3)</b><span>Promouvoir la version validée. Nom historique du jalon v2.0.0.</span></div></div></div>
+<div class="box"><h3>Suite complète Playwright</h3><p id="night"></p><p class="dim">Une pull request concernée conserve son passage complet. Le contrôle multisaison utilise une configuration distincte. La suite générale inclut les projets de préparation et les scénarios dépendant de données particulières.</p></div>
+<div class="box"><h2>Qui alimente les suites et quand les joue-t-on ?</h2><div class="scroll"><table>
+<thead><tr><th>Famille</th><th>Alimentation</th><th>Exécution</th></tr></thead><tbody>
+<tr><td>Angular · Vitest</td><td>Fichiers <code>*.spec.ts</code> associés aux composants et services.</td><td>Story, tests concernés du candidat ciblé, contrôles Avent dédiés. Le job <code>apps-web</code> compile le client.</td></tr>
+<tr><td>API · Gradle</td><td>Classes Kotlin de tests unitaires et d’intégration, données de test et profils Spring.</td><td>Story, suite Gradle sur push API, classes ciblées du candidat. PostgreSQL temporaire pour les contrôles spécifiques.</td></tr>
+<tr><td>Playwright · T1</td><td>Scénarios sous <code>apps/web/e2e</code> et règles de découverte dans <code>playwright.config.ts</code>.</td><td>Story isolée, intégration sur v2, suite complète sur périmètre incertain. API de test et navigateur local au runner.</td></tr>
+<tr><td>Playwright · T2</td><td>Parcours préprod (E1), jeux de données La Malice et identités membre ou orga en préprod.</td><td>Après déploiement du candidat. Scénarios ciblés ou parcours préprod complets. Vérification du SHA et des résultats.</td></tr>
+<tr><td>Migration · T3</td><td>Scénarios de migration et résultats attendus sur les données de référence.</td><td>Après replay de migration, selon le contrôle des preuves (A0) du candidat complet ou à la demande.</td></tr>
+<tr><td>Avent</td><td>Tests API, Angular, navigateur, confidentialité, service worker, PostgreSQL et catalogue.</td><td>Campagne indépendante et contrôles de déploiement. Tests de catalogue sur les changements concernés.</td></tr>
+<tr><td>Outillage et preuves</td><td>Tests des scripts, inventaire Playwright, références approuvées et rapports de CI.</td><td>Clôture, contrôles de release et vérification des preuves (A0) du candidat complet. La preuve A0 rapproche les résultats des tests attendus.</td></tr>
+<tr><td>Recette humaine</td><td>Critères d’acceptation, parcours et appareils pertinents.</td><td>Story puis candidat selon le périmètre. La preuve E2E et la recette sont documentées séparément.</td></tr>
+</tbody></table></div></div>
+<div class="box"><h3>Ajout d’un parcours</h3><p>Écrire le scénario et vérifier sa découverte. Lui donner un identifiant unique. Déclarer son fichier et ses sources dans <code>release-journeys.json</code>. Ajouter un événement PostHog si disponible. Le contrôle de clôture compare les scénarios avant et après la story.</p><p>Une modification des sources liées suffit pour sélectionner le parcours, même sans usage. Un parcours local <code>HC-…</code> déclenche la suite complète lorsqu’il est touché. Les remplacements de tests approuvés dans A0 requièrent une validation.</p><button class="action" data-go="map">Explorer les projets</button></div>
+</section>
+<section id="map" hidden><h2>Carte des projets Playwright</h2><p id="summary"></p><div class="box"><h3>Parcours préprod et sélection dynamique</h3><p id="overlap"></p><p class="dim">Comparaison des scénarios disponibles, hors préparations et tests réservés au local. Pour un candidat ciblé, seuls les parcours retenus sont joués en préprod.</p></div><p id="warning" class="note" hidden></p><p class="dim">Un projet définit un contexte d’exécution. Un scénario peut être joué dans plusieurs projets. Les étiquettes indiquent la règle qui permet de le sélectionner. Déplie un projet pour voir ses scénarios.</p>
+<div class="filters"><input type="search" id="search" placeholder="Parcours, fichier, projet, identifiant…" aria-label="Rechercher dans les tests"><select id="filter" aria-label="Filtrer les scénarios">
+<option value="all">Tous les scénarios</option><option value="eligible">Sélection ciblée possible</option><option value="unlinked">Sans règle ciblée</option><option value="impact">Liés au code</option><option value="usage">Liés à l’usage</option><option value="registered">Inscrits au catalogue</option><option value="stage">Parcours préprod (E1)</option><option value="selected">Rapport fourni</option><option value="duplicate">Identifiants en double</option><option value="setup">Préparation</option><option value="skip">Ignorés à la découverte</option></select><button id="expand" class="action">Tout développer</button></div>
+<p class="dim" id="count" aria-live="polite"></p><div id="projects"></div>
+<div class="box"><h3>Contrôles annexes</h3><p class="dim">Ces découvertes utilisent des configurations ou filtres particuliers. Certaines exécutions sont déjà présentes dans l’inventaire général.</p><div id="special"></div></div>
+</section>
+<section id="selection" hidden><h2>Pourquoi un scénario est-il retenu ?</h2>
+<div class="grid"><div class="stage"><b>À chaque push</b><h3>Diff du push</h3><p>Le sélecteur part du SHA précédent et suit les dépendances. Les règles de code et le catalogue déterminent les parcours concernés.</p></div><div class="stage"><b>Pour la release</b><h3>Diff depuis la production</h3><p>Le périmètre cumule les changements. Le sélecteur ajoute les parcours d’usage et vérifie la validité du rapport avant réutilisation.</p></div><div class="stage"><b>Exécution</b><h3>Filtre individuel</h3><p>Le sélecteur choisit les scénarios par identifiant. Playwright ouvre les projets nécessaires et filtre les titres. Les dépendances de préparation sont exécutées aussi. Un identifiant absent ou ambigu fait échouer la vérification.</p></div></div>
+<div class="box"><h3>Règles d’usage</h3><p class="dim" id="usageDate"></p><div class="scroll"><table><thead><tr><th>Parcours</th><th>Comptes distincts</th><th>Règle</th><th>Effet de l’usage</th></tr></thead><tbody id="usages"></tbody></table></div></div>
+<div class="box"><h3>Parcours reconnus par le sélecteur</h3><p class="dim">Les règles explicites et le catalogue évoluent avec le code. L’usage seul ne crée pas de lien avec un nouveau scénario.</p><div id="rules"></div></div>
+<div class="box" id="sample"></div>
+</section>
+<section id="files" hidden><h2>Inventaire des fichiers de tests</h2><p class="dim">Fichiers suivis par Git. Ces nombres ne sont pas des nombres de tests exécutés. Pour les scénarios navigateur, consulter la carte Playwright.</p><div class="filters"><input type="search" id="fileQuery" aria-label="Chercher un fichier" placeholder="Rechercher un fichier ou un module…"></div><div id="inventory"></div></section>
+</main>
+<script>
+const data=/* CARTOGRAPHIE */;
+const el=id=>document.getElementById(id)
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const tag=(s,cls='')=>'<span class="tag '+cls+'">'+esc(s)+'</span>'
+const date=x=>new Date(x).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'medium',timeStyle:'short'})
+const eligible=t=>!t.id?.startsWith('HC-') && (t.smoke||t.impact.length||t.usage)
+const comparable=data.execs.filter(t=>!t.setup&&!data.localOnly.includes(t.id))
+const countScenarios=rows=>new Set(rows.map(t=>t.file+'|'+t.title)).size
+const preprod=comparable.filter(t=>t.stage)
+const common=countScenarios(preprod.filter(eligible))
+el('overlap').textContent=common+' parcours communs · '+(countScenarios(preprod)-common)+' propres à la préprod complète · '+countScenarios(comparable.filter(t=>!t.stage&&eligible(t)))+' ciblables hors des projets préprod habituels.'
+const n=new Set(data.execs.filter(t=>!t.setup).map(t=>t.title+'|'+t.file)).size
+const setups=data.execs.filter(t=>t.setup).length
+el('snapshot').textContent='Inventaire du '+date(data.generated)+' · '+(data.ci?'Push v2 ':'v2 local ')+data.head+' · origin/v2 '+data.remote
+el('state').textContent=(data.localEarly&&!data.ci?'Rapport anticipé et tests ciblés sur le checkout local. ':'')+(data.remoteEarly?'Le rapport anticipé est présent sur origin/v2. ':'Sur GitHub, le rapport est encore publié après la suite générale. ')+(data.nightly?'Lanceur nocturne présent sur origin/main.':'Lanceur nocturne absent de origin/main.')
+el('push').textContent=data.localEarly?'Le rapport est publié avant les tests. Les changements depuis le push précédent déterminent les parcours à jouer. En cas de périmètre incertain, la suite complète démarre.':'La suite générale précède le rapport de sélection.'
+el('night').textContent='Planification prévue à 2 h 17, heure de Paris, et lancement manuel depuis GitHub Actions. '+(data.nightly?'Le lanceur existe sur la branche par défaut.':'En attente de publication sur la branche par défaut.')
+el('summary').textContent=data.projects.length+' projets · '+n+' scénarios distincts · '+data.execs.length+' exécutions déclarées, dont '+setups+' préparations. '+data.execs.filter(eligible).length+' exécutions reliées à une règle ciblée.'
+if(data.duplicate.length||data.unknown.length){
+ el('warning').hidden=false
+ el('warning').textContent=[data.duplicate.length?'Identifiants partagés · '+data.duplicate.join(', '):'',data.unknown.length?'Scénarios absents · '+data.unknown.join(', '):''].filter(Boolean).join(' — ')
+}
+const show=id=>{for(const s of document.querySelectorAll('main section'))s.hidden=s.id!==id;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.go===id));window.scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go))
+const tags=t=>(data.localOnly.includes(t.id)?tag('Local uniquement','amber'):'')+(t.smoke?tag('Socle','green'):'')+(t.impact.length?tag('Code','green'):'')+(t.registered?tag('Catalogue','green'):'')+(t.usage?tag('Usage','blue'):'')+(t.stage?tag('Préprod'):'')+(t.selected?tag('Rapport '+data.report.sha,'blue'):'')+(t.duplicate?tag('ID partagé','amber'):'')+(t.skipped?tag('Ignoré','amber'):'')+(t.setup?tag('Préparation'):'')
+function item(t){return '<div class="test"><div class="row"><strong>'+esc(t.title)+'</strong><span>'+tags(t)+'</span></div><span class="dim"><code>'+esc(t.file)+'</code>'+(t.duration!=null?' · '+(t.duration/1000).toFixed(1)+' s dans le rapport':'')+'</span>'+ (t.impact.length?'<div class="dim">Déclencheur · '+esc(t.impact.join(' / '))+'</div>':'')+'</div>'}
+function render(){
+ const q=el('search').value.toLowerCase().trim(),f=el('filter').value
+ const matches=data.execs.filter(t=>(f==='all'||(f==='unlinked'?!eligible(t)&&!t.setup:f==='eligible'?eligible(t):f==='impact'?t.impact.length:f==='skip'?t.skipped:t[f]))&&[t.title,t.file,t.project,t.id,...t.impact,t.usage?.label].join(' ').toLowerCase().includes(q))
+ const groups=data.projects.filter(p=>matches.some(t=>t.project===p.name))
+ el('count').textContent=matches.length+(matches.length===1?' exécution':' exécutions')+' dans '+groups.length+(groups.length===1?' projet':' projets')
+ el('projects').innerHTML=groups.map(p=>{const rows=matches.filter(t=>t.project===p.name);return '<details '+(q||f!=='all'?'open':'')+'><summary>'+esc(p.name)+' · '+rows.length+' '+(rows.some(eligible)?tag('Ciblable','green'):'')+(rows.some(t=>t.duplicate)?tag('ID partagé','amber'):'')+'</summary>'+rows.map(item).join('')+'</details>'}).join('')||'<p>Aucun résultat.</p>'
+ el('expand').textContent=q||f!=='all'?'Tout replier':'Tout développer'
+}
+el('search').oninput=render;el('filter').onchange=render;el('expand').onclick=()=>{const open=el('expand').textContent==='Tout développer';el('projects').querySelectorAll('details').forEach(d=>d.open=open);el('expand').textContent=open?'Tout replier':'Tout développer'}
+render()
+el('special').innerHTML=data.special.map(s=>'<details><summary>'+esc(s.name==='multiseason'?'Sélection de saison sur mobile':'Rappels isolés')+' · '+s.tests.length+'</summary>'+s.tests.map(t=>'<div class="test">'+esc(t.title)+'<div class="dim">'+esc(t.project)+' · '+esc(t.file)+'</div></div>').join('')+'</details>').join('')
+el('usageDate').textContent=data.report?.time?'Mesure PostHog du '+date(data.report.time)+' · instantané du rapport '+data.report.sha:'Aucun rapport d’usage fourni.'
+el('usages').innerHTML=data.use.map(u=>'<tr><td>'+esc(u.label)+'<br><code>'+esc(u.id)+'</code></td><td>'+esc(u.people??'—')+'</td><td>'+(['quiz','ranking'].includes(u.name)?(u.name==='quiz'?'3 jours':'7 jours')+' · au moins 20 % du plus fréquenté des deux parcours Avent':'7 jours · dès un compte')+'</td><td>'+ (u.active==null?'—':u.active?tag('Ajouté','green'):tag('Non ajouté'))+'</td></tr>').join('')
+el('rules').innerHTML=data.execs.filter(eligible).map(t=>'<div class="test"><div class="row"><strong>'+esc(t.title)+'</strong>'+tags(t)+'</div><div class="dim">'+esc(t.impact.join(' · ')||t.usage?.label||'Ouverture et navigation')+'</div></div>').join('')
+el('sample').innerHTML=data.report?'<h3>Rapport GitHub '+esc(data.report.sha)+'</h3><p>'+data.report.selected.length+' scénarios sélectionnés depuis la production '+esc(data.report.base)+'. La sélection est une proposition avant exécution.</p><button class="action" id="showReport">Voir les scénarios du rapport</button>':'<h3>Comparer avec un rapport GitHub</h3><p>Le générateur accepte un rapport de sélection en argument pour comparer la carte à une release.</p>'
+if(el('showReport'))el('showReport').onclick=()=>{el('filter').value='selected';el('search').value='';render();show('map')}
+function inventory(){const q=el('fileQuery').value.toLowerCase();el('inventory').innerHTML=Object.entries(data.unit).map(([k,files])=>{const list=files.filter(f=>f.toLowerCase().includes(q));return '<details '+(q?'open':'')+'><summary>'+({web:'Angular',api:'API Kotlin',tools:'Scripts de contrôle'})[k]+' · '+list.length+' fichiers</summary>'+list.map(f=>'<div class="test"><code>'+esc(f)+'</code></div>').join('')+'</details>'}).join('')}
+el('fileQuery').oninput=inventory;inventory()
+</script></body></html>
