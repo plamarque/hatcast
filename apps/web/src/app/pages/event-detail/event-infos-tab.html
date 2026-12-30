@@ -1,52 +1,7 @@
 <main class="event-infos">
   <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" [attr.aria-label]="activity() ? 'Informations de l’événement' : 'Informations du spectacle'">
     <div class="event-infos__toolbar">
-      <div class="event-infos__banner-meta">
-        @if (event().participationMode === 'INFORMATION') {
-          <span>{{ isDraft() ? (event().archived ? 'Brouillon archivé' : 'Brouillon') : 'Information · aucune réponse attendue' }}</span>
-        } @else if (event().rolePoll && !event().manualSelection) {
-          @if (isDraft()) {
-            <span>Brouillon</span>
-          } @else if (event().eventNature !== 'TRAINING') {
-            <span>Sondage avec souhaits</span>
-          }
-        } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW' && !event().simpleTeamCapacity) {
-          <span>{{ isDraft() ? 'Brouillon' : 'Disponibilité simple' }}</span>
-        } @else {
-        <button type="button" mat-button class="event-infos__status-trigger"
-          data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
-          [attr.aria-label]="'Comprendre le statut : ' + (isDraft() ? 'Brouillon' : (eventStatus()?.label || event().teamStatusBadge?.label || 'Collecte'))"
-          [attr.aria-expanded]="statusHelpOpen()"
-          [attr.aria-controls]="statusHelpOpen() ? 'composition-status-help-panel' : null"
-          (click)="statusHelpOpen.set(!statusHelpOpen())">
-          @if (isDraft()) {
-            <span class="event-infos__status-badge event-infos__status-badge--draft">Brouillon</span>
-          } @else if (eventStatus(); as status) {
-            <span class="event-infos__status-badge" data-testid="composition-status-badge"
-              [class.event-infos__status-badge--success]="status.tone === 'success'"
-              [class.event-infos__status-badge--warning]="status.tone === 'warning' || status.tone === 'info'">{{ status.label }}</span>
-          } @else {
-            <app-composition-status-badge [badge]="event().teamStatusBadge" />
-          }
-        </button>
-        }
-      </div>
-      @if (!isDraft() && event().templateType !== 'survey') {
-        @if (canManageComposition() && (event().publicListingEligible || event().publicListing)) {
-          <button type="button" mat-button class="event-infos__visibility-trigger" [matMenuTriggerFor]="visibilityMenu"
-            [disabled]="publishing()" [attr.aria-label]="'Visibilité : ' + (event().publicListing ? 'Public' : 'Privé')">
-            <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
-          </button>
-          <mat-menu #visibilityMenu="matMenu" aria-label="Visibilité du spectacle">
-            <button type="button" mat-menu-item [disabled]="!!event().publicListing || !event().publicListingEligible"
-              (click)="managePublicListing()">Public</button>
-            <button type="button" mat-menu-item [disabled]="!event().publicListing"
-              (click)="withdrawPublicListing()">Privé</button>
-          </mat-menu>
-        } @else {
-          <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
-        }
-      }
+      <p class="event-infos__title">{{ event().title }}</p>
       @if (canEdit() || canManageEventOrganizers() || canShare() || canStartSimpleTeam() || canArchiveDraft()) {
         <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
           [attr.aria-label]="activity() ? 'Actions de l’événement' : 'Actions du spectacle'">
@@ -97,7 +52,6 @@
         </div>
       }
       <div class="event-infos__date">
-        <p class="event-infos__title">{{ event().title }}</p>
         @if (activity(); as kind) {
           <span><span aria-hidden="true">{{ kind.icon }}</span> {{ kind.label }}</span>
         }
@@ -149,6 +103,54 @@
         } @else {
           <span class="event-infos__empty">Date invalide</span>
         }
+        <div class="event-infos__tags">
+          <div class="event-infos__banner-meta">
+            @if (event().participationMode === 'INFORMATION') {
+              <span>{{ isDraft() ? (event().archived ? 'Brouillon archivé' : 'Brouillon') : 'Information · aucune réponse attendue' }}</span>
+            } @else if (event().rolePoll && !event().manualSelection) {
+              @if (isDraft()) {
+                <span>Brouillon</span>
+              } @else if (event().eventNature !== 'TRAINING') {
+                <span>Sondage avec souhaits</span>
+              }
+            } @else if (event().participationMode === 'AVAILABILITY' && event().eventNature !== 'SHOW' && !event().simpleTeamCapacity) {
+              <span>{{ isDraft() ? 'Brouillon' : 'Disponibilité simple' }}</span>
+            } @else {
+              <button type="button" mat-button class="event-infos__status-trigger"
+                data-testid="composition-status-help-trigger" id="composition-status-help-trigger"
+                [attr.aria-label]="'Comprendre le statut : ' + (isDraft() ? 'Brouillon' : (eventStatus()?.label || event().teamStatusBadge?.label || 'Collecte'))"
+                [attr.aria-expanded]="statusHelpOpen()"
+                [attr.aria-controls]="statusHelpOpen() ? 'composition-status-help-panel' : null"
+                (click)="statusHelpOpen.set(!statusHelpOpen())">
+                @if (isDraft()) {
+                  <span class="event-infos__status-badge event-infos__status-badge--draft">Brouillon</span>
+                } @else if (eventStatus(); as status) {
+                  <span class="event-infos__status-badge" data-testid="composition-status-badge"
+                    [class.event-infos__status-badge--success]="status.tone === 'success'"
+                    [class.event-infos__status-badge--warning]="status.tone === 'warning' || status.tone === 'info'">{{ status.label }}</span>
+                } @else {
+                  <app-composition-status-badge [badge]="event().teamStatusBadge" />
+                }
+              </button>
+            }
+          </div>
+          @if (!isDraft() && event().templateType !== 'survey') {
+            @if (canManageComposition() && (event().publicListingEligible || event().publicListing)) {
+              <button type="button" mat-button class="event-infos__visibility-trigger" [matMenuTriggerFor]="visibilityMenu"
+                [disabled]="publishing()" [attr.aria-label]="'Visibilité : ' + (event().publicListing ? 'Public' : 'Privé')">
+                <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
+              </button>
+              <mat-menu #visibilityMenu="matMenu" aria-label="Visibilité du spectacle">
+                <button type="button" mat-menu-item [disabled]="!!event().publicListing || !event().publicListingEligible"
+                  (click)="managePublicListing()">Public</button>
+                <button type="button" mat-menu-item [disabled]="!event().publicListing"
+                  (click)="withdrawPublicListing()">Privé</button>
+              </mat-menu>
+            } @else {
+              <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
+            }
+          }
+        </div>
       </div>
     </div>
     <div class="event-infos__footer">
