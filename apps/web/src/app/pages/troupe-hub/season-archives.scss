@@ -1,0 +1,20 @@
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+}
+
+h2 { font: var(--mat-sys-title-large); overflow-wrap: anywhere; }
+h3 { font: var(--mat-sys-title-medium); }
+button, a { min-height: 48px; }
+details { border-bottom: 1px solid var(--mat-sys-outline-variant); }
+summary {
+  cursor: pointer;
+  min-height: 48px;
+  padding-block: .875rem;
+  font: var(--mat-sys-body-large);
+  overflow-wrap: anywhere;
+}
+p { overflow-wrap: anywhere; }

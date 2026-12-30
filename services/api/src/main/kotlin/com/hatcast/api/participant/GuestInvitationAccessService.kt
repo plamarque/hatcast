@@ -44,6 +44,7 @@ class GuestInvitationAccessService(
     ): GuestSeasonWorkspaceMode {
         val season =
             seasonRepository.findById(seasonId).orElse(null) ?: return GuestSeasonWorkspaceMode.NONE
+        if (season.archived) return GuestSeasonWorkspaceMode.NONE
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return GuestSeasonWorkspaceMode.FULL
         }
@@ -88,6 +89,7 @@ class GuestInvitationAccessService(
     ): Boolean {
         val season =
             seasonRepository.findById(seasonId).orElse(null) ?: return false
+        if (season.archived) return false
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return true
         }
@@ -136,6 +138,7 @@ class GuestInvitationAccessService(
         eventId: UUID?,
         principal: SessionUserPrincipal,
     ) {
+        if (season.archived) throw ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue")
         if (platformAdminService.isPlatformAdmin(principal)) {
             return
         }
@@ -163,10 +166,10 @@ class GuestInvitationAccessService(
         seasonId: UUID,
         principal: SessionUserPrincipal,
     ): GuestSeasonWorkspaceMode {
+        val season = loadSeason(seasonId)
         if (platformAdminService.isPlatformAdmin(principal)) {
             return GuestSeasonWorkspaceMode.FULL
         }
-        val season = loadSeason(seasonId)
         val userId = principal.userId
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return GuestSeasonWorkspaceMode.FULL
@@ -185,10 +188,10 @@ class GuestInvitationAccessService(
         seasonId: UUID,
         principal: SessionUserPrincipal,
     ): GuestSeasonWorkspaceMode {
+        val season = loadSeason(seasonId)
         if (platformAdminService.isPlatformAdmin(principal)) {
             return GuestSeasonWorkspaceMode.FULL
         }
-        val season = loadSeason(seasonId)
         val userId = principal.userId
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return GuestSeasonWorkspaceMode.FULL
@@ -312,5 +315,6 @@ class GuestInvitationAccessService(
     private fun loadSeason(seasonId: UUID): SeasonEntity =
         seasonRepository
             .findById(seasonId)
+            .filter { !it.archived }
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
 }

@@ -228,6 +228,81 @@ class SeasonControllerIntegrationTest {
     }
 
     @Test
+    fun `archived season is readable only through authorized administration`() {
+        val admin = memberCookie("sub-season-archive-admin")
+        val member = TestAuthSupport.memberSessionCookieFromGoogleSignIn(mockMvc, googleIdTokenService, "sub-season-archive-member")
+        val result = mockMvc.perform(
+            post("/v1/troupes/$seedTroupeId/seasons").cookie(admin).contentType(MediaType.APPLICATION_JSON)
+                .content("""{"title":"Archive privée"}""").with(csrf()),
+        ).andExpect(status().isOk).andReturn()
+        val data = com.fasterxml.jackson.databind.ObjectMapper().readTree(result.response.contentAsString)
+        val id = data.get("id").asText()
+        val slug = data.get("slug").asText()
+        val archives = "/v1/troupes/$seedTroupeId/admin/archives"
+        mockMvc.perform(post("/v1/seasons/$id/actions/archive").cookie(admin).with(csrf()))
+            .andExpect(status().isOk)
+        for (cookie in listOf(member, admin)) {
+            mockMvc.perform(get("/v1/troupes/$seedTroupeId/seasons?size=100").cookie(cookie))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.content[?(@.id == '$id')]").isEmpty)
+            for (url in listOf("/v1/seasons/$id", "/v1/seasons/$id/workspace", "/v1/seasons/$id/events",
+                "/v1/troupes/$seedTroupeId/seasons/by-slug/$slug",
+                "/v1/troupes/by-slug/les-improbots/seasons/by-slug/$slug")) {
+                mockMvc.perform(get(url).cookie(cookie)).andExpect(status().isNotFound)
+            }
+        }
+        mockMvc.perform(get(archives).cookie(member)).andExpect(status().isForbidden)
+        mockMvc.perform(get("/v1/audit/events?seasonId=$id").cookie(member)).andExpect(status().isNotFound)
+        mockMvc.perform(get("/v1/seasons/$id/organizers").cookie(member)).andExpect(status().isNotFound)
+        mockMvc.perform(get("/v1/seasons/$id/participants").cookie(member)).andExpect(status().isNotFound)
+        mockMvc.perform(get(archives).cookie(admin)).andExpect(status().isOk)
+            .andExpect(jsonPath("$[?(@.id == '$id')]").isNotEmpty)
+        mockMvc.perform(get("$archives/$id").cookie(member)).andExpect(status().isForbidden)
+        mockMvc.perform(post("/v1/seasons/$id/actions/reactivate").cookie(member).with(csrf()))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(get("$archives/$id").cookie(admin))
+            .andExpect(status().isOk).andExpect(jsonPath("$.season.id").value(id))
+        mockMvc.perform(get("/v1/troupes/${UUID.randomUUID()}/admin/archives/$id").cookie(admin))
+            .andExpect(status().isForbidden)
+        mockMvc.perform(patch("/v1/seasons/$id").cookie(admin).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"title":"Changement"}"""))
+            .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `reactivation restores only the archived season and is idempotent`() {
+        val cookie = memberCookie("sub-season-reactivate")
+        fun createSeason(title: String): String {
+            val result = mockMvc.perform(
+                post("/v1/troupes/$seedTroupeId/seasons")
+                    .cookie(cookie)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"title":"$title"}""")
+                    .with(csrf()),
+            ).andExpect(status().isOk).andReturn()
+            return com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(result.response.contentAsString).get("id").asText()
+        }
+        val archived = createSeason("Saison à restaurer")
+        val active = createSeason("Saison à conserver")
+        mockMvc.perform(post("/v1/seasons/$active/actions/activate").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk)
+        mockMvc.perform(post("/v1/seasons/$archived/actions/archive").cookie(cookie).with(csrf()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.archived").value(true))
+        repeat(2) {
+            mockMvc.perform(post("/v1/seasons/$archived/actions/reactivate").cookie(cookie).with(csrf()))
+                .andExpect(status().isOk)
+                .andExpect(jsonPath("$.id").value(archived))
+                .andExpect(jsonPath("$.archived").value(false))
+                .andExpect(jsonPath("$.active").value(true))
+        }
+        mockMvc.perform(get("/v1/seasons/$active").cookie(cookie))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.active").value(true))
+    }
+
+    @Test
     fun `cannot activate archived season`() {
         val cookie = memberCookie("sub-season-4")
         val createRes =

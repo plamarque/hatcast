@@ -165,10 +165,12 @@ class AuditEventAccessService(
     private fun loadSeason(seasonId: UUID) =
         seasonRepository
             .findById(seasonId)
+            .filter { !it.archived }
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
 
     private fun loadEvent(eventId: UUID) =
         eventRepository
             .findById(eventId)
+            .filter { !it.season.archived }
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu") }
 }

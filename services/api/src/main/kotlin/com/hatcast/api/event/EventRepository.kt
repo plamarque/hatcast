@@ -13,10 +13,12 @@ import java.time.Instant
 import java.util.UUID
 
 interface EventRepository : JpaRepository<EventEntity, UUID> {
-    @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false")
+    fun findBySeason_IdOrderByStartsAtAsc(seasonId: UUID): List<EventEntity>
+
+    @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false AND s.archived = false")
     fun publishedForCalendar(troupeId: UUID): List<EventEntity>
 
-    @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.id = :eventId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false")
+    @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.id = :eventId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false AND s.archived = false")
     fun publishedForCalendar(troupeId: UUID, eventId: UUID): List<EventEntity>
 
     @Query(
@@ -42,7 +44,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         FROM EventEntity e
         WHERE e.season.troupe.id = :troupeId
           AND e.season.troupe.listedInDirectory = true AND e.season.troupe.isDemo = false
-          AND e.archived = false AND e.availabilityOpenedAt IS NOT NULL AND e.templateType IN :showTypes
+          AND e.season.archived = false AND e.archived = false AND e.availabilityOpenedAt IS NOT NULL AND e.templateType IN :showTypes
           AND TRIM(e.publicTitle) <> '' AND TRIM(e.description) <> '' AND TRIM(e.publicLocation) <> ''
           AND e.publicStartsAt >= :fromInclusive AND e.publicStartsAt < :toExclusive
           AND e.publicStartsAt > :now
@@ -245,6 +247,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         """
         SELECT COUNT(e) FROM EventEntity e
         WHERE e.season.troupe.id = :troupeId
+          AND e.season.archived = false
           AND e.archived = false
           AND e.category = :categorySlug
         """,
@@ -286,7 +289,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         JOIN FETCH e.season s
         JOIN FETCH s.troupe
         INNER JOIN EventCompositionEntity c ON c.eventId = e.id
-        WHERE e.archived = false
+        WHERE e.archived = false AND s.archived = false
           AND e.availabilityOpenedAt IS NOT NULL
           AND e.participationMode <> 'INFORMATION'
           AND c.validatedAt IS NOT NULL
@@ -304,7 +307,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         JOIN FETCH e.season s
         JOIN FETCH s.troupe
         LEFT JOIN EventCompositionEntity c ON c.eventId = e.id
-        WHERE e.archived = false
+        WHERE e.archived = false AND s.archived = false
           AND e.availabilityOpenedAt IS NOT NULL
           AND e.participationMode <> 'INFORMATION'
           AND (c IS NULL OR c.validatedAt IS NULL)
@@ -323,7 +326,7 @@ interface EventRepository : JpaRepository<EventEntity, UUID> {
         SELECT e FROM EventEntity e
         JOIN FETCH e.season s
         JOIN FETCH s.troupe
-        WHERE e.archived = false
+        WHERE e.archived = false AND s.archived = false
           AND e.availabilityOpenedAt IS NULL
           AND e.participationMode <> 'INFORMATION'
           AND e.startsAt >= :fromInclusive

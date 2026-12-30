@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, OnInit } from '@angular/core'
+import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute, Router } from '@angular/router'
 import { AuthApiService } from '../../core/auth/auth-api.service'
 import { rememberCurrentUrlForPostLogin } from '../../core/navigation/auth-redirect.helper'
@@ -13,6 +14,7 @@ import { TroupeSeasonResolverService } from '../../core/troupes/troupe-season-re
   template: '<p role="status">Ouverture de la saison…</p>',
 })
 export class SeasonRedirect implements OnInit {
+  private readonly snack = inject(MatSnackBar)
   private readonly auth = inject(AuthApiService)
   private readonly route = inject(ActivatedRoute)
   private readonly router = inject(Router)
@@ -37,6 +39,9 @@ export class SeasonRedirect implements OnInit {
       if (result.kind === 'error') {
         await this.router.navigate(['/troupes'], { replaceUrl: true })
       } else {
+        if (result.kind === 'not-found') {
+          this.snack.open('Cette saison est introuvable ou inaccessible.', 'OK', { duration: 6000 })
+        }
         await navigateAwayFromUnreachableSeason(this.router, result.kind, seasonSlug, this.context)
       }
       return

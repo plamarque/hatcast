@@ -125,6 +125,15 @@ export class TroupeSettings implements OnDestroy, OnInit {
     }
     this.platformAdmin.set(session.data?.platformAdmin === true)
 
+    const params = this.route.snapshot.queryParamMap
+    if (params?.get('tab') === 'archives') {
+      await this.router.navigate(troupeHubPath(this.route.snapshot.paramMap.get('slug')!), {
+        queryParams: { onglet: 'spectacles', vue: 'archives', archive: params.get('archive') },
+        replaceUrl: true,
+      })
+      return
+    }
+
     this.routeSubscription = new Subscription()
     this.routeSubscription.add(
       this.route.paramMap

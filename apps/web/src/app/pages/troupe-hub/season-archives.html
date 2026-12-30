@@ -1,0 +1,57 @@
+@if (archiveId()) {
+  <a mat-button [routerLink]="[]" [queryParams]="{ onglet: 'spectacles', vue: 'archives' }">
+    <mat-icon>arrow_back</mat-icon>Saisons archivées
+  </a>
+}
+@if (loading()) {
+  <mat-spinner diameter="32" aria-label="Chargement des archives" />
+} @else if (detail(); as archive) {
+  <header>
+    <h2>{{ archive.season.title }}</h2>
+    <button mat-flat-button [disabled]="saving()" (click)="confirmReactivate(archive.season)">Réactiver</button>
+  </header>
+  <details>
+    <summary>Participants ({{ archive.participants.length }})</summary>
+    @for (name of archive.participants; track $index) { <p>{{ name }}</p> }
+  </details>
+  <details>
+    <summary>Organisateur·ices ({{ archive.organizers.length }})</summary>
+    @for (name of archive.organizers; track $index) { <p>{{ name }}</p> }
+  </details>
+  <h3>Événements ({{ archive.events.length }})</h3>
+  @for (event of archive.events; track $index) {
+    <details>
+      <summary>{{ formatDate(event.startsAt) }} · {{ event.title }}</summary>
+      @if (event.roles.length) {
+        <p>{{ event.validated ? 'Composition validée' : 'Composition en préparation' }}</p>
+        @for (role of event.roles; track $index) {
+          <p>{{ role.role }} · {{ role.name || 'Place libre' }}</p>
+        }
+      } @else {
+        <p>Aucune composition.</p>
+      }
+    </details>
+  } @empty {
+    <p>Aucun événement.</p>
+  }
+  <details>
+    <summary>Journal d’audit ({{ archive.history.length }})</summary>
+    @for (entry of archive.history; track $index) {
+      <p>{{ formatDate(entry.occurredAt) }} · {{ auditActionLabel(entry.action) }}</p>
+    }
+  </details>
+} @else if (archives(); as items) {
+  <h2>Saisons archivées</h2>
+  <mat-nav-list aria-label="Saisons archivées">
+    @for (season of items; track season.id) {
+      <a mat-list-item [routerLink]="[]" [queryParams]="{ onglet: 'spectacles', vue: 'archives', archive: season.id }">
+        <span matListItemTitle>{{ season.title }}</span>
+        <mat-icon matListItemMeta>chevron_right</mat-icon>
+      </a>
+    } @empty {
+      <p>Aucune saison archivée.</p>
+    }
+  </mat-nav-list>
+} @else {
+  <p role="alert">Cette archive est indisponible.</p>
+}

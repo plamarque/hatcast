@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatMenuModule } from '@angular/material/menu'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
+import { MatTabsModule } from '@angular/material/tabs'
 import { MatTooltipModule } from '@angular/material/tooltip'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { distinctUntilChanged, map } from 'rxjs/operators'
@@ -32,6 +33,7 @@ import { openAgendaParticipationDialog } from '../../shared/composition/open-age
 import { DEMO_TROUPE_SLUG } from '../../core/troupes/demo-troupe.constants'
 import { rememberCurrentUrlForPostLogin } from '../../core/navigation/auth-redirect.helper'
 import {
+  clearLastVisitedSeasonSlug,
   getLastVisitedSeasonSlugForTroupe,
   rememberLastVisitedSeasonSlug,
 } from '../../core/navigation/last-visited-season-storage'
@@ -73,12 +75,14 @@ import {
   groupEventsByMonth,
   type EventWithDateParts,
 } from '../season-home/season-events.utils'
+import { ConfirmDialog, type ConfirmDialogData } from '../seasons-list/confirm-dialog'
 import { SeasonAgenda } from '../season-home/season-agenda'
 import {
   applyAvailabilityUpdateToAgendaEvent,
   applyParticipationUpdateToAgendaEvent,
   participantFocusFromEvent,
 } from '../season-home/season-participant-focus'
+import { SeasonArchives } from './season-archives'
 import { TroupeEditDialog, type TroupeEditDialogData } from './troupe-edit-dialog'
 import {
   buildSeasonHubMonthlyChart,
@@ -115,6 +119,8 @@ export function pickDefaultSeason(
     MatProgressSpinnerModule,
     MatSnackBarModule,
     MatTooltipModule,
+    MatTabsModule,
+    SeasonArchives,
     RouterLink,
     ScopeAdminMenu,
     TroupeTabs,
@@ -173,7 +179,6 @@ export class TroupeHub implements OnInit, OnDestroy {
   protected readonly isDemoTroupe = computed(
     () => this.slug() === DEMO_TROUPE_SLUG || this.troupe()?.isDemo === true,
   )
-  protected readonly showArchived = signal(false)
   protected readonly allSeasons = signal<SeasonResponse[]>([])
   protected readonly platformAdmin = signal(false)
   protected readonly hubLogoLoadFailed = signal(false)
@@ -207,9 +212,6 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.allSeasons().filter(canOpenSeason),
   )
 
-  protected readonly archivedSeasons = computed(() =>
-    this.allSeasons().filter((s) => s.archived),
-  )
 
   protected readonly selectedSeason = computed(() => {
     const id = this.selectedSeasonId()
@@ -312,6 +314,8 @@ export class TroupeHub implements OnInit, OnDestroy {
   private readonly participantApi = inject(ParticipantApiService)
   private readonly organizerApi = inject(OrganizerApiService)
   private readonly requestedTab = toSignal(this.route.queryParamMap.pipe(map(params => params.get('onglet'))))
+  private readonly requestedView = toSignal(this.route.queryParamMap.pipe(map(params => params.get('vue'))))
+  protected readonly viewingArchives = computed(() => this.canManageTroupe() && this.requestedView() === 'archives')
   protected readonly tab = computed(() => {
     const current = this.requestedTab()
     if (current === 'spectacles') return current
@@ -369,7 +373,7 @@ export class TroupeHub implements OnInit, OnDestroy {
       if (this.tab() === 'membres' && !this.portraitsLoading && !this.portraits() && !this.portraitsError()) {
         void this.loadPortraits(troupe.id)
       }
-      if (this.tab() === 'spectacles') {
+      if (this.tab() === 'spectacles' && !this.viewingArchives()) {
         for (const season of this.activeSeasons()) {
           if (this.canManageParticipants(season) && !this.participantCounts().has(season.id)) {
             void this.loadParticipantCount(season)
@@ -441,7 +445,6 @@ export class TroupeHub implements OnInit, OnDestroy {
     this.loadingShows.clear()
     this.showsBySeason.set(new Map())
     this.participantCounts.set(new Map())
-    this.showArchived.set(false)
     this.allSeasons.set([])
     this.selectedSeasonId.set(null)
     this.loadingSeasons.set(false)
@@ -491,17 +494,6 @@ export class TroupeHub implements OnInit, OnDestroy {
 
   private isCurrentSlugRequest(requestId: number): boolean {
     return requestId === this.slugRequestId
-  }
-
-  protected toggleArchived(): void {
-    this.showArchived.update((value) => !value)
-  }
-
-  protected archivedToggleLabel(): string {
-    const count = this.archivedSeasons().length
-    return this.showArchived()
-      ? 'Masquer les saisons archivées'
-      : `Saisons archivées (${count})`
   }
 
   protected openSeasonSwitcher(): void {
@@ -555,6 +547,7 @@ export class TroupeHub implements OnInit, OnDestroy {
     const { slug } = troupe
     if (admin || permissions.canManageSeasons) {
       items.push({ label: 'Modifier', icon: 'edit', action: () => this.editSeason(season) })
+      items.push({ label: 'Archiver', icon: 'archive', action: () => this.confirmArchive(season) })
     }
     if (canEditSeasonEvents(permissions, { platformAdmin: admin })) {
       const routerLink = saisonEventCreatePath(slug, season.slug)
@@ -565,6 +558,40 @@ export class TroupeHub implements OnInit, OnDestroy {
       items.push({ label: "Journal d'audit", icon: 'history', routerLink: saisonAdminAuditPath(slug, season.slug) })
     }
     return items
+  }
+
+  protected onSeasonReactivated(season: SeasonResponse): void {
+    if (season.troupeId !== this.troupe()?.id) return
+    this.allSeasons.update(items => [season, ...items.filter(item => item.id !== season.id)])
+    void this.loadSeasons(season.troupeId, this.slugRequestId)
+  }
+
+  private confirmArchive(season: SeasonResponse): void {
+    const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+      data: {
+        title: 'Archiver la saison',
+        message: `Archiver « ${season.title} » ? Elle disparaîtra des vues membres. Tu pourras la réactiver dans Spectacles > Archives.`,
+        confirmLabel: 'Archiver',
+      },
+    })
+    this.dialogSubscriptions.add(ref.afterClosed().subscribe(confirmed => {
+      if (confirmed && this.troupe()?.id === season.troupeId) {
+        void this.archiveSeason(season)
+      }
+    }))
+  }
+
+  private async archiveSeason(season: SeasonResponse): Promise<void> {
+    const requestId = this.slugRequestId
+    const result = await this.seasonApi.archiveSeason(season.id)
+    if (!this.isCurrentSlugRequest(requestId)) return
+    if (!result.ok || !result.data?.archived) {
+      this.snack.open('Archivage impossible.', 'OK', { duration: 5000 })
+      return
+    }
+    this.allSeasons.update(seasons => seasons.filter(item => item.id !== season.id))
+    this.snack.open('Saison archivée.', 'OK', { duration: 4000 })
+    await this.loadSeasons(season.troupeId, requestId)
   }
 
   private editSeason(season: SeasonResponse): void {
@@ -803,6 +830,7 @@ export class TroupeHub implements OnInit, OnDestroy {
       this.selectedSeasonId.set(picked.id)
       await this.loadSeasonDashboard(picked.id, slugRequestId ?? this.slugRequestId)
     } else {
+      clearLastVisitedSeasonSlug(troupeId)
       this.selectedSeasonId.set(null)
       this.resetDashboardState()
     }

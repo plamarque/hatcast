@@ -240,7 +240,7 @@ export class SeasonsList implements OnInit {
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
         title: 'Archiver la saison',
-        message: `Archiver « ${season.title} » ? Elle ne sera plus active.`,
+        message: `Archiver « ${season.title} » ? Elle disparaîtra des vues membres. Les admins pourront la réactiver depuis les archives.`,
         confirmLabel: 'Archiver',
       },
     })
@@ -268,22 +268,26 @@ export class SeasonsList implements OnInit {
     }
     const ref = this.dialog.open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
       data: {
-        title: 'Activer la saison',
-        message: `Activer « ${season.title} » ? Les autres saisons actives seront désactivées.`,
-        confirmLabel: 'Activer',
+        title: season.archived ? 'Réactiver la saison' : 'Activer la saison',
+        message: season.archived
+          ? `Réactiver « ${season.title} » ? Elle sera de nouveau visible pour les personnes autorisées.`
+          : `Activer « ${season.title} » ? Les autres saisons actives seront désactivées.`,
+        confirmLabel: season.archived ? 'Réactiver' : 'Activer',
       },
     })
     ref.afterClosed().subscribe((ok) => {
       if (ok) {
-        void this.runActivate(season.id)
+        void this.runActivate(season)
       }
     })
   }
 
-  private async runActivate(seasonId: string): Promise<void> {
-    const r = await this.api.activateSeason(seasonId)
+  private async runActivate(season: SeasonResponse): Promise<void> {
+    const r = season.archived
+      ? await this.api.reactivateSeason(season.id)
+      : await this.api.activateSeason(season.id)
     if (r.ok) {
-      this.snack.open('Saison activée.', 'OK', { duration: 4000 })
+      this.snack.open(season.archived ? 'Saison réactivée.' : 'Saison activée.', 'OK', { duration: 4000 })
       await this.loadTroupeAndSeasons(this.pageIndex())
     } else {
       this.snack.open('Activation impossible.', 'OK', { duration: 6000 })
