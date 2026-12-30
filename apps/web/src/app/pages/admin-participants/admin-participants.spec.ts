@@ -376,7 +376,7 @@ describe('AdminParticipants', () => {
     })
   })
 
-  it('splits roster into Externes and Membres sections', async () => {
+  it('shows members and guests in one list with their origin', async () => {
     const member: SeasonParticipantAdmin = {
       ...guest,
       id: 'p-member',
@@ -401,15 +401,24 @@ describe('AdminParticipants', () => {
     })
 
     const root = fixture.nativeElement as HTMLElement
-    expect(root.querySelector('#externes-heading')?.textContent).toContain('Externes')
-    expect(root.querySelector('#membres-heading')?.textContent).toContain('Membres')
+    const rows = root.querySelectorAll('.admin-participants__row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('Membre troupe')
+    expect(rows[1].textContent).toContain('Externe')
+  })
 
-    const externesSection = root.querySelector('#externes-heading')?.closest('section')
-    const membresSection = root.querySelector('#membres-heading')?.closest('section')
-    expect(externesSection?.textContent).toContain('Guest Artist')
-    expect(externesSection?.textContent).not.toContain('Alice Member')
-    expect(membresSection?.textContent).toContain('Alice Member')
-    expect(membresSection?.textContent).not.toContain('Guest Artist')
+  it('filters organizers without counting a delegation as a participant', async () => {
+    const { fixture } = await setup({ ...participantsAdmin(), canManageSeasonOrganizers: true }, {
+      participants: [guest],
+      organizers: [{ userId: 'other', email: 'orga@example.com', displayName: 'Orga', grantedAt: '' }],
+    })
+    const root = fixture.nativeElement as HTMLElement
+    expect(root.querySelector('#participants-heading')?.textContent).toContain('1 participant')
+    expect(root.querySelectorAll('.admin-participants__row')).toHaveLength(2)
+    root.querySelector<HTMLInputElement>('mat-checkbox input')!.click()
+    fixture.detectChanges()
+    expect(root.querySelectorAll('.admin-participants__row')).toHaveLength(1)
+    expect(root.querySelector('.admin-participants__row')?.textContent).toContain('Orga')
   })
 
   it('does not embed OrganisateursTab and keeps Participants title', async () => {

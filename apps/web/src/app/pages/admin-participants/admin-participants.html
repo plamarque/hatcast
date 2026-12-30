@@ -15,85 +15,61 @@
     </div>
   </header>
 
-  @if (showBreadcrumb()) {
-    <div class="admin-participants__mobile-context">
-      <h1 class="admin-participants__mobile-context-title">{{ pageTitle() }}</h1>
-    </div>
-  }
-
   @if (loading()) {
     <div class="admin-participants__spinner" role="status">
       <mat-spinner diameter="40" />
     </div>
   } @else if (season(); as se) {
-    @if (canManageSeasonParticipants()) {
-      <section class="admin-participants__section" aria-labelledby="participants-heading">
-        <div class="admin-participants__toolbar">
-          <mat-form-field appearance="outline" class="admin-participants__search">
-            <mat-label>Rechercher</mat-label>
-            <input
-              matInput
-              [value]="searchQuery()"
-              (input)="onSearchInput($any($event.target).value)"
-              placeholder="Nom ou email"
-            />
-          </mat-form-field>
-          <button type="button" mat-flat-button color="primary" (click)="openAddDialog()">
-            Ajouter
+    <a class="admin-participants__seasons" mat-button [routerLink]="troupeHubPath(troupeSlug()!)" [queryParams]="{ onglet: 'spectacles' }">
+      <mat-icon>chevron_left</mat-icon>Saisons
+    </a>
+    <section class="admin-participants__section" aria-labelledby="participants-heading">
+      <div class="admin-participants__toolbar">
+        <h2 id="participants-heading" class="admin-participants__section-title">
+          @if (canManageSeasonParticipants()) {
+            {{ participants().length }} {{ participants().length > 1 ? 'participants' : 'participant' }}
+          } @else {
+            Organisateur·ices
+          }
+        </h2>
+        @if (canManageSeasonParticipants()) {
+          <button type="button" mat-flat-button aria-label="Ajouter un participant" (click)="openAddDialog()">
+            <mat-icon>add</mat-icon>Ajouter
           </button>
-        </div>
-
-        @if (participants().length === 0 && !hasSearchQuery()) {
-          <p class="admin-participants__empty">Aucun participant.</p>
-        } @else if (hasSearchQuery() && !hasAnyFilteredParticipantResults()) {
-          <p class="admin-participants__empty">Aucun résultat pour cette recherche.</p>
-        } @else if (participants().length > 0) {
-          <div class="admin-participants__sections">
-            <section class="admin-participants__section" aria-labelledby="externes-heading">
-              <h2 id="externes-heading" class="admin-participants__section-title">Externes</h2>
-              <p class="admin-participants__section-hint">
-                Participants ajoutés au roster saison (invités, liés, noms seuls…).
-              </p>
-              @if (externalParticipantCount() === 0) {
-                <p class="admin-participants__section-empty">Aucun participant externe sur cette saison.</p>
-              } @else if (filteredExternalParticipants().length === 0) {
-                <p class="admin-participants__section-empty">Aucun résultat dans cette section.</p>
-              } @else {
-                <ul class="admin-participants__list">
-                  @for (p of filteredExternalParticipants(); track p.id) {
-                    <ng-container
-                      *ngTemplateOutlet="seasonParticipantRow; context: { $implicit: p }"
-                    />
-                  }
-                </ul>
-              }
-            </section>
-
-            @if (memberParticipantCount() > 0) {
-              <section class="admin-participants__section" aria-labelledby="membres-heading">
-                <h2 id="membres-heading" class="admin-participants__section-title">Membres</h2>
-                <p class="admin-participants__section-hint">
-                  Membres de la troupe synchronisés sur ce roster saison.
-                </p>
-                @if (filteredMemberParticipants().length === 0) {
-                  <p class="admin-participants__section-empty">Aucun résultat dans cette section.</p>
-                } @else {
-                  <ul class="admin-participants__list">
-                    @for (p of filteredMemberParticipants(); track p.id) {
-                      <ng-container
-                        *ngTemplateOutlet="seasonParticipantRow; context: { $implicit: p }"
-                      />
-                    }
-                  </ul>
-                }
-              </section>
-            }
-          </div>
         }
-      </section>
-    } @else if (canManageSeasonOrganizers()) {
-      <p class="admin-participants__empty">Aucun participant sur ce roster.</p>
-    }
+      </div>
+      <mat-form-field appearance="outline" class="admin-participants__search">
+        <mat-label>Rechercher</mat-label>
+        <input matInput [value]="searchQuery()" (input)="onSearchInput($any($event.target).value)"
+               placeholder="Nom ou email" />
+      </mat-form-field>
+      @if (canManageSeasonOrganizers() && canManageSeasonParticipants()) {
+        <mat-checkbox [checked]="organizersOnly()" (change)="organizersOnly.set($event.checked)">
+          Organisateur·ices uniquement ({{ seasonOrganizers().length }})
+        </mat-checkbox>
+      }
+      <ul class="admin-participants__list">
+        @for (p of filteredParticipants(); track p.id) {
+          <ng-container *ngTemplateOutlet="seasonParticipantRow; context: { $implicit: p }" />
+        }
+        @for (organizer of organizersWithoutParticipation(); track organizer.userId) {
+          <li class="admin-participants__row">
+            <div class="admin-participants__identity">
+              <strong>{{ organizer.displayName || organizer.email }}</strong>
+              <span>Organisateur·ice sans participation</span>
+            </div>
+            @if (canManageSeasonOrganizers()) {
+              <button mat-button [disabled]="saving()" (click)="removeSeasonOrganizer(organizer.userId)">
+                Retirer le rôle
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (!filteredParticipants().length && !organizersWithoutParticipation().length) {
+        <p class="admin-participants__empty">Aucun résultat.</p>
+      }
+    </section>
   }
 </div>
 
@@ -115,9 +91,7 @@
     </div>
     <div class="admin-participants__controls">
       <mat-chip-set class="admin-participants__chips">
-        @if (showKindChip(p.kind)) {
-          <mat-chip>{{ kindLabel(p) }}</mat-chip>
-        }
+        <mat-chip>{{ kindLabel(p) }}</mat-chip>
         @if (participationRoleMenuEnabled(p)) {
           <mat-chip
             class="admin-participation-role-chip"

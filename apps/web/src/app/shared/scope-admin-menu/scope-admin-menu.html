@@ -7,7 +7,7 @@
       [matMenuTriggerFor]="adminMenu"
       [attr.aria-label]="triggerAriaLabel()"
     >
-      <mat-icon aria-hidden="true">settings</mat-icon>
+      <mat-icon aria-hidden="true">{{ triggerIcon() }}</mat-icon>
       @if (triggerLabel()?.trim(); as label) {
         <span class="scope-admin-menu__trigger-label">{{ label }}</span>
       }
@@ -20,7 +20,7 @@
       [matMenuTriggerFor]="adminMenu"
       [attr.aria-label]="triggerAriaLabel()"
     >
-      <mat-icon aria-hidden="true">settings</mat-icon>
+      <mat-icon aria-hidden="true">{{ triggerIcon() }}</mat-icon>
     </button>
   }
 
