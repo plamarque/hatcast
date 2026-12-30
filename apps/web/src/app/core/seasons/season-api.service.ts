@@ -26,6 +26,19 @@ export interface SeasonResponse {
   guestSeasonWorkspaceMode?: GuestSeasonWorkspaceMode | null
 }
 
+export interface SeasonArchive {
+  season: SeasonResponse
+  participants: string[]
+  organizers: string[]
+  events: {
+    title: string
+    startsAt: string
+    validated: boolean
+    roles: { role: string; name: string | null }[]
+  }[]
+  history: { occurredAt: string; action: import('../audit/audit-api.service').AuditActionType }[]
+}
+
 export interface PagedSeasonsResponse {
   content: SeasonResponse[]
   page: number
@@ -64,6 +77,26 @@ export type SeasonWorkspaceView = 'agenda'
 
 @Injectable({ providedIn: 'root' })
 export class SeasonApiService {
+  async getArchives(troupeId: string): Promise<SeasonResponse[] | null> {
+    return this.readArchive<SeasonResponse[]>(troupeId, '')
+  }
+
+  async getArchive(troupeId: string, seasonId: string): Promise<SeasonArchive | null> {
+    return this.readArchive<SeasonArchive>(troupeId, '/' + encodeURIComponent(seasonId))
+  }
+
+  private async readArchive<T>(troupeId: string, suffix: string): Promise<T | null> {
+    try {
+      const response = await fetch(`/v1/troupes/${encodeURIComponent(troupeId)}/admin/archives${suffix}`, {
+        credentials: 'include',
+        cache: 'no-store',
+      })
+      return response.ok ? await response.json() as T : null
+    } catch {
+      return null
+    }
+  }
+
   async getSeason(seasonId: string): Promise<{ ok: boolean; status: number; data?: SeasonResponse }> {
     try {
       const res = await fetch(`/v1/seasons/${encodeURIComponent(seasonId)}`, {
@@ -233,34 +266,25 @@ export class SeasonApiService {
     }
   }
 
-  async archiveSeason(
-    seasonId: string,
-  ): Promise<{ ok: boolean; status: number; data?: SeasonResponse }> {
-    try {
-      const res = await fetch(
-        `/v1/seasons/${encodeURIComponent(seasonId)}/actions/archive`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { ...csrfHeaders() },
-        },
-      )
-      if (!res.ok) {
-        return { ok: false, status: res.status }
-      }
-      const data = (await res.json()) as SeasonResponse
-      return { ok: true, status: res.status, data }
-    } catch {
-      return { ok: false, status: 0 }
-    }
+  archiveSeason(seasonId: string) {
+    return this.changeSeasonState(seasonId, 'archive')
   }
 
-  async activateSeason(
+  activateSeason(seasonId: string) {
+    return this.changeSeasonState(seasonId, 'activate')
+  }
+
+  reactivateSeason(seasonId: string) {
+    return this.changeSeasonState(seasonId, 'reactivate')
+  }
+
+  private async changeSeasonState(
     seasonId: string,
+    action: 'archive' | 'activate' | 'reactivate',
   ): Promise<{ ok: boolean; status: number; data?: SeasonResponse }> {
     try {
       const res = await fetch(
-        `/v1/seasons/${encodeURIComponent(seasonId)}/actions/activate`,
+        `/v1/seasons/${encodeURIComponent(seasonId)}/actions/${action}`,
         {
           method: 'POST',
           credentials: 'include',

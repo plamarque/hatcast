@@ -52,9 +52,22 @@ export function rememberLastVisitedSeasonSlug(slug: string, troupeId?: string): 
   }
 }
 
-export function clearLastVisitedSeasonSlug(): void {
+export function clearLastVisitedSeasonSlug(troupeId?: string): void {
   if (typeof localStorage === 'undefined') return
   try {
+    if (troupeId) {
+      const byTroupe = readLastVisitedSeasonByTroupe()
+      const slug = byTroupe[troupeId]
+      if (!slug) return
+      delete byTroupe[troupeId]
+      localStorage.setItem(LAST_SEASON_BY_TROUPE_KEY, JSON.stringify(byTroupe))
+      if (getLastVisitedSeasonSlug() === slug) {
+        localStorage.removeItem(LAST_SEASON_KEY)
+        localStorage.removeItem(LAST_SEASON_TIMESTAMP_KEY)
+      }
+      visitVersion.update(version => version + 1)
+      return
+    }
     const changed = getLastVisitedSeasonSlug() !== null || Object.keys(readLastVisitedSeasonByTroupe()).length > 0
     localStorage.removeItem(LAST_SEASON_KEY)
     localStorage.removeItem(LAST_SEASON_TIMESTAMP_KEY)

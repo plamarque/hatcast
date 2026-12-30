@@ -95,6 +95,12 @@ class SeasonController(
         @AuthenticationPrincipal principal: SessionUserPrincipal,
     ): SeasonResponseDto = seasonService.archive(seasonId, principal)
 
+    @PostMapping("/seasons/{seasonId}/actions/reactivate")
+    fun reactivate(
+        @PathVariable seasonId: UUID,
+        @AuthenticationPrincipal principal: SessionUserPrincipal,
+    ): SeasonResponseDto = seasonService.reactivate(seasonId, principal)
+
     @PostMapping("/seasons/{seasonId}/actions/activate")
     fun activate(
         @PathVariable seasonId: UUID,

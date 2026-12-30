@@ -369,6 +369,7 @@ describe('TroupeHub', () => {
     platformAdmin = false,
     options: {
       tab?: string
+      vue?: string
       seasons?: SeasonResponse[]
       listSeasons?: ReturnType<typeof vi.fn>
       activeTroupes?: ReturnType<typeof defaultTroupes>
@@ -386,6 +387,7 @@ describe('TroupeHub', () => {
     const getSeasonWorkspace =
       options.getSeasonWorkspace ??
       vi.fn().mockResolvedValue({ ok: true, status: 200, data: workspaceFixture })
+    const getArchives = vi.fn().mockResolvedValue([archivedSeason])
     const loadStatistics =
       options.loadStatistics ??
       vi.fn().mockResolvedValue({ ok: true, status: 200, data: statsFixture })
@@ -401,7 +403,7 @@ describe('TroupeHub', () => {
         ]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({ onglet: options.tab })) },
+          useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({ onglet: options.tab, vue: options.vue })) },
         },
         {
           provide: AuthApiService,
@@ -445,6 +447,7 @@ describe('TroupeHub', () => {
               },
             }),
             getSeasonWorkspace,
+            getArchives,
           },
         },
         {
@@ -477,7 +480,7 @@ describe('TroupeHub', () => {
     })
     await fixture.whenStable()
     fixture.detectChanges()
-    return { fixture, dialog, patchTroupeProfile, getSeasonWorkspace, loadStatistics }
+    return { fixture, dialog, patchTroupeProfile, getSeasonWorkspace, loadStatistics, getArchives }
   }
 
   function defaultTroupes(baselineRole: 'MEMBER' | 'TROUPE_ADMIN' | 'EXTERNE') {
@@ -546,22 +549,40 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.querySelector('a.troupe-hub__season-cta')).toBeNull()
   })
 
-  it('toggles archived seasons inline list', async () => {
+  it('keeps archive content out of the active list for admins', async () => {
     const { fixture } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles' })
-    const toggle = Array.from(
-      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Saisons archivées (1)'))!
-    toggle.click()
-    fixture.detectChanges()
-    const cards = fixture.nativeElement.querySelectorAll('.troupe-hub__archive')
-    expect(cards.length).toBe(1)
-    expect(cards[0].textContent).toContain('Ancienne')
+    expect(fixture.nativeElement.textContent).not.toContain('Saisons archivées')
+    expect(fixture.nativeElement.textContent).not.toContain(archivedSeason.title)
+  })
+
+  it('opens the archive list only for admins in Spectacles', async () => {
+    const { fixture, getArchives } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles', vue: 'archives' })
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(fixture.nativeElement.textContent).toContain(archivedSeason.title)
+    })
+    expect(getArchives).toHaveBeenCalledWith(activeSeason.troupeId)
+    expect(fixture.nativeElement.querySelector('[aria-selected="true"]')?.textContent).toContain('Archives')
+  })
+
+  it('restores a reactivated season in the hub without waiting for a refresh', async () => {
+    const { fixture } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles', seasons: [activeSeason] })
+    const hub = fixture.componentInstance
+    hub['onSeasonReactivated']({ ...archivedSeason, archived: false, active: true })
+    expect(hub['activeSeasons']().map(season => season.id)).toContain(archivedSeason.id)
+  })
+
+  it('ignores a direct archive link from a member without loading archive data', async () => {
+    const { fixture, getArchives } = await setup('MEMBER', false, { tab: 'spectacles', vue: 'archives' })
+    expect(fixture.nativeElement.querySelector('app-season-archives')).toBeNull()
+    expect(fixture.nativeElement.querySelector('.troupe-hub__season-tabs')).toBeNull()
+    expect(getArchives).not.toHaveBeenCalled()
   })
 
   it('shows empty state when only archived seasons exist', async () => {
     const { fixture } = await setup('TROUPE_ADMIN', false, { seasons: [archivedSeason], tab: 'spectacles' })
     expect(fixture.nativeElement.textContent).toContain('Aucune saison en cours pour l’instant.')
-    expect(fixture.nativeElement.textContent).toContain('Saisons archivées (1)')
+    expect(fixture.nativeElement.textContent).not.toContain('Saisons archivées')
   })
 
   it('shows all members even without a season and opens a portrait', async () => {
@@ -616,6 +637,7 @@ describe('TroupeHub', () => {
     fixture.detectChanges()
     const labels = document.querySelector('.scope-admin-menu__panel')?.textContent
     expect(labels).toContain('Modifier')
+    expect(labels).toContain('Archiver')
     expect(labels).not.toContain('Participants')
     expect(labels).not.toContain('Organisateur·ices')
     const participants = fixture.nativeElement.querySelector('a[href$="/admin/participants"]')

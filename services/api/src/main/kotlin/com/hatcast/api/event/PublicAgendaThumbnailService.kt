@@ -60,7 +60,7 @@ class PublicAgendaThumbnailService(
         val troupeId = troupes.findBySlugAndListedInDirectoryTrueAndIsDemoFalse(slug)?.id ?: throw notFound()
         val event = events.findById(eventId).orElseThrow { notFound() }
         val listing = event.publicListing()
-        if (event.season.troupe.id != troupeId || !PublicListingScope.eligible(event) || !event.isPublished() || listing == null || !listing.startsAt.isAfter(clock.instant())) {
+        if (event.season.archived || event.season.troupe.id != troupeId || !PublicListingScope.eligible(event) || !event.isPublished() || listing == null || !listing.startsAt.isAfter(clock.instant())) {
             throw notFound()
         }
         return resolve(event)

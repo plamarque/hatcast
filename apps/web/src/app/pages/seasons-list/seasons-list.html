@@ -127,15 +127,17 @@
                 </button>
                 <mat-menu #menu="matMenu">
                   @if (canManageSeasons()) {
-                    <button type="button" mat-menu-item (click)="openEdit(s)">Modifier</button>
-                    @if (!s.archived) {
+                    @if (s.archived) {
+                      <button type="button" mat-menu-item (click)="confirmActivate(s)">Réactiver</button>
+                    } @else {
+                      <button type="button" mat-menu-item (click)="openEdit(s)">Modifier</button>
                       <button type="button" mat-menu-item (click)="confirmArchive(s)">Archiver</button>
                     }
                     @if (!s.active && !s.archived) {
                       <button type="button" mat-menu-item (click)="confirmActivate(s)">Activer</button>
                     }
                   }
-                  @if (canDeleteSeason()) {
+                  @if (canDeleteSeason() && !s.archived) {
                     <button type="button" mat-menu-item class="season-card__delete" (click)="confirmDelete(s)">
                       Supprimer
                     </button>
