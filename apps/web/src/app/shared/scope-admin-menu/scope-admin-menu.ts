@@ -39,6 +39,7 @@ export class ScopeAdminMenu {
   readonly scope = input.required<ScopeAdminMenuScope>()
   readonly items = input.required<ScopeAdminMenuItem[]>()
   /** `icon` (default) = engrenage seul ; `stroked` = bouton Material avec libellé optionnel. */
+  readonly triggerIcon = input<'settings' | 'more_vert'>('settings')
   readonly triggerVariant = input<ScopeAdminMenuTriggerVariant>('icon')
   readonly triggerLabel = input<string | undefined>(undefined)
 

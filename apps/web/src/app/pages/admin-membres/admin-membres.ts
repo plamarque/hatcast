@@ -232,6 +232,13 @@ export class AdminMembres implements OnDestroy, OnInit {
     this.loading.set(false)
 
     if (legacySeasonSlug) {
+      if (seasonOrganizerPerms && this.route.snapshot.queryParamMap?.get('onglet') === 'organisateurs') {
+        await this.router.navigate(saisonAdminParticipantsPath(troupe.slug, legacySeasonSlug), {
+          queryParams: { onglet: 'organisateurs' },
+          replaceUrl: true,
+        })
+        return
+      }
       if (canManageMembers) {
         await this.router.navigate(troupeAdminMembresPath(troupe.slug), { replaceUrl: true })
         return

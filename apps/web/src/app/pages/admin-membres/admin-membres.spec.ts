@@ -189,6 +189,19 @@ describe('AdminMembres', () => {
     expect(text(fixture)).toContain('Ma Troupe')
   })
 
+  it('opens the organizer filter for a legacy season link even for a troupe admin', async () => {
+    const { router } = await setup(bothPermissions(), { onglet: 'organisateurs' }, {
+      slug: 'season-a',
+      routePath: 'saison/:seasonSlug/admin/membres',
+    })
+    await vi.waitFor(() => {
+      expect(router.navigate).toHaveBeenCalledWith(['/saison', 't1', 'season-a', 'admin', 'participants'], {
+        queryParams: { onglet: 'organisateurs' },
+        replaceUrl: true,
+      })
+    })
+  })
+
   it('redirige la route legacy saison vers les membres de la troupe', async () => {
     const { router } = await setup(bothPermissions(), {}, {
       slug: 'season-a',

@@ -1,3 +1,5 @@
+import { ParticipantApiService } from '../../core/participants/participant-api.service'
+import { EventApiService } from '../../core/events/event-api.service'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { MatDialog } from '@angular/material/dialog'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
@@ -25,6 +27,12 @@ import {
 import { TroupeEditDialog } from './troupe-edit-dialog'
 
 const hubSupportProviders = [
+  { provide: ParticipantApiService, useValue: { listSeasonParticipants: vi.fn().mockResolvedValue({
+    ok: true, data: [{ id: 'p1' }, { id: 'p2' }],
+  }) } },
+  { provide: EventApiService, useValue: { listEvents: vi.fn().mockResolvedValue({
+    ok: true, data: { content: [], totalPages: 0 },
+  }) } },
   {
     provide: AvailabilityApiService,
     useValue: {
@@ -601,15 +609,17 @@ describe('TroupeHub', () => {
       }),
     })
     await vi.waitFor(() => {
-      const menu = fixture.nativeElement.querySelector('[aria-label="Gérer Saison 2025-26"]')
+      const menu = fixture.nativeElement.querySelector('[aria-label="Actions pour Saison 2025-26"]')
       expect(menu).not.toBeNull()
     })
-    fixture.nativeElement.querySelector('[aria-label="Gérer Saison 2025-26"]').click()
+    fixture.nativeElement.querySelector('[aria-label="Actions pour Saison 2025-26"]').click()
     fixture.detectChanges()
     const labels = document.querySelector('.scope-admin-menu__panel')?.textContent
     expect(labels).toContain('Modifier')
-    expect(labels).toContain('Participants')
-    expect(labels).toContain('Organisateur·ices')
+    expect(labels).not.toContain('Participants')
+    expect(labels).not.toContain('Organisateur·ices')
+    const participants = fixture.nativeElement.querySelector('a[href$="/admin/participants"]')
+    expect(participants.textContent).toContain('2 participants')
     expect(labels).toContain("Journal d'audit")
   })
 
