@@ -156,7 +156,7 @@ class SeasonControllerIntegrationTest {
                     .cookie(cookie),
             ).andExpect(jsonPath("$.active").value(false))
 
-        // activate s1; s2 deactivates
+        // Activating s1 preserves the other active season.
         mockMvc
             .perform(
                 post("/v1/seasons/$s1/actions/activate")
@@ -167,7 +167,7 @@ class SeasonControllerIntegrationTest {
             .perform(
                 get("/v1/seasons/$s2")
                     .cookie(cookie),
-            ).andExpect(jsonPath("$.active").value(false))
+            ).andExpect(jsonPath("$.active").value(true))
 
         // pagination: size 1 page 0 => one result
         mockMvc

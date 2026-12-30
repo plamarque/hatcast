@@ -12,7 +12,40 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
+interface CompositionReadRow {
+    val event: EventEntity
+    val composition: com.hatcast.api.composition.EventCompositionEntity?
+    val slot: com.hatcast.api.composition.EventCompositionSlotEntity?
+    val seasonParticipant: com.hatcast.api.participant.SeasonParticipantEntity?
+    val eventParticipant: com.hatcast.api.participant.EventParticipantEntity?
+    val role: com.hatcast.api.troupe.TroupeBaselineRole?
+    val organizer: Boolean
+}
+
 interface EventRepository : JpaRepository<EventEntity, UUID> {
+    @Query(
+        """
+        SELECT e AS event, c AS composition, slot AS slot, m.baselineRole AS role,
+               sp AS seasonParticipant, ep AS eventParticipant,
+               CASE WHEN so.id IS NOT NULL OR eo.id IS NOT NULL THEN true ELSE false END AS organizer
+        FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe t
+        LEFT JOIN EventCompositionEntity c ON c.eventId = e.id
+        LEFT JOIN EventCompositionSlotEntity slot ON slot.eventId = e.id
+        LEFT JOIN SeasonParticipantEntity sp ON sp.id = slot.seasonParticipantId AND sp.season.id = s.id
+        LEFT JOIN FETCH sp.user
+        LEFT JOIN FETCH sp.troupeMembership tm
+        LEFT JOIN FETCH tm.user
+        LEFT JOIN EventParticipantEntity ep ON ep.id = slot.eventParticipantId AND ep.event.id = e.id
+        LEFT JOIN FETCH ep.user
+        LEFT JOIN TroupeMembershipEntity m ON m.troupe.id = t.id AND m.user.id = :userId
+          AND m.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+        LEFT JOIN SeasonOrganizerEntity so ON so.season.id = s.id AND so.user.id = :userId
+        LEFT JOIN EventOrganizerEntity eo ON eo.event.id = e.id AND eo.user.id = :userId
+        WHERE e.id = :eventId AND s.id = :seasonId
+        """,
+    )
+    fun readComposition(seasonId: UUID, eventId: UUID, userId: UUID): List<CompositionReadRow>
+
     fun findBySeason_IdOrderByStartsAtAsc(seasonId: UUID): List<EventEntity>
 
     @Query("SELECT e FROM EventEntity e JOIN FETCH e.season s JOIN FETCH s.troupe WHERE s.troupe.id = :troupeId AND e.availabilityOpenedAt IS NOT NULL AND e.archived = false AND s.archived = false")

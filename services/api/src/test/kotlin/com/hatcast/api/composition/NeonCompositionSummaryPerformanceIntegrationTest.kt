@@ -120,6 +120,7 @@ class NeonCompositionSummaryPerformanceIntegrationTest {
                 },
             )
 
+        println("Neon summary p95=$summaryP95 ms, composition p95=$compositionP95 ms")
         assertTrue(summaryP95 <= 500, "Expected summary p95 ≤ 500 ms on Neon, got $summaryP95 ms")
         assertTrue(compositionP95 <= 500, "Expected composition p95 ≤ 500 ms on Neon, got $compositionP95 ms")
     }

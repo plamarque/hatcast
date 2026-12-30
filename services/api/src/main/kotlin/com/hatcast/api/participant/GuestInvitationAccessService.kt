@@ -137,15 +137,19 @@ class GuestInvitationAccessService(
         season: SeasonEntity,
         eventId: UUID?,
         principal: SessionUserPrincipal,
+        activeSeasonRows: List<SeasonParticipantEntity>? = null,
     ) {
         if (season.archived) throw ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue")
         if (platformAdminService.isPlatformAdmin(principal)) {
             return
         }
         val userId = principal.userId
-        if (hasMemberSyncOnSeason(userId, season.id)) {
-            return
-        }
+        val memberSync = activeSeasonRows?.any { row ->
+            row.grantsMemberSeasonWorkspace() && (row.user?.id == userId ||
+                (row.troupeMembership?.status == com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE &&
+                    row.troupeMembership?.user?.id == userId))
+        } ?: hasMemberSyncOnSeason(userId, season.id)
+        if (memberSync) return
         val membership = membershipService.getActiveMembershipForUser(userId, season.troupe.id)
         if (membership != null && membership.baselineRole != TroupeBaselineRole.EXTERNE) {
             return

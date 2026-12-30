@@ -102,19 +102,53 @@ class PollService(
     )
 
     @Transactional(readOnly = true)
-    fun hasDatedPolls(principal: SessionUserPrincipal): Boolean = jdbc.queryForObject(
-        """
-        SELECT EXISTS (
-            SELECT 1 FROM polls p
-            JOIN troupes t ON t.id = p.troupe_id
-            JOIN troupe_memberships m ON m.troupe_id = p.troupe_id
+    fun agendaPolls(
+        principal: SessionUserPrincipal,
+        troupeId: UUID?,
+        from: Instant,
+        until: Instant?,
+        includeDeadlines: Boolean,
+    ): AgendaPolls {
+        val conditions = mutableListOf("p.troupe_id = t.id", "p.deadline >= ?")
+        val args = mutableListOf<Any>(from.sqlTime())
+        if (!includeDeadlines) conditions.add("1 = 0")
+        if (troupeId != null) {
+            conditions.add("p.troupe_id = ?")
+            args.add(troupeId)
+        }
+        if (until != null) {
+            conditions.add("p.deadline < ?")
+            args.add(until.sqlTime())
+        }
+        args.add(principal.userId)
+        val now = clock.now()
+        val rows = jdbc.query(
+            """
+            SELECT t.id AS group_id, t.name, t.slug, p.*,
+              EXISTS (SELECT 1 FROM polls dated WHERE dated.troupe_id = t.id AND dated.deadline IS NOT NULL) AS dated,
+              EXISTS (SELECT 1 FROM poll_responses r WHERE r.poll_id = p.id AND r.respondent_user_id = m.user_id) AS answered
+            FROM troupes t JOIN troupe_memberships m ON m.troupe_id = t.id
+            LEFT JOIN polls p ON ${conditions.joinToString(" AND ")}
             WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
-              AND p.deadline IS NOT NULL
+            ORDER BY t.name, t.id, p.deadline, p.id
+            """.trimIndent(),
+            { rs, index ->
+                val group = PollTarget(rs.getObject("group_id", UUID::class.java), rs.getString("name"), rs.getString("slug"))
+                val deadline = if (rs.getObject("id") != null) pollMapper.mapRow(rs, index)?.summary(now) else null
+                AgendaPollRow(group, rs.getBoolean("dated"), deadline)
+            },
+            *args.toTypedArray(),
         )
-        """.trimIndent(),
-        Boolean::class.java,
-        principal.userId,
-    ) == true
+        return AgendaPolls(
+            groups = rows.map { it.group }.distinct(),
+            hasDatedPolls = rows.any { it.dated },
+            deadlines = rows.mapNotNull { it.deadline }.sortedWith(compareBy({ it.deadline }, { it.id })),
+        )
+    }
+
+    private data class AgendaPollRow(val group: PollTarget, val dated: Boolean, val deadline: PollSummary?)
+
+    data class AgendaPolls(val groups: List<PollTarget>, val hasDatedPolls: Boolean, val deadlines: List<PollSummary>)
 
     @Transactional(readOnly = true)
     fun list(troupeId: UUID, principal: SessionUserPrincipal): PollList {
@@ -350,37 +384,6 @@ class PollService(
             pollMapper,
             principal.userId, now.sqlTime(),
         ).map { it.summary(now) }
-    }
-
-    @Transactional(readOnly = true)
-    fun deadlines(
-        principal: SessionUserPrincipal,
-        troupeId: UUID?,
-        fromInclusive: Instant,
-        untilExclusive: Instant?,
-    ): List<PollSummary> {
-        val now = clock.now()
-        val sql = StringBuilder(
-            """
-            SELECT p.*, t.name, t.slug,
-                EXISTS (SELECT 1 FROM poll_responses r WHERE r.poll_id = p.id AND r.respondent_user_id = m.user_id) AS answered
-            FROM polls p JOIN troupes t ON t.id = p.troupe_id
-            JOIN troupe_memberships m ON m.troupe_id = t.id
-            WHERE t.polls_enabled = TRUE AND m.user_id = ? AND m.status = 'ACTIVE' AND m.baseline_role <> 'EXTERNE'
-              AND p.deadline >= ?
-            """.trimIndent(),
-        )
-        val args = mutableListOf<Any>(principal.userId, fromInclusive.sqlTime())
-        if (troupeId != null) {
-            sql.append(" AND p.troupe_id = ?")
-            args.add(troupeId)
-        }
-        if (untilExclusive != null) {
-            sql.append(" AND p.deadline < ?")
-            args.add(untilExclusive.sqlTime())
-        }
-        sql.append(" ORDER BY p.deadline, p.id")
-        return jdbc.query(sql.toString(), pollMapper, *args.toTypedArray()).map { it.summary(now) }
     }
 
     private fun membership(troupeId: UUID, principal: SessionUserPrincipal, lock: Boolean = false): Membership? =

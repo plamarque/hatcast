@@ -55,6 +55,16 @@ class CompositionLifecycleEnrichmentService(
                 .findByEventIdIn(eventIds)
                 .groupBy { it.eventId }
         val canManageByEvent = resolveCanManageComposition(eventIds, season, principal)
+        return buildViews(events, compositions, slotsByEvent, canManageByEvent)
+    }
+
+    fun buildViews(
+        events: Collection<EventEntity>,
+        compositions: Map<UUID, EventCompositionEntity>,
+        slotsByEvent: Map<UUID, List<EventCompositionSlotEntity>>,
+        canManageByEvent: Map<UUID, Boolean>,
+    ): Map<UUID, CompositionLifecycleView> {
+        val eventIds = events.map { it.id }
         val draftVisibleForEvent =
             resolveDraftVisibility(eventIds, canManageByEvent, compositions)
         return events.filter { (!it.rolePoll || (it.manualSelection && it.participationMode == "SELECTION")) && (it.participationMode !in setOf("INFORMATION", "AVAILABILITY") || it.simpleTeamCapacity != null || !it.isPublished()) }.associate { event ->

@@ -291,7 +291,7 @@ class SeasonService(
         principal: SessionUserPrincipal,
         archived: Boolean,
     ): SeasonResponseDto {
-        val season = seasonRepository.findForArchiveTransition(seasonId)
+        val season = seasonRepository.findForStatusTransition(seasonId)
             ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue")
         troupeAccess.requireCanManageTroupe(principal, season.troupe.id)
         if (season.archived != archived) {
@@ -309,10 +309,8 @@ class SeasonService(
         seasonId: UUID,
         principal: SessionUserPrincipal,
     ): SeasonResponseDto {
-        val s =
-            seasonRepository
-                .findById(seasonId)
-                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
+        val s = seasonRepository.findForStatusTransition(seasonId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue")
         troupeAccess.requireCanManageTroupe(principal, s.troupe.id)
         if (s.archived) {
             throw ResponseStatusException(
@@ -320,10 +318,9 @@ class SeasonService(
                 "Impossible d'activer une saison archivée. Désarchivez-la d'abord.",
             )
         }
-        val now = Instant.now()
-        seasonRepository.deactivateAllActiveInTroupe(s.troupe.id, now)
+        if (s.isActive) return SeasonResponseDto.from(s)
         s.isActive = true
-        s.updatedAt = now
+        s.updatedAt = Instant.now()
         return SeasonResponseDto.from(seasonRepository.save(s))
     }
 

@@ -7,7 +7,27 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 import java.util.UUID
 
+interface SummaryRosterRow {
+    val participant: SeasonParticipantEntity
+    val excluded: Boolean
+}
+
 interface SeasonParticipantRepository : JpaRepository<SeasonParticipantEntity, UUID> {
+    @Query(
+        """
+        SELECT p AS participant, CASE WHEN ex.id.eventId IS NULL THEN false ELSE true END AS excluded
+        FROM SeasonParticipantEntity p
+        LEFT JOIN FETCH p.user
+        LEFT JOIN FETCH p.troupeMembership tm
+        LEFT JOIN FETCH tm.user
+        LEFT JOIN EventParticipantExclusionEntity ex ON ex.id.eventId = :eventId AND ex.id.seasonParticipantId = p.id
+        WHERE p.season.id = :seasonId AND (p.status = com.hatcast.api.participant.ParticipantStatus.ACTIVE
+          OR (p.status = com.hatcast.api.participant.ParticipantStatus.REMOVED AND p.user.id IS NOT NULL))
+        ORDER BY p.displayName ASC
+        """,
+    )
+    fun findSummaryRoster(seasonId: UUID, eventId: UUID): List<SummaryRosterRow>
+
     fun findBySeason_IdAndStatusOrderByDisplayNameAsc(
         seasonId: UUID,
         status: ParticipantStatus,

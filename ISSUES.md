@@ -10,6 +10,14 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-328 — Dépassement du seuil de performance Neon pour l’agenda et les disponibilités
+
+Statut : corrigé localement. Sévérité moyenne. API V2, contrôle préalable à la préproduction 2.16.1 du 30 décembre 2026 sur `4449039a`. Branche Neon `local` vérifiée, profil `dev`, données Improbots, `HATCAST_NEON_PERF_TEST=true`. Gradle a exécuté les deux classes `NeonAgendaPerformanceIntegrationTest` et `NeonCompositionSummaryPerformanceIntegrationTest` (5 tests, 3 réussis, 2 en échec, aucun ignoré).
+
+Après correction, les cinq tests passent sans omission. Le p95 sur dix appels est de 459 ms pour l’agenda, 423 ms pour le résumé des disponibilités et 365 ms pour la composition. L’agenda partage les lectures de composition et de droits entre les deux vues, le résumé réutilise les participants pour le contrôle d’accès et les exclusions, la composition charge les affectations et les participants ensemble. Les essais intermédiaires ont encore dépassé le seuil sur la composition (2 117 puis 519 ms).
+
+Le p95 attendu est au plus 500 ms sur dix requêtes après préchauffage. Sur `GET /v1/me/agenda`, les dix mesures vont de 1 273 à 1 521 ms (p95 1 521 ms), avec 26 requêtes SQL par appel. Le résumé des disponibilités atteint 671 ms. Le test commun s’arrête à cette assertion avant de vérifier le p95 de la composition. Les deux contrôles distincts de budget SQL passent (10 requêtes et 500 ms maximum), ainsi que le contrôle des en-têtes de l’agenda. Mesures depuis le poste local, cause à établir. Publication suspendue.
+
 ### BUG-327 — Contrôles de l’opérateur Avent intermittents dans Playwright
 
 Statut : à surveiller. Sur [le push 2e529ab7](https://github.com/plamarque/hatcast/actions/runs/52817903228), le scénario `verified operator controls use the same Advent URL and member API` dans `advent-member.spec.ts:348` a échoué sur `locator.evaluate: AbortError` au premier passage, puis réussi à la deuxième tentative. Projet `chromium-advent-answer`.
@@ -618,7 +626,8 @@ Correctif local avant recette. Le calendrier partagé utilisait la visibilité `
 
 ### BUG-237 — Activer une saison désactive les autres saisons de la troupe
 
-- **Status:** Ouvert, constat par lecture du code le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, activation de saison.
+- **Status:** Corrigé localement le 30 décembre 2026. **Severity:** Medium. **Affected area:** V2, activation de saison.
+- **Correction:** L’activation verrouille la saison ciblée comme l’archivage et la réactivation. Le test `SeasonControllerIntegrationTest` vérifie que la première saison activée reste active après activation de la seconde.
 - **Observed behavior:** `SeasonService.activate` appelle `SeasonRepository.deactivateAllActiveInTroupe` avant d’activer la saison choisie. Cette requête retire le marqueur `is_active` à toutes les autres saisons actives de la troupe.
 - **Expected behavior:** Selon DOMAIN.md et l’ADR 0011 §2, plusieurs saisons peuvent être actives simultanément et l’activation de l’une doit préserver les autres.
 - **Notes:** La requête de l’agenda membre filtre les saisons archivées et les droits de visibilité indépendamment de ce marqueur. Aucune activation exécutée lors du diagnostic.
