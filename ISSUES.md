@@ -10,6 +10,19 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-325 — Échecs des tests API sur le push v2 du 30 décembre 2026
+
+Statut : ouvert. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Reproduction ciblée en Java 21 sur le même commit. Le résumé des disponibilités effectue 11 requêtes SQL pour un plafond de 10. Le test du sondage sans date attend un filtre de participation nul. Deux scénarios de passage de membre à externe attendent un HTTP 200 pour une saison archivée et la création d’un événement dans celle-ci. Les deux appels renvoient 404. Vérifier ces attentes avec la règle d’accès aux archives de la story 23.31. Le test d’audit de l’administrateur plateforme sans appartenance à la troupe a réussi en local.
+
+### BUG-323 — Mise à jour du tag latest refusée après déploiement dev
+
+Statut : ouvert. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
+
+### BUG-324 — Réponse JSON vide dans la recette Avent
+
+Statut : à surveiller. Le [workflow Avent](https://github.com/plamarque/hatcast/actions/runs/52747505270) a reçu une réponse vide lors du chargement de la prévisualisation dans `full-stack-preview.smoke.cjs` sur `3c7c734e`. Le même parcours a réussi dans le workflow de déploiement. La cause reste à établir.
+
+
 ### BUG-322 — Identifiant de parcours E1-ORG-013 partagé par deux tests
 
 Statut : corrigé localement. Gravité : moyenne pour la sélection ciblée. Dans le projet Playwright `e1-desktop-orga`, l’activité orga en mode Tous et les onglets du hub en largeur réduite utilisaient le même identifiant. Le premier conserve `E1-ORG-013`. Le second utilise `E1-ORG-014`. Les deux scénarios sont maintenant distingués dans les inventaires local et préproduction et la référence A0 couvre les deux.
@@ -28,11 +41,15 @@ Statut : corrigé localement, à vérifier sur la saison réelle. Signalement du
 
 ### BUG-315 — Mon agenda ouvre une période vide dans Passés
 
-Statut : corrigé localement, à vérifier en préproduction. Gravité : élevée pour la release. Préproduction 2.16.0 RC2, révision hatcast-v2-staging-00212-vb6, 29 décembre 2026. Le [contrôle E1-MEM-001](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293) échoue deux fois à la recherche de la première carte dans l’historique de saison. Reproduction en lecture seule sur Chromium 402 × 874 avec le compte membre de test, depuis /saison/la-malice/malice-2025-2026?view=history. Mon agenda interroge le 1er septembre au 31 décembre 2026 (HTTP 200, zéro événement). « Période précédente » charge le 1er mai au 31 août 2026 (HTTP 200, 13 événements et 13 cartes). Attendu selon 23.29 : ouvrir la période du dernier événement passé autorisé. Le test attend la carte du dernier événement. La navigation aboutit, contrairement au délai de chargement signalé dans BUG-265.
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — Vérification RC3 : sur la révision 00213-pjs, Chromium 402 × 874 et 360 × 780, la période vide de septembre à décembre renvoie le 3 juillet 2026 comme dernier événement. La période avril à juillet s’ouvre automatiquement avec 16 cartes, première carte conservée après rechargement. MIG-E2E-002 passe sans relance.
+
+Statut : correction vérifiée en préproduction sur RC3. Gravité : élevée pour la release. Préproduction 2.16.0 RC2, révision hatcast-v2-staging-00212-vb6, 29 décembre 2026. Le [contrôle E1-MEM-001](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293) échoue deux fois à la recherche de la première carte dans l’historique de saison. Reproduction en lecture seule sur Chromium 402 × 874 avec le compte membre de test, depuis /saison/la-malice/malice-2025-2026?view=history. Mon agenda interroge le 1er septembre au 31 décembre 2026 (HTTP 200, zéro événement). « Période précédente » charge le 1er mai au 31 août 2026 (HTTP 200, 13 événements et 13 cartes). Attendu selon 23.29 : ouvrir la période du dernier événement passé autorisé. Le test attend la carte du dernier événement. La navigation aboutit, contrairement au délai de chargement signalé dans BUG-265.
 
 Vérification locale : 24 tests d’intégration API, 45 tests Angular et un parcours Chromium mobile avec une horloge avancée de trois ans. Le premier intervalle vide ouvre directement la période du dernier événement accessible. L’API renvoie sa date de fin en heure de Paris, en respectant les droits et les filtres.
 
 ### BUG-316 — Délai de chargement du journal de saison en préproduction
+
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — RC3 : E1-ORG-011 échoue en 8,7 s puis réussit en 28,7 s. La première consultation manuelle du journal n’a pas confirmé le contenu. La reprise affiche les filtres et quatre entrées. Cause du premier échec non établie.
 
 Statut : à surveiller. Gravité : faible. Contrôle E1-ORG-011 sur le [RC2 2.16.0](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293), le 29 décembre 2026. La navigation au journal d’audit de saison attend le chargement complet et dépasse le délai du test de 60 s. La seconde tentative réussit en 36 s. Attendu : ouverture et filtres du journal accessibles au premier passage. Cause indéterminée.
 
@@ -367,6 +384,8 @@ Correctif local avant recette. Le calendrier partagé utilisait la visibilité `
 - **Diagnosis:** Cause non établie ; une nouvelle occurrence est nécessaire pour identifier la source de l'attente.
 
 ### BUG-265 — Test agenda E1 intermittent en préproduction
+
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — RC3 : E1-MEM-001 dépasse 60 s puis réussit en 41,3 s. L’historique corrigé a été vérifié séparément sur les deux formats mobiles. La cause du délai reste indéterminée.
 
 - **Correction RC9:** La navigation attend le chargement du document puis les contrôles vérifient l’affichage de l’historique et le titre du dernier événement. Le délai global de 60 secondes reste applicable.
 - **RC8:** Le [contrôle E1](https://github.com/plamarque/hatcast/actions/runs/51811131863/job/160183034046) reproduit le délai dépassé sur l’historique de saison à la ligne 43. La seconde tentative réussit. A0 conserve les deux tentatives.
@@ -2252,6 +2271,8 @@ GROUP BY release_id ORDER BY first_promoted_at DESC LIMIT 10
 ```
 
 ### BUG-038 — Composition smoke tests intermittently require retry
+
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — RC3 : E1-ORG-001–002 dépasse 60 s puis réussit en 41,2 s. Aucune cause confirmée pour cette tentative.
 - **ID**: BUG-038
 - **Status**: Open — observed during v2.6.3-rc.2 validation; cause not established
 - **Severity**: Medium (smoke reliability; no confirmed production defect)
