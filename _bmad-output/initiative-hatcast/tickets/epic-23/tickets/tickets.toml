@@ -413,3 +413,21 @@ verify = """Décision de Patrice du 30 décembre 2026, maquette Sally validée d
 6. Dans les deux pages, placer à droite du titre le même bouton primaire Material « + Ajouter », avec nom accessible spécifique et ouverture du formulaire existant selon les droits. Vérifier l’alignement à 390 px et sur ordinateur.
 7. Utiliser le bouton Material à trois points verticaux pour les actions de la carte, avec nom accessible contextualisé. Conserver Modifier la saison et Journal d’audit selon les droits. La future restriction des archives aux admins relève d’une autre story. Préserver les parcours d’archivage existants.
 8. Appliquer M3-1 à M3-5 du modèle de story, composants Material, tokens, cibles 48 dp, navigation du hub, clavier, focus, contraste et revue de la checklist. Mettre à jour SPEC.md. Consigner les tests ciblés, la compilation et les preuves visuelles par critère dans le plan lié."""
+
+[[entry]]
+id = 31
+type = "story"
+title = "Réserver les saisons archivées aux admins"
+description = "En tant qu’admin, je veux archiver une saison depuis sa carte, consulter ses données dans l’administration et la réactiver pour rendre son accès aux personnes autorisées. Patrice valide le parcours sur mobile et ordinateur."
+after = [30]
+hitl = true
+risk = "high"
+done_checkpoint = true
+verify = """Décision de Patrice du 30 décembre 2026. Références 3.1, 23.29, 23.30, SPEC.md § Troupe and seasons, DOMAIN.md § Multiple active leagues, UX-DR11 et docs/v2/technical/FRONTEND_UI.md.
+
+1. Dans Ma troupe > Spectacles, les admins de la troupe concernée et les admins de plateforme habilités voient Archiver dans le menu à trois points de chaque saison non archivée. La confirmation nomme la saison et explique la disparition des vues membres. Annuler préserve l’état. Après succès, retirer la carte et actualiser les compteurs et la sélection. En cas d’échec, afficher l’erreur et conserver l’état confirmé.
+2. Dans l’administration de la troupe, proposer une vue Archives réservée aux admins habilités. Retrouver les saisons déjà archivées et celles nouvellement archivées. Ouvrir la saison en consultation, avec ses spectacles, participants, rôles, compositions et historique selon les droits. Préserver les données et les identifiants. Bloquer les modifications métier de la saison archivée jusqu’à sa réactivation.
+3. Exclure les saisons archivées de toutes les vues membres, y compris pour un admin qui utilise ces vues. Vérifier Ma troupe, Accueil, Mon agenda, sélecteurs, recherche, statistiques, exports et raccourcis. Retirer la section Saisons archivées du parcours membre. Si la saison mémorisée est archivée, choisir une saison accessible ou afficher l’état vide.
+4. Appliquer les restrictions côté serveur à la saison et à ses ressources, y compris les liens directs, anciens liens, invitations et accès par identifiant. Refuser toute lecture ou mutation non autorisée sans exposer de données. Vérifier membre, invité, organisateur de saison ou de spectacle, admin d’une autre troupe, admin de la troupe et admin de plateforme. Tester un lien déjà ouvert avant archivage. Les accès d’administration restent limités à la troupe autorisée.
+5. Depuis Archives, Réactiver remet la saison en état actif et non archivé après confirmation. Préserver les autres saisons actives, les droits, les données et les états propres aux spectacles. Vérifier le retour dans les vues autorisées après rechargement, sans duplication. Contrôler les transitions concurrentes, les refus et les erreurs. L’activation actuelle refuse les archives et désactive les autres saisons. Respecter l’invariant de DOMAIN.md pour la réactivation ciblée.
+6. Vérifier le cycle complet avec deux saisons actives et une archive préexistante, puis avec la dernière saison active. Tester les droits API, les parcours Angular et les liens directs sur mobile et ordinateur. Appliquer M3-1 à M3-5 du modèle de story, composants Material, tokens, cibles de 48 dp, clavier, focus, contrastes et checklist. Actualiser SPEC.md et les règles de domaine concernées. Consigner les preuves par critère dans le plan et présenter une recette vidéo."""
