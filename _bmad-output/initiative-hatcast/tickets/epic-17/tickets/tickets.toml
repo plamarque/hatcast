@@ -471,3 +471,20 @@ verify = "Titre en haut avec menu éventuel, date puis statut et visibilité. V�
 context = ["docs/v2/technical/FRONTEND_UI.md"]
 after = ["17.46"]
 risk = "low"
+
+
+[[entry]]
+id = 51
+type = "story"
+title = "Compacter le cartouche du spectacle"
+description = "En tant que membre, je veux lire les dates, le statut et le lieu d’un coup d’œil, déplier les détails au pied du cartouche et partager directement un spectacle public à venir."
+verify = """
+1. Cartouche replié par défaut. Titre puis cadenas discret et accessible pour un spectacle privé, ou partage direct pour un spectacle public partageable selon canShareShow et les prérequis existants. Pour un spectacle public non partageable, indiquer son état sans action. Aucun tag Privé/Public en toutes lettres. Préserver les cas brouillon, sondage et activité.
+2. Menu ⋮ selon les droits. Conserver Modifier et les actions contextuelles. Pour la publication publique éligible, proposer Publier dans l’agenda public ou Retirer de l’agenda public selon l’état. Réutiliser les flux existants, vérifier le changement d’icône après succès, l’annulation et l’échec. La publication interne du brouillon reste distincte.
+3. Affiche, début, fin éventuelle et statut avec aide. Vérifier le passage à minuit, les dates longues et l’absence de fin. Lieu avec accès aux plans et chevron en bas à droite sur la même ligne. Sans lieu, aligner le chevron en bas du résumé sans ligne vide dédiée. Inverser le chevron au dépliage.
+4. Conserver format, description, billetterie, organisateur·ices, catégorie, troupe et saison. Déplacer la gestion des organisateur·ices du menu vers la liste dépliée si canManageEventOrganizers. Rendre la catégorie modifiable dans les détails si canManageEvents via les options et la sauvegarde existantes. Vérifier la persistance, la catégorie par défaut et la lecture seule pour les membres.
+5. UX-DR11 et FRONTEND_UI.md. M3-1 boutons, icônes, menus et dialogues Material. M3-2 tokens du thème. M3-3 cibles 48×48 dp, noms français, clavier, focus et aria-expanded. M3-4 préserver la navigation membre. M3-5 checklist, tests unitaires et contrôle visuel à 320, 390 et 1280 px avec titre long, Confirmations en cours et fiche complète. Consigner les preuves par critère dans le plan.
+"""
+context = ["docs/v2/technical/FRONTEND_UI.md", "apps/web/src/app/pages/event-detail/event-infos-tab.html"]
+after = ["17.50"]
+risk = "medium"

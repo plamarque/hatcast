@@ -150,6 +150,11 @@ export class EventInfosTab {
     } finally { this.saving.set(false) }
   }
 
+  protected readonly canManagePublicListing = computed(() =>
+    !this.isDraft() && this.event().templateType !== 'survey' && this.canManageComposition()
+    && !!(this.event().publicListingEligible || this.event().publicListing),
+  )
+
   protected readonly canShare = computed(() =>
     !this.isDraft() && !!this.troupeName()?.trim() && !!this.troupeSlug() && canShareShow(this.event()),
   )
