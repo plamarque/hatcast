@@ -393,3 +393,23 @@ after = [20, 22, "29.4"]
 hitl = true
 risk = "high"
 done_checkpoint = true
+
+[[entry]]
+id = 30
+type = "story"
+title = "Unifier la gestion des saisons"
+description = "Depuis Ma troupe, je veux accéder directement aux spectacles ou aux participants de chaque saison et gérer les rôles d’organisation dans la même liste. Patrice valide le parcours sur mobile et ordinateur."
+after = [29]
+hitl = true
+risk = "medium"
+done_checkpoint = true
+verify = """Décision de Patrice du 30 décembre 2026, maquette Sally validée dans la conversation 01a2c671-9003-7333-9675-06e66576febe. Références 23.29, SPEC.md § Ma troupe, UX-DR11 et docs/v2/technical/FRONTEND_UI.md.
+
+1. Dans Ma troupe > Spectacles, chaque carte de saison affiche son titre et deux accès de même poids, « N spectacles » et « N participants », avec chevron, libellé accessible et surface entière cliquable. Utiliser les effectifs réels, le singulier et le pluriel. Chaque compteur correspond à la liste accessible dans la saison sélectionnée. Vérifier deux saisons distinctes, les listes vides et les droits limités.
+2. Le compteur de spectacles ouvre directement la page des spectacles de cette saison, avec retour aux saisons, dates, titres et accès aux fiches. Aucun dialogue intermédiaire. Respecter les restrictions des brouillons et des invités. Conserver les accès existants à l’agenda et à la création d’événements selon les modules.
+3. Le compteur de participants ouvre la page de gestion de la saison pour les personnes habilitées. Réunir membres et invités dans une seule liste, avec origine, recherche, filtre Organisateur·ices uniquement et nombre d’organisateur·ices. Afficher les délégations existantes, y compris les cas sans participation personnelle, sans gonfler l’effectif. Conserver les opérations existantes sur les participants.
+4. Sur chaque ligne éligible, permettre d’attribuer ou de retirer le rôle d’organisation de saison. Actualiser le rôle, le filtre et les compteurs après succès. En cas d’échec, afficher l’erreur et conserver l’état confirmé. Vérifier les droits, la persistance après rechargement, l’isolation par saison et la préservation des rôles de troupe et de spectacle.
+5. Supprimer la double entrée Participants / Organisateur·ices. Les anciens liens de gestion des organisateurs de saison ouvrent la liste de la bonne saison avec le filtre actif. Préserver la gestion des membres de troupe et les contrôles d’accès directs.
+6. Dans les deux pages, placer à droite du titre le même bouton primaire Material « + Ajouter », avec nom accessible spécifique et ouverture du formulaire existant selon les droits. Vérifier l’alignement à 390 px et sur ordinateur.
+7. Utiliser le bouton Material à trois points verticaux pour les actions de la carte, avec nom accessible contextualisé. Conserver Modifier la saison et Journal d’audit selon les droits. La future restriction des archives aux admins relève d’une autre story. Préserver les parcours d’archivage existants.
+8. Appliquer M3-1 à M3-5 du modèle de story, composants Material, tokens, cibles 48 dp, navigation du hub, clavier, focus, contraste et revue de la checklist. Mettre à jour SPEC.md. Consigner les tests ciblés, la compilation et les preuves visuelles par critère dans le plan lié."""
