@@ -51,8 +51,14 @@ test('only aggregate PostHog counts enter the report and errors leave usage unkn
     return { ok: true, json: async () => ({ results: [[4, 2, 29, 0]] }) }
   }, env)
   assert.deepEqual(result.people, snapshot.people)
-  assert.equal(await usage(async () => { throw new Error('offline') }, env), null)
-  assert.equal(await usage(async () => ({ ok: true, json: async () => ({ results: [[1, 2]] }) }), env), null)
+  const warnings = []
+  const warn = message => warnings.push(message)
+  assert.equal(await usage(async () => { throw new Error('offline') }, env, warn), null)
+  assert.equal(await usage(async () => ({ ok: false, status: 403 }), env, warn), null)
+  assert.equal(await usage(async () => { throw new DOMException('timeout', 'TimeoutError') }, env, warn), null)
+  assert.deepEqual(warnings, ['PostHog : requête ou lecture impossible', 'PostHog : HTTP 403',
+    'PostHog : délai de 30 secondes dépassé'])
+  assert.equal(await usage(async () => ({ ok: true, json: async () => ({ results: [[1, 2]] }) }), env, warn), null)
 })
 
 test('the exact integration can reuse a fresh plan, but a different base, policy or code forces recalculation', () => {

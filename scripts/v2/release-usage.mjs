@@ -19,23 +19,30 @@ WHERE timestamp >= now() - INTERVAL 7 DAY
   AND coalesce(properties.is_demo_troupe, false) = false
   AND event IN ('availability_first_submission', 'composition_workspace_opened', 'advent_screen_viewed')`
 
-export async function usage(request = fetch, env = process.env) {
+export async function usage(request = fetch, env = process.env, warn = console.warn) {
   const project = env.HATCAST_POSTHOG_PROJECT_ID
   const key = env.HATCAST_POSTHOG_PERSONAL_API_KEY
-  if (!/^\d+$/.test(project) || !key) return null
+  const unavailable = reason => {
+    warn('PostHog : ' + reason)
+    return null
+  }
+  if (!/^\d+$/.test(project) || !key) return unavailable('configuration manquante ou invalide')
   try {
     const response = await request('https://eu.posthog.com/api/projects/' + project + '/query/', {
-      method: 'POST', signal: AbortSignal.timeout(6000),
+      method: 'POST', signal: AbortSignal.timeout(30000),
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: { kind: 'HogQLQuery', query } }),
     })
-    if (!response.ok) return null
-    const [counts] = (await response.json()).results
-    if (counts.length !== Object.keys(journeys).length || !counts.every(n => Number.isSafeInteger(n) && n >= 0)) return null
+    if (!response.ok) return unavailable('HTTP ' + response.status)
+    const counts = (await response.json()).results?.[0]
+    if (!Array.isArray(counts) || counts.length !== Object.keys(journeys).length ||
+        !counts.every(n => Number.isSafeInteger(n) && n >= 0)) {
+      return unavailable('résultat incomplet ou inattendu')
+    }
     return { measuredAt: new Date().toISOString(), days: 7,
       people: Object.fromEntries(Object.keys(journeys).map((name, i) => [name, counts[i]])) }
-  } catch {
-    return null
+  } catch (error) {
+    return unavailable(error.name === 'TimeoutError' ? 'délai de 30 secondes dépassé' : 'requête ou lecture impossible')
   }
 }
 
