@@ -273,11 +273,14 @@ class AvailabilityService(
         val event = loadAuthorizedEvent(seasonId, eventId, principal)
         requireAvailabilitySummaryReadable(event, seasonId, principal)
         val drawAllowed = EventDrawEligibility.allowsDraw(event)
+        val canManageComposition by lazy { organizerAccess.canManageComposition(event.id, event.season, principal) }
         val effectiveIncludeChances =
             includeChances && drawAllowed &&
-                resolveExplainabilityForSummary(event, principal)
-        val composition = compositionRepository.findById(event.id).orElse(null)
-        val canManageComposition = organizerAccess.canManageComposition(event.id, event.season, principal)
+                DisposExplainabilityAccess.canShowExplainability(event, canManageComposition)
+        // A regular summary without chances needs neither the composition nor its management rights.
+        val composition = if (effectiveIncludeChances || !drawAllowed) {
+            compositionRepository.findById(event.id).orElse(null)
+        } else null
         val visiblePublishedSelection = CompositionVisibilityRules.hasPublishedSelection(composition) &&
             CompositionVisibilityRules.canViewSlotAssignments(composition, canManageComposition)
         val visiblePublishedBaseline = effectiveIncludeChances && visiblePublishedSelection
@@ -1123,14 +1126,6 @@ class AvailabilityService(
             HttpStatus.FORBIDDEN,
             DRAFT_AVAILABILITY_CLOSED_MESSAGE,
         )
-    }
-
-    private fun resolveExplainabilityForSummary(
-        event: EventEntity,
-        principal: SessionUserPrincipal,
-    ): Boolean {
-        val canManage = organizerAccess.canManageComposition(event.id, event.season, principal)
-        return DisposExplainabilityAccess.canShowExplainability(event, canManage)
     }
 
     private fun resolveOperationalDrawPipeline(

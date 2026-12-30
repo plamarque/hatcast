@@ -16,7 +16,7 @@ Statut : corrigé localement. Le script conserve désormais le répertoire du wo
 
 ### BUG-325 — Échecs des tests API sur le push v2 du 30 décembre 2026
 
-Statut : ouvert. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Reproduction ciblée en Java 21 sur le même commit. Le résumé des disponibilités effectue 11 requêtes SQL pour un plafond de 10. Le test du sondage sans date attend un filtre de participation nul. Deux scénarios de passage de membre à externe attendent un HTTP 200 pour une saison archivée et la création d’un événement dans celle-ci. Les deux appels renvoient 404. Vérifier ces attentes avec la règle d’accès aux archives de la story 23.31. Le test d’audit de l’administrateur plateforme sans appartenance à la troupe a réussi en local.
+Statut : corrigé localement. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Les tests de conversion en externe vérifient désormais la conservation de la participation historique, le refus d’accès à la saison archivée et son absence de l’agenda. Le test du sondage distingue le catalogue des saisons accessibles du filtre lié à une échéance. Le résumé des disponibilités évite les lectures inutiles de composition et de droits, dans la limite de 10 requêtes SQL. Les 91 tests ciblés sur H2 passent, dont l’audit de l’administrateur plateforme. Les trois contrôles de performance Neon exigent un environnement dédié.
 
 ### BUG-323 — Mise à jour du tag latest refusée après déploiement dev
 
