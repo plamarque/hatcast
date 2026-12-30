@@ -461,3 +461,13 @@ description = "En tant que membre, je veux un avatar de compte lisible et équil
 verify = "BUG-308. Agrandir légèrement l’avatar du shell mobile, sans modifier le rail desktop ni le comportement du menu. Vérifier la photo et le fallback, la cible tactile de 48 px, le libellé et le focus, ainsi que l’absence de chevauchement dès 320 px avec et sans actions voisines. Respecter UX-DR11 et docs/v2/technical/FRONTEND_UI.md : M3-1 composant Material existant ; M3-2 tokens existants ; M3-3 cible et accessibilité ; M3-4 navigation mobile et desktop ; M3-5 vérifications responsive et checklist."
 after = ["17.25"]
 risk = "low"
+
+[[entry]]
+id = 50
+type = "story"
+title = "Réorganiser le bandeau du spectacle"
+description = "En tant que membre, je veux lire le titre en premier, puis la date et les tags à côté de la vignette."
+verify = "Titre en haut avec menu éventuel, date puis statut et visibilité. Vérifier les retours à la ligne et les actions. UX-DR11 et FRONTEND_UI.md, M3-1 à M3-5 adaptés aux composants, tokens, cibles accessibles, responsive et tests."
+context = ["docs/v2/technical/FRONTEND_UI.md"]
+after = ["17.46"]
+risk = "low"
