@@ -12,7 +12,9 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ### BUG-329 — SHA de la dernière release affiché en développement
 
-Statut : corrigé localement, à vérifier au prochain déploiement dev. Gravité : faible. Le fichier `/version.txt` et la page À propos identifient le build de développement. Sur la révision `hatcast-v2-dev-00382-cvf`, la ligne Git indiquait `be086938` pour une image construite depuis `2f133833`. Le script Docker adaptait uniquement le canal. Le workflow transmet désormais le SHA de la source et le build de développement actualise le hash court et la date dans l’image.
+Statut : correction vérifiée en dev. Gravité : faible. Le fichier `/version.txt` et la page À propos identifient le build de développement. Sur la révision `hatcast-v2-dev-00382-cvf`, la ligne Git indiquait `be086938` pour une image construite depuis `2f133833`. Le script Docker adaptait uniquement le canal. Le workflow transmet désormais le SHA de la source et le build de développement actualise le hash court et la date dans l’image.
+
+Le [déploiement du 30 décembre 2026](https://github.com/plamarque/hatcast/actions/runs/52838017336) a réussi. La révision `hatcast-v2-dev-00387-pgf` servait 100 % du trafic avec l’image du commit `183ba1be`. Le fichier `/version.txt` renvoyait HTTP 200 avec `Git: 183ba1be` et `Build: 2026-12-30T20:56:07.922Z`.
 
 ### BUG-328 — Dépassement du seuil de performance Neon pour l’agenda et les disponibilités
 
