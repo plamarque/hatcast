@@ -51,12 +51,14 @@ function fixture(t, light = false) {
     '.github/workflows/deploy-v2-cloud-run.yml', '.github/workflows/advent-regression.yml',
     'scripts/release_version.sh', 'scripts/lib/version-changelog.sh', 'scripts/v2/branches.env',
     'scripts/v2/release-graph.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
+    'scripts/v2/release-journeys.mjs',
     'scripts/v2/release-recheck.mjs', 'scripts/v2/release-selection.mjs', 'scripts/v2/release-usage.mjs',
     'scripts/v2/lib/git-branches.sh', 'scripts/v2/lib/version-txt.sh', 'scripts/v2/lib/release-publication.sh',
   ]) {
     mkdirSync(dirname(join(local, file)), { recursive: true })
     copyFileSync(join(root, file), join(local, file))
   }
+  write('scripts/v2/release-journeys.json', '{}')
   write('scripts/run_e2e.sh', '#!/bin/sh\ngit rev-parse HEAD >> "$TEST_LOG/tested"\ntest ! -f "$TEST_LOG/fail"\n', 0o755)
   writeFileSync(join(temp, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_LOG/observed"\ntest ! -f "$TEST_LOG/no-gh" || exit 1\necho https://github.com/owner/repo/actions/runs/123\n', { mode: 0o755 })
   for (const file of ['package.json', 'apps/web/package.json']) write(file, '{"version": "2.99.0"}\n')

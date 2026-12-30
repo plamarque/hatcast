@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { catalog, catalogPath, validateCatalog } from './release-journeys.mjs'
 import { selection } from './release-selection.mjs'
 import { dependencies } from './release-graph.mjs'
 import { assess } from './release-impact.mjs'
@@ -16,6 +17,8 @@ const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8' }
 const tooling = new Set([
   '.github/workflows/' + workflow, '.github/workflows/' + background, '.github/workflows/e2e-smoke.yml',
   '.github/workflows/e1-preprod-gate.yml', 'apps/web/e2e/e1/sanity.mobile.spec.ts',
+  'scripts/v2/release-journeys.mjs', 'scripts/v2/release-journeys.test.mjs',
+  'scripts/v2/story-checks.py', 'scripts/v2/story-coverage.mjs',
   'scripts/v2/release-selection.mjs', 'scripts/v2/release-usage.mjs',
   'scripts/v2/release-preview.mjs', 'scripts/v2/release-preview.test.mjs',
   'scripts/v2/release-recheck.mjs', 'scripts/v2/release-recheck.test.mjs',
@@ -52,6 +55,7 @@ export function verifyScope(base, candidate, version) {
   for (const path of paths) {
     if (tooling.has(path) && /^(?:scripts\/|\.github\/)/.test(path)) releaseChecks.push(path)
     if (/^\.agents\/skills\/hatcast-v2-release\/(?:references\/)?[\w-]+\.md$/.test(path)) continue
+    if (path === catalogPath) continue
     if (metadata.has(path) || tooling.has(path) || /^(?:_bmad-output\/|docs\/|(?:SPEC|DOMAIN|ISSUES)\.md$)/.test(path)) continue
     if (['package.json', 'apps/web/package.json'].includes(path)) {
       const before = JSON.parse(git('show', base + ':' + path))
@@ -62,9 +66,11 @@ export function verifyScope(base, candidate, version) {
     if (!adventLabelOnly(path, diff)) changes.push({ path, diff })
   }
   const files = new Set(git('ls-tree', '-r', '--name-only', candidate).split('\n'))
-  const plan = assess(changes, dependencies(candidate), file => files.has(file))
+  const exists = file => files.has(file)
+  const entries = exists(catalogPath) ? validateCatalog(catalog(candidate), exists) : {}
+  const plan = assess(changes, dependencies(candidate), exists, entries)
   if (releaseChecks.length) plan.reasons.push('Contrôles du mécanisme de release ← ' + releaseChecks.join(', '))
-  return { paths, releaseChecks, ...plan }
+  return { paths, releaseChecks, registered: entries, ...plan }
 }
 
 export function verifyProduction() {

@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-321 — Deux identifiants Playwright Avent divergent du socle A0
+
+Statut : ouvert. Gravité : élevée pour la clôture de stories avec tests E2E. Sur `v2` (7a028b09), `node scripts/v2/story-coverage.mjs` signale deux tests approuvés absents dans `chromium-advent-answer`. Les titres ont reçu les préfixes E1-ADV-001 et E1-ADV-002 dans 0759371f, ce qui a modifié leurs identifiants Playwright. Les deux scénarios sont toujours découverts. Attendu : faire correspondre les preuves aux scénarios approuvés. Les deux correspondances restent à valider avant modification du socle A0.
+
 ### BUG-317 — Ma troupe affiche des compteurs et une frise de périmètres différents
 
 Statut : corrigé localement, à vérifier sur la saison réelle. Signalement du 29 décembre 2026, La Malice 2026-2027. La carte affiche 23 spectacles, 2 compos et 29 personnes. Les sept blocs marron s’arrêtent en décembre. Le compteur de spectacles incluait les événements non archivés de toute nature, celui des compos exigeait une équipe complète et la frise filtrait les dates futures. La couleur de préparation regroupait plusieurs états dont l’attente de confirmations. Le compteur et la frise utilisent désormais les mêmes spectacles publiés. La validation et la confirmation complète sont distinguées. L’ancien seuil de trois spectacles passés de 17.44 est remplacé par la présence d’un spectacle publié.

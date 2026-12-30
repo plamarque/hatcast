@@ -50,14 +50,14 @@ def changed_files():
     base = subprocess.check_output(["git", "merge-base", branch, "HEAD"], text=True).strip()
     paths = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", base])
     paths += subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "-z"])
-    return paths.decode().split("\0")
+    return base, paths.decode().split("\0")
 
 
-def check(paths):
-    if any(path.startswith(("apps/web/e2e/", "apps/web/playwright", "scripts/v2/a0-approved-coverage.json"))
-           for path in paths):
-        print("Clôture : inventaire Playwright et référence A0", flush=True)
-        run("node", "scripts/v2/story-coverage.mjs")
+def check(base, paths):
+    if any(path.startswith(("apps/web/e2e/", "apps/web/playwright", "scripts/v2/a0-approved-coverage.json",
+                            "scripts/v2/release-journeys.json")) for path in paths):
+        print("Clôture : inscription des parcours Playwright", flush=True)
+        run("node", "scripts/v2/story-coverage.mjs", base, *paths)
     if any(path.startswith(("apps/web/src/", "apps/web/public/", "apps/web/scripts/"))
            or path in {"apps/web/angular.json", "apps/web/package.json", "package-lock.json"}
            for path in paths):
@@ -70,4 +70,4 @@ def check(paths):
 
 
 if __name__ == "__main__":
-    check(changed_files())
+    check(*changed_files())
