@@ -32,7 +32,9 @@ Statut : corrigé localement. [CI sur 3c7c734e](https://github.com/plamarque/hat
 
 ### BUG-323 — Mise à jour du tag latest refusée après déploiement dev
 
-Statut : corrigé localement. Le workflow met désormais à jour le tag sur place et vérifie son empreinte après déploiement. Validation sur le prochain déploiement de développement. Historique. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
+Statut : correction vérifiée en dev. Le commit `ef6ab50c` remplace la suppression suivie d’une recréation par une mise à jour sur place, puis vérifie l’empreinte du tag. [Premier déploiement réussi](https://github.com/plamarque/hatcast/actions/runs/52814460815). Quatre déploiements consécutifs ont réussi. Sur le [dernier](https://github.com/plamarque/hatcast/actions/runs/52835001398), le tag `latest`, le commit `69dc4def` et la révision `hatcast-v2-dev-00386-t6p` servant 100 % du trafic correspondent à la même image `sha256:507ada961fd6fc24f53917670b8a6a2e0f87e79b24def4fee5d8784b95c613b6`.
+
+Historique. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
 
 ### BUG-324 — Réponse JSON vide dans la recette Avent
 
