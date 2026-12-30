@@ -1,4 +1,4 @@
-2.16.0
-Staging RC build - 2026-12-29
-Git: be086938
-Build: 2026-12-29T17:26:13+0100
+2.16.1
+Staging RC build - 2026-12-30
+Git: 8def9a1b
+Build: 2026-12-30T22:06:46+0100
