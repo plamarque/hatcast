@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { runSelected } from './release-tests.mjs'
 import { assess } from './release-impact.mjs'
-import { checkEvidence, reviewRuns, verifySelection } from './release-light.mjs'
+import { adventLabelOnly, checkEvidence, reviewRuns, verifySelection, reusableAdvent } from './release-light.mjs'
 
 const sha = 'a'.repeat(40)
 const run = { head_sha: sha, head_branch: 'staging-v2', event: 'push', status: 'completed',
@@ -39,6 +39,19 @@ test('retries are visible, skipped or failed tests and mismatched deployments ar
   assert.throws(() => checkEvidence(observation, observation, 'b'.repeat(40), stats))
 })
 
+test('Avent is reusable only for the exact successful staging campaign', () => {
+  const runs = [{ ...staging, id: 5 }]
+  const jobs = ['api-and-web', 'browser', 'postgres', 'member-shell'].map(name => ({
+    ...run, name: 'advent-regression / ' + name, run_id: 5,
+  }))
+  assert.equal(reusableAdvent(sha, runs, jobs), true)
+  assert.equal(reusableAdvent(sha, runs, jobs.slice(1)), false)
+  assert.equal(reusableAdvent(sha, runs, [...jobs, jobs[0]]), false)
+  assert.equal(reusableAdvent(sha, [{ ...runs[0], run_attempt: 2 }], jobs), false)
+  assert.equal(reusableAdvent('b'.repeat(40), runs, jobs), false)
+  assert.equal(reusableAdvent(sha, runs, jobs.map(job => ({ ...job, conclusion: 'skipped' }))), false)
+})
+
 test('the background runs independently and deployment still requires the standard gates by default', () => {
   const read = name => parse(readFileSync(new URL('../../.github/workflows/' + name, import.meta.url), 'utf8'))
   const deploy = read('deploy-v2-cloud-run.yml').jobs
@@ -52,12 +65,24 @@ test('the background runs independently and deployment still requires the standa
   assert.equal(deploy['advent-regression'].uses, './.github/workflows/advent-regression.yml')
   assert.equal(regression.jobs['advent-regression'].uses, deploy['advent-regression'].uses)
   assert.deepEqual(regression.on.push.branches, ['staging-v2'])
-  assert.deepEqual(Object.keys(regression.jobs), ['e2e-smoke', 'advent-regression'])
+  assert.deepEqual(Object.keys(regression.jobs), ['advent-regression'])
   for (const job of Object.values(regression.jobs)) assert.match(job.if, /Hatcast-Tests: targeted/)
-  assert.match(deploy['classify-ref'].steps.at(-1).run, /light=false/)
+  assert.match(deploy['classify-ref'].steps.find(step => step.id === 'classify').run, /light=false/)
   assert.match(deploy.deploy.if, /needs.advent-regression.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.e2e-smoke.result == 'success'/)
   assert.match(deploy.deploy.if, /needs.selected-tests.result == 'success'/)
+  assert.equal(deploy.build.needs, 'classify-ref')
+  const { prepare, 'e2e-smoke': suite } = read('e2e-smoke.yml').jobs
+  const preview = prepare.steps.find(step => step.id === 'preview')
+  assert.match(prepare.if, /refs\/heads\/v2/)
+  assert.equal(suite.needs, 'prepare')
+  assert.match(suite.if, /always\(\)/)
+  assert.equal(preview['continue-on-error'], true)
+  assert.match(preview.run, /release-preview.mjs/)
+  assert.equal(suite.steps.find(step => step.id === 'recheck').run, 'node scripts/v2/release-recheck.mjs')
+  assert.match(deploy.deploy.if, /needs.build.result == 'success'/)
+  assert.match(deploy.deploy.steps.find(step => step.id === 'cloud_run_deploy').run, /--image "\$\{IMAGE_REF\}"/)
+  assert.doesNotMatch(deploy.build.steps.find(step => step.id === 'push_image').run, /:latest/)
   const stagingGate = deploy['e1-preprod-gate']
   assert.match(stagingGate.with.light, /outputs.light/)
   // A skipped full-suite ancestor must not implicitly skip the targeted gate.
@@ -88,6 +113,15 @@ test('the proposed journeys depend on the complete production delta', () => {
   assert.equal(select([]).profile, 'full')
 })
 
+test('a change to the troupe chart threshold also exercises navigation and the updated metric tiles', () => {
+  const plan = assess([
+    { path: 'apps/web/e2e/e1/member-troupe-hub.mobile.spec.ts', diff: '- countPastStatisticsEvents(statsEvents) < 3' },
+    { path: 'apps/web/e2e/helpers/troupe-hub.ui.ts', diff: "-countPastStatisticsEvents\n+ 'Compos validées'" },
+  ])
+  assert.equal(plan.profile, 'targeted')
+  for (const id of ['E1-MEM-043', 'E1-MEM-046', 'E1-MEM-047', 'E1-MEM-048']) assert.ok(plan.tests.includes(id))
+})
+
 test('follow callers, not the unrelated producers of the data read by the service', () => {
   const service = 'apps/web/src/app/core/seasons/season-statistics-api.service.ts'
   const hub = 'apps/web/src/app/pages/troupe-hub/troupe-hub.ts'
@@ -115,4 +149,13 @@ test('the targeted result must include every selected scenario exactly once', ()
   verifySelection([{ specs }], ['E1-SAN-001'])
   assert.throws(() => verifySelection([{ specs }], ['E1-SAN-001', 'E1-MEM-020']))
   assert.throws(() => verifySelection([{ specs }, { specs }], ['E1-SAN-001']))
+})
+
+test('adding a journey identifier alone does not hide a change to the Advent test', () => {
+  const path = 'apps/web/e2e/advent-member.spec.ts'
+  const diff = "-test('Final film', async () => {\n+test('E1-ADV-001 — Final film', async () => {"
+  assert.equal(adventLabelOnly(path, diff), true)
+  assert.equal(adventLabelOnly(path, diff + '\n+  expect(result).toBe(true)'), false)
+  assert.equal(adventLabelOnly(path, diff.replace('001', '002')), false)
+  assert.equal(adventLabelOnly('apps/web/e2e/advent-answer.spec.ts', diff), false)
 })

@@ -1,0 +1,26 @@
+{
+  "E1-MEM-022": {
+    "spec": "e1/member-event-activite.mobile.spec.ts",
+    "sources": ["apps/web/src/app/shared/availability/event-activite-tab.ts"]
+  },
+  "E1-MEM-040": {
+    "spec": "e1/member-troupe-nav.mobile.spec.ts",
+    "sources": ["apps/web/src/app/core/navigation/member-troupe-menu.service.ts"]
+  },
+  "E1-MEM-041": {
+    "spec": "e1/member-troupe-nav.mobile.spec.ts",
+    "sources": ["apps/web/src/app/core/troupes/troupe-context.service.ts", "apps/web/src/app/core/navigation/member-troupe-selection.ts"]
+  },
+  "E1-MEM-042": {
+    "spec": "e1/member-troupe-nav.mobile.spec.ts",
+    "sources": ["apps/web/src/app/shared/member-nav/member-nav.ts"]
+  },
+  "E1-ORG-011": {
+    "spec": "e1/orga-stats-audit.desktop.spec.ts",
+    "sources": ["apps/web/src/app/pages/admin-audit/admin-audit.ts"]
+  },
+  "E1-ORG-012": {
+    "spec": "e1/orga-stats-audit.desktop.spec.ts",
+    "sources": ["apps/web/src/app/shared/troupe-tabs.ts", "apps/web/src/app/pages/admin-audit/admin-audit.ts"]
+  }
+}

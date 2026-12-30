@@ -24,7 +24,7 @@ async function assertResultPortraitLayout(page: import('@playwright/test').Page,
 }
 
 
-test('keyboard answers on a narrow enlarged screen with reduced motion', async ({ page }) => {
+test('E1-ADV-002 — keyboard answers on a narrow enlarged screen with reduced motion', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('hatcast-pwa-banner-dismissed', String(Date.now())))
   await page.setViewportSize({ width: 320, height: 700 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

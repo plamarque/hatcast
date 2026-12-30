@@ -1,3 +1,5 @@
+import { ParticipantApiService } from '../../core/participants/participant-api.service'
+import { EventApiService } from '../../core/events/event-api.service'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { MatDialog } from '@angular/material/dialog'
 import { NoopAnimationsModule } from '@angular/platform-browser/animations'
@@ -25,6 +27,12 @@ import {
 import { TroupeEditDialog } from './troupe-edit-dialog'
 
 const hubSupportProviders = [
+  { provide: ParticipantApiService, useValue: { listSeasonParticipants: vi.fn().mockResolvedValue({
+    ok: true, data: [{ id: 'p1' }, { id: 'p2' }],
+  }) } },
+  { provide: EventApiService, useValue: { listEvents: vi.fn().mockResolvedValue({
+    ok: true, data: { content: [], totalPages: 0 },
+  }) } },
   {
     provide: AvailabilityApiService,
     useValue: {
@@ -245,7 +253,7 @@ describe('TroupeHub', () => {
     participants: [],
     monthKeys: [],
     events: [],
-    confirmedCompositionsCount: 7,
+    confirmedCompositionsCount: 1,
     rows: [
       {
         participantId: 'p1',
@@ -340,6 +348,7 @@ describe('TroupeHub', () => {
         templateType: 'match',
         category: null,
         monthKey: `2026-${month}`,
+        compositionValidated: index > 0,
         teamStatusBadge: {
           key: tone,
           label: tone,
@@ -360,6 +369,7 @@ describe('TroupeHub', () => {
     platformAdmin = false,
     options: {
       tab?: string
+      vue?: string
       seasons?: SeasonResponse[]
       listSeasons?: ReturnType<typeof vi.fn>
       activeTroupes?: ReturnType<typeof defaultTroupes>
@@ -377,6 +387,7 @@ describe('TroupeHub', () => {
     const getSeasonWorkspace =
       options.getSeasonWorkspace ??
       vi.fn().mockResolvedValue({ ok: true, status: 200, data: workspaceFixture })
+    const getArchives = vi.fn().mockResolvedValue([archivedSeason])
     const loadStatistics =
       options.loadStatistics ??
       vi.fn().mockResolvedValue({ ok: true, status: 200, data: statsFixture })
@@ -392,7 +403,7 @@ describe('TroupeHub', () => {
         ]),
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({ onglet: options.tab })) },
+          useValue: { paramMap: paramMap$.asObservable(), queryParamMap: of(convertToParamMap({ onglet: options.tab, vue: options.vue })) },
         },
         {
           provide: AuthApiService,
@@ -436,6 +447,7 @@ describe('TroupeHub', () => {
               },
             }),
             getSeasonWorkspace,
+            getArchives,
           },
         },
         {
@@ -468,7 +480,7 @@ describe('TroupeHub', () => {
     })
     await fixture.whenStable()
     fixture.detectChanges()
-    return { fixture, dialog, patchTroupeProfile, getSeasonWorkspace, loadStatistics }
+    return { fixture, dialog, patchTroupeProfile, getSeasonWorkspace, loadStatistics, getArchives }
   }
 
   function defaultTroupes(baselineRole: 'MEMBER' | 'TROUPE_ADMIN' | 'EXTERNE') {
@@ -522,34 +534,55 @@ describe('TroupeHub', () => {
   })
 
   it('renders metric tiles without active season grid or season CTA', async () => {
-    const { fixture } = await setup()
+    const { fixture } = await setup('MEMBER', false, {
+      loadStatistics: vi.fn().mockResolvedValue({ ok: true, data: statsWithPastEvents(3) }),
+    })
     expect(fixture.nativeElement.textContent).toContain('Spectacles')
     expect(fixture.nativeElement.textContent).toContain('Compos')
     expect(fixture.nativeElement.textContent).toContain('Personnes')
-    expect(fixture.nativeElement.textContent).toContain('24')
-    expect(fixture.nativeElement.textContent).toContain('7')
+    const metrics = fixture.nativeElement.querySelectorAll('.troupe-hub__metric-value')
+    expect(metrics[0].textContent.trim()).toBe('3')
+    expect(metrics[1].textContent.trim()).toBe('2')
     expect(fixture.nativeElement.textContent).not.toContain('Ouvrir la saison')
     const cards = fixture.nativeElement.querySelectorAll('.troupe-hub__archive')
     expect(cards.length).toBe(0)
     expect(fixture.nativeElement.querySelector('a.troupe-hub__season-cta')).toBeNull()
   })
 
-  it('toggles archived seasons inline list', async () => {
+  it('keeps archive content out of the active list for admins', async () => {
     const { fixture } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles' })
-    const toggle = Array.from(
-      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Saisons archivées (1)'))!
-    toggle.click()
-    fixture.detectChanges()
-    const cards = fixture.nativeElement.querySelectorAll('.troupe-hub__archive')
-    expect(cards.length).toBe(1)
-    expect(cards[0].textContent).toContain('Ancienne')
+    expect(fixture.nativeElement.textContent).not.toContain('Saisons archivées')
+    expect(fixture.nativeElement.textContent).not.toContain(archivedSeason.title)
+  })
+
+  it('opens the archive list only for admins in Spectacles', async () => {
+    const { fixture, getArchives } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles', vue: 'archives' })
+    await vi.waitFor(() => {
+      fixture.detectChanges()
+      expect(fixture.nativeElement.textContent).toContain(archivedSeason.title)
+    })
+    expect(getArchives).toHaveBeenCalledWith(activeSeason.troupeId)
+    expect(fixture.nativeElement.querySelector('[aria-selected="true"]')?.textContent).toContain('Archives')
+  })
+
+  it('restores a reactivated season in the hub without waiting for a refresh', async () => {
+    const { fixture } = await setup('TROUPE_ADMIN', false, { tab: 'spectacles', seasons: [activeSeason] })
+    const hub = fixture.componentInstance
+    hub['onSeasonReactivated']({ ...archivedSeason, archived: false, active: true })
+    expect(hub['activeSeasons']().map(season => season.id)).toContain(archivedSeason.id)
+  })
+
+  it('ignores a direct archive link from a member without loading archive data', async () => {
+    const { fixture, getArchives } = await setup('MEMBER', false, { tab: 'spectacles', vue: 'archives' })
+    expect(fixture.nativeElement.querySelector('app-season-archives')).toBeNull()
+    expect(fixture.nativeElement.querySelector('.troupe-hub__season-tabs')).toBeNull()
+    expect(getArchives).not.toHaveBeenCalled()
   })
 
   it('shows empty state when only archived seasons exist', async () => {
     const { fixture } = await setup('TROUPE_ADMIN', false, { seasons: [archivedSeason], tab: 'spectacles' })
     expect(fixture.nativeElement.textContent).toContain('Aucune saison en cours pour l’instant.')
-    expect(fixture.nativeElement.textContent).toContain('Saisons archivées (1)')
+    expect(fixture.nativeElement.textContent).not.toContain('Saisons archivées')
   })
 
   it('shows all members even without a season and opens a portrait', async () => {
@@ -597,15 +630,18 @@ describe('TroupeHub', () => {
       }),
     })
     await vi.waitFor(() => {
-      const menu = fixture.nativeElement.querySelector('[aria-label="Gérer Saison 2025-26"]')
+      const menu = fixture.nativeElement.querySelector('[aria-label="Actions pour Saison 2025-26"]')
       expect(menu).not.toBeNull()
     })
-    fixture.nativeElement.querySelector('[aria-label="Gérer Saison 2025-26"]').click()
+    fixture.nativeElement.querySelector('[aria-label="Actions pour Saison 2025-26"]').click()
     fixture.detectChanges()
     const labels = document.querySelector('.scope-admin-menu__panel')?.textContent
     expect(labels).toContain('Modifier')
-    expect(labels).toContain('Participants')
-    expect(labels).toContain('Organisateur·ices')
+    expect(labels).toContain('Archiver')
+    expect(labels).not.toContain('Participants')
+    expect(labels).not.toContain('Organisateur·ices')
+    const participants = fixture.nativeElement.querySelector('a[href$="/admin/participants"]')
+    expect(participants.textContent).toContain('2 participants')
     expect(labels).toContain("Journal d'audit")
   })
 
@@ -656,12 +692,12 @@ describe('TroupeHub', () => {
     expect(fixture.nativeElement.querySelector('.troupe-hub__section a').textContent).toContain('Voir tous les spectacles')
   })
 
-  it('hides season mini-chart when fewer than three past events', async () => {
+  it('hides season mini-chart when no shows are published', async () => {
     const { fixture } = await setup('MEMBER', false, {
       loadStatistics: vi.fn().mockResolvedValue({
         ok: true,
         status: 200,
-        data: statsWithPastEvents(2),
+        data: statsWithPastEvents(0),
       }),
     })
     await vi.waitFor(() => {
@@ -766,7 +802,7 @@ describe('TroupeHub', () => {
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
-        data: statsWithPastEvents(2),
+        data: statsWithPastEvents(0),
       })
     const { fixture } = await setup('TROUPE_ADMIN', false, {
       seasons: [activeSeason, secondActiveSeason],

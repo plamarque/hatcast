@@ -10,13 +10,74 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-330 — Nouvelle préparation après un candidat local
+
+Statut : corrigé localement. Sévérité moyenne. Release V2. Après une première préparation locale de la 2.16.1, le script réutilisait le numéro du tag déjà présent. Une nouvelle préparation doit conserver le premier tag et numéroter le candidat suivant. Si le précédent candidat est uniquement local et hors de l’historique de v2, le journal reprend le cumul depuis la version précédente. Le contrôle d’ascendance reste obligatoire pour un tag publié.
+
+### BUG-329 — SHA de la dernière release affiché en développement
+
+Statut : correction vérifiée en dev. Gravité : faible. Le fichier `/version.txt` et la page À propos identifient le build de développement. Sur la révision `hatcast-v2-dev-00382-cvf`, la ligne Git indiquait `be086938` pour une image construite depuis `2f133833`. Le script Docker adaptait uniquement le canal. Le workflow transmet désormais le SHA de la source et le build de développement actualise le hash court et la date dans l’image.
+
+Le [déploiement du 30 décembre 2026](https://github.com/plamarque/hatcast/actions/runs/52838017336) a réussi. La révision `hatcast-v2-dev-00387-pgf` servait 100 % du trafic avec l’image du commit `183ba1be`. Le fichier `/version.txt` renvoyait HTTP 200 avec `Git: 183ba1be` et `Build: 2026-12-30T20:56:07.922Z`.
+
+### BUG-328 — Dépassement du seuil de performance Neon pour l’agenda et les disponibilités
+
+Statut : corrigé localement. Sévérité moyenne. API V2, contrôle préalable à la préproduction 2.16.1 du 30 décembre 2026 sur `4449039a`. Branche Neon `local` vérifiée, profil `dev`, données Improbots, `HATCAST_NEON_PERF_TEST=true`. Gradle a exécuté les deux classes `NeonAgendaPerformanceIntegrationTest` et `NeonCompositionSummaryPerformanceIntegrationTest` (5 tests, 3 réussis, 2 en échec, aucun ignoré).
+
+Après correction, les cinq tests passent sans omission. Le p95 sur dix appels est de 459 ms pour l’agenda, 423 ms pour le résumé des disponibilités et 365 ms pour la composition. L’agenda partage les lectures de composition et de droits entre les deux vues, le résumé réutilise les participants pour le contrôle d’accès et les exclusions, la composition charge les affectations et les participants ensemble. Les essais intermédiaires ont encore dépassé le seuil sur la composition (2 117 puis 519 ms).
+
+Le p95 attendu est au plus 500 ms sur dix requêtes après préchauffage. Sur `GET /v1/me/agenda`, les dix mesures vont de 1 273 à 1 521 ms (p95 1 521 ms), avec 26 requêtes SQL par appel. Le résumé des disponibilités atteint 671 ms. Le test commun s’arrête à cette assertion avant de vérifier le p95 de la composition. Les deux contrôles distincts de budget SQL passent (10 requêtes et 500 ms maximum), ainsi que le contrôle des en-têtes de l’agenda. Mesures depuis le poste local, cause à établir. Publication suspendue.
+
+### BUG-327 — Contrôles de l’opérateur Avent intermittents dans Playwright
+
+Statut : à surveiller. Sur [le push 2e529ab7](https://github.com/plamarque/hatcast/actions/runs/52817903228), le scénario `verified operator controls use the same Advent URL and member API` dans `advent-member.spec.ts:348` a échoué sur `locator.evaluate: AbortError` au premier passage, puis réussi à la deuxième tentative. Projet `chromium-advent-answer`.
+
+### BUG-326 — Playwright ne démarre pas sur un push v2 ciblé
+
+Statut : corrigé localement. Le script conserve désormais le répertoire du workflow. Le parcours E1-SAN-001 et sa préparation ont réussi localement en mode ciblé. Historique. Sur [le push 2f133833](https://github.com/plamarque/hatcast/actions/runs/52806328994), l’étape Playwright échoue avec `spawnSync npm ENOENT`. Le workflow `e2e-smoke.yml` lance `release-push.mjs playwright` depuis `apps/web`. Le script utilise ensuite `cwd: 'apps/web'`, ce qui donne `apps/web/apps/web`. Reproduction locale avec `spawnSync` et `npm --version` : succès dans `apps/web`, ENOENT dans le répertoire imbriqué. Le profil complet appelle directement npm.
+
+### BUG-325 — Échecs des tests API sur le push v2 du 30 décembre 2026
+
+Statut : corrigé localement. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Les tests de conversion en externe vérifient désormais la conservation de la participation historique, le refus d’accès à la saison archivée et son absence de l’agenda. Le test du sondage distingue le catalogue des saisons accessibles du filtre lié à une échéance. Le résumé des disponibilités évite les lectures inutiles de composition et de droits, dans la limite de 10 requêtes SQL. Les 91 tests ciblés sur H2 passent, dont l’audit de l’administrateur plateforme. Les trois contrôles de performance Neon exigent un environnement dédié. [Suite complète sur 2e529ab7](https://github.com/plamarque/hatcast/actions/runs/52817903462) : seul l’audit échouait encore. Le test Avent avait utilisé la même adresse avec un autre identifiant Google, ce qui provoquait un refus HTTP 403 à la connexion. Le test d’audit utilise désormais une identité dédiée. Les 28 tests des trois classes Avent, audit et suppression de saison passent ensemble.
+
+### BUG-323 — Mise à jour du tag latest refusée après déploiement dev
+
+Statut : correction vérifiée en dev. Le commit `ef6ab50c` remplace la suppression suivie d’une recréation par une mise à jour sur place, puis vérifie l’empreinte du tag. [Premier déploiement réussi](https://github.com/plamarque/hatcast/actions/runs/52814460815). Quatre déploiements consécutifs ont réussi. Sur le [dernier](https://github.com/plamarque/hatcast/actions/runs/52835001398), le tag `latest`, le commit `69dc4def` et la révision `hatcast-v2-dev-00386-t6p` servant 100 % du trafic correspondent à la même image `sha256:507ada961fd6fc24f53917670b8a6a2e0f87e79b24def4fee5d8784b95c613b6`.
+
+Historique. Le 30 décembre 2026, le [workflow de déploiement](https://github.com/plamarque/hatcast/actions/runs/52747505358) a publié le commit `3c7c734e` et Cloud Run a envoyé 100 % du trafic à `hatcast-v2-dev-00380-gxg`. L’étape suivante a échoué sur `artifactregistry.tags.delete`. Le tag `latest` pointe encore sur une autre image. Le digest de la révision active correspond à celui publié pour ce commit. Le fichier `version.txt` indique toujours le SHA de la dernière release, `be086938`.
+
+### BUG-324 — Réponse JSON vide dans la recette Avent
+
+Statut : à surveiller. Le [workflow Avent](https://github.com/plamarque/hatcast/actions/runs/52747505270) a reçu une réponse vide lors du chargement de la prévisualisation dans `full-stack-preview.smoke.cjs` sur `3c7c734e`. Le même parcours a réussi dans le workflow de déploiement. La cause reste à établir.
+
+
+### BUG-322 — Identifiant de parcours E1-ORG-013 partagé par deux tests
+
+Statut : corrigé localement. Gravité : moyenne pour la sélection ciblée. Dans le projet Playwright `e1-desktop-orga`, l’activité orga en mode Tous et les onglets du hub en largeur réduite utilisaient le même identifiant. Le premier conserve `E1-ORG-013`. Le second utilise `E1-ORG-014`. Les deux scénarios sont maintenant distingués dans les inventaires local et préproduction et la référence A0 couvre les deux.
+
+### BUG-321 — Deux identifiants Playwright Avent divergent du socle A0
+
+Statut : corrigé et vérifié localement. Gravité : élevée pour la clôture de stories avec tests E2E. Sur `v2` (7a028b09), `node scripts/v2/story-coverage.mjs` signale deux tests approuvés absents dans `chromium-advent-answer`. Les titres ont reçu les préfixes E1-ADV-001 et E1-ADV-002 dans 0759371f, ce qui a modifié leurs identifiants Playwright. Les deux scénarios sont toujours découverts. Attendu : faire correspondre les preuves aux scénarios approuvés. Après validation de Patrice, les deux identifiants ont été remplacés dans le socle A0. La découverte Playwright ne signale plus de test approuvé absent. Le contrôleur BMad a validé la clôture après inscription du scénario dans un dépôt de test.
+
+### BUG-318 — Compteur de participants de saison périmé
+
+Statut : corrigé localement dans la vue Spectacles de Ma troupe. Gravité : moyenne. Sur le jeu hors ligne du 30 décembre 2026, Apérock 2026 affiche un effectif enregistré de zéro alors que la liste d’administration synchronisée contient 32 personnes. Attendu : même nombre sur la carte et dans la liste. La carte utilise désormais l’effectif de la liste autorisée. Le compteur enregistré peut encore être périmé sur d’autres vues.
+
+### BUG-317 — Ma troupe affiche des compteurs et une frise de périmètres différents
+
+Statut : corrigé localement, à vérifier sur la saison réelle. Signalement du 29 décembre 2026, La Malice 2026-2027. La carte affiche 23 spectacles, 2 compos et 29 personnes. Les sept blocs marron s’arrêtent en décembre. Le compteur de spectacles incluait les événements non archivés de toute nature, celui des compos exigeait une équipe complète et la frise filtrait les dates futures. La couleur de préparation regroupait plusieurs états dont l’attente de confirmations. Le compteur et la frise utilisent désormais les mêmes spectacles publiés. La validation et la confirmation complète sont distinguées. L’ancien seuil de trois spectacles passés de 17.44 est remplacé par la présence d’un spectacle publié.
+
 ### BUG-315 — Mon agenda ouvre une période vide dans Passés
 
-Statut : corrigé localement, à vérifier en préproduction. Gravité : élevée pour la release. Préproduction 2.16.0 RC2, révision hatcast-v2-staging-00212-vb6, 29 décembre 2026. Le [contrôle E1-MEM-001](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293) échoue deux fois à la recherche de la première carte dans l’historique de saison. Reproduction en lecture seule sur Chromium 402 × 874 avec le compte membre de test, depuis /saison/la-malice/malice-2025-2026?view=history. Mon agenda interroge le 1er septembre au 31 décembre 2026 (HTTP 200, zéro événement). « Période précédente » charge le 1er mai au 31 août 2026 (HTTP 200, 13 événements et 13 cartes). Attendu selon 23.29 : ouvrir la période du dernier événement passé autorisé. Le test attend la carte du dernier événement. La navigation aboutit, contrairement au délai de chargement signalé dans BUG-265.
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — Vérification RC3 : sur la révision 00213-pjs, Chromium 402 × 874 et 360 × 780, la période vide de septembre à décembre renvoie le 3 juillet 2026 comme dernier événement. La période avril à juillet s’ouvre automatiquement avec 16 cartes, première carte conservée après rechargement. MIG-E2E-002 passe sans relance.
+
+Statut : correction vérifiée en préproduction sur RC3. Gravité : élevée pour la release. Préproduction 2.16.0 RC2, révision hatcast-v2-staging-00212-vb6, 29 décembre 2026. Le [contrôle E1-MEM-001](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293) échoue deux fois à la recherche de la première carte dans l’historique de saison. Reproduction en lecture seule sur Chromium 402 × 874 avec le compte membre de test, depuis /saison/la-malice/malice-2025-2026?view=history. Mon agenda interroge le 1er septembre au 31 décembre 2026 (HTTP 200, zéro événement). « Période précédente » charge le 1er mai au 31 août 2026 (HTTP 200, 13 événements et 13 cartes). Attendu selon 23.29 : ouvrir la période du dernier événement passé autorisé. Le test attend la carte du dernier événement. La navigation aboutit, contrairement au délai de chargement signalé dans BUG-265.
 
 Vérification locale : 24 tests d’intégration API, 45 tests Angular et un parcours Chromium mobile avec une horloge avancée de trois ans. Le premier intervalle vide ouvre directement la période du dernier événement accessible. L’API renvoie sa date de fin en heure de Paris, en respectant les droits et les filtres.
 
 ### BUG-316 — Délai de chargement du journal de saison en préproduction
+
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — RC3 : E1-ORG-011 échoue en 8,7 s puis réussit en 28,7 s. La première consultation manuelle du journal n’a pas confirmé le contenu. La reprise affiche les filtres et quatre entrées. Cause du premier échec non établie.
 
 Statut : à surveiller. Gravité : faible. Contrôle E1-ORG-011 sur le [RC2 2.16.0](https://github.com/plamarque/hatcast/actions/runs/52553348750/job/162615359293), le 29 décembre 2026. La navigation au journal d’audit de saison attend le chargement complet et dépasse le délai du test de 60 s. La seconde tentative réussit en 36 s. Attendu : ouverture et filtres du journal accessibles au premier passage. Cause indéterminée.
 
@@ -352,6 +413,8 @@ Correctif local avant recette. Le calendrier partagé utilisait la visibilité `
 
 ### BUG-265 — Test agenda E1 intermittent en préproduction
 
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — RC3 : E1-MEM-001 dépasse 60 s puis réussit en 41,3 s. L’historique corrigé a été vérifié séparément sur les deux formats mobiles. La cause du délai reste indéterminée.
+
 - **Correction RC9:** La navigation attend le chargement du document puis les contrôles vérifient l’affichage de l’historique et le titre du dernier événement. Le délai global de 60 secondes reste applicable.
 - **RC8:** Le [contrôle E1](https://github.com/plamarque/hatcast/actions/runs/51811131863/job/160183034046) reproduit le délai dépassé sur l’historique de saison à la ligne 43. La seconde tentative réussit. A0 conserve les deux tentatives.
 - **Status:** À surveiller. **Severity:** Low. **Affected area:** V2, recette automatisée E1.
@@ -575,7 +638,8 @@ Correctif local avant recette. Le calendrier partagé utilisait la visibilité `
 
 ### BUG-237 — Activer une saison désactive les autres saisons de la troupe
 
-- **Status:** Ouvert, constat par lecture du code le 20 décembre 2026. **Severity:** Medium. **Affected area:** V2, activation de saison.
+- **Status:** Corrigé localement le 30 décembre 2026. **Severity:** Medium. **Affected area:** V2, activation de saison.
+- **Correction:** L’activation verrouille la saison ciblée comme l’archivage et la réactivation. Le test `SeasonControllerIntegrationTest` vérifie que la première saison activée reste active après activation de la seconde.
 - **Observed behavior:** `SeasonService.activate` appelle `SeasonRepository.deactivateAllActiveInTroupe` avant d’activer la saison choisie. Cette requête retire le marqueur `is_active` à toutes les autres saisons actives de la troupe.
 - **Expected behavior:** Selon DOMAIN.md et l’ADR 0011 §2, plusieurs saisons peuvent être actives simultanément et l’activation de l’une doit préserver les autres.
 - **Notes:** La requête de l’agenda membre filtre les saisons archivées et les droits de visibilité indépendamment de ce marqueur. Aucune activation exécutée lors du diagnostic.
@@ -2236,6 +2300,8 @@ GROUP BY release_id ORDER BY first_promoted_at DESC LIMIT 10
 ```
 
 ### BUG-038 — Composition smoke tests intermittently require retry
+
+[Préproduction 2.16.0 RC3](https://github.com/plamarque/hatcast/actions/runs/52566724967) — RC3 : E1-ORG-001–002 dépasse 60 s puis réussit en 41,2 s. Aucune cause confirmée pour cette tentative.
 - **ID**: BUG-038
 - **Status**: Open — observed during v2.6.3-rc.2 validation; cause not established
 - **Severity**: Medium (smoke reliability; no confirmed production defect)

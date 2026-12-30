@@ -152,8 +152,10 @@
               <span class="troupe-hub__metric-value">
                 @if (loadingDashboard() && !statsLoadError()) {
                   <mat-spinner diameter="20" aria-hidden="true" />
+                } @else if (statsLoadError()) {
+                  —
                 } @else {
-                  {{ season.eventCount }}
+                  {{ statsEvents().length }}
                 }
               </span>
               <span class="troupe-hub__metric-label">Spectacles</span>
@@ -165,10 +167,10 @@
                 } @else if (statsLoadError()) {
                   —
                 } @else {
-                  {{ confirmedCompositionsCount() }}
+                  {{ validatedCompositionsCount() }}
                 }
               </span>
-              <span class="troupe-hub__metric-label">Compos</span>
+              <span class="troupe-hub__metric-label">Compos validées</span>
             </div>
             <div class="troupe-hub__metric">
               <span class="troupe-hub__metric-value">{{ season.participantCount }}</span>
@@ -179,7 +181,7 @@
           @if (showSeasonMiniChart()) {
             <div
               class="member-profile__chart troupe-hub__season-chart"
-              aria-label="Répartition des spectacles passés par mois"
+              aria-label="Répartition des spectacles publiés par mois"
             >
               <div class="member-profile__chart-timeline">
                 <div class="member-profile__chart-months">
@@ -196,10 +198,15 @@
                             [attr.aria-label]="chartBlockAriaLabel(block)"
                             (click)="openChartEvent(block.eventSlug)"
                             (keydown)="onChartBlockKeydown($event, block.eventSlug)"
-                          ></button>
+                          >
+                            <img [src]="eventPublicThumbnailPath(season.id, block.eventId) + '?size=small'"
+                              loading="lazy" alt="" (error)="$any($event.target).hidden = true" />
+                            <span aria-hidden="true">{{ block.day }}</span>
+                          </button>
                         }
                       </div>
                       <span class="member-profile__chart-month-label">{{ chartMonthLabel(month.monthKey) }}</span>
+                      <span class="troupe-hub__chart-year">{{ month.monthKey.slice(0, 4) }}</span>
                     </div>
                   }
                 </div>
@@ -241,52 +248,102 @@
       }
     </section>
     } @else if (tab() === 'spectacles') {
-      <div class="troupe-hub__heading">
-        <h2>Saisons</h2>
-        @if (canManageTroupe()) {
-          <button mat-flat-button (click)="openCreateSeason()"><mat-icon>add</mat-icon>Nouvelle saison</button>
-        }
-      </div>
-      @if (loadingSeasons()) {
-        <mat-spinner diameter="32" aria-label="Chargement des saisons" />
-      } @else if (seasonsLoadError()) {
-        <p role="alert">Impossible de charger les saisons.</p>
-      } @else {
-        @for (season of activeSeasons(); track season.id) {
-          <article class="troupe-hub__season-card">
-            <div class="troupe-hub__heading">
-              <div>
-                <h3>{{ season.title }}</h3>
-                <span>{{ season.eventCount }} {{ season.eventCount > 1 ? 'spectacles' : 'spectacle' }}</span>
-              </div>
-              <app-scope-admin-menu scope="saison" [items]="seasonAdminItems(season)" [triggerLabel]="'Gérer ' + season.title" />
-            </div>
-            <div class="troupe-hub__actions">
-              <a mat-button [routerLink]="seasonWorkspaceLink(season)"><mat-icon>calendar_month</mat-icon>Agenda</a>
-              @if (canCreateShow(season)) {
-                <a mat-flat-button [routerLink]="saisonEventCreatePath(t.slug, season.slug)" [queryParams]="{ kind: 'SHOW' }"
-                   [attr.aria-label]="'Ajouter un spectacle · ' + season.title">
-                  <mat-icon>add</mat-icon>Ajouter un spectacle
-                </a>
+      @if (canManageTroupe() && !showSeason()) {
+        <nav mat-tab-nav-bar class="troupe-hub__season-tabs" [tabPanel]="seasonPanel" aria-label="Saisons">
+          <a mat-tab-link [routerLink]="[]" [queryParams]="{ onglet: 'spectacles' }"
+             [active]="!viewingArchives()">Actives</a>
+          <a mat-tab-link [routerLink]="[]" [queryParams]="{ onglet: 'spectacles', vue: 'archives' }"
+             [active]="viewingArchives()">Archives</a>
+        </nav>
+      }
+      <mat-tab-nav-panel #seasonPanel>
+        @if (viewingArchives()) {
+          <app-season-archives [troupeId]="t.id" (reactivated)="onSeasonReactivated($event)" />
+        } @else if (showSeason(); as season) {
+          <a mat-button [routerLink]="[]" [queryParams]="{ onglet: 'spectacles' }">
+            <mat-icon>chevron_left</mat-icon>Saisons
+          </a>
+          <h2>{{ season.title }}</h2>
+          <div class="troupe-hub__heading">
+            <h3>
+              @if (showsBySeason().get(season.id); as shows) {
+                {{ shows.length }} {{ shows.length > 1 ? 'spectacles' : 'spectacle' }}
+              } @else {
+                Spectacles
               }
-            </div>
-          </article>
-        } @empty {
-          <p>Aucune saison en cours pour l’instant.</p>
-        }
-        @if (archivedSeasons().length) {
-          <button mat-button [attr.aria-expanded]="showArchived()" (click)="toggleArchived()">
-            <mat-icon>{{ showArchived() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ archivedToggleLabel() }}
-          </button>
-          @if (showArchived()) {
-            @for (season of archivedSeasons(); track season.id) {
-              <a class="troupe-hub__archive" mat-button [routerLink]="seasonWorkspaceLink(season)">
-                {{ season.title }} · {{ season.eventCount }} spectacles
+            </h3>
+            @if (canCreateShow(season)) {
+              <a mat-flat-button [routerLink]="saisonEventCreatePath(t.slug, season.slug)" [queryParams]="{ kind: 'SHOW' }"
+                 aria-label="Ajouter un spectacle"><mat-icon>add</mat-icon>Ajouter</a>
+            }
+          </div>
+          @if (showsBySeason().get(season.id); as shows) {
+            @for (show of shows; track show.id) {
+              <a mat-button class="troupe-hub__show" [routerLink]="saisonEventPath(t.slug, season.slug, show.slug)">
+                {{ formatShowDate(show.startsAt) }} · {{ show.title }}
               </a>
+            } @empty {
+              <p>Aucun spectacle dans cette saison.</p>
+            }
+          } @else if (showsBySeason().has(season.id)) {
+            <p role="alert">Impossible de charger les spectacles.</p>
+          } @else {
+            <mat-spinner diameter="32" aria-label="Chargement des spectacles" />
+          }
+        } @else {
+          <div class="troupe-hub__heading">
+            <h2>Saisons</h2>
+            @if (canManageTroupe()) {
+              <button mat-flat-button (click)="openCreateSeason()"><mat-icon>add</mat-icon>Nouvelle saison</button>
+            }
+          </div>
+          @if (loadingSeasons()) {
+            <mat-spinner diameter="32" aria-label="Chargement des saisons" />
+          } @else if (seasonsLoadError()) {
+            <p role="alert">Impossible de charger les saisons.</p>
+          } @else {
+            @for (season of activeSeasons(); track season.id) {
+              <article class="troupe-hub__season-card">
+                <div class="troupe-hub__heading">
+                  <h3>{{ season.title }}</h3>
+                  <app-scope-admin-menu scope="saison" triggerIcon="more_vert" [items]="seasonAdminItems(season)"
+                                        [triggerLabel]="'Actions pour ' + season.title" />
+                </div>
+                <div class="troupe-hub__actions">
+                  <a mat-stroked-button [routerLink]="[]" [queryParams]="{ onglet: 'spectacles', saison: season.slug }"
+                     [attr.aria-label]="'Spectacles · ' + season.title">
+                    @if (showsBySeason().get(season.id); as shows) {
+                      {{ shows.length }} {{ shows.length > 1 ? 'spectacles' : 'spectacle' }}
+                    } @else {
+                      Spectacles
+                    }
+                    <mat-icon iconPositionEnd>chevron_right</mat-icon>
+                  </a>
+                  @if (canManageParticipants(season)) {
+                    <a mat-stroked-button [routerLink]="saisonAdminParticipantsPath(t.slug, season.slug)"
+                       [attr.aria-label]="'Participants · ' + season.title">
+                      @let count = participantCounts().get(season.id);
+                      @if (count != null) {
+                        {{ count }} {{ count > 1 ? 'participants' : 'participant' }}
+                      } @else {
+                        Participants
+                      }
+                      <mat-icon iconPositionEnd>chevron_right</mat-icon>
+                    </a>
+                  } @else if (canManageOrganizers(season)) {
+                    <a mat-stroked-button [routerLink]="saisonAdminParticipantsPath(t.slug, season.slug)"
+                       [queryParams]="{ onglet: 'organisateurs' }">
+                      Organisateur·ices <mat-icon iconPositionEnd>chevron_right</mat-icon>
+                    </a>
+                  }
+                </div>
+              </article>
+            } @empty {
+              <p>Aucune saison en cours pour l’instant.</p>
             }
           }
         }
-      }
+      </mat-tab-nav-panel>
     } @else {
       <div class="troupe-hub__heading">
         <h2>{{ portraits()?.length ?? '' }} Membres</h2>

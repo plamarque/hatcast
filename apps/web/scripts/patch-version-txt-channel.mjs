@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Patches line 2 of apps/web/public/version.txt according to HATCAST_VERSION_CHANNEL.
+ * Sets the build channel and stamps development images with their source commit.
  * Used at Docker/CI build time so deployed artifacts reflect the target environment
  * without amending the git commit (OPS-5 prod tag constraint).
  *
@@ -56,6 +56,17 @@ const existingDate = (() => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 })()
 
-lines[1] = buildLineFor(existingDate)
+const gitSha = process.env.HATCAST_GIT_SHA
+if (CHANNEL === 'development' && gitSha !== undefined) {
+  if (!/^[a-f0-9]{40}$/i.test(gitSha)) {
+    throw new Error('HATCAST_GIT_SHA doit contenir le SHA Git complet du build dev.')
+  }
+  const timestamp = new Date().toISOString()
+  lines[1] = buildLineFor(timestamp.slice(0, 10))
+  lines[2] = `Git: ${gitSha.slice(0, 8).toLowerCase()}`
+  lines[3] = `Build: ${timestamp}`
+} else {
+  lines[1] = buildLineFor(existingDate)
+}
 writeFileSync(VERSION_TXT, `${lines.join('\n').replace(/\n?$/, '')}\n`, 'utf8')
 console.log(`version.txt ligne 2 → ${lines[1]}`)

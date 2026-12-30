@@ -252,6 +252,13 @@ hatcast_resolve_staging_rc_release() {
     fi
     new_base="$(hatcast_bump_semver "${source_base}" "${bump}" "")"
     new_rc=1
+    # A locally prepared candidate may still await publication while v2 advances.
+    # Preserve its tag and allocate the next number for the same product version.
+    latest_rc="$(hatcast_latest_rc_tag "${new_base}")"
+    if [[ -n "${latest_rc}" ]]; then
+      read -r rc_base rc_num <<< "$(hatcast_parse_rc_tag "${latest_rc}")"
+      new_rc=$((rc_num + 1))
+    fi
   elif [[ -n "${rc_base}" ]]; then
     new_base="${rc_base}"
     new_rc=$((rc_num + 1))
@@ -300,6 +307,16 @@ hatcast_staging_changelog_range() {
   fi
 
   if ! git merge-base --is-ancestor "${prev_tag}" HEAD >/dev/null 2>&1; then
+    if [[ "${rc}" -gt 1 ]]; then
+      local remote_ref
+      remote_ref="$(git ls-remote --refs origin "refs/tags/${prev_tag}")" || return 1
+      if [[ -z "${remote_ref}" ]]; then
+        # An unpublished RC is outside the integration history. Rebuild the
+        # whole changelog from the previous release, as for the first RC.
+        hatcast_staging_changelog_range "${base}" 1
+        return
+      fi
+    fi
     echo "❌ Tag de départ changelog non ancêtre de HEAD: ${prev_tag}" >&2
     return 1
   fi

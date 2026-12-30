@@ -83,6 +83,7 @@ class NeonAgendaPerformanceIntegrationTest {
     val sorted = durationsMs.sorted()
     val index = kotlin.math.ceil(sorted.size * 0.95).toInt() - 1
     val p95Ms = sorted[index.coerceIn(0, sorted.lastIndex)]
+    println("Neon agenda p95=$p95Ms ms")
     assertTrue(
       p95Ms <= 500,
       "Expected agenda p95 ≤ 500 ms on Neon-like profile, got p95=$p95Ms ms (samples=$durationsMs)",

@@ -134,7 +134,8 @@ For a requested manual test from a V2 worktree, use the documented full stack in
 
 For semver staging releases (`./scripts/release_version.sh`), use the project skill **[`.agents/skills/hatcast-v2-release/SKILL.md`](.agents/skills/hatcast-v2-release/SKILL.md)** :
 
-- Preview mode (default): draft bilingual notes in chat — `changes` (FR, PWA) + `changes_en` (EN, GitHub Release prod) with Argil editorial rules — **no file writes** until explicit approval
+- Preview mode (default): draft bilingual notes in chat — `changes` (FR, PWA) + `changes_en` (EN, GitHub Release prod) with Argil editorial rules — **no file writes** until explicit approval.
+- An explicit production instruction authorizes one end-to-end release for the requested version and v2 scope, including notes, test selection, staging, scoped fixes, verification and production. Follow the mandate in the release skill. A staging-only request stops after staging.
 - Requires **`scripts/v2/changelog-entries/vX.Y.Z-cutover.json`** (with `changes_en`) before the mechanical release runs (OpenAI path removed from release pipeline)
 - GitHub Release is **not** created on RC tags; **`./scripts/deploy_prod.sh`** finalizes the release on prod tag `vX.Y.Z` (requires `gh auth login`)
 - Helper: `./scripts/v2/release-context.sh [--patch|--minor|--major] [--json]`

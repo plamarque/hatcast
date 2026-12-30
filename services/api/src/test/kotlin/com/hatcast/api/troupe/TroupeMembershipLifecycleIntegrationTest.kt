@@ -142,7 +142,7 @@ class TroupeMembershipLifecycleIntegrationTest {
 
         mockMvc
             .perform(get("/v1/seasons/$pastSeason").cookie(memberCookie))
-            .andExpect(status().isOk)
+            .andExpect(status().isNotFound)
     }
 
     @Test
@@ -383,6 +383,8 @@ class TroupeMembershipLifecycleIntegrationTest {
         activateSeason(activeSeason)
         seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(pastSeason).orElseThrow())
         seasonParticipantService.ensureMembershipParticipants(seasonRepository.findById(activeSeason).orElseThrow())
+        val pastEvent = createEvent(adminCookie, pastSeason, "Past show", "2029-06-01T18:00:00Z")
+        openAvailability(adminCookie, pastSeason, pastEvent)
         archiveSeason(adminCookie, pastSeason)
 
         mockMvc
@@ -401,15 +403,12 @@ class TroupeMembershipLifecycleIntegrationTest {
                     ),
             ).andExpect(status().isOk)
 
-        val pastEvent = createEvent(adminCookie, pastSeason, "Past show", "2029-06-01T18:00:00Z")
-        openAvailability(adminCookie, pastSeason, pastEvent)
         val activeEvent = createEvent(adminCookie, activeSeason, "Active guest show", "2030-07-01T18:00:00Z")
         openAvailability(adminCookie, activeSeason, activeEvent)
 
         mockMvc
             .perform(get("/v1/seasons/$pastSeason").cookie(memberCookie))
-            .andExpect(status().isOk)
-            .andExpect(jsonPath("$.guestSeasonWorkspaceMode").value("FULL"))
+            .andExpect(status().isNotFound)
 
         mockMvc
             .perform(get("/v1/seasons/$activeSeason").cookie(memberCookie))
@@ -419,6 +418,7 @@ class TroupeMembershipLifecycleIntegrationTest {
         mockMvc
             .perform(get("/v1/me/agenda").cookie(memberCookie))
             .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[?(@.eventId == '$pastEvent')]", hasSize<Any>(0)))
             .andExpect(jsonPath("$.content[?(@.eventId == '$activeEvent')]", hasSize<Any>(1)))
 
         mockMvc

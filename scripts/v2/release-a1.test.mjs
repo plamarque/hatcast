@@ -20,7 +20,10 @@ function fixture(t, light = false) {
     GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
   }
   function command(cwd, executable, args, success = true) {
-    const result = spawnSync(executable, args, { cwd, env, encoding: 'utf8', input: 'y\n' })
+    // Only the release script can prompt. Git may close stdin before the write.
+    const options = { cwd, env, encoding: 'utf8' }
+    if (executable === 'bash') options.input = 'y\n'
+    const result = spawnSync(executable, args, options)
     assert.ifError(result.error)
     assert.equal(result.status === 0, success, result.stdout + result.stderr)
     return result.stdout.trim() + '\n' + result.stderr.trim()
@@ -51,11 +54,14 @@ function fixture(t, light = false) {
     '.github/workflows/deploy-v2-cloud-run.yml', '.github/workflows/advent-regression.yml',
     'scripts/release_version.sh', 'scripts/lib/version-changelog.sh', 'scripts/v2/branches.env',
     'scripts/v2/release-graph.mjs', 'scripts/v2/release-impact.mjs', 'scripts/v2/release-light.mjs', 'scripts/v2/release-staging.sh', 'scripts/v2/a0-dispatch-observation.sh',
+    'scripts/v2/release-journeys.mjs', 'scripts/v2/release-push.mjs',
+    'scripts/v2/release-recheck.mjs', 'scripts/v2/release-selection.mjs', 'scripts/v2/release-usage.mjs',
     'scripts/v2/lib/git-branches.sh', 'scripts/v2/lib/version-txt.sh', 'scripts/v2/lib/release-publication.sh',
   ]) {
     mkdirSync(dirname(join(local, file)), { recursive: true })
     copyFileSync(join(root, file), join(local, file))
   }
+  write('scripts/v2/release-journeys.json', '{}')
   write('scripts/run_e2e.sh', '#!/bin/sh\ngit rev-parse HEAD >> "$TEST_LOG/tested"\ntest ! -f "$TEST_LOG/fail"\n', 0o755)
   writeFileSync(join(temp, 'gh'), '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TEST_LOG/observed"\ntest ! -f "$TEST_LOG/no-gh" || exit 1\necho https://github.com/owner/repo/actions/runs/123\n', { mode: 0o755 })
   for (const file of ['package.json', 'apps/web/package.json']) write(file, '{"version": "2.99.0"}\n')
@@ -90,6 +96,24 @@ function fixture(t, light = false) {
   const log = name => readFileSync(join(temp, name), 'utf8').trim().split('\n')
   return { temp, local, remote, git, ref, prepare, resume, release, base, log, command }
 }
+
+test('a mandate publishes the exact v2 scope once without a local suite or approval round trip', t => {
+  const f = fixture(t)
+  const head = f.git('rev-parse', 'HEAD')
+  assert.match(f.prepare(['--patch', '--mandate=' + f.base], false), /SHA de v2 a changé/)
+  assert.equal(f.ref(staging), f.base)
+  const notes = join(f.temp, 'notes.json')
+  copyFileSync(join(f.local, 'scripts/v2/changelog-entries/v2.99.1-cutover.json'), notes)
+  f.prepare(['--patch', '--mandate=' + head, '--notes=' + notes])
+  assert.equal(f.ref(staging), f.ref(rc + '^{commit}'))
+  assert.equal(f.git('log', '-1', '--format=%(trailers:key=Hatcast-Mandate,valueonly)', rc), head)
+  assert.throws(() => f.log('tested'), /ENOENT/)
+  assert.equal(f.log('observed').length, 2)
+  const prod = ['scripts/deploy_prod.sh', '--rc-tag=' + rc, '--sha=' + f.ref(staging)]
+  f.command(f.local, 'bash', [...prod, '--mandate=' + f.base, '--observer=123'], false)
+  assert.match(f.command(f.local, 'bash', [...prod, '--mandate=' + head], false), /Rapport A0 requis/)
+  f.command(f.remote, 'git', ['show-ref', '--verify', 'refs/tags/v2.99.1'], false)
+})
 
 test('one staging publication, exact local test and automatic A0 dispatch, then idempotent resume', t => {
   const f = fixture(t)
@@ -241,6 +265,21 @@ test('resuming a failed dev sync publishes only its original merge without a sec
   assert.equal(f.ref('refs/heads/v2'), sync)
   assert.equal(f.log('observed').length, 2)
   assert.equal(f.log('updates').filter(line => line.endsWith(staging)).length, 1)
+})
+
+test('a new patch candidate preserves the unpublished RC and the entire changelog', t => {
+  const f = fixture(t)
+  f.prepare(['--patch'])
+  const original = f.git('rev-parse', rc)
+  f.git('commit', '--allow-empty', '-m', 'fix: Correct vote')
+  f.git('push', 'origin', 'v2')
+  const proposal = f.prepare(['--patch'])
+  assert.match(proposal, /--resume=v2\.99\.1-rc\.2 /)
+  assert.equal(f.git('rev-parse', rc), original)
+  assert.equal(f.ref(staging), f.base)
+  const log = f.git('show', 'v2.99.1-rc.2:CHANGELOG.md')
+  assert.match(log, /feat: Add polls/)
+  assert.match(log, /fix: Correct vote/)
 })
 
 test('a later RC replaces duplicate version sections and keeps the full history once', t => {

@@ -270,14 +270,21 @@ class AvailabilityService(
         includeChances: Boolean = false,
         formulaId: UUID? = null,
     ): EventAvailabilitySummaryResponse {
-        val event = loadAuthorizedEvent(seasonId, eventId, principal)
+        val event = eventRepository.findByIdAndSeason_IdWithSeason(eventId, seasonId)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
+        val roster = seasonParticipantRepository.findSummaryRoster(seasonId, event.id)
+        val seasonRows = roster.map { it.participant }.filter { it.status == ParticipantStatus.ACTIVE }
+        guestInvitationAccess.requireMemberOrInvitedGuest(event.season, eventId, principal, seasonRows)
         requireAvailabilitySummaryReadable(event, seasonId, principal)
         val drawAllowed = EventDrawEligibility.allowsDraw(event)
+        val canManageComposition by lazy { organizerAccess.canManageComposition(event.id, event.season, principal) }
         val effectiveIncludeChances =
             includeChances && drawAllowed &&
-                resolveExplainabilityForSummary(event, principal)
-        val composition = compositionRepository.findById(event.id).orElse(null)
-        val canManageComposition = organizerAccess.canManageComposition(event.id, event.season, principal)
+                DisposExplainabilityAccess.canShowExplainability(event, canManageComposition)
+        // A regular summary without chances needs neither the composition nor its management rights.
+        val composition = if (effectiveIncludeChances || !drawAllowed) {
+            compositionRepository.findById(event.id).orElse(null)
+        } else null
         val visiblePublishedSelection = CompositionVisibilityRules.hasPublishedSelection(composition) &&
             CompositionVisibilityRules.canViewSlotAssignments(composition, canManageComposition)
         val visiblePublishedBaseline = effectiveIncludeChances && visiblePublishedSelection
@@ -287,12 +294,19 @@ class AvailabilityService(
             } else {
                 null
             }
-        val seasonRows = seasonParticipantRepository.findActiveForSeasonWithAssociations(seasonId, ParticipantStatus.ACTIVE)
         val hasActiveSeasonRow = seasonRows.any { row ->
             row.user?.id == principal.userId ||
                 (row.troupeMembership?.status == TroupeMembershipStatus.ACTIVE && row.troupeMembership?.user?.id == principal.userId)
         }
-        val eligible = loadEligibleParticipants(seasonId, event.id, seasonRows, distinctUsers = (event.participationMode == "AVAILABILITY" || EventDrawEligibility.isRolePoll(event)))
+        val eligible = loadEligibleParticipants(
+            seasonId, event.id, seasonRows,
+            distinctUsers = event.participationMode == "AVAILABILITY" || EventDrawEligibility.isRolePoll(event),
+            roster = SimpleRosterData(
+                excluded = roster.filter { it.excluded }.map { it.participant.id }.toSet(),
+                removedUsers = roster.mapNotNull { it.participant.takeIf { row -> row.status == ParticipantStatus.REMOVED }?.user?.id }.toSet(),
+                eventRows = eventParticipantRepository.findActiveForEventWithAssociations(event.id, ParticipantStatus.ACTIVE),
+            ),
+        )
         val availabilityIndex =
             availabilityRepository
                 .findByEvent_IdWithAssociations(event.id)
@@ -1123,14 +1137,6 @@ class AvailabilityService(
             HttpStatus.FORBIDDEN,
             DRAFT_AVAILABILITY_CLOSED_MESSAGE,
         )
-    }
-
-    private fun resolveExplainabilityForSummary(
-        event: EventEntity,
-        principal: SessionUserPrincipal,
-    ): Boolean {
-        val canManage = organizerAccess.canManageComposition(event.id, event.season, principal)
-        return DisposExplainabilityAccess.canShowExplainability(event, canManage)
     }
 
     private fun resolveOperationalDrawPipeline(

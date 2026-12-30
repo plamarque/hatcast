@@ -174,6 +174,12 @@ tracker.
 
 ### Proposition — accélération des releases V2 (2026-10-23)
 
+**Décision du 29 décembre 2026.** Le mandat explicite de production couvre une version et le périmètre de `v2` au lancement. Les décisions antérieures sur les accords intermédiaires sont historiques. Objectif de 15 minutes de la demande à la production vérifiée, sans intervention supplémentaire, pour une release sans incident. Mesurer aussi le délai de reprise après défaut. Le parcours et les limites sont décrits dans [la procédure de release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#mandat-unique-de-production).
+
+1. Préparer sur `v2` les tests concernés depuis la production, identifier les attentes à revoir et les échecs au fil des intégrations. Conserver le parcours complet en cas de couverture indéterminée.
+2. Sous mandat, appliquer A2 et A3, vérifier indépendamment les scénarios relancés et réutiliser la campagne Avent du candidat complet lorsque les quatre jobs sont prouvés. Garder les contrôles de version et de révision.
+3. Mesurer le chemin critique sur des releases ciblées et complètes. Pour la 2.16.0 RC3, la référence est de 11 min 25 s de tests locaux, 3 min 30 s de construction staging et 10 min pour la dernière branche Avent en production. Mesurer les chevauchements réels. Suivre la détection et la remise en service après incident avant de réduire davantage les tests bloquants.
+
 **Décision du 25 décembre 2026.** Après la 2.12.2, Patrice autorise [l’évaluation du périmètre de chaque release](docs/v2/technical/DEPLOYMENT_WORKFLOW.md#périmètre-des-tests). Pour chaque candidat, obtenir son accord sur les tests avant préproduction, puis son accord de production après recette. Relever les horaires de disponibilité et de fin de la suite complète, les alertes et les interventions. A0 avertit en cas d’incertitude. La sélection suit les dépendances et les parcours couverts. Le parcours complet reste le repli en cas de dépendance inconnue ou d’effet global. A2 et A3 restent à décider.
 
 #### Proposition du 25 décembre 2026 — Réduire les répétitions de tests et évaluer Nx

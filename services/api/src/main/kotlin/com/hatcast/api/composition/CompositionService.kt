@@ -49,6 +49,7 @@ class CompositionService(
     private val selectionHistory: CompositionSelectionHistoryService,
     private val organizerAccess: OrganizerAccessRules,
     private val troupeAccess: TroupeAccessService,
+    private val platformAdminService: com.hatcast.api.auth.PlatformAdminService,
     private val guestInvitationAccess: GuestInvitationAccessService,
     private val declineRepository: EventCompositionDeclineRepository,
     private val eventPublisher: ApplicationEventPublisher,
@@ -65,8 +66,20 @@ class CompositionService(
         eventId: UUID,
         principal: SessionUserPrincipal,
     ): CompositionResponseDto {
-        val event = loadAuthorizedEvent(seasonId, eventId, principal)
-        return buildResponse(event, principal, includeSlotExplainability = true)
+        val rows = eventRepository.readComposition(seasonId, eventId, principal.userId)
+        val first = rows.firstOrNull() ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Événement inconnu")
+        val event = first.event
+        if (event.season.archived || first.role == null || first.role == com.hatcast.api.troupe.TroupeBaselineRole.EXTERNE) {
+            guestInvitationAccess.requireMemberOrInvitedGuest(event.season, eventId, principal)
+        }
+        EventDrawEligibility.requireSelectionMode(event)
+        val canManage = if (first.role == null) {
+            organizerAccess.canManageComposition(eventId, event.season, principal)
+        } else {
+            first.role == com.hatcast.api.troupe.TroupeBaselineRole.TROUPE_ADMIN || first.organizer ||
+                platformAdminService.isPlatformAdmin(principal)
+        }
+        return buildResponse(event, principal, canManage, loadedRows = rows)
     }
 
     /**
@@ -385,12 +398,14 @@ class CompositionService(
         principal: SessionUserPrincipal,
         canManage: Boolean? = null,
         includeSlotExplainability: Boolean = true,
+        loadedRows: List<com.hatcast.api.event.CompositionReadRow>? = null,
     ): CompositionResponseDto {
         val seasonId = event.season.id
         val eventId = event.id
         val resolvedCanManage = canManage ?: organizerAccess.canManageComposition(eventId, event.season, principal)
-        val composition = compositionRepository.findById(eventId).orElse(null)
-        val storedSlots = slotRepository.findByEventId(eventId)
+        val composition = if (loadedRows == null) compositionRepository.findById(eventId).orElse(null)
+            else loadedRows.first().composition
+        val storedSlots = loadedRows?.mapNotNull { it.slot } ?: slotRepository.findByEventId(eventId)
         val slots = storedSlots.filter { it.isRequiredBy(event) }
         val reconciliationSlots =
             if (resolvedCanManage) {
@@ -448,7 +463,7 @@ class CompositionService(
             if (participantIdsForPresentation.isEmpty()) {
                 ParticipantPresentation.EMPTY
             } else {
-                resolveParticipantPresentation(eventId, participantIdsForPresentation)
+                resolveParticipantPresentation(eventId, participantIdsForPresentation, loadedRows.orEmpty())
             }
         val displayNames = presentation.displayNames
         val gendersByParticipantId = presentation.genders
@@ -726,29 +741,31 @@ class CompositionService(
     private fun resolveParticipantPresentation(
         eventId: UUID,
         participantIds: Set<UUID>,
+        loadedRows: List<com.hatcast.api.event.CompositionReadRow>,
     ): ParticipantPresentation {
         val displayNames = linkedMapOf<UUID, String>()
         val genders = linkedMapOf<UUID, String>()
         val avatarUrls = linkedMapOf<UUID, String?>()
-        val seasonRows = seasonParticipantRepository.findAllByIdWithUserAssociations(participantIds)
+        val seasonRows = loadedRows.mapNotNull { it.seasonParticipant }.filter { it.id in participantIds }
+        val eventRows = loadedRows.mapNotNull { it.eventParticipant }.filter { it.id in participantIds }
+        val missing = participantIds - seasonRows.map { it.id }.toSet() - eventRows.map { it.id }.toSet()
+        val additionalSeasonRows = if (missing.isEmpty()) emptyList() else
+            seasonParticipantRepository.findAllByIdWithUserAssociations(missing)
         val resolvedSeasonIds = mutableSetOf<UUID>()
-        for (row in seasonRows) {
+        for (row in seasonRows + additionalSeasonRows) {
             resolvedSeasonIds.add(row.id)
             displayNames[row.id] = row.displayName
             genders[row.id] = ParticipantRowPresentation.effectiveGenderWire(row)
             avatarUrls[row.id] =
                 ParticipantRowPresentation.publicAvatarUrlIfStored(ParticipantRowPresentation.linkedUser(row))
         }
-        val unresolved = participantIds - resolvedSeasonIds
-        if (unresolved.isNotEmpty()) {
-            eventParticipantRepository
-                .findAllByIdWithUser(unresolved)
-                .filter { it.event.id == eventId }
-                .forEach { row ->
-                    displayNames[row.id] = row.displayName
-                    genders[row.id] = ParticipantRowPresentation.effectiveGenderWire(row)
-                    avatarUrls[row.id] = ParticipantRowPresentation.publicAvatarUrlIfStored(row.user)
-                }
+        val unresolved = missing - resolvedSeasonIds
+        val additionalEventRows = if (unresolved.isEmpty()) emptyList() else
+            eventParticipantRepository.findAllByIdWithUser(unresolved).filter { it.event.id == eventId }
+        for (row in eventRows + additionalEventRows) {
+            displayNames[row.id] = row.displayName
+            genders[row.id] = ParticipantRowPresentation.effectiveGenderWire(row)
+            avatarUrls[row.id] = ParticipantRowPresentation.publicAvatarUrlIfStored(row.user)
         }
         for (participantId in participantIds) {
             genders.putIfAbsent(participantId, "non_specified")

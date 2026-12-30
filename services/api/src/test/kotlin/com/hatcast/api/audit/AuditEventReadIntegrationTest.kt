@@ -307,8 +307,8 @@ class AuditEventReadIntegrationTest {
             TestAuthSupport.sessionCookieFromGoogleSignIn(
                 mockMvc,
                 googleIdTokenService,
-                "sub-delete-platform-1",
-                email = "platform-admin@hatcast.test",
+                "audit-read-platform-admin",
+                email = "platform-audit-admin@hatcast.test",
                 name = "Platform Audit",
             )
 

@@ -44,6 +44,7 @@ class GuestInvitationAccessService(
     ): GuestSeasonWorkspaceMode {
         val season =
             seasonRepository.findById(seasonId).orElse(null) ?: return GuestSeasonWorkspaceMode.NONE
+        if (season.archived) return GuestSeasonWorkspaceMode.NONE
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return GuestSeasonWorkspaceMode.FULL
         }
@@ -88,6 +89,7 @@ class GuestInvitationAccessService(
     ): Boolean {
         val season =
             seasonRepository.findById(seasonId).orElse(null) ?: return false
+        if (season.archived) return false
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return true
         }
@@ -135,14 +137,19 @@ class GuestInvitationAccessService(
         season: SeasonEntity,
         eventId: UUID?,
         principal: SessionUserPrincipal,
+        activeSeasonRows: List<SeasonParticipantEntity>? = null,
     ) {
+        if (season.archived) throw ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue")
         if (platformAdminService.isPlatformAdmin(principal)) {
             return
         }
         val userId = principal.userId
-        if (hasMemberSyncOnSeason(userId, season.id)) {
-            return
-        }
+        val memberSync = activeSeasonRows?.any { row ->
+            row.grantsMemberSeasonWorkspace() && (row.user?.id == userId ||
+                (row.troupeMembership?.status == com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE &&
+                    row.troupeMembership?.user?.id == userId))
+        } ?: hasMemberSyncOnSeason(userId, season.id)
+        if (memberSync) return
         val membership = membershipService.getActiveMembershipForUser(userId, season.troupe.id)
         if (membership != null && membership.baselineRole != TroupeBaselineRole.EXTERNE) {
             return
@@ -163,10 +170,10 @@ class GuestInvitationAccessService(
         seasonId: UUID,
         principal: SessionUserPrincipal,
     ): GuestSeasonWorkspaceMode {
+        val season = loadSeason(seasonId)
         if (platformAdminService.isPlatformAdmin(principal)) {
             return GuestSeasonWorkspaceMode.FULL
         }
-        val season = loadSeason(seasonId)
         val userId = principal.userId
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return GuestSeasonWorkspaceMode.FULL
@@ -185,10 +192,10 @@ class GuestInvitationAccessService(
         seasonId: UUID,
         principal: SessionUserPrincipal,
     ): GuestSeasonWorkspaceMode {
+        val season = loadSeason(seasonId)
         if (platformAdminService.isPlatformAdmin(principal)) {
             return GuestSeasonWorkspaceMode.FULL
         }
-        val season = loadSeason(seasonId)
         val userId = principal.userId
         if (hasMemberSyncOnSeason(userId, seasonId)) {
             return GuestSeasonWorkspaceMode.FULL
@@ -312,5 +319,6 @@ class GuestInvitationAccessService(
     private fun loadSeason(seasonId: UUID): SeasonEntity =
         seasonRepository
             .findById(seasonId)
+            .filter { !it.archived }
             .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND, "Saison inconnue") }
 }

@@ -9,13 +9,8 @@ import com.hatcast.api.agenda.dto.UserAgendaParticipationFiltersDto
 import com.hatcast.api.agenda.dto.UserAgendaResponse
 import com.hatcast.api.agenda.dto.UserAgendaTroupeFilterDto
 import com.hatcast.api.composition.CompositionLifecycleEnrichmentService
-import com.hatcast.api.composition.CompositionLifecycleView
 import com.hatcast.api.event.EventDraftVisibility
-import com.hatcast.api.event.EventEntity
 import com.hatcast.api.event.EventParticipantFocusService
-import com.hatcast.api.event.EventRepository
-import com.hatcast.api.event.dto.ParticipantFocusSummaryDto
-import com.hatcast.api.season.SeasonRepository
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -36,8 +31,6 @@ class UserAgendaService(
   private val availabilityService: AvailabilityService,
   private val compositionLifecycleEnrichment: CompositionLifecycleEnrichmentService,
   private val participantFocusService: EventParticipantFocusService,
-  private val eventRepository: EventRepository,
-  private val seasonRepository: SeasonRepository,
   private val draftVisibility: EventDraftVisibility,
 ) {
   @Transactional(readOnly = true)
@@ -71,7 +64,7 @@ class UserAgendaService(
     } else {
       emptyList()
     }
-    val participationContext = participationContext(principal.userId, memberScopes)
+    val participationContext = participationContext(principal.userId, scope == UserAgendaScope.RANGE)
     val memberSeasonIds = memberScopes.map { it.seasonId }.toSet()
     val filterBarVisible = participationContext.filterBarVisible
     val from = fromDate?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
@@ -94,26 +87,31 @@ class UserAgendaService(
 
     val visibleRows = eventsPage.content
     val eventIds = visibleRows.map { it.eventId }
-    val availabilityByEvent = availabilityService.myStatusByEventIds(eventIds, principal.userId)
-    val eventsById =
-      if (eventIds.isEmpty()) {
-        emptyMap()
-      } else {
-        eventRepository.findAllById(eventIds.toSet()).associateBy { it.id }
-      }
-    val lifecycleByEvent = lifecycleViewsForEvents(eventsById.values, principal)
-    val focusByEvent =
-      participantFocusByEventIds(
-        rows = visibleRows,
-        availabilityByEvent = availabilityByEvent,
-        principal = principal,
-      )
+    val details = if (eventIds.isEmpty()) emptyList() else
+      userAgendaRepository.loadAgendaDetails(eventIds, principal.userId, !applyDraftVisibility)
+    val eventsById = details.associate { it.event.id to it.event }
+    val availabilityByEvent = details.associate { it.event.id to AvailabilityStatusMapper.toApi(it.availability) }
+    val compositions = details.mapNotNull { it.composition }.associateBy { it.eventId }
+    val slotsByEvent = details.mapNotNull { it.slot }.groupBy { it.eventId }
+    val canManage = details.associate { it.event.id to it.canManage }
+    val lifecycleByEvent = compositionLifecycleEnrichment.buildViews(eventsById.values, compositions, slotsByEvent, canManage)
+
+    val eventsBySeason = eventsById.values.groupBy { it.season.id }
+    val focusRows = if (eventsBySeason.isEmpty()) emptyList() else
+      userAgendaRepository.findFocusParticipants(eventsBySeason.keys, eventIds, principal.userId)
+    val focusBySeason = focusRows.distinctBy { it.seasonId }.associate { it.seasonId to it.participantId }
+    val declines = focusRows.mapNotNull { it.decline }.groupBy { it.eventId }
+    val focusByEvent = focusBySeason.flatMap { (season, participant) ->
+      participantFocusService.buildSummaries(
+        eventsById, eventsBySeason.getValue(season).map { it.id }, participant,
+        availabilityByEvent, compositions, slotsByEvent, canManage, declines,
+      ).entries
+    }.associate { it.key to it.value }
 
     val countsByEvent = availabilityService.simpleAvailabilityCountsByEvent(eventsById.values)
     val filters = if (page == 0 && (filterBarVisible || scope == UserAgendaScope.RANGE)) {
       participationFilters(
-        troupeIds = participationContext.troupeIds,
-        seasonIds = participationContext.seasonIds,
+        scopes = participationContext.scopes,
         rangeUserId = principal.userId.takeIf { scope == UserAgendaScope.RANGE },
         memberSeasonIds = memberSeasonIds,
       )
@@ -158,80 +156,45 @@ class UserAgendaService(
         if (page == 0 && !filterBarVisible && !participationContext.noParticipation &&
           (hasDatedPolls || pollGroupIds.any { it !in participationContext.troupeIds })
         ) {
-          participationFilters(participationContext.troupeIds, participationContext.seasonIds)
+          participationFilters(participationContext.scopes)
         } else null,
     )
   }
 
   private fun participationFilters(
-    troupeIds: Set<UUID>,
-    seasonIds: Set<UUID>,
+    scopes: List<AgendaSeasonScope>,
     rangeUserId: UUID? = null,
     memberSeasonIds: Set<UUID> = emptySet(),
   ): UserAgendaParticipationFiltersDto {
-    val troupes =
-      if (troupeIds.isEmpty()) {
-        emptyList()
-      } else {
-        userAgendaRepository.findTroupeCatalogByIds(troupeIds).map { row ->
-          UserAgendaTroupeFilterDto(
-            id = row.id,
-            name = row.name,
-            slug = row.slug,
-          )
-        }
-      }
-    val seasons =
-      if (seasonIds.isEmpty()) {
-        emptyList()
-      } else {
-        userAgendaRepository.findSeasonCatalogByIds(seasonIds).map { row ->
-          UserAgendaSeasonFilterDto(
-            id = row.id,
-            title = row.title,
-            slug = row.slug,
-            troupeId = row.troupeId,
-            historyAllowed = rangeUserId == null || row.id in memberSeasonIds ||
-              guestAccess.resolveGuestSeasonWorkspaceMode(rangeUserId, row.id) !=
-                com.hatcast.api.participant.GuestSeasonWorkspaceMode.AGENDA_ONLY,
-          )
-        }
-      }
+    val troupes = scopes.distinctBy { it.troupeId }.map {
+      UserAgendaTroupeFilterDto(it.troupeId, it.troupeName, it.troupeSlug)
+    }.sortedBy { it.name }
+    val seasons = scopes.map { row ->
+      UserAgendaSeasonFilterDto(
+        id = row.seasonId,
+        title = row.seasonTitle,
+        slug = row.seasonSlug,
+        troupeId = row.troupeId,
+        historyAllowed = rangeUserId == null || row.seasonId in memberSeasonIds ||
+          guestAccess.resolveGuestSeasonWorkspaceMode(rangeUserId, row.seasonId) !=
+            com.hatcast.api.participant.GuestSeasonWorkspaceMode.AGENDA_ONLY,
+      )
+    }
     return UserAgendaParticipationFiltersDto(
       troupes = troupes,
       seasons = seasons,
     )
   }
 
-  private fun participationContext(userId: UUID, memberScopes: List<UserAgendaParticipationScope>): ParticipationContext {
-    val scopes = userAgendaRepository.findParticipationScopesFromSeason(userId) +
-      userAgendaRepository.findParticipationScopesFromEventOnly(userId) + memberScopes
+  private fun participationContext(userId: UUID, includeMembers: Boolean): ParticipationContext {
+    val scopes = userAgendaRepository.findParticipationScopes(userId, includeMembers)
     val troupeIds = scopes.map { it.troupeId }.toSet()
-    val seasonIds = scopes.map { it.seasonId }.toSet()
-    val filterBarVisible = troupeIds.size > 1 || seasonIds.size > 1
     return ParticipationContext(
+      scopes = scopes,
       troupeIds = troupeIds,
-      seasonIds = seasonIds,
-      filterBarVisible = filterBarVisible,
+      filterBarVisible = scopes.size > 1,
       noParticipation = scopes.isEmpty(),
     )
-  }
-
-  private fun lifecycleViewsForEvents(
-    events: Collection<EventEntity>,
-    principal: SessionUserPrincipal,
-  ): Map<UUID, CompositionLifecycleView> {
-    if (events.isEmpty()) {
-      return emptyMap()
-    }
-    return events
-      .groupBy { it.season.id }
-      .flatMap { (_, seasonEvents) ->
-        val season = seasonEvents.first().season
-        compositionLifecycleEnrichment
-          .loadViewsByEventIds(seasonEvents, season, principal)
-          .entries
-      }.associate { it.key to it.value }
   }
 
   private fun validatePagination(
@@ -245,42 +208,11 @@ class UserAgendaService(
       throw ResponseStatusException(HttpStatus.BAD_REQUEST, "page invalide")
     }
   }
-
-  private fun participantFocusByEventIds(
-    rows: List<UserAgendaRow>,
-    availabilityByEvent: Map<UUID, String>,
-    principal: SessionUserPrincipal,
-  ): Map<UUID, ParticipantFocusSummaryDto> {
-    if (rows.isEmpty()) {
-      return emptyMap()
-    }
-    return rows
-      .groupBy { it.seasonId }
-      .flatMap { (seasonId, seasonRows) ->
-        val season = seasonRepository.findById(seasonId).orElse(null) ?: return@flatMap emptyList()
-        val seasonEventIds = seasonRows.map { it.eventId }
-        val focusParticipantId =
-          participantFocusService.resolveFocusParticipantId(seasonId, null, principal)
-            ?: return@flatMap emptyList()
-        val availabilityForSeason =
-          seasonEventIds.associateWith { eventId ->
-            availabilityByEvent[eventId] ?: AvailabilityStatusMapper.UNKNOWN
-          }
-        participantFocusService
-          .summariesByEventIds(
-            season = season,
-            eventIds = seasonEventIds,
-            focusParticipantId = focusParticipantId,
-            availabilityByEvent = availabilityForSeason,
-            principal = principal,
-          ).entries
-      }.associate { it.key to it.value }
-  }
 }
 
 private data class ParticipationContext(
   val troupeIds: Set<UUID>,
-  val seasonIds: Set<UUID>,
+  val scopes: List<AgendaSeasonScope>,
   val filterBarVisible: Boolean,
   val noParticipation: Boolean,
 )

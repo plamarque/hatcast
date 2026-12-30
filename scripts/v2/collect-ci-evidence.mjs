@@ -48,6 +48,7 @@ const dependencyFiles = [
   'package-lock.json',
   'apps/web/package.json',
   'apps/web/playwright.config.ts',
+  'scripts/v2/release-recheck.mjs',
   ...(t1 ? [
     'apps/web/playwright.local-multiseason.config.ts',
     'services/api/build.gradle.kts',
@@ -170,6 +171,8 @@ function nodeSpecReport() {
 }
 
 const results = Object.fromEntries(reports.map(name => [name, playwrightReport(name)]))
+const recheckPath = join(tmp, 'a0-ci-raw', 'recheck.json')
+if (existsSync(recheckPath)) results.playwright.recheck = JSON.parse(readFileSync(recheckPath, 'utf8'))
 if (t1) results.nodeSpecs = nodeSpecReport()
 inputs.toolchain.chromium = chromiumInputs()
 

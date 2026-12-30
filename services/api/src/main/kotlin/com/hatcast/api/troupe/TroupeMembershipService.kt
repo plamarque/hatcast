@@ -678,7 +678,7 @@ class TroupeMembershipService(
         val linked =
             seasonParticipantRepository
                 .findByTroupeMembership_Id(membership.id)
-                .filter { it.status == com.hatcast.api.participant.ParticipantStatus.ACTIVE }
+                .filter { !it.season.archived && it.status == com.hatcast.api.participant.ParticipantStatus.ACTIVE }
         if (linked.isEmpty()) {
             return
         }

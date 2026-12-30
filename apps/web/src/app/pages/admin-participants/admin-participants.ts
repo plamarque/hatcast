@@ -2,6 +2,7 @@ import { themedLogo } from '../../core/troupes/themed-logo'
 import { NgTemplateOutlet } from '@angular/common'
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
+import { MatCheckboxModule } from '@angular/material/checkbox'
 import { MatChipsModule } from '@angular/material/chips'
 import { MatDialog } from '@angular/material/dialog'
 import { MatFormFieldModule } from '@angular/material/form-field'
@@ -11,14 +12,14 @@ import { MatMenuModule } from '@angular/material/menu'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar'
 import { MatTooltipModule } from '@angular/material/tooltip'
-import { ActivatedRoute, Router } from '@angular/router'
+import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { Subscription } from 'rxjs'
 import { distinctUntilChanged, map } from 'rxjs/operators'
 import { toSignal } from '@angular/core/rxjs-interop'
 
 import { AuthApiService, type UserSummary } from '../../core/auth/auth-api.service'
 import { rememberCurrentUrlForPostLogin } from '../../core/navigation/auth-redirect.helper'
-import { saisonWorkspacePath } from '../../core/navigation/troupe-routes'
+import { saisonWorkspacePath, troupeHubPath } from '../../core/navigation/troupe-routes'
 import {
   OrganizerApiService,
   type MySeasonPermissions,
@@ -57,6 +58,8 @@ import { AddParticipantDialog } from './add-participant-dialog'
     NgTemplateOutlet,
     MatButtonModule,
     MatChipsModule,
+    MatCheckboxModule,
+    RouterLink,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -134,33 +137,22 @@ export class AdminParticipants implements OnDestroy, OnInit {
   )
   protected readonly pageTitle = computed(() => 'Participants')
 
-  protected readonly filteredExternalParticipants = computed(() =>
-    this.filterParticipantsBySearch(
-      this.participants().filter((p) => p.kind !== 'MEMBER'),
-    ),
-  )
+  protected readonly troupeHubPath = troupeHubPath
+  protected readonly organizersOnly = signal(this.route.snapshot?.queryParamMap?.get('onglet') === 'organisateurs')
+  protected readonly filteredParticipants = computed(() => {
+    const people = this.filterParticipantsBySearch(this.participants())
+    return this.organizersOnly() ? people.filter(person => this.isSeasonOrganizer(person)) : people
+  })
 
-  protected readonly filteredMemberParticipants = computed(() =>
-    this.filterParticipantsBySearch(
-      this.participants().filter((p) => p.kind === 'MEMBER'),
-    ),
-  )
-
-  protected readonly externalParticipantCount = computed(
-    () => this.participants().filter((p) => p.kind !== 'MEMBER').length,
-  )
-
-  protected readonly memberParticipantCount = computed(
-    () => this.participants().filter((p) => p.kind === 'MEMBER').length,
-  )
-
-  protected readonly hasAnyFilteredParticipantResults = computed(
-    () =>
-      this.filteredExternalParticipants().length > 0 ||
-      this.filteredMemberParticipants().length > 0,
-  )
-
-  protected readonly hasSearchQuery = computed(() => this.debouncedSearch().trim().length > 0)
+  protected readonly organizersWithoutParticipation = computed(() => {
+    if (!this.canManageSeasonOrganizers()) return []
+    const participants = this.participants()
+    const query = this.debouncedSearch().trim().toLowerCase()
+    return this.seasonOrganizers().filter(organizer =>
+      !participants.some(person => findRowOrganizer(person.userId, person.email, [organizer])) &&
+      [organizer.displayName, organizer.email].some(value => value?.toLowerCase().includes(query)),
+    )
+  })
 
   async ngOnInit(): Promise<void> {
     const session = await this.auth.ensureHatcastSession()
@@ -203,10 +195,6 @@ export class AdminParticipants implements OnDestroy, OnInit {
     this.searchDebounceTimer = setTimeout(() => {
       this.debouncedSearch.set(value)
     }, 150)
-  }
-
-  protected showKindChip(kind: ParticipantKind): boolean {
-    return kind !== 'MEMBER'
   }
 
   protected isEditableParticipant(participant: SeasonParticipantAdmin): boolean {
@@ -452,7 +440,7 @@ export class AdminParticipants implements OnDestroy, OnInit {
     }
   }
 
-  private async removeSeasonOrganizer(userId: string): Promise<void> {
+  protected async removeSeasonOrganizer(userId: string): Promise<void> {
     const seasonId = this.season()?.id
     if (!seasonId) {
       return
@@ -483,9 +471,7 @@ export class AdminParticipants implements OnDestroy, OnInit {
       }
       return
     }
-    if (message) {
-      this.snack.open(ORGANIZER_LIST_RELOAD_FAILED, 'OK', { duration: 5000 })
-    }
+    this.snack.open(ORGANIZER_LIST_RELOAD_FAILED, 'OK', { duration: 5000 })
   }
 
   private filterParticipantsBySearch(
@@ -568,12 +554,15 @@ export class AdminParticipants implements OnDestroy, OnInit {
     }
 
     await this.reloadSeasonOrganizers()
+    if (requestId !== this.loadRequestId) return
 
     if (this.canManageSeasonParticipants()) {
       const list = await this.participantApi.listSeasonParticipants(resolved.season.id)
       if (requestId !== this.loadRequestId) return
       if (list.ok && list.data) {
         this.participants.set(list.data)
+      } else {
+        this.snack.open('Impossible de charger les participants.', 'OK', { duration: 5000 })
       }
     }
     this.loading.set(false)

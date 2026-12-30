@@ -235,9 +235,31 @@ describe('EventInfosTab', () => {
     const banner = fixture.nativeElement.querySelector('.event-infos__banner') as HTMLElement
     expect(banner.querySelector<HTMLImageElement>('img[alt="Vignette du spectacle"]')?.getAttribute('src'))
       .toContain('/public-listing/thumbnail')
-    expect(banner.querySelector('span.event-infos__visibility')?.textContent?.trim()).toBe('Privé')
+    expect(banner.querySelector('.event-infos__visibility')?.getAttribute('aria-label')).toBe('Privé')
     expect(banner.querySelector('[aria-label="Modifier la vignette"]')).toBeNull()
     expect(banner.querySelector('button.event-infos__visibility')).toBeNull()
+  })
+
+  it('moves publication to the actions menu and exposes direct sharing only for upcoming public shows', () => {
+    fixture.componentRef.setInput('troupeName', 'Les Improbots')
+    fixture.componentRef.setInput('canManageComposition', true)
+    const event = ev({ publicListingEligible: true })
+    fixture.componentRef.setInput('event', event)
+    fixture.detectChanges()
+    const menu = document.querySelector<HTMLButtonElement>('.event-infos__menu')!
+    menu.click()
+    fixture.detectChanges()
+    expect(document.querySelector('[role="menuitem"]')?.textContent).toContain('Publier dans l’agenda public')
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click()
+    fixture.componentRef.setInput('event', {
+      ...event,
+      publicListing: { title: event.title, description: '', location: event.location, startsAt: '2099-01-03T19:00:00Z' },
+    })
+    fixture.detectChanges()
+    expect(document.querySelector('[aria-label="Partager le spectacle public"]')).not.toBeNull()
+    menu.click()
+    fixture.detectChanges()
+    expect(document.querySelector('[role="menuitem"]')?.textContent).toContain('Retirer de l’agenda public')
   })
 
   it('collects public fields then shows the exact confirmation and preserves the draft on cancel', () => {
@@ -578,15 +600,15 @@ describe('EventInfosTab', () => {
     expect(section.querySelector('app-role-display-chip-set')).toBeNull()
     const toggle = document.querySelector('.event-infos__details-action') as HTMLButtonElement
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
-    expect(toggle.textContent).toContain('Voir moins')
+    expect(toggle.getAttribute('aria-label')).toContain('Voir moins')
     toggle.click()
     fixture.detectChanges()
     expect(document.querySelector('.event-infos__expanded')).toBeNull()
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(toggle.textContent).toContain('Voir plus')
+    expect(toggle.getAttribute('aria-label')).toContain('Voir plus')
   })
 
-  it('shows non-default category and organizers without management controls, even for a manager', async () => {
+  it('offers organizer management independently of category editing', async () => {
     fixture.componentRef.setInput('canManageTroupe', true)
     fixture.componentRef.setInput('canManageEventOrganizers', true)
     fixture.componentRef.setInput('event', ev({ category: 'deplacements' }))
@@ -599,7 +621,8 @@ describe('EventInfosTab', () => {
     const section = document.querySelector('.event-infos__expanded')!
     expect(section.textContent).toContain('Camille')
     expect(section.textContent).toContain('Déplacements')
-    expect(section.querySelector('button')).toBeNull()
+    expect(section.querySelector('[aria-label="Gérer les organisateur·ices"]')).not.toBeNull()
+    expect(section.querySelector('[aria-label="Modifier la catégorie"]')).toBeNull()
     expect(section.querySelector('[matChipRemove]')).toBeNull()
   })
 

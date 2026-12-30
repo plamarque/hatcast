@@ -290,25 +290,6 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
 
   @Query(
     """
-    SELECT DISTINCT s.id AS seasonId, s.troupe.id AS troupeId FROM SeasonParticipantEntity sp
-    JOIN sp.season s
-    LEFT JOIN sp.troupeMembership tm
-    WHERE sp.status = :status
-      AND s.archived = false
-      AND $USER_AGENDA_LINKED_SEASON_PARTICIPANT
-      AND (
-        sp.invitationScope IS NULL
-        OR sp.invitationScope = com.hatcast.api.participant.InvitationScope.SEASON
-      )
-    """,
-  )
-  fun findParticipationScopesFromSeason(
-    @Param("userId") userId: UUID,
-    @Param("status") status: ParticipantStatus = ParticipantStatus.ACTIVE,
-  ): List<UserAgendaParticipationScope>
-
-  @Query(
-    """
     SELECT CASE WHEN COUNT(sp) > 0 THEN true ELSE false END
     FROM SeasonParticipantEntity sp
     JOIN sp.season s
@@ -417,47 +398,64 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
 
   @Query(
     """
-    SELECT DISTINCT s.id AS seasonId, s.troupe.id AS troupeId FROM EventParticipantEntity ep
-    JOIN ep.event e
-    JOIN e.season s
-    LEFT JOIN ep.seasonParticipant sp
-    LEFT JOIN sp.troupeMembership tm
-    WHERE ep.status = :status
-      AND e.archived = false
-      AND s.archived = false
-      AND (
-        ep.user.id = :userId
-        OR sp.user.id = :userId
-        OR (
-          tm IS NOT NULL
-          AND tm.user.id = :userId
-          AND tm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
-        )
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM SeasonParticipantEntity sp2
-        LEFT JOIN sp2.troupeMembership tm2
-        WHERE sp2.season.id = s.id
-          AND sp2.status = :status
-          AND (
-            sp2.user.id = :userId
-            OR (
-              tm2 IS NOT NULL
-              AND tm2.user.id = :userId
-              AND tm2.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
-            )
-          )
-          AND (
-            sp2.invitationScope IS NULL
-            OR sp2.invitationScope = com.hatcast.api.participant.InvitationScope.SEASON
-          )
-      )
+    SELECT s.id AS seasonId, s.troupe.id AS troupeId, s.title AS seasonTitle, s.slug AS seasonSlug,
+           s.troupe.name AS troupeName, s.troupe.slug AS troupeSlug
+    FROM SeasonEntity s
+    WHERE s.archived = false AND (
+      EXISTS (
+        SELECT 1 FROM SeasonParticipantEntity sp LEFT JOIN sp.troupeMembership tm
+        WHERE sp.season.id = s.id AND $USER_AGENDA_LINKED_SEASON_PARTICIPANT
+          AND (sp.invitationScope IS NULL OR sp.invitationScope = com.hatcast.api.participant.InvitationScope.SEASON)
+      ) OR EXISTS (
+        SELECT 1 FROM EventParticipantEntity ep
+        JOIN ep.event e LEFT JOIN ep.seasonParticipant sp LEFT JOIN sp.troupeMembership tm
+        WHERE e.season.id = s.id AND e.archived = false
+          AND ep.status = com.hatcast.api.participant.ParticipantStatus.ACTIVE
+          AND (ep.user.id = :userId OR sp.user.id = :userId OR
+            (tm.user.id = :userId AND tm.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE))
+      ) OR (:includeMembers = true AND EXISTS (
+        SELECT 1 FROM TroupeMembershipEntity m
+        WHERE m.troupe.id = s.troupe.id AND m.user.id = :userId
+          AND m.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+          AND m.baselineRole <> com.hatcast.api.troupe.TroupeBaselineRole.EXTERNE
+      ))
+    )
+    ORDER BY s.title ASC
     """,
   )
-  fun findParticipationScopesFromEventOnly(
-    @Param("userId") userId: UUID,
-    @Param("status") status: ParticipantStatus = ParticipantStatus.ACTIVE,
-  ): List<UserAgendaParticipationScope>
+  fun findParticipationScopes(userId: UUID, includeMembers: Boolean): List<AgendaSeasonScope>
+
+  @Query(
+    """
+    SELECT e AS event, c AS composition, slot AS slot, a.status AS availability,
+           CASE WHEN :platformAdmin = true OR m.id IS NOT NULL OR so.id IS NOT NULL OR eo.id IS NOT NULL
+             THEN true ELSE false END AS canManage
+    FROM EventEntity e
+    JOIN FETCH e.season s JOIN FETCH s.troupe t
+    LEFT JOIN EventCompositionEntity c ON c.eventId = e.id
+    LEFT JOIN EventCompositionSlotEntity slot ON slot.eventId = e.id
+    LEFT JOIN EventAvailabilityEntity a ON a.event.id = e.id AND a.user.id = :userId
+    LEFT JOIN TroupeMembershipEntity m ON m.troupe.id = t.id AND m.user.id = :userId
+      AND m.status = com.hatcast.api.troupe.TroupeMembershipStatus.ACTIVE
+      AND m.baselineRole = com.hatcast.api.troupe.TroupeBaselineRole.TROUPE_ADMIN
+    LEFT JOIN SeasonOrganizerEntity so ON so.season.id = s.id AND so.user.id = :userId
+    LEFT JOIN EventOrganizerEntity eo ON eo.event.id = e.id AND eo.user.id = :userId
+    WHERE e.id IN :eventIds
+    """,
+  )
+  fun loadAgendaDetails(eventIds: Collection<UUID>, userId: UUID, platformAdmin: Boolean): List<AgendaDetailRow>
+
+  @Query(
+    """
+    SELECT sp.season.id AS seasonId, sp.id AS participantId, d AS decline
+    FROM SeasonParticipantEntity sp LEFT JOIN sp.troupeMembership tm
+    LEFT JOIN EventCompositionDeclineEntity d ON d.eventId IN :eventIds
+      AND (d.seasonParticipantId = sp.id OR d.eventParticipantId = sp.id)
+    WHERE sp.season.id IN :seasonIds AND $USER_AGENDA_LINKED_SEASON_PARTICIPANT
+    ORDER BY sp.id
+    """,
+  )
+  fun findFocusParticipants(seasonIds: Collection<UUID>, eventIds: Collection<UUID>, userId: UUID): List<AgendaFocusRow>
 
   @Query(
     """
@@ -546,4 +544,26 @@ interface UserAgendaRepository : JpaRepository<EventEntity, UUID> {
 interface UserAgendaParticipationScope {
   val seasonId: UUID
   val troupeId: UUID
+}
+
+
+interface AgendaSeasonScope : UserAgendaParticipationScope {
+  val seasonTitle: String
+  val seasonSlug: String
+  val troupeName: String
+  val troupeSlug: String
+}
+
+interface AgendaDetailRow {
+  val event: EventEntity
+  val composition: com.hatcast.api.composition.EventCompositionEntity?
+  val slot: com.hatcast.api.composition.EventCompositionSlotEntity?
+  val availability: com.hatcast.api.availability.StoredAvailabilityStatus?
+  val canManage: Boolean
+}
+
+interface AgendaFocusRow {
+  val seasonId: UUID
+  val participantId: UUID
+  val decline: com.hatcast.api.composition.EventCompositionDeclineEntity?
 }

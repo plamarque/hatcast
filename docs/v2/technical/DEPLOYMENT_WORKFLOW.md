@@ -2,22 +2,50 @@
 
 Guide opérationnel pour le flux **développement local → dev Cloud Run → staging (recette) → production**. La configuration infra (Neon, secrets GitHub, OAuth) reste dans [DEPLOY_V2_CLOUD_RUN.md](DEPLOY_V2_CLOUD_RUN.md).
 
-## Quick start développeur (OPS-11)
+## Mandat unique de production
 
-Quatre commandes — pas de manipulation manuelle de branches ni de tags :
+Une demande explicite de production couvre la version et les changements de `v2` au lancement. L’opérateur enchaîne les contrôles jusqu’à la vérification en production. Une demande de préparation seule reste en lecture seule ou locale selon la consigne. Une demande de préproduction seule s’arrête après la recette.
+
+**À chaque push sur `v2`.** Le job `prepare` de [e2e-smoke](../../../.github/workflows/e2e-smoke.yml) publie `release-preview-<SHA>-attempt-<n>` avant les tests, indépendamment du déploiement dev. Le champ `push` compare le SHA précédent au SHA poussé et sélectionne les parcours touchés. Si seuls les outils de release ont changé, leurs tests dédiés suffisent. Un historique absent, un périmètre incertain ou une préparation indisponible déclenche la suite complète. Le champ `selection` compare la production servie au SHA poussé et ajoute les parcours d’usage pour la prochaine release. Les résultats, durées et relances du push sont publiés ensuite dans l’artefact de preuves CI. Le rapport initial est une proposition.
+
+**Carte des tests.** À chaque push sur `v2`, le job `test-map` publie l’artefact `test-map-<SHA>-attempt-<n>` pendant 14 jours. Télécharger l’archive dans GitHub Actions et ouvrir `hatcast-tests.html`. La découverte Playwright, les règles de sélection et le catalogue sont relus sur le commit testé. Le rapport du même push enrichit la carte avec les chiffres d’usage et les scénarios retenus. En son absence, l’inventaire reste disponible. Depuis la racine du dépôt, `node scripts/v2/release-map.mjs` produit la carte locale. Le premier argument facultatif est le chemin vers un rapport JSON.
+
+**Suite complète.** Le lanceur `hatcast-v2-nightly.yml` de la branche par défaut `main` appelle le workflow de `v2` chaque nuit à 02 h 17, heure de Paris, ou sur demande via Actions → HatCast V2 — suite complète → Run workflow. Il teste la pointe de `v2` et consigne son SHA. Les pull requests et les candidats de périmètre incertain conservent leurs contrôles complets. La campagne Avent reste indépendante. L’activation nécessite la publication des deux branches concernées. Le push de `main` déclenche aussi le déploiement historique.
+
+**Usage et sélection.** Le rapport explique pourquoi chaque test est retenu. PostHog fournit uniquement des décomptes de comptes distincts sur hatcast.app, hors troupe démo. Les premières saisies de disponibilités hors procuration et les ouvertures de composition par les orgas ajoutent chacune leur parcours dès un compte sur sept jours. Pour l’Avent, le classement (sept jours) et le quiz (trois jours) sont retenus dès un compte et à partir de 20 % du plus fréquenté des deux. Les parcours touchés par le code restent prioritaires. Une modification du quiz déclenche la suite complète. Les contrôles Avent restent indépendants.
+
+**Parcours inscrits.** Le [catalogue](../../../scripts/v2/release-journeys.json) du commit candidat relie les nouveaux scénarios Playwright aux fichiers couverts. Le [contrôle de clôture](../../../_bmad/custom/story-branch-workflow.md#inscription-des-parcours-de-release) vérifie leur découverte. Une modification du scénario ou d’une source liée le retient même à zéro usage ou si PostHog est indisponible. Les scénarios locaux `HC-…` restent dans la suite complète. Un parcours préproduction avec un événement PostHog déclaré rejoint la sélection par usage dès le premier compte distinct sur sept jours. La liste des parcours touchés reste visible dans `identified` en cas de repli sur la suite complète.
+
+**Accès PostHog.** Pour le rapport sur `v2`, configurer le secret du dépôt `HATCAST_POSTHOG_RELEASE_QUERY_KEY` avec une clé personnelle dédiée au projet HatCast (`Default project`, 193437) et le seul droit `query:read`. Définir la variable du dépôt `HATCAST_POSTHOG_PROJECT_ID` à `193437`. Les jobs de tableaux de bord utilisent le secret `HATCAST_POSTHOG_PERSONAL_API_KEY` de l’environnement `production` avec les droits `dashboard:write` et `insight:write`. Après vérification du rapport, retirer l’ancien secret homonyme au niveau du dépôt.
+
+**Transmission.** Le commit RC porte `Hatcast-Integration` avec le SHA de v2. Le workflow de staging récupère le rapport du dernier push réussi correspondant et contrôle la référence de production, la politique, les 24 heures de validité et le contenu du candidat. Seuls les changements de version et de notes peuvent s’ajouter. GitHub transmet les identifiants Playwright et les fichiers Angular et Gradle aux jobs concernés. En cas de rapport manquant, périmé, de données indisponibles ou de divergence, il recalcule les tests à partir du code. Un changement du profil approuvé ou de la production impose une nouvelle préparation. L’artefact `release-selection-<SHA>-attempt-<n>` conserve la liste ciblée et l’origine de la sélection pendant 14 jours. Les preuves d’exécution restent dans les résultats CI.
+
+**Lancement.** Vérifier `v2` propre et synchronisée, la version de production servie et les références distantes. Préparer les notes bilingues dans un fichier absolu hors dépôt. La skill applique le mandat aux commandes suivantes, sans demander un nouvel accord à chaque étape.
 
 ```bash
-git push origin v2                              # 1. dev cloud
-./scripts/release_version.sh --patch            # 2. candidat local et proposition de tests
-./scripts/release_version.sh --resume=RC --approve-tests=SHA  # 3. après accord tests et préproduction
-./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA  # 4. après recette et accord prod
+./scripts/release_version.sh --minor --mandate=V2_SHA --notes=/chemin/notes.json
+# Après vérification des preuves du candidat complet et recette
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA --mandate=V2_SHA --observer=RUN_A0
 ```
 
-Options utiles : `--dry-run` / `-n` sur chaque script ; `./scripts/deploy_prod.sh --redeploy` pour relancer la CI prod sans nouveau tag.
+Utiliser le bump demandé. Omettre `--observer` pour le parcours ciblé. `V2_SHA` désigne la pointe ayant servi à préparer le candidat. Une correction dans le périmètre initial peut déclencher un nouveau RC sans bump après contrôle du diff et des tests. La publication vérifie la base de staging et le tag exact. Les deux passages locaux sont facultatifs sous mandat. Toute divergence de version, modification hors mandat ou preuve requise manquante impose un diagnostic.
 
-**Ne pas** utiliser [`scripts/release-version.sh`](../../../scripts/release-version.sh) pour V2 (flux V1 Firebase). V2 : [`scripts/release_version.sh`](../../../scripts/release_version.sh) (underscore).
+**Exécution.** L’image est construite en parallèle des tests. La publication de l’image par SHA précède le déploiement. Cloud Run attend la réussite des contrôles requis et utilise l’empreinte immuable. Après déploiement, le workflow crée `latest` si nécessaire ou le met à jour sur place, puis vérifie son empreinte. Pour un candidat complet sous mandat, la production peut réutiliser les quatre jobs Avent de staging lorsque l’unique exécution GitHub du même SHA a réussi au premier passage. À défaut, le workflow rejoue Avent. Le parcours ciblé conserve le contrôle Avent indépendant. Suivre les contrôles de fond jusqu’au bout, y compris après promotion.
 
-Détail tags / branches / scripts bas niveau : sections suivantes et [`scripts/v2/`](../../../scripts/v2/).
+**Relances.** Un test Playwright échoué puis réussi à la première relance doit repasser intégralement dans un nouveau processus sans relance, avec les mêmes identifiants, projets et SHA. Conserver les deux tentatives et la preuve indépendante. Un échec persistant, une preuve incomplète ou une incohérence d’identité bloque la promotion. Préserver les données partagées et limiter les mutations aux jeux de test réservés. Une anomalie corrigible dans le périmètre ne requiert pas une nouvelle décision de Patrice.
+
+**Retour et mesure.** Vérifier le trafic, la version, la santé et l’image servie. Relever les temps de lancement, de contrôles, de reprise et de disponibilité finale. L’objectif est de 15 minutes sans intervention après le lancement. Si une régression apparaît, identifier la dernière révision saine, mesurer l’impact et préparer le retour de trafic ou un correctif. Vérifier la compatibilité des données et obtenir l’autorisation requise si le retour dépasse le mandat. Ne jamais réécrire un tag.
+
+### Commandes séparées hors mandat
+
+```bash
+git push origin v2
+./scripts/release_version.sh --patch
+./scripts/release_version.sh --resume=RC --approve-tests=SHA
+./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA
+```
+
+La simulation `--dry-run` reste disponible hors mandat. `--redeploy` relance la CI de production sans nouveau tag. Les scripts V1 utilisent des noms avec tiret et un autre environnement.
 
 ## Périmètre des tests
 
@@ -25,12 +53,9 @@ Pour chaque candidat, le script rapproche la version publique, son identifiant d
 
 - [Dépendances](../../../scripts/v2/release-graph.mjs) — suivre les imports, les composants Angular, les références aux classes Kotlin et les appels HTTP identifiables. Partir du code modifié vers ses utilisateurs. Les imports de types seuls sont vérifiés à la compilation. Les données lues par une fonction ne déclenchent pas les tests de leur création.
 - [Parcours](../../../scripts/v2/release-impact.mjs) — réunir les tests des fonctions et de leurs utilisateurs, avec les scénarios explicitement associés aux écrans. La carte couvre actuellement Mon agenda, Mes Stats, l’accueil de troupe, les statistiques de saison et Équipe. Les références dynamiques et les usages inconnus demandent un examen. Une dépendance sans couverture connue, une migration ou une modification globale déclenche le parcours complet.
-- [Exécution](../../../scripts/v2/release-tests.mjs) — avant le déploiement ciblé, vérifier les fichiers Angular et classes Kotlin sélectionnés. Si les scripts de release changent, vérifier aussi leur fonctionnement. En préproduction, vérifier que les scénarios annoncés ont bien été joués sur la bonne révision. La suite CI complète tourne indépendamment.
+- [Exécution](../../../scripts/v2/release-tests.mjs) — avant le déploiement ciblé, vérifier les fichiers Angular et classes Kotlin sélectionnés. Si les scripts de release changent, vérifier aussi leur fonctionnement. En préproduction, vérifier que les scénarios annoncés ont bien été joués sur la bonne révision. La campagne Avent tourne indépendamment.
 
-1. Après accord sur les notes et autorisation de préparer le candidat, depuis v2 synchronisée, lancer `./scripts/release_version.sh --patch` (ou le numéro de version retenu). Présenter les changements, les tests et leurs raisons, les contrôles différés et les incertitudes. Attendre l’accord de Patrice sur le périmètre et la préproduction.
-2. Après accord, lancer `./scripts/release_version.sh --resume=RC --approve-tests=SHA`. Le script revalide la base et la sélection. GitHub vérifie la compilation et l’identité de la version servie. Pour un parcours ciblé, il vérifie aussi la santé, la PWA et chaque scénario sélectionné. La suite CI complète et les tests Avent tournent séparément. La migration et les parcours de préproduction hors périmètre restent réservés au parcours complet.
-3. Filmer la recette des parcours concernés. Pour un parcours ciblé, utiliser `node scripts/v2/release-light.mjs review SHA X.Y.Z` pour relever les liens et les heures de fin du contrôle ciblé et de la suite indépendante. Présenter les relances, les alertes et les tests encore en cours. Un défaut hors périmètre peut apparaître après production. Attendre la décision de Patrice.
-4. Après accord explicite de production, utiliser `./scripts/deploy_prod.sh --rc-tag=RC --sha=SHA` avec `--light-approved` pour un parcours ciblé. Un échec connu, une identité divergente ou une exécution absente imposent un examen. Vérifier la version servie et suivre la suite jusqu’à son terme. Signaler immédiatement tout échec tardif. Consigner le temps réellement gagné en tenant compte de la recette et de l’attente de décision.
+Hors mandat, faire valider les notes et la préparation, puis le périmètre et la publication en préproduction. Filmer les parcours concernés et vérifier les preuves. Attendre l’accord de production après recette. Sous mandat, l’opérateur assure ces contrôles et les décisions courantes. Sur un parcours ciblé, utiliser `node scripts/v2/release-light.mjs review SHA X.Y.Z` et suivre la campagne Avent indépendante. En cas d’échec tardif, prévenir immédiatement Patrice et lancer le diagnostic.
 
 ## Schéma
 
@@ -138,15 +163,18 @@ Comportement :
 
 Pour les releases depuis Cursor, utiliser la skill **[`.agents/skills/hatcast-v2-release/`](../../../.agents/skills/hatcast-v2-release/SKILL.md)** :
 
-1. **Preview** (défaut) : `./scripts/v2/release-context.sh [--patch|--minor|--major]` — collecte commits, **aucune écriture disque**
-2. **Gate A** : rédaction Argil bilingue dans le chat — `changes` (FR, PWA) + `changes_en` (EN, GitHub Release prod) ; retouches jusqu’à « OK pour les notes »
-3. **Simulation** (optionnelle) : `./scripts/release_version.sh … --dry-run` après écriture du cutover — preview CHANGELOG technique (sandbox, arbre de travail intact)
-4. **Préparation et préproduction** — après accord sur les notes et la préparation, synchroniser `v2` et lancer `./scripts/release_version.sh`. Après validation du périmètre et accord de préproduction, reprendre le candidat avec `--resume=RC --approve-tests=SHA`.
-5. **Prod** (après recette) : `./scripts/deploy_prod.sh` crée le tag `vX.Y.Z` **et** la GitHub Release (notes EN + section technique `CHANGELOG.md`)
+Une simple demande de prévisualisation reste en lecture seule. Une demande explicite de production suit le [mandat unique](#mandat-unique-de-production). Pour les commandes séparées, conserver les accords sur les notes, la préproduction et la production. Le fichier FR/EN est intégré au commit du candidat.
 
 Principes éditoriaux : [Argil — product updates](https://www.argil.io/playbooks/product/writing-product-updates-and-releases). FR : `argil-editorial.md` ; EN : `argil-editorial-en.md`. Exemples : `v2/changelog-entries/v2.1.0-cutover.json`, `v2.2.0-cutover.json`.
 
 **Pas de GitHub Release sur les tags RC** — uniquement sur `vX.Y.Z` lors de `deploy_prod.sh`. Prérequis : `gh` installé et authentifié (`gh auth login`).
+
+## Repères de la release
+
+- **Préprod unique (A1)** — Déployer une seule fois le candidat avec ses notes définitives.
+- **Parcours préprod (E1)** — Vérifier les parcours membre et orga sur le candidat déployé. Le mode ciblé utilise la sélection du candidat.
+- **Preuves (A0)** — Vérifier les résultats et leur rattachement au candidat complet.
+- **Passage en prod (E3)** — Promouvoir la version validée. E3 désignait le jalon historique de la bascule v2.0.0.
 
 ## Contrôle A0 des releases staging
 
@@ -186,12 +214,12 @@ Options avancées (script bas niveau uniquement) : `--version=X.Y.Z` (première 
 4. Écrit `apps/web/public/version.txt` via [`scripts/v2/lib/version-txt.sh`](../../scripts/v2/lib/version-txt.sh) — contrat **4 lignes** (semver · canal staging · hash git · horodatage build) ; ligne 1 = semver produit **sans** `-rc.N` ; ligne 2 = `Staging RC build - DATE`
 5. Met à jour `CHANGELOG.md` (et `CHANGELOG_FR.md` si présent) depuis le tag RC précédent ou le dernier tag release
 6. Met à jour **`apps/web/public/changelog.json`** (notes « Nouveautés » PWA, Story 10.3) depuis **`scripts/v2/changelog-entries/vX.Y.Z-cutover.json`** (cutover **obligatoire** ; skill `hatcast-v2-release` recommandée). Flag **`--no-user-changelog`** pour ne pas toucher ce fichier (RC technique, cutover déjà en place).
-7. Créer le commit final et le tag annoté. Attendre la validation du périmètre. Sur le parcours complet, exécuter les E2E locaux sur ce commit. Publier **branche et tag ensemble** puis vérifier les références distantes. Lancer A0 sur le parcours complet.
+7. Créer le commit final et le tag annoté. Sous mandat, publier immédiatement le candidat après vérification de la sélection. Hors mandat, attendre l’accord sur le périmètre et réaliser les E2E locaux sur le parcours complet. Publier **branche et tag ensemble**, vérifier les références distantes et lancer A0 sur le parcours complet.
 8. **Sync dev** : merge du SHA du RC → `v2` + push (version.txt, changelog.json, package.json) pour que le dev local conserve les métadonnées publiées
 
 Le **déploiement** Cloud Run staging est déclenché par le **push sur `staging-v2`** uniquement (un run CI). Le tag RC `vX.Y.Z-rc.N` est poussé pour l’audit et `promote-tag-to-prod` ; il **ne** déclenche **pas** le workflow (évite un échec « environment protection » sur l’env `staging`).
 
-### Flux opérateur staging
+### Flux opérateur staging hors mandat
 
 ```
 v2 → release_version.sh → version + notes + tag RC → proposition de tests → accord préproduction
@@ -202,7 +230,7 @@ v2 → release_version.sh → version + notes + tag RC → proposition de tests 
 
 **Reprise.** Après interruption, vérifier l’état distant, les exécutions et la version servie. Depuis `v2`, utiliser `./scripts/release_version.sh --resume=TAG --approve-tests=SHA` avec le tag local préparé. Si la publication est déjà complète, rechercher l’observation existante. Si seule la branche a été publiée, compléter uniquement le tag. Une nouvelle pointe de staging ou un tag divergent impose un diagnostic. Le mode simulation utilise un dépôt temporaire indépendant avec les références locales disponibles.
 
-**Premier essai commun A1/A0.** Pour la prochaine release (23.25 et suite), noter le tag, le SHA complet, les heures et les liens GitHub. Vérifier une seule publication de préproduction et un seul déploiement normal, avec version et notes finales. Attendre la fin de l’observation A0 puis lire son résultat avec `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE`. Vérifier les tentatives, les tests de migration, la révision servie et la recette. Signaler à Patrice toute anomalie ou preuve manquante avant de demander son accord de production. Conserver les décisions humaines dans la fiche de release.
+**Preuves A0.** Relever le tag, le SHA, les dates et les liens GitHub. Vérifier une seule publication staging du candidat avec ses notes finales. Attendre l’observation A0 puis lire `node scripts/v2/a0-review-automatic.mjs plamarque/hatcast RC SHA RUN_OBSERVATION TENTATIVE`. Consigner les relances, les preuves de migration, la révision servie et les observations de recette. Sous mandat, une preuve obligatoire manquante suspend la promotion jusqu’à résolution. Hors mandat, présenter les réserves à Patrice pour décision.
 
 ### 2.6 Gate E1 préprod (T2 — avant promote prod)
 
@@ -210,7 +238,7 @@ v2 → release_version.sh → version + notes + tag RC → proposition de tests 
 
 | Palier | Workflow | Quand | Environnement |
 |--------|----------|-------|---------------|
-| **T1** | [`e2e-smoke.yml`](../../../.github/workflows/e2e-smoke.yml) | PR / push `v2`, **avant** deploy staging | API profil `e2e` + `localhost:4200` |
+| **T1** | [`e2e-smoke.yml`](../../../.github/workflows/e2e-smoke.yml) | Push `v2` ciblé, suite complète pour les PR, la nuit, à la demande ou si le périmètre est incertain | API profil `e2e` + `localhost:4200` |
 | **T2** | [`e1-preprod-gate.yml`](../../../.github/workflows/e1-preprod-gate.yml) | **Après** deploy staging (`staging-v2`) ; manuel `workflow_dispatch` | URL staging + Neon + Identity Platform |
 | **T3** | [`migration-staging-gate.yml`](../../../.github/workflows/migration-staging-gate.yml) | **Après** replay migration Malice complet ; manuel `workflow_dispatch` | URL staging + Neon (golden KPIs MIG-E2E) |
 
@@ -309,7 +337,7 @@ Palier 1 (SQL/API, hors Playwright) : `npm run migrate:malice:post-smoke` — la
 
 ## Release production V2 (tag-first OPS-5)
 
-Script façade : [`scripts/deploy_prod.sh`](../../../scripts/deploy_prod.sh) — implémentation [`scripts/v2/promote-tag-to-prod.sh`](../../../scripts/v2/promote-tag-to-prod.sh). Préciser le tag RC accepté et son SHA complet. Le script vérifie les références distantes et exécute les E2E locaux sur ce commit.
+Script façade : [`scripts/deploy_prod.sh`](../../../scripts/deploy_prod.sh) — implémentation [`scripts/v2/promote-tag-to-prod.sh`](../../../scripts/v2/promote-tag-to-prod.sh). Préciser le tag RC accepté et son SHA complet. Le script vérifie les références distantes. Sur le parcours complet sous mandat, il vérifie A0 et réutilise la suite GitHub. Hors mandat, il exécute les E2E locaux sur le commit.
 
 ```bash
 # Simulation (inclut preview des notes GitHub Release)
@@ -330,7 +358,7 @@ Si prod est déjà taguée sur un commit plus ancien que le RC demandé (ex. pro
 Étapes (réel) :
 
 1. Vérifie la version cible et récupère les tags distants (`git fetch --tags`).
-2. Vérifie le tag RC et son SHA, puis compare la pointe de préproduction à ce commit avant et après les tests locaux.
+2. Vérifie le tag RC et son SHA, puis compare la pointe de préproduction à ce commit avant et après les contrôles de promotion.
 3. Vérifie qu’un éventuel tag prod `vX.Y.Z` déjà présent pointe le même commit (sinon fail-fast).
 4. Crée le tag annoté `vX.Y.Z` sur le commit RC source (si absent).
 5. Push du tag prod vers `origin`.
@@ -394,7 +422,7 @@ Build: 2026-06-13T12:49:32+0200
 
 #### Patch canal au build Docker (`HATCAST_VERSION_CHANNEL`)
 
-Le workflow [`.github/workflows/deploy-v2-cloud-run.yml`](../../.github/workflows/deploy-v2-cloud-run.yml) passe `--build-arg HATCAST_VERSION_CHANNEL=<target_env>` (`production` \| `staging` \| `development`) au `Dockerfile`. Avant `ng build`, [`apps/web/scripts/patch-version-txt-channel.mjs`](../../apps/web/scripts/patch-version-txt-channel.mjs) **réécrit uniquement la ligne 2** du `version.txt` copié depuis git — semver, hash et horodatage (l. 1, 3, 4) restent ceux du commit RC.
+Le workflow [`.github/workflows/deploy-v2-cloud-run.yml`](../../.github/workflows/deploy-v2-cloud-run.yml) passe `--build-arg HATCAST_VERSION_CHANNEL=<target_env>` (`production` \| `staging` \| `development`) au `Dockerfile`. Le workflow transmet également le SHA complet de la source via `HATCAST_GIT_SHA`. Avant `ng build`, [le script de préparation](../../apps/web/scripts/patch-version-txt-channel.mjs) adapte la ligne 2 au canal et conserve le semver. En développement, il inscrit les huit premiers caractères du SHA de l’image en ligne 3 et l’horodatage UTC du build en ligne 4. En staging et en production, les lignes 3 et 4 restent celles de la release.
 
 Conséquence OPS-5 : un déploiement **production** (tag `vX.Y.Z` sur le commit RC) **ne modifie pas** le fichier versionné dans git (l. 2 reste `Staging RC build …` dans l’historique), mais l’image servie expose `Production build …` → l’UI About affiche **canal production**.
 
@@ -409,7 +437,7 @@ Les entrées `CHANGELOG.md` racine sont partagées avec le monorepo (V1 + V2) ; 
 ## Rollback
 
 - **Tag-first (recommandé)** : redéployer un tag stable antérieur (`vX.Y.Z`) via un run manuel du workflow V2 ciblant ce tag (ou re-push contrôlé du tag si votre gouvernance l’autorise).
-- **Cloud Run** : alternative rapide via re-déploiement d’une révision précédente dans la console GCP.
+- **Cloud Run** : pour revenir rapidement à une révision encore disponible, relever la révision active, la dernière révision saine et leurs empreintes depuis la fiche de release. Vérifier la compatibilité des données et obtenir l’autorisation de bascule. Réaffecter le trafic à la révision saine dans Cloud Run, puis contrôler le trafic, la santé et la version servie. Documenter l’incident et préparer le correctif sur `v2`. Un retour de trafic ne restaure aucune donnée.
 - **Git** : ne jamais réécrire un tag release distant (pas de force-push / history rewrite). En cas de correctif, repartir de `staging-v2`, valider, puis publier un **nouveau** tag semver.
 
 ## Checklist de test (avant cutover utilisateurs)

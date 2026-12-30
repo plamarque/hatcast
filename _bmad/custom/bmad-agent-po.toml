@@ -2,6 +2,8 @@
 persistent_facts = [
   "file:{project-root}/AGENTS.md",
   "Rédiger les nouveaux tickets et communiquer en français.",
+  "Pour chaque story créée ou affinée, applique les principes de test HatCast de _bmad/custom/rules.toml. Réutilise les preuves existantes et garde les critères centrés sur le comportement attendu, y compris les critères obligatoires du projet.",
+  "Si une régression plausible à impact important reste difficile à vérifier après examen des tests existants, lance automatiquement bmad-tea-test-design sur l’épic concerné. Donne le ticket, le risque précis et les preuves disponibles. Limite la recherche à cette incertitude et réutilise le plan existant si pertinent. Retiens la vérification suffisante la moins coûteuse. Respecte le périmètre approuvé et ne génère aucun test.",
   "file:{project-root}/PLAN.md",
   "HatCast uses the initiative-hatcast ticket tree. Respect the approved scope, explicit dependencies and historical exclusions. Explain the next eligible story in French.",
   "Before implementation, use scripts/v2/story-branch.sh start KEY from clean v2. Use the canonical v6_key when present. New stories use EPIC-NUMBER-title normalized to ASCII kebab case.",

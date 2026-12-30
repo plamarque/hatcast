@@ -8,14 +8,11 @@ import type { TeamStatusBadgeKey } from '../../core/composition/composition-life
 import {
   buildSeasonHubMonthlyChart,
   countEventParticipations,
-  isPastStatisticsEvent,
   seasonHubChartBlockModifierClass,
   seasonHubChartBlockTooltip,
   seasonHubChartBlockTone,
   seasonHubChartMonthLabel,
 } from './season-hub-mini-chart.utils'
-
-const NOW = new Date('2026-06-14T12:00:00+02:00')
 
 function event(
   id: string,
@@ -47,16 +44,6 @@ function row(
     eventCellDetails,
   }
 }
-
-describe('isPastStatisticsEvent', () => {
-  it('returns true when startsAt is before now', () => {
-    expect(isPastStatisticsEvent('2026-01-01T20:00:00+01:00', NOW)).toBe(true)
-  })
-
-  it('returns false when startsAt is in the future', () => {
-    expect(isPastStatisticsEvent('2026-12-01T20:00:00+01:00', NOW)).toBe(false)
-  })
-})
 
 describe('countEventParticipations', () => {
   it('counts selected and pending only', () => {
@@ -141,13 +128,9 @@ describe('seasonHubChartBlockModifierClass', () => {
 })
 
 describe('buildSeasonHubMonthlyChart', () => {
-  it('returns null when fewer than 3 past events', () => {
-    const events = [
-      event('e1', { startsAt: '2026-01-10T20:00:00+01:00', monthKey: '2026-01' }),
-      event('e2', { startsAt: '2026-02-10T20:00:00+01:00', monthKey: '2026-02' }),
-      event('e3', { startsAt: '2026-12-10T20:00:00+01:00', monthKey: '2026-12' }),
-    ]
-    expect(buildSeasonHubMonthlyChart(events, [], ['2026-01', '2026-02', '2026-12'], NOW)).toBeNull()
+  it('shows a single validated composition awaiting confirmations', () => {
+    const chart = buildSeasonHubMonthlyChart([event('e1', { compositionValidated: true })], [], ['2026-01'])
+    expect(chart?.[0].blocks[0].statusTone).toBe('validated')
   })
 
   it('builds month columns for 3+ past events ordered by monthKeys', () => {
@@ -184,7 +167,6 @@ describe('buildSeasonHubMonthlyChart', () => {
       events,
       rows,
       ['2026-01', '2026-03'],
-      NOW,
     )
 
     expect(chart).not.toBeNull()
@@ -200,21 +182,22 @@ describe('buildSeasonHubMonthlyChart', () => {
       event('e2', { startsAt: '2026-02-10T20:00:00+01:00', monthKey: '2026-02' }),
       event('e3', { startsAt: '2026-03-10T20:00:00+01:00', monthKey: '2026-03' }),
     ]
-    expect(buildSeasonHubMonthlyChart(events, [], ['2026-99'], NOW)).toBeNull()
+    expect(buildSeasonHubMonthlyChart(events, [], ['2026-99'])).toBeNull()
   })
 
-  it('ignores future events in chart blocks', () => {
+  it('includes future events in chart blocks', () => {
     const events = [
       event('e1', { startsAt: '2026-01-10T20:00:00+01:00', monthKey: '2026-01' }),
       event('e2', { startsAt: '2026-02-10T20:00:00+01:00', monthKey: '2026-02' }),
       event('e3', { startsAt: '2026-03-10T20:00:00+01:00', monthKey: '2026-03' }),
       event('e4', { startsAt: '2026-12-10T20:00:00+01:00', monthKey: '2026-12' }),
     ]
-    const chart = buildSeasonHubMonthlyChart(events, [], ['2026-01', '2026-02', '2026-03'], NOW)
+    const chart = buildSeasonHubMonthlyChart(events, [], ['2026-01', '2026-02', '2026-03', '2026-12'])
     expect(chart!.flatMap((month) => month.blocks).map((block) => block.eventId)).toEqual([
       'e1',
       'e2',
       'e3',
+      'e4',
     ])
   })
 })

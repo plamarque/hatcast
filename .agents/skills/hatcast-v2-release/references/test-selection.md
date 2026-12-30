@@ -2,8 +2,8 @@
 
 Produce a test proposal for a specific candidate. The scripts determine the
 automated selection. Review its sufficiency against the actual changes and
-recommend any missing checks. The user approves the scope and staging separately
-from production. A request to review impact alone authorizes only read access.
+recommend any missing checks. Under a production mandate the operator owns the selection.
+A request to review impact alone authorizes only read access.
 
 ## Establish the baseline
 
@@ -57,6 +57,43 @@ that consumes the same result. Re-test voting or assignment only if an affected
 dependency changes those flows. Check that the mobile test reaches the detail
 view and that the desktop test still shows the correct season.
 
+## Background preparation on v2
+
+The `e2e-smoke` run on v2 publishes `release-preview-SHA-attempt-N` with the
+production baseline, proposed scope and affected test files before running Playwright. Check the separate CI evidence for durations, failures and retries.
+Use it to examine changed assertions while the development deployment proceeds.
+The report includes a targeted selection with aggregate usage. Staging checks and consumes it automatically. Compare its base and SHA to the live production tag and the intended integration
+commit. A missing, stale or partial report requires a fresh calculation. A
+review hint is not a successful execution. Report recurring failures and propose
+repairs at integration time. Keep repairs in a dedicated branch and check
+the current behavior before updating any expected result.
+
+## Conditional TEA review
+
+Apply these triggers during scope review, including the final candidate check.
+Use the installed BMad workflows directly, without waiting for a request to
+name Murat. Reuse a review for the same evidence and unchanged scope. For
+read-only modes, keep reports outside the checkout in a temporary project
+with the same BMad settings and read-only inputs. Never edit tests through TEA.
+
+- Run `bmad-tea-test-review` if an important changed journey lacks convincing
+  evidence, an affected test fails intermittently, or comparable CI runs show
+  a slowdown in the affected suite. Use explicit `review_files` for the relevant
+  tests only, `context_files` for the changed code, criteria and available run
+  evidence, and `generate_inline_comments=false`. If no relevant test exists,
+  flag the gap directly. Ask for the smallest remedy and any redundant checks.
+- Run `bmad-tea-trace` for a high-risk release, such as a change affecting
+  account isolation, permissions, irreversible data changes or external
+  deliveries. Use release scope, the exact candidate and its acceptance
+  criteria, test results and observations. Distinguish planned checks from
+  observed outcomes. Update the review when material staging evidence arrives.
+  Treat the verdict as advisory. Apply the existing HatCast release criteria
+  to each concrete gap.
+
+For ordinary changes with sufficient evidence, continue directly. If a
+workflow is unavailable, perform the same focused review and report the
+limitation. Keep the existing scope and approval rules.
+
 ## Proposal to Patrice
 
 Use concise French. State the source and candidate versions, affected features
@@ -67,6 +104,6 @@ code or test where useful. Distinguish simulated selection, executed tests and
 human evidence. Give duration estimates only when supported by comparable
 measurements. In scope-only mode, stop here.
 
-For a real release, re-run the review on the final candidate and compare its
-selection with the proposal. Reconfirm any change to the candidate or scope
-before staging. Follow the separate production decision in the main skill.
+For a real release, check the staging release-selection artifact for the actual targeted list. Re-run the review on the final candidate and compare its
+selection with the proposal. Under a mandate, correct gaps and proceed within
+scope. Ask only for a change of product scope or an unresolved risk.

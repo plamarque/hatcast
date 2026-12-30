@@ -37,6 +37,8 @@ Options :
                   Ne pas créer la GitHub Release (tag prod uniquement)
   --force         Remplacer un tag prod local divergent (transmis à promote-tag-to-prod.sh ; jamais de réécriture distante)
   --light-approved Après accord production sur le candidat ciblé
+  --mandate=SHA    Mandat initial sur v2, contrôle des preuves avant promotion
+  --observer=ID    Exécution A0 du candidat complet sous mandat
   --skip-e2e      Ne pas lancer les E2E locaux avant le push tag (déconseillé)
   --dry-run, -n   Simulation (inclut preview des notes GitHub Release)
   --help, -h      Aide
@@ -59,7 +61,7 @@ for arg in "$@"; do
       echo "❌ Utiliser --rc-tag et --sha pour identifier le candidat accepté." >&2
       exit 1
       ;;
-    --force|--no-github-release|--skip-e2e|--light-approved)
+    --force|--no-github-release|--skip-e2e|--light-approved|--mandate=*|--observer=*)
       FORWARD_ARGS+=("${arg}")
       ;;
     *)

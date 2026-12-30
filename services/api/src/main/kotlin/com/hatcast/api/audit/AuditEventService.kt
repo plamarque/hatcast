@@ -7,6 +7,7 @@ import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.event.EventRepository
 import com.hatcast.api.participant.EventParticipantRepository
 import com.hatcast.api.participant.SeasonParticipantRepository
+import com.hatcast.api.season.SeasonEntity
 import com.hatcast.api.season.SeasonRepository
 import jakarta.persistence.criteria.Predicate
 import org.springframework.data.domain.PageRequest
@@ -179,9 +180,18 @@ class AuditEventService(
         participantEventActorUserId: UUID?,
         actorUserId: UUID?,
     ): Specification<AuditEventEntity> =
-        Specification { root, _, cb ->
+        Specification { root, query, cb ->
             val predicates = mutableListOf<Predicate>()
             predicates += cb.equal(root.get<UUID>("troupeId"), auth.troupeId)
+            if (auth.seasonId == null) {
+                val archived = requireNotNull(query).subquery(UUID::class.java)
+                val season = archived.from(SeasonEntity::class.java)
+                archived.select(season.get("id")).where(
+                    cb.equal(season.get<UUID>("id"), root.get<UUID>("seasonId")),
+                    cb.isTrue(season.get("archived")),
+                )
+                predicates += cb.not(cb.exists(archived))
+            }
 
             when (auth.role) {
                 AuditReadRole.PLATFORM_OR_TROUPE_ADMIN -> {

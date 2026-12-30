@@ -1129,7 +1129,7 @@ test('direct day link opens the authorized calendar destination and survives rel
   expect(new URL(page.url()).search).toBe('?preview=1&jour=6&source=notification')
 })
 
-test('Final film opens from the ranking and calendar on mobile and desktop', async ({ page }) => {
+test('E1-ADV-001 — Final film opens from the ranking and calendar on mobile and desktop', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const entries = [

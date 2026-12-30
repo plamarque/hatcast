@@ -41,7 +41,7 @@ Visibility gate remains on the parent: render only when `troupeAdminItems().leng
 - Selector **`.scope-admin-menu__trigger`** applies to both variants — preserve in `apps/web/e2e/helpers/e1.ui.ts`.
 - Stroked variant adds modifier class **`.scope-admin-menu__trigger--stroked`** for assertions.
 - Unit tests: `scope-admin-menu.spec.ts`, `troupe-hub.spec.ts` (labeled text + `aria-label`).
-- E2E viewport **≤ 839 px** : `E1-ORG-013` in `orga-stats-audit.desktop.spec.ts` via `expectTroupeHubLabeledAdminTrigger(page, { visibleLabel: false })` (jsdom unit tests do not apply CSS media queries).
+- E2E viewport **≤ 839 px** : `E1-ORG-014` in `orga-stats-audit.desktop.spec.ts` via `expectTroupeHubLabeledAdminTrigger(page, { visibleLabel: false })` (jsdom unit tests do not apply CSS media queries).
 
 ## Menu content (unchanged)
 

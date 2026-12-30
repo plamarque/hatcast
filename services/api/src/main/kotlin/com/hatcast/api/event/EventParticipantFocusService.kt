@@ -5,6 +5,7 @@ import com.hatcast.api.availability.AvailabilityStatusMapper
 import com.hatcast.api.composition.CompositionVisibilityRules
 import com.hatcast.api.composition.EventCompositionDeclineEntity
 import com.hatcast.api.composition.EventCompositionDeclineRepository
+import com.hatcast.api.composition.EventCompositionEntity
 import com.hatcast.api.composition.EventCompositionRepository
 import com.hatcast.api.composition.EventCompositionSlotEntity
 import com.hatcast.api.composition.EventCompositionSlotRepository
@@ -80,7 +81,21 @@ class EventParticipantFocusService(
         val slotsByEvent = slotRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
         val declinesByEvent = declineRepository.findByEventIdIn(eventIds).groupBy { it.eventId }
         val canManageByEvent = resolveCanManageComposition(eventIds, season, principal)
+        return buildSummaries(eventsById, eventIds, focusParticipantId, availabilityByEvent, compositions, slotsByEvent, canManageByEvent, declinesByEvent)
+    }
+
+    fun buildSummaries(
+        eventsById: Map<UUID, EventEntity>,
+        eventIds: Collection<UUID>,
+        focusParticipantId: UUID,
+        availabilityByEvent: Map<UUID, String>,
+        compositions: Map<UUID, EventCompositionEntity>,
+        slotsByEvent: Map<UUID, List<EventCompositionSlotEntity>>,
+        canManageByEvent: Map<UUID, Boolean>,
+        declinesByEvent: Map<UUID, List<EventCompositionDeclineEntity>>,
+    ): Map<UUID, ParticipantFocusSummaryDto> {
         return eventIds.associateWith { eventId ->
+            val season = eventsById.getValue(eventId).season
             val availability =
                 availabilityByEvent[eventId] ?: AvailabilityStatusMapper.UNKNOWN
             val participantDeclines =

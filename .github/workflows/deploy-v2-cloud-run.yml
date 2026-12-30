@@ -67,6 +67,8 @@ jobs:
       default_service: ${{ steps.classify.outputs.default_service }}
       requires_smoke: ${{ steps.classify.outputs.requires_smoke }}
       light: ${{ steps.classify.outputs.light }}
+      mandate: ${{ steps.classify.outputs.mandate }}
+      reuse-advent: ${{ steps.classify.outputs.reuse-advent }}
       tests: ${{ steps.classify.outputs.tests }}
       release-checks: ${{ steps.classify.outputs.release-checks }}
       web-tests: ${{ steps.classify.outputs.web-tests }}
@@ -78,6 +80,8 @@ jobs:
           fetch-depth: 0
       - name: Classify ref and enforce semver policy
         id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ref_type="${GITHUB_REF_TYPE}"
@@ -124,11 +128,23 @@ jobs:
           fi
 
           light=false
+          mandate=false
+          reuse_advent=false
           if [[ "$GITHUB_EVENT_NAME" == push && "$target_env" != development ]]; then
             profile="$(git log -1 --format='%(trailers:key=Hatcast-Tests,valueonly)' "$GITHUB_SHA")"
+            integration="$(git log -1 --format='%(trailers:key=Hatcast-Mandate,valueonly)' "$GITHUB_SHA")"
+            if [[ -n "$integration" ]]; then
+              [[ "$integration" =~ ^[a-f0-9]{40}$ ]]
+              git merge-base --is-ancestor "$integration" "$GITHUB_SHA"
+              mandate=true
+            fi
             if [[ "$profile" == targeted || "$profile" == full ]]; then
               version="$(node -p "require('./package.json').version")"
               node scripts/v2/release-light.mjs ci "$GITHUB_SHA" "$version"
+              if [[ "$mandate" == true && "$profile" == full && "$target_env" == production ]] &&
+                node scripts/v2/release-light.mjs advent-proof "$GITHUB_SHA"; then
+                reuse_advent=true
+              fi
               if [[ "$profile" == targeted ]]; then
                 light=true
                 requires_smoke=false
@@ -140,11 +156,23 @@ jobs:
           fi
           {
             echo "light=$light"
+            echo "mandate=$mandate"
+            echo "reuse-advent=$reuse_advent"
             echo "target_env=${target_env}"
             echo "default_region=${default_region}"
             echo "default_service=${default_service}"
             echo "requires_smoke=${requires_smoke}"
           } >> "${GITHUB_OUTPUT}"
+
+      - name: Conserver la sélection du candidat
+        if: github.ref == 'refs/heads/staging-v2' && github.event_name == 'push' && steps.classify.outputs.light == 'true'
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: release-selection-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-selection.json
+          if-no-files-found: error
+          retention-days: 14
 
   selected-tests:
     needs: classify-ref
@@ -174,7 +202,7 @@ jobs:
       - name: Test release tooling changes
         if: env.HATCAST_RELEASE_CHECKS == 'true'
         run: |
-          node --test scripts/v2/release-light.test.mjs scripts/v2/release-a1.test.mjs \
+          node --test scripts/v2/release-*.test.mjs \
             scripts/v2/a0-*.test.mjs scripts/v2/advent-catalogue-deploy-config.test.mjs \
             scripts/v2/staging-mail-health-config.test.mjs
       - name: Run the selected application tests
@@ -186,17 +214,80 @@ jobs:
       needs.classify-ref.result == 'success' &&
       needs.classify-ref.outputs.requires_smoke == 'true'
     uses: ./.github/workflows/e2e-smoke.yml
+    with:
+      mandate: ${{ needs.classify-ref.outputs.mandate == 'true' }}
 
   advent-regression:
     needs: classify-ref
-    if: needs.classify-ref.outputs.light == 'false'
+    if: needs.classify-ref.outputs.light == 'false' && needs.classify-ref.outputs.reuse-advent != 'true'
     uses: ./.github/workflows/advent-regression.yml
 
+  build:
+    needs: classify-ref
+    if: needs.classify-ref.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ needs.classify-ref.outputs.target_env }}
+    outputs:
+      digest: ${{ steps.push_image.outputs.digest }}
+    env:
+      GCP_REGION: ${{ vars.GCP_REGION || needs.classify-ref.outputs.default_region }}
+      IMAGE_TAG: ${{ secrets.GCP_ARTIFACT_REGISTRY }}:${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push image
+        id: push_image
+        env:
+          VERSION_CHANNEL: ${{ needs.classify-ref.outputs.target_env }}
+          POSTHOG_KEY: ${{ secrets.HATCAST_POSTHOG_PROJECT_API_KEY }}
+        run: |
+          if [ "${VERSION_CHANNEL}" = "development" ]; then POSTHOG_KEY=""; fi
+          docker build \
+            --build-arg HATCAST_GIT_SHA="${GITHUB_SHA}" \
+            --build-arg HATCAST_VERSION_CHANNEL="${VERSION_CHANNEL}" \
+            --build-arg GOOGLE_OAUTH_WEB_CLIENT_ID="${{ secrets.GOOGLE_OAUTH_WEB_CLIENT_ID }}" \
+            --build-arg HATCAST_FIREBASE_WEB_API_KEY="${{ secrets.HATCAST_FIREBASE_WEB_API_KEY }}" \
+            --build-arg HATCAST_FIREBASE_AUTH_DOMAIN="${{ secrets.HATCAST_FIREBASE_AUTH_DOMAIN }}" \
+            --build-arg HATCAST_FIREBASE_PROJECT_ID="${{ secrets.HATCAST_FIREBASE_PROJECT_ID }}" \
+            --build-arg HATCAST_WEB_PUSH_VAPID_PUBLIC_KEY="${{ secrets.HATCAST_WEB_PUSH_VAPID_PUBLIC_KEY }}" \
+            --build-arg HATCAST_POSTHOG_PROJECT_API_KEY="${POSTHOG_KEY}" \
+            -t "${IMAGE_TAG}" \
+            -f Dockerfile \
+            .
+          set -o pipefail
+          docker push "${IMAGE_TAG}" | tee "${RUNNER_TEMP}/a0-docker-push.log"
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs'
+          import { publishedImage } from './scripts/v2/collect-cloud-run-evidence.mjs'
+          import { execFileSync } from 'node:child_process'
+          const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+          const image = publishedImage(sha, process.env.GITHUB_SHA, readFileSync(process.env.RUNNER_TEMP + '/a0-docker-push.log', 'utf8'))
+          if (!image) throw Error('Empreinte de publication introuvable')
+          appendFileSync(process.env.GITHUB_OUTPUT, 'digest=' + image.digest + '\n')
+          JS
+
   deploy:
-    needs: [classify-ref, selected-tests, e2e-smoke, advent-regression]
-    # always(): prod tags skip e2e-smoke; without it, deploy is skipped when the dependency is skipped.
+    needs: [classify-ref, build, selected-tests, e2e-smoke, advent-regression]
+    # Explicit status checks handle intentionally skipped jobs on targeted and production releases.
     if: |
-      always() &&
+      !cancelled() &&
+      needs.build.result == 'success' &&
       needs.classify-ref.result == 'success' &&
       (
         needs.classify-ref.outputs.light != 'true' ||
@@ -205,7 +296,9 @@ jobs:
       ) &&
       (
         needs.advent-regression.result == 'success' ||
-        (needs.classify-ref.outputs.light == 'true' && needs.advent-regression.result == 'skipped')
+        (needs.classify-ref.outputs.light == 'true' && needs.advent-regression.result == 'skipped') ||
+        (needs.classify-ref.outputs.reuse-advent == 'true' && needs.classify-ref.outputs.target_env == 'production' &&
+          needs.advent-regression.result == 'skipped')
       ) &&
       (
         needs.classify-ref.outputs.requires_smoke != 'true' ||
@@ -270,47 +363,13 @@ jobs:
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
 
-      - name: Configure Docker for Artifact Registry
-        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
-
-      - name: Build and push image
-        id: push_image
-        env:
-          VERSION_CHANNEL: ${{ needs.classify-ref.outputs.target_env }}
-          POSTHOG_KEY: ${{ secrets.HATCAST_POSTHOG_PROJECT_API_KEY }}
-        run: |
-          if [ "${VERSION_CHANNEL}" = "development" ]; then POSTHOG_KEY=""; fi
-          docker build \
-            --build-arg HATCAST_VERSION_CHANNEL="${VERSION_CHANNEL}" \
-            --build-arg GOOGLE_OAUTH_WEB_CLIENT_ID="${{ secrets.GOOGLE_OAUTH_WEB_CLIENT_ID }}" \
-            --build-arg HATCAST_FIREBASE_WEB_API_KEY="${{ secrets.HATCAST_FIREBASE_WEB_API_KEY }}" \
-            --build-arg HATCAST_FIREBASE_AUTH_DOMAIN="${{ secrets.HATCAST_FIREBASE_AUTH_DOMAIN }}" \
-            --build-arg HATCAST_FIREBASE_PROJECT_ID="${{ secrets.HATCAST_FIREBASE_PROJECT_ID }}" \
-            --build-arg HATCAST_WEB_PUSH_VAPID_PUBLIC_KEY="${{ secrets.HATCAST_WEB_PUSH_VAPID_PUBLIC_KEY }}" \
-            --build-arg HATCAST_POSTHOG_PROJECT_API_KEY="${POSTHOG_KEY}" \
-            -t "${IMAGE_TAG}" \
-            -t "${{ secrets.GCP_ARTIFACT_REGISTRY }}:latest" \
-            -f Dockerfile \
-            .
-          if [ "${VERSION_CHANNEL}" = "staging" ]; then
-            # Keep docker's exit status authoritative even if writing the evidence log fails.
-            set +e
-            docker push "${IMAGE_TAG}" | tee "${RUNNER_TEMP}/a0-docker-push.log"
-            push_status=${PIPESTATUS[0]}
-            set -e
-            if [ "${push_status}" -ne 0 ]; then exit "${push_status}"; fi
-            printf 'sha_push_succeeded=true\n' >> "${GITHUB_OUTPUT}" || true
-          else
-            docker push "${IMAGE_TAG}"
-          fi
-          docker push "${{ secrets.GCP_ARTIFACT_REGISTRY }}:latest"
-
       - name: Record published candidate image
         id: a0_image
-        if: always() && needs.classify-ref.outputs.target_env == 'staging' && steps.push_image.outcome != 'skipped'
+        if: always() && needs.classify-ref.outputs.target_env == 'staging' && needs.build.result == 'success'
         continue-on-error: true
         env:
-          A0_SHA_PUSH_SUCCEEDED: ${{ steps.push_image.outputs.sha_push_succeeded }}
+          A0_SHA_PUSH_SUCCEEDED: 'true'
+          A0_PUBLISHED_DIGEST: ${{ needs.build.outputs.digest }}
         run: |
           A0_CLOUD_RUN_TOKEN="$(gcloud auth print-access-token)" \
             node scripts/v2/collect-cloud-run-evidence.mjs publish "${RUNNER_TEMP}/a0-deploy/image.json"
@@ -470,8 +529,11 @@ jobs:
               echo "::warning::Migration API key not configured — headless migrate:v2:run will not work until HATCAST_MIGRATION_API_KEY and HATCAST_MIGRATION_OPERATOR_EMAIL are set on environment staging"
             fi
           fi
+          IMAGE_DIGEST="${{ needs.build.outputs.digest }}"
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          IMAGE_REF="${IMAGE_TAG%:*}@${IMAGE_DIGEST}"
           gcloud run deploy "${SERVICE_NAME}" \
-            --image "${IMAGE_TAG}" \
+            --image "${IMAGE_REF}" \
             --region "${GCP_REGION}" \
             --platform managed \
             --allow-unauthenticated \
@@ -494,6 +556,24 @@ jobs:
             --role="roles/run.invoker" \
             || echo "::warning::Public invoker IAM not applied — set manually if users get 403 Forbidden"
 
+      - name: Update latest after successful deployment
+        env:
+          IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          # docker tags add deletes an existing tag before creating it again.
+          IFS=/ read -r host project repository package <<< "${IMAGE_TAG%:*}"
+          location="${host%-docker.pkg.dev}"
+          scope=(--project="$project" --location="$location" --repository="$repository" --package="$package")
+          tag="projects/$project/locations/$location/repositories/$repository/packages/$package/tags/latest"
+          current=$(gcloud artifacts tags list "${scope[@]}" --filter="name=$tag" --format='value(version.basename())')
+          if [[ -z "$current" ]]; then
+            gcloud artifacts tags create latest "${scope[@]}" --version="$IMAGE_DIGEST" --quiet
+          elif [[ "$current" != "$IMAGE_DIGEST" ]]; then
+            gcloud artifacts tags update latest "${scope[@]}" --version="$IMAGE_DIGEST" --quiet
+          fi
+          actual=$(gcloud artifacts tags list "${scope[@]}" --filter="name=$tag" --format='value(version.basename())')
+          [[ "$actual" == "$IMAGE_DIGEST" ]]
+
       - name: Observe staging after traffic update
         id: a0_deployed
         if: steps.cloud_run_deploy.outcome == 'success' && needs.classify-ref.outputs.target_env == 'staging'
@@ -509,7 +589,7 @@ jobs:
             node scripts/v2/collect-cloud-run-evidence.mjs deployed "${RUNNER_TEMP}/a0-deploy/cloud-run-deployed.json"
 
       - name: Publish staging deployment evidence
-        if: always() && needs.classify-ref.outputs.target_env == 'staging' && steps.push_image.outcome != 'skipped'
+        if: always() && needs.classify-ref.outputs.target_env == 'staging' && needs.build.result == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -588,6 +668,7 @@ jobs:
     uses: ./.github/workflows/e1-preprod-gate.yml
     with:
       light: ${{ needs.classify-ref.outputs.light == 'true' }}
+      mandate: ${{ needs.classify-ref.outputs.mandate == 'true' }}
       tests: ${{ needs.classify-ref.outputs.tests }}
       a0_runtime_digest: ${{ needs.deploy.outputs.runtime_digest }}
       a0_deployed_fingerprint: ${{ needs.deploy.outputs.deployed_fingerprint }}

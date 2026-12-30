@@ -25,6 +25,7 @@ data class StatisticsEventDto(
     val category: String?,
     val monthKey: String,
     /** Badge Équipe agenda (même sémantique que EventResponse.teamStatusBadge). */
+    val compositionValidated: Boolean = false,
     val teamStatusBadge: TeamStatusBadgeDto? = null,
 )
 

@@ -9,3 +9,6 @@
 [core]
 
 active_initiative = "initiative-hatcast"
+
+[modules.tea]
+auto_heal_failures = "false"

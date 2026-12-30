@@ -1,3 +1,4 @@
+@use '../../../styles/hatcast-pill-tab-bar' as pill-tabs;
 @use '../../shared/participation-monthly-chart/hatcast-participation-monthly-chart';
 
 .troupe-hub {
@@ -164,6 +165,11 @@
   height: 3rem;
 }
 
+.troupe-hub__season-tabs {
+  @include pill-tabs.nav-bar($centered: true);
+  margin-bottom: 1rem;
+}
+
 .troupe-hub__season-card {
   display: flex;
   flex-direction: column;
@@ -204,74 +210,44 @@
 }
 
 .troupe-hub__season-chart {
-  min-height: 6.5rem;
+  --chart-month-width: 3rem;
+  --chart-gap: 0.4rem;
+  min-height: 0;
 
   .member-profile__chart-blocks {
-    min-height: 4.5rem;
+    min-height: 0;
   }
 
   .troupe-hub__season-chart-block {
     cursor: pointer;
-    min-width: 2rem;
-    min-height: 2rem;
-    width: 2rem;
-    height: 2rem;
+    width: 3rem;
+    height: 3rem;
     padding: 0;
-    border: 1px solid transparent;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+    border-color: var(--mat-sys-outline-variant);
 
     &:focus-visible {
       outline: 2px solid var(--mat-sys-primary);
       outline-offset: 2px;
     }
 
-    &--draft {
-      background: light-dark(
-        color-mix(in srgb, var(--mat-sys-primary) 12%, transparent),
-        color-mix(in srgb, var(--mat-sys-primary) 28%, transparent)
-      );
-      border-color: light-dark(
-        color-mix(in srgb, var(--mat-sys-primary) 35%, transparent),
-        color-mix(in srgb, var(--mat-sys-primary) 40%, transparent)
-      );
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
     }
 
-    &--collecting {
-      background: light-dark(rgba(6, 182, 212, 0.14), rgba(6, 182, 212, 0.28));
-      border-color: light-dark(rgba(6, 182, 212, 0.35), rgba(34, 211, 238, 0.35));
-    }
-
-    &--preparing {
-      background: light-dark(rgba(234, 88, 12, 0.14), rgba(234, 88, 12, 0.32));
-      border-color: light-dark(rgba(234, 88, 12, 0.35), rgba(251, 146, 60, 0.4));
-    }
-
-    &--confirmed {
-      background: light-dark(rgba(22, 163, 74, 0.14), rgba(22, 163, 74, 0.35));
-      border-color: light-dark(rgba(22, 163, 74, 0.35), rgba(74, 222, 128, 0.35));
+    img:not([hidden]) + span {
+      display: none;
     }
   }
+}
 
-  @media (min-width: 840px) {
-    min-height: 8rem;
-
-    .member-profile__chart-blocks {
-      min-height: 5.5rem;
-    }
-  }
-
-  @media (max-width: 720px) {
-    .member-profile__chart-block,
-    .troupe-hub__season-chart-block {
-      width: 2rem;
-      height: 2rem;
-      min-width: 2rem;
-      min-height: 2rem;
-    }
-
-    .member-profile__chart-blocks {
-      min-height: 4.5rem;
-    }
-  }
+.troupe-hub__chart-year {
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .troupe-hub__section-title {
@@ -310,17 +286,33 @@
   a, button { min-height: 48px; }
 }
 
+.troupe-hub__actions a {
+  min-height: 48px;
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.troupe-hub__show {
+  display: flex;
+  min-height: 48px;
+  justify-content: flex-start;
+  height: auto;
+  padding-block: .5rem;
+  text-align: left;
+}
+
 .troupe-hub__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  > a:only-child { grid-column: 1 / -1; }
   margin: 0;
   padding-top: .75rem;
   border-top: 1px solid var(--mat-sys-outline-variant);
 
   @media (max-width: 480px) {
-    a { padding-inline: .5rem; font-size: .8125rem; }
+    grid-template-columns: 1fr;
   }
 }
 
-.troupe-hub__archive { display: flex; min-height: 48px; }
 .troupe-hub__portraits {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));

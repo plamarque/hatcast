@@ -21,6 +21,8 @@ EXPLICIT_VERSION=""
 bump_flag_count=0
 RESUME=""
 APPROVED_TESTS=""
+MANDATE=""
+NOTES=""
 STAGING_REF="refs/heads/$HATCAST_V2_BRANCH_STAGING"
 
 ROOT_PACKAGE="package.json"
@@ -50,6 +52,8 @@ Lancer depuis $HATCAST_V2_BRANCH_DEV propre et synchronisée avec origin.
 Options:
   --dry-run, -n       Simulation en dépôt temporaire isolé
   --approve-tests=SHA Avec --resume, confirmer les tests du candidat exact
+  --mandate=SHA       Mandat production sur ce SHA de v2, préparation et publication staging
+  --notes=PATH        Notes FR/EN préparées hors du dépôt pour ce mandat
   --resume=TAG        Reprendre le RC préparé sans recalculer la version
   --patch             Bump patch + rc.1
   --minor             Bump minor + rc.1
@@ -70,6 +74,8 @@ for arg in "$@"; do
   case "${arg}" in
     --dry-run|-n) DRY_RUN=true ;;
     --approve-tests=*) APPROVED_TESTS="${arg#*=}" ;;
+    --mandate=*) MANDATE="${arg#*=}" ;;
+    --notes=*) NOTES="${arg#*=}" ;;
     --resume=*) RESUME="${arg#*=}" ;;
     --major) VERSION_BUMP="major"; bump_flag_count=$((bump_flag_count + 1)) ;;
     --minor) VERSION_BUMP="minor"; bump_flag_count=$((bump_flag_count + 1)) ;;
@@ -103,6 +109,14 @@ if [[ -n "$RESUME" && ( "$DRY_RUN" == true || -n "$EXPLICIT_VERSION$VERSION_BUMP
   exit 1
 fi
 
+if [[ -n "$MANDATE" && ( ! "$MANDATE" =~ ^[a-f0-9]{40}$ || -n "$RESUME$APPROVED_TESTS" || "$DRY_RUN" == true || "$NO_USER_CHANGELOG" == true ) ]]; then
+  echo "Mandat invalide : SHA complet de v2 requis pour une nouvelle préparation." >&2
+  exit 1
+fi
+if [[ -n "$NOTES" && ( -z "$MANDATE" || "$NOTES" != /* || ! -f "$NOTES" || "$NOTES" == "$HATCAST_V2_PROJECT_ROOT/"* ) ]]; then
+  echo "Fichier de notes absolu et mandat requis." >&2
+  exit 1
+fi
 if [[ -n "$APPROVED_TESTS" && -z "$RESUME" ]]; then
   echo "Utiliser --resume=TAG --approve-tests=SHA après accord." >&2
   exit 1
@@ -212,6 +226,10 @@ if [[ "$DRY_RUN" == false && "$INTEGRATION" != "$(git rev-parse "refs/remotes/or
   echo "v2 locale et distante divergent. Vérifier le cumul avant la release." >&2
   exit 1
 fi
+if [[ -n "$MANDATE" && "$INTEGRATION" != "$MANDATE" ]]; then
+  echo "Le SHA de v2 a changé depuis le mandat." >&2
+  exit 1
+fi
 if ! git merge-base --is-ancestor "$STAGING_BASE" "$INTEGRATION"; then
   echo "Réconcilier la préproduction avec v2 avant de préparer la release." >&2
   exit 1
@@ -236,7 +254,9 @@ if [[ "${USER_CHANGELOG_RANGE}" != "${COMMIT_RANGE}" ]]; then
   echo "📋 Plage changelog.json (utilisateur) : ${USER_CHANGELOG_RANGE}"
 fi
 
-if [[ "${DRY_RUN}" == true ]]; then
+if [[ -n "$MANDATE" ]]; then
+  echo "Mandat production sur $MANDATE : préparation de $RELEASE_TAG_NAME."
+elif [[ "${DRY_RUN}" == true ]]; then
   echo "🤔 Confirmation release ${RELEASE_TAG_NAME} : oui (dry-run)"
 else
   read -r -p "🤔 Confirmer la préparation locale de ${RELEASE_TAG_NAME} ? (y/N) " -n 1 reply
@@ -274,6 +294,19 @@ echo "📝 Génération CHANGELOG complet ($USER_CHANGELOG_RANGE)…"
 hatcast_generate_changelog_md "$NEW_VERSION" "$BUILD_DATE" "$USER_CHANGELOG_RANGE"
 hatcast_mirror_changelog_fr "${NEW_VERSION}" "${BUILD_DATE}"
 
+if [[ -n "$NOTES" ]]; then
+  jq -e --arg version "$NEW_VERSION" '
+    .version == $version and
+    ([.changes, .changes_en] | all(type == "array" and length > 0 and all(type == "string" and length > 0)))
+  ' "$NOTES" >/dev/null || { echo "Notes FR/EN invalides pour $NEW_VERSION." >&2; exit 1; }
+  cutover="$(hatcast_cutover_entry_path "$NEW_VERSION")"
+  if [[ -e "$cutover" ]]; then
+    cmp -s "$NOTES" "$cutover" || { echo "Notes existantes différentes du mandat." >&2; exit 1; }
+  else
+    mkdir -p "$(dirname "$cutover")"
+    cp "$NOTES" "$cutover"
+  fi
+fi
 if [[ "${NO_USER_CHANGELOG}" == true ]]; then
   echo "⏭️  ${CHANGELOG_JSON} inchangé (--no-user-changelog)"
 else
@@ -309,9 +342,19 @@ fi
 git add -- "${release_files[@]}"
 selection="$(node "$SCRIPT_DIR/release-light.mjs" select "$INTEGRATION" "$NEW_VERSION")"
 read -r profile base <<< "$selection"
+mandate_trailer=""
+if [[ -n "$MANDATE" ]]; then
+  mandate_trailer=$'\n'"Hatcast-Mandate: $MANDATE"
+fi
 git commit -m "$COMMIT_MSG" -m "Hatcast-Tests: $profile
-Hatcast-Base: $base"
+Hatcast-Base: $base
+Hatcast-Integration: $INTEGRATION$mandate_trailer"
 node "$SCRIPT_DIR/release-light.mjs" scope "$(git rev-parse HEAD)" "$NEW_VERSION"
 git tag -a "$RELEASE_TAG_NAME" -m "Staging RC $RELEASE_TAG_NAME ($BUILD_DATE, $GIT_HASH)" \
   -m "Staging-base: $STAGING_BASE"
-echo "En attente de validation du périmètre. Après accord : --resume=$RELEASE_TAG_NAME --approve-tests=$(git rev-parse HEAD)"
+if [[ -n "$MANDATE" ]]; then
+  APPROVED_TESTS="$(git rev-parse HEAD)"
+  publish_release_candidate
+else
+  echo "En attente de validation du périmètre. Après accord : --resume=$RELEASE_TAG_NAME --approve-tests=$(git rev-parse HEAD)"
+fi

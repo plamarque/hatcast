@@ -4,6 +4,7 @@ import com.hatcast.api.auth.SessionUserPrincipal
 import com.hatcast.api.agenda.dto.UserAgendaResponse
 import com.hatcast.api.poll.PollService
 import org.springframework.http.HttpStatus
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -20,6 +21,7 @@ class UserAgendaController(
   private val polls: PollService,
 ) {
   @GetMapping
+  @Transactional(readOnly = true)
   fun list(
     @AuthenticationPrincipal principal: SessionUserPrincipal,
     @RequestParam(defaultValue = "0") page: Int,
@@ -41,7 +43,12 @@ class UserAgendaController(
             "scope doit être upcoming ou range",
           )
       }
-    val groups = if (page == 0) polls.memberGroups(principal) else emptyList()
+    val pollData = if (page == 0) {
+      val from = fromDate?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
+        ?: AgendaTimeBoundary.startOfTodayInclusive()
+      val until = toDate?.plusDays(1)?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
+      polls.agendaPolls(principal, troupeId, from, until, seasonId == null)
+    } else null
     val agenda = userAgendaService.list(
       principal = principal,
       page = page,
@@ -52,16 +59,10 @@ class UserAgendaController(
       fromDate = fromDate,
       toDate = toDate,
       includePreviousEvent = includePreviousEvent,
-      pollGroupIds = groups.map { it.id }.toSet(),
-      hasDatedPolls = groups.isNotEmpty() && polls.hasDatedPolls(principal),
+      pollGroupIds = pollData?.groups.orEmpty().map { it.id }.toSet(),
+      hasDatedPolls = pollData?.hasDatedPolls == true,
     )
-    if (page != 0) return agenda
-    val from = fromDate?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
-      ?: AgendaTimeBoundary.startOfTodayInclusive()
-    val until = toDate?.plusDays(1)?.atStartOfDay(AgendaTimeBoundary.ZONE)?.toInstant()
-    return agenda.copy(
-      pollGroups = groups,
-      pollDeadlines = if (seasonId == null && groups.isNotEmpty()) polls.deadlines(principal, troupeId, from, until) else emptyList(),
-    )
+    return if (pollData == null) agenda else
+      agenda.copy(pollGroups = pollData.groups, pollDeadlines = pollData.deadlines)
   }
 }

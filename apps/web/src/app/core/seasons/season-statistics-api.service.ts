@@ -26,6 +26,7 @@ export interface StatisticsEvent {
   templateType: string
   category: string | null
   monthKey: string
+  compositionValidated?: boolean
   teamStatusBadge?: TeamStatusBadge | null
 }
 

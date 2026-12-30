@@ -10,22 +10,14 @@ export interface SeasonHubChartBlock {
   eventTitle: string
   startsAt: string
   participationCount: number
-  statusTone: TeamStatusBadgeKey
+  statusTone: TeamStatusBadgeKey | 'validated'
   statusLabel: string
+  day: string
 }
 
 export interface SeasonHubChartMonth {
   monthKey: string
   blocks: SeasonHubChartBlock[]
-}
-
-/** Past = startsAt strictly before now (instant comparison on ISO-8601). */
-export function isPastStatisticsEvent(startsAt: string, now: Date): boolean {
-  const startMs = Date.parse(startsAt)
-  if (Number.isNaN(startMs)) {
-    return false
-  }
-  return startMs < now.getTime()
 }
 
 export function countEventParticipations(
@@ -67,35 +59,28 @@ export function seasonHubChartBlockTone(event: StatisticsEvent): TeamStatusBadge
   return 'collecting'
 }
 
-export function seasonHubChartBlockModifierClass(tone: TeamStatusBadgeKey): string {
+export function seasonHubChartBlockModifierClass(tone: SeasonHubChartBlock['statusTone']): string {
   return `member-profile__chart-block troupe-hub__season-chart-block troupe-hub__season-chart-block--${tone}`
 }
 
-/** Returns null when fewer than 3 past events (MT15 threshold). */
 export function buildSeasonHubMonthlyChart(
   events: StatisticsEvent[],
   rows: ParticipantStatisticsRow[],
   monthKeys: string[],
-  now: Date = new Date(),
 ): SeasonHubChartMonth[] | null {
-  const pastEvents = events
-    .filter((event) => isPastStatisticsEvent(event.startsAt, now))
-    .sort(compareEventsByStartsAtThenTitle)
-
-  if (pastEvents.length < 3) {
-    return null
-  }
-
   const blocksByMonth = new Map<string, SeasonHubChartBlock[]>()
-  for (const event of pastEvents) {
+  for (const event of events) {
+    const tone = seasonHubChartBlockTone(event)
+    const status = event.compositionValidated && tone !== 'confirmed' ? 'validated' : tone
     const block: SeasonHubChartBlock = {
       eventId: event.id,
       eventSlug: event.slug,
       eventTitle: event.title,
       startsAt: event.startsAt,
       participationCount: countEventParticipations(event.id, rows),
-      statusTone: seasonHubChartBlockTone(event),
-      statusLabel: event.teamStatusBadge?.shortLabel?.trim() || 'Collecte',
+      statusTone: status,
+      day: new Date(event.startsAt).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric' }),
+      statusLabel: status === 'validated' ? 'Compo validée' : event.teamStatusBadge?.label || 'Collecte',
     }
     const monthBlocks = blocksByMonth.get(event.monthKey) ?? []
     monthBlocks.push(block)
@@ -114,14 +99,6 @@ export function buildSeasonHubMonthlyChart(
     monthKey,
     blocks: blocksByMonth.get(monthKey) ?? [],
   }))
-}
-
-function compareEventsByStartsAtThenTitle(a: StatisticsEvent, b: StatisticsEvent): number {
-  const timeDiff = Date.parse(a.startsAt) - Date.parse(b.startsAt)
-  if (timeDiff !== 0) {
-    return timeDiff
-  }
-  return a.title.localeCompare(b.title, 'fr')
 }
 
 function compareChartBlocksByStartsAtThenTitle(

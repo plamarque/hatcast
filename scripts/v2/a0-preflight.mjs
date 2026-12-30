@@ -10,6 +10,7 @@ import { reviewMigration } from './a0-migration.mjs'
 import { attachRun, attemptFiles } from './a0-attach.mjs'
 import { reviewRecord, validateRecord } from './a0-manifest.mjs'
 import { disposition, missingTransfers, selection } from './a0-selection.mjs'
+import { confirmedRetries } from './release-recheck.mjs'
 import { observe, resolveRuntimeManifest } from './collect-cloud-run-evidence.mjs'
 import { executedActions, fixtureObservation, sameFixture } from './a0-proof-inputs.mjs'
 
@@ -151,12 +152,16 @@ function coverage(check, attempt, gate, results, reasons, gateId, complete) {
   const suites = complete && gateId === 't1' ? [...gate.suites, 'reminders'] : gate.suites
   for (const suite of suites) {
     const report = results?.[suite]
+    const confirmed = suite === 'playwright' && Array.isArray(report?.tests)
+      ? confirmedRetries(report, report.recheck, attempt.candidateSha) : []
     if (report?.available !== true || !Array.isArray(report.tests) || report.tests.length === 0) {
       reasons.push(`report-unavailable:${suite}`)
     } else if (suite === 'nodeSpecs') {
       if (report.nestedNotClean > 0 || report.tests.some(test => test.outcome !== 'passed')) reasons.push('node-specs-not-clean')
     } else if (report.globalErrorCount !== 0 || report.tests.some(test =>
-      !(complete && disposition(gateId, suite, test)) && (
+      !(complete && disposition(gateId, suite, test)) &&
+      !(suite === 'playwright' && test.outcome === 'flaky' &&
+        confirmed.includes(JSON.stringify([test.project, test.id]))) && (
         test.expectedStatus !== 'passed' || test.outcome !== 'expected' || test.attempts?.length !== 1 ||
         test.attempts[0].retry !== 0 || test.attempts[0].status !== 'passed'))) {
       reasons.push(`report-not-clean:${suite}`)
@@ -270,7 +275,8 @@ async function staging(attempt, manifest, files, job, source, reasons) {
     }
   }
   const campaignStart = job.steps?.find(step => step.name === 'Staging health check (E1-SAN §0)')
-  const campaignEnd = job.steps?.find(step => step.name.startsWith('Run E1 Playwright gate'))
+  const campaignEnd = job.steps?.find(step => step.name === 'Independent retry verification' && step.conclusion === 'success')
+    ?? job.steps?.find(step => step.name.startsWith('Run E1 Playwright gate'))
   // Actions timestamps have second precision, while the evidence timestamps include milliseconds.
   if (!(date(before.completedAt) < date(campaignStart?.started_at) + 1000 &&
         date(after.startedAt) >= date(campaignEnd?.completed_at))) {
@@ -295,10 +301,11 @@ async function observedFixture(files, source, job, attempt, sha) {
   const historical = [files?.fixtureBefore, files?.fixtureAfter]
   const [before, after] = historical
   const playwright = job.steps?.find(step => step.name.startsWith('Run E1 Playwright gate'))
+  const recheck = job.steps?.find(step => step.name === 'Independent retry verification' && step.conclusion === 'success')
   if (!before || !after || before.phase !== 'before-e1' || after.phase !== 'after-e1' ||
       historical.some(row => row.runId !== attempt.runId || row.attempt !== attempt.attempt || row.sha !== sha) ||
       !(date(before.startedAt) <= date(before.observedAt) && date(before.observedAt) <= date(playwright?.started_at) + 999 &&
-        date(after.startedAt) >= date(playwright?.completed_at) && date(after.startedAt) <= date(after.observedAt))) {
+        date(after.startedAt) >= date(recheck?.completed_at ?? playwright?.completed_at) && date(after.startedAt) <= date(after.observedAt))) {
     return { status: 'unverified', reason: 'fixture-observations-unavailable-or-unattributed' }
   }
   if (!sameFixture(historical)) {
@@ -392,6 +399,14 @@ async function checkAttempt(manifest, check, gateId, attempt, source, historyAmb
     })
     result.missingCoverage = coverage(check, attempt, gate, details.results, reasons, gateId,
       manifest.verification.contractId === 'a0-complete-v1')
+    if (details.results?.playwright?.recheck) {
+      const report = details.results.playwright
+      result.confirmedRetries = confirmedRetries(report, report.recheck, sha)
+      if (summary?.checks?.recheck?.outcome !== 'success' || !result.confirmedRetries.length ||
+          !job?.steps?.some(step => step.name === 'Independent retry verification' && step.conclusion === 'success')) {
+        reasons.push('independent-recheck-unverified')
+      }
+    }
   }
   if (number > 1 || historyAmbiguous) reasons.push('retry-or-ambiguous-history')
   if (!safeAttempt(metadata?.latestAttempt) || metadata.latestAttempt < number) {
