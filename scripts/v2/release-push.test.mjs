@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { parse } from 'yaml'
 import { pushPlan, playwrightArgs } from './release-push.mjs'
@@ -41,6 +44,31 @@ test('the exact filter discovers each selected journey once, including combined 
   const discovered = scenariosIn(discover(args.slice(1)))
   assert.deepEqual(discovered.filter(test => test.id).map(test => test.id).sort(), ids.sort())
   assert.ok(discovered.every(test => test.id || test.file.endsWith('.setup.ts')))
+})
+
+test('the targeted push starts npm in the workflow web directory', t => {
+  const workflow = parse(readFileSync('.github/workflows/e2e-smoke.yml', 'utf8'))
+  const step = workflow.jobs['e2e-smoke'].steps.find(step => step.id === 'playwright')
+  const directory = mkdtempSync(join(tmpdir(), 'hatcast-push-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const report = join(directory, 'report.json')
+  writeFileSync(report, JSON.stringify({
+    suites: [{ specs: [{ title: 'E1-SAN-001 Smoke', tests: [{ status: 'expected' }] }] }],
+  }))
+  writeFileSync(join(directory, 'npm'), '#!/bin/sh\npwd > "$PWD_REPORT"\n', { mode: 0o755 })
+  const cwd = step['working-directory']
+  execFileSync('bash', ['-c', step.run], {
+    cwd,
+    env: {
+      ...process.env,
+      PATH: directory + ':' + process.env.PATH,
+      PWD_REPORT: join(directory, 'cwd'),
+      HATCAST_PUSH_PROFILE: 'targeted',
+      HATCAST_TARGETED_TESTS: 'E1-SAN-001',
+      PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+    },
+  })
+  assert.equal(readFileSync(join(directory, 'cwd'), 'utf8').trim(), process.cwd() + '/' + cwd)
 })
 
 test('the early artifact precedes Playwright and manual, scheduled and reusable runs keep the full path', () => {

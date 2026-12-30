@@ -42,7 +42,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ].join('\n') + '\n')
   } else if (operation === 'playwright') {
     const tests = process.env.HATCAST_TARGETED_TESTS.split('|')
-    execFileSync('npm', ['run', 'test:e2e', '--', ...playwrightArgs(tests)], { cwd: 'apps/web', stdio: 'inherit' })
+    execFileSync('npm', ['run', 'test:e2e', '--', ...playwrightArgs(tests)], { stdio: 'inherit' })
     const report = JSON.parse(readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE))
     verifySelection(report.suites, tests)
   } else {
