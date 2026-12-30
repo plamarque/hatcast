@@ -50,7 +50,7 @@ a{color:var(--blue)}.row{display:flex;justify-content:space-between;align-items:
 </div>
 <p class="dim" id="push"></p>
 <div class="box"><h2>Les quatre repères de la release</h2>
-<div class="lane"><div class="node"><b>Préprod unique (A1)</b><span>Un seul déploiement du candidat avec ses notes définitives.</span></div><div class="node"><b>Parcours préprod (E1)</b><span>Vérifier les parcours membre et orga sur le site déployé.</span></div><div class="node"><b>Preuves (A0)</b><span>Contrôler les résultats et la révision du candidat complet avant promotion.</span></div><div class="node"><b>Passage en prod (E3)</b><span>Promouvoir la version validée. Nom historique du jalon v2.0.0.</span></div></div></div>
+<div class="lane"><div class="node"><b>Préprod unique (A1)</b><span>Un seul déploiement du candidat avec ses notes définitives.</span></div><div class="node"><b>Parcours préprod (E1)</b><span>Vérifier les parcours membre et orga sur le site déployé.</span></div><div class="node"><b>Preuves (A0)</b><span>Contrôler les résultats et la révision du candidat complet avant promotion.</span></div><div class="node"><b>Passage en prod (E3)</b><span>Vérifier le tag et le commit validés, puis publier la version et contrôler le déploiement.</span></div></div></div>
 <div class="box"><h3>Suite complète Playwright</h3><p id="night"></p><p class="dim">Une pull request concernée conserve son passage complet. Le contrôle multisaison utilise une configuration distincte. La suite générale inclut les projets de préparation et les scénarios dépendant de données particulières.</p></div>
 <div class="box"><h2>Qui alimente les suites et quand les joue-t-on ?</h2><div class="scroll"><table>
 <thead><tr><th>Famille</th><th>Alimentation</th><th>Exécution</th></tr></thead><tbody>
@@ -58,7 +58,7 @@ a{color:var(--blue)}.row{display:flex;justify-content:space-between;align-items:
 <tr><td>API · Gradle</td><td>Classes Kotlin de tests unitaires et d’intégration, données de test et profils Spring.</td><td>Story, suite Gradle sur push API, classes ciblées du candidat. PostgreSQL temporaire pour les contrôles spécifiques.</td></tr>
 <tr><td>Playwright · T1</td><td>Scénarios sous <code>apps/web/e2e</code> et règles de découverte dans <code>playwright.config.ts</code>.</td><td>Story isolée, intégration sur v2, suite complète sur périmètre incertain. API de test et navigateur local au runner.</td></tr>
 <tr><td>Playwright · T2</td><td>Parcours préprod (E1), jeux de données La Malice et identités membre ou orga en préprod.</td><td>Après déploiement du candidat. Scénarios ciblés ou parcours préprod complets. Vérification du SHA et des résultats.</td></tr>
-<tr><td>Migration · T3</td><td>Scénarios de migration et résultats attendus sur les données de référence.</td><td>Après replay de migration, selon le contrôle des preuves (A0) du candidat complet ou à la demande.</td></tr>
+<tr><td>Migration · T3</td><td>Scénarios de migration et résultats attendus sur les données de référence.</td><td>À la demande après un rejeu de migration. Le contrôle des preuves (A0) le déclenche aussi pour chaque candidat complet.</td></tr>
 <tr><td>Avent</td><td>Tests API, Angular, navigateur, confidentialité, service worker, PostgreSQL et catalogue.</td><td>Campagne indépendante et contrôles de déploiement. Tests de catalogue sur les changements concernés.</td></tr>
 <tr><td>Outillage et preuves</td><td>Tests des scripts, inventaire Playwright, références approuvées et rapports de CI.</td><td>Clôture, contrôles de release et vérification des preuves (A0) du candidat complet. La preuve A0 rapproche les résultats des tests attendus.</td></tr>
 <tr><td>Recette humaine</td><td>Critères d’acceptation, parcours et appareils pertinents.</td><td>Story puis candidat selon le périmètre. La preuve E2E et la recette sont documentées séparément.</td></tr>
@@ -67,7 +67,7 @@ a{color:var(--blue)}.row{display:flex;justify-content:space-between;align-items:
 </section>
 <section id="map" hidden><h2>Carte des projets Playwright</h2><p id="summary"></p><div class="box"><h3>Parcours préprod et sélection dynamique</h3><p id="overlap"></p><p class="dim">Comparaison des scénarios disponibles, hors préparations et tests réservés au local. Pour un candidat ciblé, seuls les parcours retenus sont joués en préprod.</p></div><p id="warning" class="note" hidden></p><p class="dim">Un projet définit un contexte d’exécution. Un scénario peut être joué dans plusieurs projets. Les étiquettes indiquent la règle qui permet de le sélectionner. Déplie un projet pour voir ses scénarios.</p>
 <div class="filters"><input type="search" id="search" placeholder="Parcours, fichier, projet, identifiant…" aria-label="Rechercher dans les tests"><select id="filter" aria-label="Filtrer les scénarios">
-<option value="all">Tous les scénarios</option><option value="eligible">Sélection ciblée possible</option><option value="unlinked">Sans règle ciblée</option><option value="impact">Liés au code</option><option value="usage">Liés à l’usage</option><option value="registered">Inscrits au catalogue</option><option value="stage">Parcours préprod (E1)</option><option value="selected">Rapport fourni</option><option value="duplicate">Identifiants en double</option><option value="setup">Préparation</option><option value="skip">Ignorés à la découverte</option></select><button id="expand" class="action">Tout développer</button></div>
+<option value="all">Tous les scénarios</option><option value="eligible">Sélection ciblée possible</option><option value="unlinked">Sans règle ciblée</option><option value="impact">Liés au code</option><option value="usage">Liés à l’usage</option><option value="registered">Inscrits au catalogue</option><option value="stage">Parcours préprod (E1)</option><option value="push">Depuis le push précédent</option><option value="selected">Depuis la production</option><option value="duplicate">Identifiants en double</option><option value="setup">Préparation</option><option value="skip">Ignorés à la découverte</option></select><button id="expand" class="action">Tout développer</button></div>
 <p class="dim" id="count" aria-live="polite"></p><div id="projects"></div>
 <div class="box"><h3>Contrôles annexes</h3><p class="dim">Ces découvertes utilisent des configurations ou filtres particuliers. Certaines exécutions sont déjà présentes dans l’inventaire général.</p><div id="special"></div></div>
 </section>
@@ -104,7 +104,7 @@ if(data.duplicate.length||data.unknown.length){
 }
 const show=id=>{for(const s of document.querySelectorAll('main section'))s.hidden=s.id!==id;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',String(b.dataset.go===id));window.scrollTo(0,0)}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go))
-const tags=t=>(data.localOnly.includes(t.id)?tag('Local uniquement','amber'):'')+(t.smoke?tag('Socle','green'):'')+(t.impact.length?tag('Code','green'):'')+(t.registered?tag('Catalogue','green'):'')+(t.usage?tag('Usage','blue'):'')+(t.stage?tag('Préprod'):'')+(t.selected?tag('Rapport '+data.report.sha,'blue'):'')+(t.duplicate?tag('ID partagé','amber'):'')+(t.skipped?tag('Ignoré','amber'):'')+(t.setup?tag('Préparation'):'')
+const tags=t=>(data.localOnly.includes(t.id)?tag('Local uniquement','amber'):'')+(t.smoke?tag('Socle','green'):'')+(t.impact.length?tag('Code','green'):'')+(t.registered?tag('Catalogue','green'):'')+(t.usage?tag('Usage','blue'):'')+(t.stage?tag('Préprod'):'')+(t.push?tag('Push','green'):'')+(t.selected?tag('Depuis la prod','blue'):'')+(t.duplicate?tag('ID partagé','amber'):'')+(t.skipped?tag('Ignoré','amber'):'')+(t.setup?tag('Préparation'):'')
 function item(t){return '<div class="test"><div class="row"><strong>'+esc(t.title)+'</strong><span>'+tags(t)+'</span></div><span class="dim"><code>'+esc(t.file)+'</code>'+(t.duration!=null?' · '+(t.duration/1000).toFixed(1)+' s dans le rapport':'')+'</span>'+ (t.impact.length?'<div class="dim">Déclencheur · '+esc(t.impact.join(' / '))+'</div>':'')+'</div>'}
 function render(){
  const q=el('search').value.toLowerCase().trim(),f=el('filter').value
@@ -120,8 +120,25 @@ el('special').innerHTML=data.special.map(s=>'<details><summary>'+esc(s.name==='m
 el('usageDate').textContent=data.report?.time?'Mesure PostHog du '+date(data.report.time)+' · instantané du rapport '+data.report.sha:'Aucun rapport d’usage fourni.'
 el('usages').innerHTML=data.use.map(u=>'<tr><td>'+esc(u.label)+'<br><code>'+esc(u.id)+'</code></td><td>'+esc(u.people??'—')+'</td><td>'+(['quiz','ranking'].includes(u.name)?(u.name==='quiz'?'3 jours':'7 jours')+' · au moins 20 % du plus fréquenté des deux parcours Avent':'7 jours · dès un compte')+'</td><td>'+ (u.active==null?'—':u.active?tag('Ajouté','green'):tag('Non ajouté'))+'</td></tr>').join('')
 el('rules').innerHTML=data.execs.filter(eligible).map(t=>'<div class="test"><div class="row"><strong>'+esc(t.title)+'</strong>'+tags(t)+'</div><div class="dim">'+esc(t.impact.join(' · ')||t.usage?.label||'Ouverture et navigation')+'</div></div>').join('')
-el('sample').innerHTML=data.report?'<h3>Rapport GitHub '+esc(data.report.sha)+'</h3><p>'+data.report.selected.length+' scénarios sélectionnés depuis la production '+esc(data.report.base)+'. La sélection est une proposition avant exécution.</p><button class="action" id="showReport">Voir les scénarios du rapport</button>':'<h3>Comparer avec un rapport GitHub</h3><p>Le générateur accepte un rapport de sélection en argument pour comparer la carte à une release.</p>'
-if(el('showReport'))el('showReport').onclick=()=>{el('filter').value='selected';el('search').value='';render();show('map')}
+function scope(label, profile, tests, filter) {
+ const mode = {full:'Suite complète', targeted:'Tests ciblés', tooling:'Contrôles de l’outillage'}[profile]
+ const count = tests.length
+ const link = count ? '<button class="action" data-scope="'+filter+'">Voir les parcours</button>' : ''
+ return '<p><b>'+label+' · '+mode+'</b>'+(count?' · '+count+' parcours identifiés':'')+'</p>'+link
+}
+const report = data.report
+el('sample').innerHTML = report
+ ? '<h3>Rapport GitHub '+esc(report.sha)+'</h3>'
+   + (report.push ? scope('Depuis le push précédent',report.push,report.pushTests,'push') : '')
+   + scope('Depuis la production '+esc(report.base),report.profile,report.selected,'selected')
+   + '<p class="dim">En mode complet, les parcours identifiés font partie de la suite générale.</p>'
+ : '<h3>Comparer avec un rapport GitHub</h3><p>Le générateur accepte un rapport de sélection en argument pour comparer la carte à une release.</p>'
+document.querySelectorAll('[data-scope]').forEach(button => button.onclick = () => {
+ el('filter').value=button.dataset.scope
+ el('search').value=''
+ render()
+ show('map')
+})
 function inventory(){const q=el('fileQuery').value.toLowerCase();el('inventory').innerHTML=Object.entries(data.unit).map(([k,files])=>{const list=files.filter(f=>f.toLowerCase().includes(q));return '<details '+(q?'open':'')+'><summary>'+({web:'Angular',api:'API Kotlin',tools:'Scripts de contrôle'})[k]+' · '+list.length+' fichiers</summary>'+list.map(f=>'<div class="test"><code>'+esc(f)+'</code></div>').join('')+'</details>'}).join('')}
 el('fileQuery').oninput=inventory;inventory()
 </script></body></html>

@@ -35,7 +35,9 @@ const report = process.argv[2] ? JSON.parse(read(process.argv[2])) : null
 if (process.env.GITHUB_ACTIONS === 'true' && report && report.candidate !== git('rev-parse', 'HEAD')) {
   throw new Error('Rapport de sélection associé à un autre commit')
 }
-const selected = report?.selection?.plan?.tests || []
+const plan = report?.selection?.plan
+const selected = plan?.identified?.tests ?? plan?.tests ?? []
+const pushTests = report?.push?.identified?.tests ?? report?.push?.tests ?? []
 const seen = new Map()
 for(const test of rows) if(test.id) seen.set(test.id,(seen.get(test.id)||0)+1)
 const example = report?.selection?.plan?.usage
@@ -43,7 +45,7 @@ const time = example?.measuredAt || null
 const execs = rows.map(t=>({...t,
   setup:t.file.endsWith('.setup.ts'),stage:stageKeys.has(key(t)),
   duplicate:seen.get(t.id)>1, impact:rules[t.id]||[], usage:usageRules[t.id]||null,
-  smoke:t.id===smoke, selected:selected.includes(t.id),
+  smoke:t.id===smoke, selected:selected.includes(t.id), push:pushTests.includes(t.id),
   registered:Object.hasOwn(entries,t.id), duration:report?.selection?.durations?.[t.id] ?? null
 }))
 const use = Object.entries(usageRules).map(([id,u])=>({...u,id,people:example?.people?.[u.name]??null,
@@ -58,10 +60,10 @@ const data={head,remote,ci:process.env.GITHUB_ACTIONS === 'true',localEarly:earl
   generated:new Date().toISOString(),projects,execs,use,
   localOnly:rows.filter(t=>t.id && read('apps/web/e2e/'+t.file).split(t.id+' ')[1]?.split(/\n  test\(/)[0].includes('test.skip(isStagingE2e()')).map(t=>t.id),
   special:specials.map(([k,r])=>({name:k,tests:scenariosIn(r)})),
-  report:report?{sha:report.candidate.slice(0,8),time,selected,base:report.base.slice(0,8)}:null,
+  report:report?{sha:report.candidate.slice(0,8),time,selected,profile:plan.profile,push:report.push?.profile,pushTests,base:report.base.slice(0,8)}:null,
   unit:{web:files('apps/web/src',/\.spec\.ts$/),api:files('services/api/src/test',/Test\.kt$/),tools:files('scripts/v2',/\.test\.(mjs|sh)$/)},
   rules: Object.keys(rules),catalog:entries,
-  unknown:[...new Set([...selected, ...Object.keys(rules), ...Object.keys(usageRules), smoke])].filter(id=>!seen.has(id)),
+  unknown:[...new Set([...selected, ...pushTests, ...Object.keys(rules), ...Object.keys(usageRules), smoke])].filter(id=>!seen.has(id)),
   duplicate:[...seen].filter(([,n])=>n>1).map(([id])=>id)
 }
 const html = read(new URL('release-map.html',import.meta.url))
