@@ -10,13 +10,17 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-327 — Contrôles de l’opérateur Avent intermittents dans Playwright
+
+Statut : à surveiller. Sur [le push 2e529ab7](https://github.com/plamarque/hatcast/actions/runs/52817903228), le scénario `verified operator controls use the same Advent URL and member API` dans `advent-member.spec.ts:348` a échoué sur `locator.evaluate: AbortError` au premier passage, puis réussi à la deuxième tentative. Projet `chromium-advent-answer`.
+
 ### BUG-326 — Playwright ne démarre pas sur un push v2 ciblé
 
 Statut : corrigé localement. Le script conserve désormais le répertoire du workflow. Le parcours E1-SAN-001 et sa préparation ont réussi localement en mode ciblé. Historique. Sur [le push 2f133833](https://github.com/plamarque/hatcast/actions/runs/52806328994), l’étape Playwright échoue avec `spawnSync npm ENOENT`. Le workflow `e2e-smoke.yml` lance `release-push.mjs playwright` depuis `apps/web`. Le script utilise ensuite `cwd: 'apps/web'`, ce qui donne `apps/web/apps/web`. Reproduction locale avec `spawnSync` et `npm --version` : succès dans `apps/web`, ENOENT dans le répertoire imbriqué. Le profil complet appelle directement npm.
 
 ### BUG-325 — Échecs des tests API sur le push v2 du 30 décembre 2026
 
-Statut : corrigé localement. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Les tests de conversion en externe vérifient désormais la conservation de la participation historique, le refus d’accès à la saison archivée et son absence de l’agenda. Le test du sondage distingue le catalogue des saisons accessibles du filtre lié à une échéance. Le résumé des disponibilités évite les lectures inutiles de composition et de droits, dans la limite de 10 requêtes SQL. Les 91 tests ciblés sur H2 passent, dont l’audit de l’administrateur plateforme. Les trois contrôles de performance Neon exigent un environnement dédié.
+Statut : corrigé localement. [CI sur 3c7c734e](https://github.com/plamarque/hatcast/actions/runs/52747505232), 5 échecs sur 1 610 tests. Les tests de conversion en externe vérifient désormais la conservation de la participation historique, le refus d’accès à la saison archivée et son absence de l’agenda. Le test du sondage distingue le catalogue des saisons accessibles du filtre lié à une échéance. Le résumé des disponibilités évite les lectures inutiles de composition et de droits, dans la limite de 10 requêtes SQL. Les 91 tests ciblés sur H2 passent, dont l’audit de l’administrateur plateforme. Les trois contrôles de performance Neon exigent un environnement dédié. [Suite complète sur 2e529ab7](https://github.com/plamarque/hatcast/actions/runs/52817903462) : seul l’audit échouait encore. Le test Avent avait utilisé la même adresse avec un autre identifiant Google, ce qui provoquait un refus HTTP 403 à la connexion. Le test d’audit utilise désormais une identité dédiée. Les 28 tests des trois classes Avent, audit et suppression de saison passent ensemble.
 
 ### BUG-323 — Mise à jour du tag latest refusée après déploiement dev
 
