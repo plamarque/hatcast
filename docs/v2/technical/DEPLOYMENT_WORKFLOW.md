@@ -422,7 +422,7 @@ Build: 2026-06-13T12:49:32+0200
 
 #### Patch canal au build Docker (`HATCAST_VERSION_CHANNEL`)
 
-Le workflow [`.github/workflows/deploy-v2-cloud-run.yml`](../../.github/workflows/deploy-v2-cloud-run.yml) passe `--build-arg HATCAST_VERSION_CHANNEL=<target_env>` (`production` \| `staging` \| `development`) au `Dockerfile`. Avant `ng build`, [`apps/web/scripts/patch-version-txt-channel.mjs`](../../apps/web/scripts/patch-version-txt-channel.mjs) **réécrit uniquement la ligne 2** du `version.txt` copié depuis git — semver, hash et horodatage (l. 1, 3, 4) restent ceux du commit RC.
+Le workflow [`.github/workflows/deploy-v2-cloud-run.yml`](../../.github/workflows/deploy-v2-cloud-run.yml) passe `--build-arg HATCAST_VERSION_CHANNEL=<target_env>` (`production` \| `staging` \| `development`) au `Dockerfile`. Le workflow transmet également le SHA complet de la source via `HATCAST_GIT_SHA`. Avant `ng build`, [le script de préparation](../../apps/web/scripts/patch-version-txt-channel.mjs) adapte la ligne 2 au canal et conserve le semver. En développement, il inscrit les huit premiers caractères du SHA de l’image en ligne 3 et l’horodatage UTC du build en ligne 4. En staging et en production, les lignes 3 et 4 restent celles de la release.
 
 Conséquence OPS-5 : un déploiement **production** (tag `vX.Y.Z` sur le commit RC) **ne modifie pas** le fichier versionné dans git (l. 2 reste `Staging RC build …` dans l’historique), mais l’image servie expose `Production build …` → l’UI About affiche **canal production**.
 

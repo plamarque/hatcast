@@ -10,6 +10,10 @@ This is **not** a planning document. Fixing an issue may result in a task in PLA
 
 ## Current follow-up
 
+### BUG-329 — SHA de la dernière release affiché en développement
+
+Statut : corrigé localement, à vérifier au prochain déploiement dev. Gravité : faible. Le fichier `/version.txt` et la page À propos identifient le build de développement. Sur la révision `hatcast-v2-dev-00382-cvf`, la ligne Git indiquait `be086938` pour une image construite depuis `2f133833`. Le script Docker adaptait uniquement le canal. Le workflow transmet désormais le SHA de la source et le build de développement actualise le hash court et la date dans l’image.
+
 ### BUG-328 — Dépassement du seuil de performance Neon pour l’agenda et les disponibilités
 
 Statut : corrigé localement. Sévérité moyenne. API V2, contrôle préalable à la préproduction 2.16.1 du 30 décembre 2026 sur `4449039a`. Branche Neon `local` vérifiée, profil `dev`, données Improbots, `HATCAST_NEON_PERF_TEST=true`. Gradle a exécuté les deux classes `NeonAgendaPerformanceIntegrationTest` et `NeonCompositionSummaryPerformanceIntegrationTest` (5 tests, 3 réussis, 2 en échec, aucun ignoré).

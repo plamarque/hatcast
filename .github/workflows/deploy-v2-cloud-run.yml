@@ -259,6 +259,7 @@ jobs:
         run: |
           if [ "${VERSION_CHANNEL}" = "development" ]; then POSTHOG_KEY=""; fi
           docker build \
+            --build-arg HATCAST_GIT_SHA="${GITHUB_SHA}" \
             --build-arg HATCAST_VERSION_CHANNEL="${VERSION_CHANNEL}" \
             --build-arg GOOGLE_OAUTH_WEB_CLIENT_ID="${{ secrets.GOOGLE_OAUTH_WEB_CLIENT_ID }}" \
             --build-arg HATCAST_FIREBASE_WEB_API_KEY="${{ secrets.HATCAST_FIREBASE_WEB_API_KEY }}" \
