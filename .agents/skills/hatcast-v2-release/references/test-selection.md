@@ -68,6 +68,32 @@ review hint is not a successful execution. Report recurring failures and propose
 repairs at integration time. Keep repairs in a dedicated branch and check
 the current behavior before updating any expected result.
 
+## Conditional TEA review
+
+Apply these triggers during scope review, including the final candidate check.
+Use the installed BMad workflows directly, without waiting for a request to
+name Murat. Reuse a review for the same evidence and unchanged scope. For
+read-only modes, keep reports outside the checkout in a temporary project
+with the same BMad settings and read-only inputs. Never edit tests through TEA.
+
+- Run `bmad-tea-test-review` if an important changed journey lacks convincing
+  evidence, an affected test fails intermittently, or comparable CI runs show
+  a slowdown in the affected suite. Use explicit `review_files` for the relevant
+  tests only, `context_files` for the changed code, criteria and available run
+  evidence, and `generate_inline_comments=false`. If no relevant test exists,
+  flag the gap directly. Ask for the smallest remedy and any redundant checks.
+- Run `bmad-tea-trace` for a high-risk release, such as a change affecting
+  account isolation, permissions, irreversible data changes or external
+  deliveries. Use release scope, the exact candidate and its acceptance
+  criteria, test results and observations. Distinguish planned checks from
+  observed outcomes. Update the review when material staging evidence arrives.
+  Treat the verdict as advisory. Apply the existing HatCast release criteria
+  to each concrete gap.
+
+For ordinary changes with sufficient evidence, continue directly. If a
+workflow is unavailable, perform the same focused review and report the
+limitation. Keep the existing scope and approval rules.
+
 ## Proposal to Patrice
 
 Use concise French. State the source and candidate versions, affected features

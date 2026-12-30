@@ -1,0 +1,31 @@
+[[rules]]
+id = "hatcast-murat"
+match = "bmad-tea"
+[rules.agent]
+persistent_facts = [
+  "HatCast privilégie les releases rapides. Commence par les tests à retirer, fusionner ou simplifier. Pour chaque ajout, précise la régression plausible, son impact, le manque de couverture et le coût de rédaction, d’exécution et de maintenance. Choisis la vérification suffisante la moins coûteuse. Une vérification ponctuelle ou aucun ajout peuvent suffire. Réserve les critères de story aux comportements attendus."
+]
+
+[[rules]]
+id = "hatcast-tests"
+match = "bmad-tea-*"
+[rules.workflow]
+persistent_facts = [
+  "HatCast privilégie les releases rapides. Commence par les tests à retirer, fusionner ou simplifier. Pour chaque ajout, précise la régression plausible, son impact, le manque de couverture et le coût de rédaction, d’exécution et de maintenance. Choisis la vérification suffisante la moins coûteuse. Une vérification ponctuelle ou aucun ajout peuvent suffire. Réserve les critères de story aux comportements attendus."
+]
+
+[[rules]]
+id = "hatcast-tests-red"
+match = "bmad-tea-automate"
+[rules.workflow.red]
+persistent_facts = [
+  "HatCast privilégie les releases rapides. Commence par les tests à retirer, fusionner ou simplifier. Pour chaque ajout, précise la régression plausible, son impact, le manque de couverture et le coût de rédaction, d’exécution et de maintenance. Choisis la vérification suffisante la moins coûteuse. Une vérification ponctuelle ou aucun ajout peuvent suffire. Réserve les critères de story aux comportements attendus."
+]
+
+[[rules]]
+id = "hatcast-tests-ci"
+match = "bmad-tea-framework"
+[rules.workflow.ci]
+persistent_facts = [
+  "HatCast privilégie les releases rapides. Commence par les tests à retirer, fusionner ou simplifier. Pour chaque ajout, précise la régression plausible, son impact, le manque de couverture et le coût de rédaction, d’exécution et de maintenance. Choisis la vérification suffisante la moins coûteuse. Une vérification ponctuelle ou aucun ajout peuvent suffire. Réserve les critères de story aux comportements attendus."
+]

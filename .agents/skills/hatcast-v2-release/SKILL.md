@@ -56,6 +56,10 @@ Use [test selection](references/test-selection.md) to review the computed plan
 against the actual changes. In scope-only mode, return the proposal and stop.
 For a release, review the final candidate again before staging. Under a mandate
 the release operator selects the tests and resolves any missing coverage.
+Apply the conditional TEA review in the test selection reference in every
+release mode, including a production mandate. Recheck high-risk evidence after
+staging smoke and before promotion. For an existing candidate, use its recorded
+selection and evidence. Keep the TEA verdict advisory.
 
 ## 1. Preview — preflight and release notes
 
