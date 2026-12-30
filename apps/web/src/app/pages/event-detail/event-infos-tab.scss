@@ -305,6 +305,7 @@
 }
 .event-infos__toolbar { flex-wrap: nowrap; }
 .event-infos__banner-meta { min-width: 0; overflow-wrap: anywhere; }
+.event-infos__share.mat-mdc-icon-button,
 .event-infos__menu.mat-mdc-icon-button { flex-shrink: 0; min-width: 48px; min-height: 48px; }
 .event-infos__summary {
   display: grid;
@@ -329,7 +330,7 @@
   gap: 0 0.35rem;
   font: var(--mat-sys-body-medium);
 }
-.event-infos__time { white-space: nowrap; }
+.event-infos__time { white-space: normal; }
 .event-infos__calendar.mat-mdc-button {
   justify-content: flex-start;
   max-width: 100%;
@@ -358,7 +359,7 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.event-infos__details-action.mat-mdc-button { margin-inline-start: auto; min-height: 48px; color: var(--mat-sys-on-surface); }
+.event-infos__details-action.mat-mdc-icon-button { margin-inline-start: auto; min-width: 48px; min-height: 48px; color: var(--mat-sys-on-surface); }
 .event-infos__banner:has(+ .event-infos__expanded) { border-radius: 1rem 1rem 0 0; }
 .event-infos__expanded { display: flex; flex-direction: column; gap: 0.75rem; padding: 0 0.75rem 0.75rem; border-radius: 0 0 1rem 1rem; background: var(--mat-sys-surface-container); }
 .event-infos__booking-link {
@@ -443,21 +444,28 @@
   height: 1rem;
   font-size: 1rem;
 }
-.event-infos__visibility-trigger.mat-mdc-button {
-  min-height: 48px;
-  min-width: 48px;
-  padding-inline: 0;
-}
 .event-infos__visibility {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  color: var(--mat-sys-on-secondary-container);
-  background: var(--mat-sys-secondary-container);
-  border-radius: 999px;
-  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  flex-shrink: 0;
 }
-
+.event-infos__management {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.event-infos__management button { min-height: 48px; }
+.event-infos__banner--compact .event-infos__summary {
+  grid-area: 2 / 1;
+  padding-inline-end: 48px;
+}
+.event-infos__banner--compact .event-infos__footer {
+  grid-area: 2 / 1;
+  align-self: end;
+  justify-self: end;
+}
+.event-infos__toolbar { grid-column: 1; }
+.event-infos__banner { grid-template-columns: minmax(0, 1fr); }
 .event-infos__date:has(.calendar-date) { flex: 1; }
 .event-infos__thumbnail { align-self: flex-start; }
 .event-infos__date .event-infos__time { margin: 0; }

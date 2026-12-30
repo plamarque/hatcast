@@ -1,17 +1,30 @@
 <main class="event-infos">
-  <section class="event-infos__banner" [class.event-infos__banner--draft]="isDraft()" [attr.aria-label]="activity() ? 'Informations de l’événement' : 'Informations du spectacle'">
+  <section class="event-infos__banner" [class.event-infos__banner--compact]="!locationInteractive() && !isDraft()" [class.event-infos__banner--draft]="isDraft()" [attr.aria-label]="activity() ? 'Informations de l’événement' : 'Informations du spectacle'">
     <div class="event-infos__toolbar">
       <p class="event-infos__title">{{ event().title }}</p>
-      @if (canEdit() || canManageEventOrganizers() || canShare() || canStartSimpleTeam() || canArchiveDraft()) {
+      @if (!isDraft() && event().templateType !== 'survey') {
+        @if (canShare()) {
+          <button type="button" mat-icon-button class="event-infos__share" aria-label="Partager le spectacle public" (click)="shareShow()">
+            <mat-icon aria-hidden="true">share</mat-icon>
+          </button>
+        } @else {
+          <mat-icon class="event-infos__visibility" role="img" aria-hidden="false"
+            [attr.aria-label]="event().publicListing ? 'Public' : 'Privé'">
+            {{ event().publicListing ? 'public' : 'lock' }}
+          </mat-icon>
+        }
+      }
+      @if (canEdit() || canManagePublicListing() || canStartSimpleTeam() || canArchiveDraft()) {
         <button type="button" mat-icon-button class="event-infos__menu" [matMenuTriggerFor]="showMenu"
           [attr.aria-label]="activity() ? 'Actions de l’événement' : 'Actions du spectacle'">
           <mat-icon aria-hidden="true">more_vert</mat-icon>
         </button>
         <mat-menu #showMenu="matMenu">
-          @if (canShare()) {
-            <button type="button" mat-menu-item (click)="shareShow()">
-              <mat-icon aria-hidden="true">share</mat-icon>
-              Partager
+          @if (canManagePublicListing()) {
+            <button type="button" mat-menu-item [disabled]="publishing()"
+              (click)="event().publicListing ? withdrawPublicListing() : managePublicListing()">
+              <mat-icon aria-hidden="true">{{ event().publicListing ? 'lock' : 'public' }}</mat-icon>
+              {{ event().publicListing ? 'Retirer de l’agenda public' : 'Publier dans l’agenda public' }}
             </button>
           }
           @if (canEdit()) {
@@ -29,12 +42,6 @@
           @if (canStartSimpleTeam()) {
             <button type="button" mat-menu-item (click)="startSimpleTeam()" [disabled]="saving()">
               <mat-icon aria-hidden="true">groups</mat-icon>Constituer une équipe
-            </button>
-          }
-          @if (canManageEventOrganizers()) {
-            <button type="button" mat-menu-item (click)="openOrganizersDialog()">
-              <mat-icon aria-hidden="true">group</mat-icon>
-              Organisateur·ices
             </button>
           }
         </mat-menu>
@@ -134,22 +141,6 @@
               </button>
             }
           </div>
-          @if (!isDraft() && event().templateType !== 'survey') {
-            @if (canManageComposition() && (event().publicListingEligible || event().publicListing)) {
-              <button type="button" mat-button class="event-infos__visibility-trigger" [matMenuTriggerFor]="visibilityMenu"
-                [disabled]="publishing()" [attr.aria-label]="'Visibilité : ' + (event().publicListing ? 'Public' : 'Privé')">
-                <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
-              </button>
-              <mat-menu #visibilityMenu="matMenu" aria-label="Visibilité du spectacle">
-                <button type="button" mat-menu-item [disabled]="!!event().publicListing || !event().publicListingEligible"
-                  (click)="managePublicListing()">Public</button>
-                <button type="button" mat-menu-item [disabled]="!event().publicListing"
-                  (click)="withdrawPublicListing()">Privé</button>
-              </mat-menu>
-            } @else {
-              <span class="event-infos__visibility">{{ event().publicListing ? 'Public' : 'Privé' }}</span>
-            }
-          }
         </div>
       </div>
     </div>
@@ -168,10 +159,10 @@
           <button type="button" mat-menu-item (click)="openWaze()">Ouvrir dans Waze</button>
         </mat-menu>
       }
-      <button type="button" mat-button class="event-infos__details-action"
+      <button type="button" mat-icon-button class="event-infos__details-action" [attr.aria-label]="detailsExpanded() ? 'Voir moins' : 'Voir plus'"
         (click)="detailsExpanded.set(!detailsExpanded())"
         [attr.aria-expanded]="detailsExpanded()" aria-controls="event-infos-extra">
-        {{ detailsExpanded() ? 'Voir moins' : 'Voir plus' }}
+        <mat-icon aria-hidden="true">{{ detailsExpanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
       </button>
     @if (isDraft() && !event().archived && canManageComposition()) {
       <button type="button" mat-flat-button class="event-infos__publish" [disabled]="publishing() || changingDraftArchive()" (click)="confirmPublish()">{{ publishing() ? 'Publication…' : 'Publier' }}</button>
@@ -220,7 +211,12 @@
   }
 
   <section class="event-infos__organizers" aria-labelledby="event-infos-organizers-label">
-    <span id="event-infos-organizers-label" class="event-infos__label">Organisateur·ices</span>
+    <div class="event-infos__management">
+      <span id="event-infos-organizers-label" class="event-infos__label">Organisateur·ices</span>
+      @if (canManageEventOrganizers()) {
+        <button type="button" mat-button aria-label="Gérer les organisateur·ices" (click)="openOrganizersDialog()">Gérer</button>
+      }
+    </div>
     @if (organizers().length > 0) {
       <mat-chip-set class="event-infos__chip-set">
         @for (organizer of organizers(); track organizer.userId) {
@@ -232,7 +228,19 @@
     }
   </section>
   <section class="event-infos__category" aria-labelledby="event-infos-category-label">
-    <span id="event-infos-category-label" class="event-infos__label">Catégorie</span>
+    <div class="event-infos__management">
+      <span id="event-infos-category-label" class="event-infos__label">Catégorie</span>
+      @if (canManageEvents() && !event().archived) {
+        <button type="button" mat-button aria-label="Modifier la catégorie" [matMenuTriggerFor]="categories" [disabled]="saving()">Modifier</button>
+        <mat-menu #categories="matMenu">
+          @for (option of categoryOptions(); track option.slug) {
+            <button type="button" mat-menu-item [disabled]="option.slug === selectedCategorySlug()" (click)="onCategorySelect(option.slug)">
+              {{ option.label }}
+            </button>
+          }
+        </mat-menu>
+      }
+    </div>
     <span>{{ categoryLabel() || defaultCategoryLabel() }}</span>
   </section>
 
