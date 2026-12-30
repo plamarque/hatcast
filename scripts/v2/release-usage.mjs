@@ -35,7 +35,7 @@ async function forbiddenReason(response) {
 
 export async function usage(request = fetch, env = process.env, warn = console.warn) {
   const project = env.HATCAST_POSTHOG_PROJECT_ID
-  const key = env.HATCAST_POSTHOG_PERSONAL_API_KEY
+  const key = env.HATCAST_POSTHOG_RELEASE_QUERY_KEY
   const unavailable = reason => {
     warn('PostHog : ' + reason)
     return null

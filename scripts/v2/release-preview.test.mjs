@@ -45,8 +45,13 @@ test('seasonal usage adds the ranking without the quiz and preserves the organiz
 })
 
 test('only aggregate PostHog counts enter the report and errors leave usage unknown', async () => {
-  const env = { HATCAST_POSTHOG_PROJECT_ID: '123', HATCAST_POSTHOG_PERSONAL_API_KEY: 'test' }
+  const env = { HATCAST_POSTHOG_PROJECT_ID: '123', HATCAST_POSTHOG_RELEASE_QUERY_KEY: 'test' }
+  const productionOnly = { HATCAST_POSTHOG_PROJECT_ID: '123', HATCAST_POSTHOG_PERSONAL_API_KEY: 'production' }
+  const requests = []
+  assert.equal(await usage(async () => requests.push('request'), productionOnly, () => {}), null)
+  assert.deepEqual(requests, [])
   const result = await usage(async (_, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer test')
     assert.match(JSON.parse(options.body).query.query, /uniqExactIf/)
     return { ok: true, json: async () => ({ results: [[4, 2, 29, 0]] }) }
   }, env)

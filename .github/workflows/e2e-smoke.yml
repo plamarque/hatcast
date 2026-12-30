@@ -227,7 +227,7 @@ jobs:
         id: preview
         env:
           HATCAST_POSTHOG_PROJECT_ID: ${{ vars.HATCAST_POSTHOG_PROJECT_ID || secrets.HATCAST_POSTHOG_PROJECT_ID }}
-          HATCAST_POSTHOG_PERSONAL_API_KEY: ${{ secrets.HATCAST_POSTHOG_PERSONAL_API_KEY }}
+          HATCAST_POSTHOG_RELEASE_QUERY_KEY: ${{ secrets.HATCAST_POSTHOG_RELEASE_QUERY_KEY }}
         continue-on-error: true
         run: |
           git fetch --unshallow --tags origin
